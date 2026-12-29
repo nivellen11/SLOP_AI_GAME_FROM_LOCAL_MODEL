@@ -841,6 +841,46 @@ test('a pulse pressed on the step a lethal dash strike kills the player does not
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'dead bloom filtered');
 });
 
+test('startGame(seed) reseeds the RNG: the same seed reproduces the same spawns', () => {
+  // Regression pin: main.js constructed one Game(20261229) and
+  // startGame() never reseeded it, so every page load replayed the
+  // identical spawn positions, speeds, ember drops and boon rolls.
+  // Reseeding on start makes the run depend on the seed, not on how
+  // much RNG the previous run happened to consume.
+  const spawns = (g) => {
+    const out = [];
+    for (let i = 0; i < 5; i++) {
+      g.spawnEnemy(['shade', 'skitter', 'brute'][i % 3]);
+      const e = g.enemies.at(-1);
+      out.push([e.x, e.y, e.speed, e.seed]);
+    }
+    return out;
+  };
+  const a = new Game(1); a.startGame(42);
+  const b = new Game(999); b.startGame(42); // construction seed must not matter
+  assert.deepEqual(spawns(b), spawns(a), 'same startGame seed, same spawn sequence');
+  assert.equal(a.seed, 42, 'seed recorded on the game');
+});
+
+test('startGame with different seeds diverges, and restarting with a seed reproduces', () => {
+  const firstSpawn = (g) => {
+    g.spawnEnemy('shade');
+    const e = g.enemies[0];
+    return [e.x, e.y, e.speed];
+  };
+  const a = new Game(1); a.startGame(42);
+  const b = new Game(1); b.startGame(43);
+  assert.notDeepEqual(firstSpawn(b), firstSpawn(a), 'different seeds, different first spawn');
+
+  // Consume RNG, then restart with the same seed: the next run must
+  // replay the seed's sequence from the top, not continue it.
+  const g = new Game(7); g.startGame(42);
+  for (let i = 0; i < 3; i++) g.spawnEnemy('shade');
+  g.startGame(42);
+  const fresh = new Game(7); fresh.startGame(42);
+  assert.deepEqual(firstSpawn(g), firstSpawn(fresh), 'restart with same seed reproduces the fresh run');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];

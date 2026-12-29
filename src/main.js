@@ -55,7 +55,11 @@ function updateSettingsUI() {
 
 function startGame() {
   audio.unlock();
-  game.startGame();
+  // Fresh seed per run: Game.startGame() without one reuses the
+  // construction seed, so every page load would replay the same spawn
+  // positions, speeds, ember drops and boon rolls. Math.random is fine
+  // here — it only chooses the seed; the simulation stays seeded.
+  game.startGame(Math.floor(Math.random() * 0x80000000));
   showOverlay(null);
   updateHUD();
 }

@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 70 automated tests (55 game + 6 input-queue + 5 render + 4 main/overlay
+- 72 automated tests (57 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -118,6 +118,12 @@ score and settings.
   sat inside boss radii of 28–30px). Previously a pulsed shade at the
   left edge went to x = −22 — invisible, yet still dealing Thorn Glow
   and contact damage.
+- Each browser run gets a fresh RNG seed: `Game.startGame(seed)` reseeds
+  when a seed is supplied (omitting it keeps the construction seed, so
+  headless tests stay reproducible), and `main.js` passes a new seed on
+  every start/restart. Previously one fixed `Game(20261229)` was never
+  reseeded, so every page load replayed the identical spawn positions,
+  speeds, ember drops and boon rolls.
 - Hardened Ralph runner: native commands judged by exit code with
   stdout/stderr captured separately (git LF/CRLF warnings no longer abort
   the loop under PowerShell 5.1), bounded start-failure retries,

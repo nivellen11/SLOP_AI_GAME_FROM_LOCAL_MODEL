@@ -104,7 +104,12 @@ export class Game {
     return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
   }
 
-  startGame() {
+  startGame(seed) {
+    // Reseed only when a seed is supplied: the browser passes a fresh one
+    // on every start so no two page-load runs replay the same spawn
+    // positions, speeds, ember drops and boon rolls, while headless
+    // callers that omit it keep the construction seed (reproducible).
+    if (seed !== undefined) { this.seed = seed; this.rng = mulberry32(seed); }
     this.reset();
     this.state = 'playing';
     this.startWave(1);

@@ -1223,3 +1223,56 @@ Append-only history. Newest entries at the bottom.
   changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 30 — Fresh RNG seed per run — 2026-12-30
+- **Selected improvement:** `Game.startGame(seed)` now reseeds the RNG
+  when a seed is supplied, and `main.js` passes a fresh seed on every
+  start/restart, so no two browser runs replay the same game.
+- **Reason:** Baseline was green (70/70) with no recorded known bugs.
+  Inspecting the bootstrap found a replayability defect, not a
+  balance question: `main.js` constructed a single `Game(20261229)`
+  and `startGame()` never reseeded it (and a restart merely continued
+  the same RNG stream), so every page load produced byte-identical
+  spawn positions, enemy speeds, ember drops and boon rolls for
+  identical play — undermining a roguelite's core replayability.
+  A temporary probe confirmed two fresh `Game(20261229)` instances
+  spawn at identical coordinates. Wave composition is deliberately
+  still seeded by wave number (`buildWave(n)`), so this varies the
+  per-run randomness without touching wave design or any test that
+  pins it. Other audited hypotheses were left alone: the only
+  invariant violation found over 6 seeds × 300 s was `dashTime`
+  persisting slightly negative (every check uses `> 0`, so it is
+  harmless), and a chained bloom explosion continuing after a lethal
+  hit is the pulse/dash atomicity accepted in iterations 28–29.
+- **Changes implemented:**
+  - `src/game/game.js`: `startGame(seed)` reseeds
+    (`this.seed` / `mulberry32(seed)`) only when `seed !== undefined`;
+    omitting it keeps the construction seed, preserving headless
+    reproducibility. No tuning numbers, speeds, or cadences changed.
+  - `src/main.js`: `startGame()` passes
+    `Math.floor(Math.random() * 0x80000000)` — `Math.random` only
+    *chooses* the seed (in presentation code, where it is allowed);
+    the simulation itself stays fully seeded.
+  - Two new tests in `tests/game.test.mjs` (70 → 72 total): the same
+    `startGame(42)` seed reproduces an identical spawn sequence
+    regardless of construction seed, different seeds diverge, and a
+    restart with the same seed replays the fresh run from the top
+    instead of continuing the RNG stream.
+- **Files affected:** `src/game/game.js`, `src/main.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test --test-name-pattern="startGame"
+  tests/game.test.mjs` (2/2); the same tests with the `game.js` fix
+  temporarily stashed (2 fail) then restored; `node --test
+  tests/main.test.mjs` (4/4, with the new random seed); full
+  `npm run verify` (syntax check for 15 files + 72 tests incl. the
+  180-second headless smoke test). No balance probe: no stat, speed,
+  or cadence changed — only which RNG stream a browser run draws
+  from. The temporary probe scripts were deleted before commit.
+- **Verification results:** Pass, 72/72. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; wave composition itself remains fixed per
+  wave number by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
