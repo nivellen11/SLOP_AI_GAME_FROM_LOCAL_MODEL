@@ -867,3 +867,42 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 22 — Boon cards show current stack counts — 2026-12-30
+- **Selected improvement:** `renderBoons()` in `src/main.js` now shows
+  "Already held ×N" on a card when the player already owns that boon.
+- **Reason:** Baseline was green (57/57) with no recorded known bugs, so
+  this iteration audited the source instead of probing balance. The
+  audit found no new simulation defect; the clearest player-facing gap
+  was that the game's one decision per wave is made blind with respect
+  to diminishing returns — five boons scale with sqrt(stacks), yet a
+  card never said whether it would be a first stack or a 4th. Feedback/
+  usability outranks another scalar balance probe, whose single-knob
+  variants have repeatedly come back noise.
+- **Changes implemented:**
+  - `src/main.js`: `renderBoons()` reads `game.boonCounts[id]` and
+    appends `<small>Already held ×N</small>` when N > 0. No simulation,
+    tuning, or roll behaviour changed.
+  - One new test in `tests/main.test.mjs` (57 → 58 total) driving the
+    real `frame()` loop: with every boon pre-loaded at 2 stacks, all
+    three offered cards show "Already held ×2"; with empty counts, no
+    card claims a stack. Verified to fail against the old card markup
+    before the fix was applied.
+  - Incidental doc correction only: `GAME_DESIGN.md` listed the Husk
+    on waves 10/20/30…, but `bossTypeForWave()` (pinned by test)
+    makes wave 30 a Pyre; the list now reads 10/20/40….
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (57/57), `node --test tests/main.test.mjs` before the fix (new test
+  fails) and after (3/3), and full `npm run verify` after. No balance
+  probe: the simulation is untouched, only boon-card presentation.
+- **Verification results:** Pass, 58/58. No browser is available, so
+  the cards were not visually inspected in a real browser; the stack
+  text is pinned headlessly through the real `frame()`/`renderBoons()`
+  path. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -72,7 +72,10 @@ function renderBoons() {
     if (!boon) return;
     const card = document.createElement('button');
     card.className = 'boon-card';
-    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span>${boon.desc}</span><small>Press ${i + 1}</small>`;
+    // Show held stacks: most boons have diminishing returns, so picking
+    // blind between a fresh boon and a 4th stack is a real decision.
+    const stacks = game.boonCounts[id] ?? 0;
+    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span>${boon.desc}</span>${stacks ? `<small>Already held ×${stacks}</small>` : ''}<small>Press ${i + 1}</small>`;
     card.addEventListener('click', () => { audio.unlock(); if (game.chooseBoon(id)) showOverlay(null); });
     els.boonCards.appendChild(card);
   });

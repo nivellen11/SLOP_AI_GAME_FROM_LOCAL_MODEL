@@ -51,7 +51,8 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
   **Warden** (boss, waves 5/25/35…) — large (60 HP on wave 5, 20 base
   pulses; +30 HP per later Warden wave: 180 on wave 25), periodic shade
   summons (near the boss, not on the arena edge).
-- **Husk** (boss, waves 10/20/30…) — replaces the Warden every 10th wave;
+- **Husk** (boss, waves 10/20/40…) — replaces the Warden every 10th wave
+  not taken by the Pyre (wave 30 is a Pyre);
   faster (44 px/s), resists 75% of pulse/dash knockback, periodic
   skitter summons (near the boss, not on the arena edge); 75 HP on wave
   10, +30 per later Husk wave (105 on wave 20).

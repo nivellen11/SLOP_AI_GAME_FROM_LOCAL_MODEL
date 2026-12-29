@@ -104,6 +104,39 @@ test('clearing a wave shows the boon overlay; clicking a card hides it', () => {
   assert.ok(byId.get('boon').classList.contains('hidden'), 'boon overlay hides after a choice');
 });
 
+test('boon cards show current stack counts so diminishing returns are visible', () => {
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  // Pre-load stacks on every boon: a card for an offered boon must say how
+  // many the player already holds, otherwise sqrt-stacking picks are blind.
+  game.boonCounts = Object.fromEntries(
+    ['wide-lantern', 'steady-flame', 'swift-dash', 'bright-pulse', 'ember-magnet', 'thorn-glow', 'vital-ember', 'heavy-lantern'].map((id) => [id, 2]),
+  );
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon');
+  const cards = byId.get('boon-cards').children;
+  assert.equal(cards.length, 3, 'three boon cards rendered');
+  for (let i = 0; i < cards.length; i++) {
+    assert.ok(cards[i].innerHTML.includes('Already held ×2'),
+      `card ${i} shows its stack count, got: ${cards[i].innerHTML}`);
+  }
+  cards[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+
+  // With no stacks held, no card may claim one.
+  game.boonCounts = {};
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon');
+  for (const card of byId.get('boon-cards').children) {
+    assert.ok(!card.innerHTML.includes('Already held'), `no stack claim at 0 stacks, got: ${card.innerHTML}`);
+  }
+  byId.get('boon-cards').children[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+});
+
 test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   const pulseEl = byId.get('pulse-cd');
