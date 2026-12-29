@@ -19,7 +19,9 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
 - 18 automated tests including a 180-second headless gameplay smoke test.
 - Boon rolls always offer at least one damaging boon (Bright Pulse /
   Thorn Glow) when 3 are offered; previously ~36% of rolls had none.
-- Warden HP 60 (20 base pulses), tuned down from 85 after probe runs.
+- Warden HP 60 on wave 5 (20 base pulses), tuned down from 85 after probe
+  runs; +30 HP per later boss wave (90/120/150) so stacked Bright Pulse
+  does not trivialise wave-10+ Wardens.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 
 ## Quality assessment
@@ -60,7 +62,7 @@ push the player outside the arena.
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. Warden HP still does not scale with wave, so wave-10+ Wardens
-   trivialise under stacked Bright Pulse (now easier to draw, since every
-   3-boon roll guarantees a damaging option). Dash-strike damage (1) is
-   also still unvalidated by human feel.
+7. Warden HP now scales (+30 per boss wave after the first), but other
+   enemy HP is flat and wave difficulty grows only via counts/spawn rate;
+   reassess if later waves feel too easy or grindy. Dash-strike damage
+   (1) is also still unvalidated by human feel.

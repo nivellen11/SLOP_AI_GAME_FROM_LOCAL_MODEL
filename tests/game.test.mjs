@@ -95,6 +95,22 @@ test('warden falls to 20 base pulses (60 hp / 3 damage)', () => {
   assert.equal(g.kills, 1);
 });
 
+test('warden HP scales by +30 per boss wave after the first', () => {
+  const g = new Game(12);
+  for (const [wave, hp] of [[5, 60], [10, 90], [15, 120], [20, 150]]) {
+    g.startWave(wave);
+    g.spawnEnemy('warden');
+    const w = g.enemies.at(-1);
+    assert.equal(w.type, 'warden');
+    assert.equal(w.hp, hp, `wave ${wave} warden hp`);
+    assert.equal(w.maxHp, hp, `wave ${wave} warden maxHp`);
+  }
+  // Non-warden types do not scale with the wave.
+  g.startWave(10);
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).hp, 3, 'shade HP is flat');
+});
+
 test('brazier refuels the lantern', () => {
   const g = new Game(3); g.startGame();
   g.player.x = BRAZIERS[0].x; g.player.y = BRAZIERS[0].y; g.player.charge = 20;

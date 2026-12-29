@@ -4,6 +4,7 @@ import {
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
+  WARDEN_HP_PER_EXTRA_BOSS_WAVE,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave } from './waves.js';
@@ -140,8 +141,11 @@ export class Game {
       else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
       if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
     }
+    // Wardens grow tougher on later boss waves; other types never scale.
+    const extraBossWaves = Math.max(0, Math.floor(this.wave / 5) - 1);
+    const hp = type === 'warden' ? def.hp + extraBossWaves * WARDEN_HP_PER_EXTRA_BOSS_WAVE : def.hp;
     this.enemies.push({
-      type, x, y, radius: def.radius, hp: def.hp, maxHp: def.hp,
+      type, x, y, radius: def.radius, hp, maxHp: hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
     });

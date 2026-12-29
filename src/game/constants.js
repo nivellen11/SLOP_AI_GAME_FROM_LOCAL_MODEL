@@ -34,3 +34,8 @@ export const ENEMY_TYPES = {
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
 };
+
+// Each boss wave after the first adds this much Warden HP (wave 5: 60,
+// wave 10: 90, wave 15: 120, ...), so stacked Bright Pulse does not
+// trivialise later Wardens the way it does the first one.
+export const WARDEN_HP_PER_EXTRA_BOSS_WAVE = 30;

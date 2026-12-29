@@ -127,3 +127,35 @@ Append-only history. Newest entries at the bottom.
   waves, so later Wardens trivialise under stacked Bright Pulse —
   now easier to draw with this guarantee. The pre-existing uncommitted
   fix to `ralph.ps1` was left untouched and uncommitted.
+
+## Iteration 4 — Warden HP scales with boss wave — 2026-12-29
+- **Selected improvement:** Warden HP grows by +30 per boss wave after
+  the first: wave 5 stays 60, wave 10 is 90, wave 15 is 120.
+- **Reason:** The last two limitations flagged flat Warden HP: by wave
+  10 a player commonly holds 2–3 Bright Pulse stacks (5.4–6.6 pulse
+  damage), so a 60-HP Warden fell in ~10 pulses regardless of wave.
+  Linear +30 keeps the first boss at its probe-validated 60 HP while
+  holding later kill times roughly steady (probe: 17 pulses at wave 10
+  with 2 stacks, 19 at wave 15 with 3 stacks, vs 20 base pulses at
+  wave 5). Other enemy types are unchanged.
+- **Changes implemented:**
+  - `WARDEN_HP_PER_EXTRA_BOSS_WAVE` (30) tuning constant.
+  - `spawnEnemy()` scales only `warden` HP by
+    `max(0, floor(wave / 5) - 1)` extra boss waves; `maxHp` follows.
+  - Test: spawned Wardens on waves 5/10/15/20 have HP/maxHp
+    60/90/120/150 and a wave-10 shade stays at 3 HP. Design/progress
+    docs updated.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 19 tests incl.
+  the 180-second headless smoke test); inline pulse-count probe for
+  waves 5/10/15 at 0/2/3 Bright Pulse stacks.
+- **Verification results:** Pass, 19/19. Probe kill times: 20 pulses
+  (wave 5, no stacks), 17 pulses (wave 10, 2 stacks), 19 pulses
+  (wave 15, 3 stacks). No browser is available, so no visual
+  verification was performed or claimed.
+- **Remaining limitations:** Non-boss enemy HP is still flat (waves
+  grow only via counts/spawn rate); dash-strike damage is still
+  unvalidated by human feel. The pre-existing uncommitted fix to
+  `ralph.ps1` was left untouched and uncommitted.
