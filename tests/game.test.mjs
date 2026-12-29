@@ -764,6 +764,43 @@ test('a boss does not summon on the step the player dies', () => {
   assert.equal(g.enemies.length, 2, 'boss summoned nothing on the death step');
 });
 
+test('ember is not collected on the step the player dies', () => {
+  // Regression pin: iteration 27 stopped the enemy loop on the death
+  // step, but the ember tail after it still ran, so an ember at the
+  // player's feet scored +10 and refuelled after the run had ended.
+  const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [killer];
+  g.embers = [{ x: g.player.x, y: g.player.y, radius: 6, value: 6 }];
+  const score0 = g.score;
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'lethal contact ends the run');
+  assert.equal(g.score, score0, 'no score from an ember collected after death');
+  assert.equal(g.embers.length, 1, 'ember remains on the field');
+});
+
+test('separation does not move enemies on the step the player dies', () => {
+  // Same death-step guard as above, via the separation pass: it ran
+  // after the loop broke and shoved overlapping living enemies by
+  // ~6.6px even though the run was already over. Dead enemies killed
+  // earlier in the step must still be filtered out.
+  const g = new Game(94); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.applyBoon('thorn-glow');
+  const victim = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 0.04, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const a = { type: 'shade', x: 200, y: 200, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const b = { type: 'shade', x: 204, y: 200, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [victim, killer, a, b];
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'lethal contact ends the run');
+  assert.ok(victim.dead, 'thorn glow kills the victim before the death');
+  assert.equal(a.x, 200, 'separation does not shove after death');
+  assert.equal(b.x, 204, 'separation does not shove after death');
+  assert.equal(g.enemies.length, 3, 'dead victim is still filtered out');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];

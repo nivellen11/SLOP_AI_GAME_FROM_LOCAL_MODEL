@@ -436,6 +436,17 @@ export class Game {
         if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
       }
     }
+    if (this.state !== 'playing') {
+      // The player died during the enemy loop (or earlier this step):
+      // the step is over. Filter out enemies killed this step so no
+      // corpse is rendered, but run neither separation nor ember pickup
+      // — separation used to shove living enemies by ~6.6px and an
+      // ember at the player's feet scored +10 after the run had ended.
+      // Particles freeze too, which matches every later frame: update()
+      // returns at the top once the state is no longer 'playing'.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
     // Mild separation so enemies do not stack into one blob. Skip dead
     // enemies: they are filtered out below, so a corpse must not shove a
     // living enemy on its way out (the enemy loop above already skips
@@ -481,7 +492,8 @@ export class Game {
     }
     this.particles = this.particles.filter((part) => part.life > 0);
 
-    if (this.state !== 'playing') return; // hurtPlayer may have ended the run
+    // State is still 'playing' here: the death-step guard above returns
+    // before separation/embers, and nothing below it calls hurtPlayer().
     if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
       this.state = 'boon';
       this.offeredBoons = rollBoons(this.rng);

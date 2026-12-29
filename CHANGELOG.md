@@ -1117,3 +1117,57 @@ Append-only history. Newest entries at the bottom.
   exists yet. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 28 — The step ends when the player dies (separation/ember tail) — 2026-12-30
+- **Selected improvement:** `update()` now returns immediately after the
+  enemy loop when the player has died, instead of running the
+  separation and ember tail (and the redundant pre-waveclear state
+  guard) on the death step.
+- **Reason:** Baseline was green (66/66) with no recorded known bugs.
+  Iteration 27 stopped the enemy loop on the death step but explicitly
+  left the separation/ember/particle tail untouched; a probe confirmed
+  both tail effects were real: an ember at the player's feet scored
+  +10 and refuelled after `gameover` (score 0→10 in the probe, visible
+  in the final-stats/best score), and separation shoved overlapping
+  living enemies ±6.6px. Two other probe hypotheses were deliberately
+  left alone: a pulse continuing to hit after a bloom explosion kills
+  the player (the pulse is one atomic action, so breaking it would
+  make which enemies get hit depend on array order), and bloom-chain
+  double damage (judged defensible in iteration 23), plus regular
+  spawns burning one step of `spawnGrace` on their spawn step (1/60 s,
+  vs. boss summons which iteration 25 pinned to the next step).
+- **Changes implemented:**
+  - `src/game/game.js`: after the enemy loop, if `state !== 'playing'`
+    filter out dead enemies and return — separation and ember pickup
+    no longer run on the death step. Particles freeze one step early,
+    matching every later frame (where `update()` returns at the top).
+    The now-redundant `if (this.state !== 'playing') return;` before
+    the waveclear check was removed, with a comment noting nothing
+    between the new guard and the waveclear check calls `hurtPlayer()`.
+    No tuning numbers, speeds, HP, or cadences changed.
+  - Two new tests (66 → 68 total): an ember at the player's feet is
+    not collected (score unchanged, ember remains) on a lethal-contact
+    step, and separation does not move overlapping enemies on the
+    death step while a Thorn-Glow victim killed earlier that step is
+    still filtered out. Both failed before the fix (score 10 instead
+    of 0; 206.6 instead of 200) and pass after. Docs updated
+    (`PROGRESS.md` implemented list, known bugs, test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (66/66); the two new tests before the fix (2 fail) and after
+  (`node --test tests/game.test.mjs`, 53/53); temporary probes
+  re-run after (ember score 0→0, ember remains, separation positions
+  unchanged); full `npm run verify` after (syntax check for 15 files
+  + 68 tests incl. the 180-second headless smoke test). No balance
+  probe: only whether separation/embers run after `gameover` changed.
+- **Verification results:** Pass, 68/68. No browser is available, so no
+  visual verification was performed or claimed. The temporary probe
+  scripts were deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst pressure
+  remain unvalidated by human feel; no Playwright/browser verification
+  exists yet; a pulse still completes its hits if a bloom explosion
+  from that same pulse kills the player (by design, see above). The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

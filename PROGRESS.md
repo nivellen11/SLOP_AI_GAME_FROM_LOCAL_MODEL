@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 66 automated tests (51 game + 6 input-queue + 5 render + 4 main/overlay
+- 68 automated tests (53 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -105,7 +105,10 @@ score and settings.
   neighbour by up to ~6.6px on its way out.
 - The enemy loop stops on the step the player dies: a lethal contact (or a
   bloom explosion) sets `state` to `gameover`, and remaining enemies no
-  longer move, burn, or summon that step.
+  longer move, burn, or summon that step. The post-loop tail stops too:
+  separation no longer shoves living enemies and an ember at the player's
+  feet no longer scores +10 after death (dead enemies are still filtered
+  out that step).
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
   (dart bursts), separation pushes, and edge spawns (24px spawn points
@@ -127,7 +130,8 @@ not yet play-tested by a human; balance is plausible but unvalidated by feel.
 ## Known bugs
 None recorded. (The one-step post-death enemy-loop behaviour observed in
 iteration 26 was fixed in iteration 27: the enemy loop breaks once
-`hurtPlayer()` sets `gameover`.)
+`hurtPlayer()` sets `gameover`; the separation/ember tail on the death
+step was stopped in iteration 28.)
 Bugs found and fixed: the enemy loop kept processing remaining enemies
 on the step the player died (a far enemy moved 0.75px, a boss could
 summon), fixed in iteration 27; player HP going to −1 on a 2-damage hit at 1 HP
@@ -144,7 +148,8 @@ full step (fixed in iteration 17), and a stationary dash reused the
 previous dash direction (or south on the first dash) instead of the
 last walking direction (fixed in iteration 18), and the HUD said
 "Pulse ready" when charge was below the pulse cost (fixed in
-iteration 19).
+iteration 19), and separation/ember effects still ran on the death
+step after the enemy-loop break (fixed in iteration 28).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
