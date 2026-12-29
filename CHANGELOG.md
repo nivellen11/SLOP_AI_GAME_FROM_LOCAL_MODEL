@@ -60,3 +60,39 @@ Append-only history. Newest entries at the bottom.
   damage is unvalidated by human feel and may need tuning (see PROGRESS.md
   opportunity 7). The pre-existing uncommitted fix to `ralph.ps1` was
   left untouched and uncommitted.
+
+## Iteration 2 — Warden HP 85 → 60 — 2026-12-29
+- **Selected improvement:** Reduce Warden HP from 85 to 60.
+- **Reason:** Pulse-only kill time falls from 29 pulses (85 / 3 damage,
+  ~64 s at the 2.2 s cooldown) to 20 pulses (~44 s), and from 21 to 15
+  pulses with one Bright Pulse — directly cutting the first-boss grind
+  for runs that have not drawn a damage boon. A local headless probe
+  (temporary script, 6 seeds × 3 boon-pick strategies, kiting bot that
+  pulses/dashes/refuels) did *not* reproduce the 140–180 s grind quoted
+  in PROGRESS.md — cleared boss waves took 33–55 s before — so this
+  change is justified by the pulse-count arithmetic plus before/after
+  probe comparison, not by that earlier figure.
+- **Changes implemented:**
+  - `ENEMY_TYPES.warden.hp` 85 → 60 in `src/game/constants.js` only.
+  - Balance-pin test: a stationary warden survives 19 base pulses and
+    dies on the 20th (enemy repositioned before each pulse so pulse
+    knockback does not push it out of range and mask the HP check).
+  - Design/progress docs updated; PROGRESS.md opportunity 7 revised to
+    the remaining issues (no-damage boon rolls, flat boss HP scaling).
+- **Files affected:** `src/game/constants.js`, `tests/game.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 17 tests incl.
+  the 180-second headless smoke test); temporary probe re-run after
+  the change for before/after wave-5 durations.
+- **Verification results:** Pass, 17/17. Probe: all 11 comparable
+  cleared wave-5 runs were faster after the change (e.g. pick-first
+  seeds 2/3/5: 32.9→30.3, 40.4→35.0, 42.5→38.1 s; ~8–17% faster).
+  Runs that died before the warden could die kept identical death
+  times, as expected — a boss-HP change cannot affect pre-boss play.
+  No browser is available, so no visual verification was performed
+  or claimed.
+- **Remaining limitations:** Warden HP is still flat across boss waves,
+  so later Wardens trivialise under stacked Bright Pulse; boon rolls
+  can still offer no damaging boon (~36% of rolls). The temporary
+  probe script was deleted before commit; the pre-existing uncommitted
+  fix to `ralph.ps1` was left untouched and uncommitted.

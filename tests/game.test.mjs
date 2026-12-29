@@ -52,6 +52,28 @@ test('pulse damages nearby enemies and costs charge', () => {
   assert.equal(g.doPulse(), false, 'pulse is on cooldown');
 });
 
+test('warden falls to 20 base pulses (60 hp / 3 damage)', () => {
+  // Balance pin: the first boss must die to a pulse-only player in 20
+  // pulses (~44 s at the 2.2 s cooldown), not 29, so a run that has not
+  // yet drawn Bright Pulse does not grind. Dash/thorn hits shorten this.
+  const g = new Game(11); g.startGame();
+  const e = { type: 'warden', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 60, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  for (let i = 1; i <= 19; i++) {
+    // Pulse knockback would shove the stationary warden out of range;
+    // reset it in front of the player to isolate the HP arithmetic.
+    e.x = g.player.x + 50; e.y = g.player.y;
+    g.player.charge = 100; g.player.pulseCd = 0;
+    assert.equal(g.doPulse(), true, `pulse ${i} fires`);
+    assert.ok(!e.dead, `warden survives pulse ${i}`);
+  }
+  e.x = g.player.x + 50; e.y = g.player.y;
+  g.player.charge = 100; g.player.pulseCd = 0;
+  assert.equal(g.doPulse(), true);
+  assert.ok(e.dead, '20th pulse kills the warden');
+  assert.equal(g.kills, 1);
+});
+
 test('brazier refuels the lantern', () => {
   const g = new Game(3); g.startGame();
   g.player.x = BRAZIERS[0].x; g.player.y = BRAZIERS[0].y; g.player.charge = 20;

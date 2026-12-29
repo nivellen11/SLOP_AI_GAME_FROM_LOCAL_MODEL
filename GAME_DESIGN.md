@@ -44,7 +44,7 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 ## Enemy roster
 - **Shade** — basic chaser. **Skitter** — fast, zigzagging. **Brute** — slow,
   tanky, 2 damage. **Bloom** — explodes on death, hurting player and neighbours.
-  **Warden** (boss) — large, periodic shade summons.
+  **Warden** (boss) — large (60 HP, 20 base pulses), periodic shade summons.
 
 ## Progression
 Boon stacks only; no meta-progression, levels, or unlocks yet. Best score/wave

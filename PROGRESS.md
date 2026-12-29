@@ -16,7 +16,8 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 16 automated tests including a 180-second headless gameplay smoke test.
+- 17 automated tests including a 180-second headless gameplay smoke test.
+- Warden HP 60 (20 base pulses), tuned down from 85 after probe runs.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 
 ## Quality assessment
@@ -57,6 +58,8 @@ push the player outside the arena.
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. Tune dash-strike damage and boon variance: probe runs show boss waves can
-   grind to 140–180 s when Bright Pulse is missed for several waves, while
-   lucky rolls clear them in ~35 s.
+7. Boon variance remains: ~36% of 3-boon rolls offer no damaging boon
+   (Bright Pulse / Thorn Glow), so damage builds still depend on luck.
+   Warden HP was cut 85→60 this iteration; boss HP still does not scale
+   with wave, so wave-10+ Wardens trivialise under stacked Bright Pulse.
+   Dash-strike damage (1) is also still unvalidated by human feel.

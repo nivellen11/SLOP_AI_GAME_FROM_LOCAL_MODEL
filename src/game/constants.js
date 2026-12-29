@@ -32,5 +32,5 @@ export const ENEMY_TYPES = {
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },
   brute:   { hp: 12, speed: 34,  radius: 22, damage: 2, score: 40 },
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
-  warden:  { hp: 85, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
+  warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
 };
