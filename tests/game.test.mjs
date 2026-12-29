@@ -68,6 +68,41 @@ test('dash grants movement and a cooldown', () => {
   assert.ok(g.player.dashCd > 0);
 });
 
+test('dash strikes enemies it passes through, once per dash', () => {
+  const g = new Game(4); g.startGame();
+  const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  const x0 = e.x;
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  assert.equal(e.hp, 2, 'struck exactly once despite overlapping the whole dash');
+  assert.ok(e.x > x0, 'knocked along the dash direction');
+});
+
+test('dash does not strike enemies behind it', () => {
+  const g = new Game(4); g.startGame();
+  const e = { type: 'shade', x: g.player.x - 40, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  assert.equal(e.hp, 3, 'enemy behind the dash is untouched');
+});
+
+test('a second dash strikes again and can kill', () => {
+  const g = new Game(4); g.startGame();
+  const e = { type: 'skitter', x: g.player.x + 5, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  assert.equal(e.hp, 1, 'first dash leaves 1 hp');
+  e.x = g.player.x + 5; e.y = g.player.y; // back in front of the player
+  g.player.dashCd = 0;
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  assert.ok(e.dead, 'second dash kills');
+  assert.equal(g.kills, 1);
+});
+
 test('contact damage respects invulnerability', () => {
   const g = new Game(5); g.startGame();
   const hp0 = g.player.hp;

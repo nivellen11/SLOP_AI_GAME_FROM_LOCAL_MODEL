@@ -18,6 +18,8 @@ export const PULSE_DAMAGE = 3;
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
+export const DASH_DAMAGE = 1;
+export const DASH_KNOCKBACK = 30;
 
 export const CONTACT_INVULN = 0.9;
 export const EMBER_CHARGE_VALUE = 6;

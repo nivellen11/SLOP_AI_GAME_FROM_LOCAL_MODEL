@@ -18,7 +18,8 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 ## Core loop
 1. Survive a wave of spawning Shades / Skitters / Brutes / Blooms.
 2. Keep lantern charge up via braziers (corners) and ember pickups.
-3. Use pulse (Space) and dash (Shift) to control space and survive contact.
+3. Use pulse (Space) to clear a ring and dash (Shift) to control space, strike
+   through enemies, and survive contact.
 4. Clear the wave → choose 1 of 3 boons → next wave, harder and denser.
 5. Die → score, wave reached, and banish count are recorded; best score persists.
 
@@ -31,7 +32,7 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 |---|---|
 | Movement | WASD / arrows, 220 px/s, clamped to arena |
 | Pulse | Space; costs 14 charge, 2.2 s cooldown, AoE damage + knockback |
-| Dash | Shift; 0.18 s burst, brief invulnerability, 2.6 s cooldown |
+| Dash | Shift; 0.18 s burst, brief invulnerability, 2.6 s cooldown; strikes enemies passed through (1 damage + knockback, once per dash) |
 | Lantern charge | 0–100; drains 2.4/s; radius = 90 + charge·1.7 (+ boon) |
 | Braziers | 4 fixed corner glows; +30 charge/s inside radius |
 | Embers | Dropped by ~55% of kills; +6 charge, +10 score, magnet radius |

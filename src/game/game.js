@@ -2,7 +2,7 @@ import {
   ARENA_W, ARENA_H, PLAYER_RADIUS, PLAYER_SPEED, PLAYER_MAX_HP,
   LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
-  DASH_COOLDOWN, DASH_TIME, DASH_SPEED, CONTACT_INVULN,
+  DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
@@ -47,7 +47,7 @@ export class Game {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, invuln: 0,
-      dashTime: 0, dashDx: 0, dashDy: 1, facing: 1,
+      dashTime: 0, dashDx: 0, dashDy: 1, dashId: 0, facing: 1,
     };
   }
 
@@ -143,7 +143,7 @@ export class Game {
     this.enemies.push({
       type, x, y, radius: def.radius, hp: def.hp, maxHp: def.hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
-      seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0,
+      seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
     });
   }
 
@@ -224,6 +224,7 @@ export class Game {
     p.dashDy = len > 0 ? dy / len : p.dashDy;
     p.dashTime = DASH_TIME;
     p.dashCd = this.derivedStats().dashCd;
+    p.dashId += 1; // each dash may strike a given enemy at most once
     this.emit('dash');
     return true;
   }
@@ -252,6 +253,15 @@ export class Game {
       p.dashTime -= dt;
       p.x += p.dashDx * DASH_SPEED * dt;
       p.y += p.dashDy * DASH_SPEED * dt;
+      // Dashing through an enemy strikes it, once per dash. The dash's
+      // invulnerability already shields the player from its contact hit.
+      for (const e of this.enemies) {
+        if (e.dead || e.dashHitId === p.dashId) continue;
+        if (dist(e, p) < e.radius + p.radius) {
+          e.dashHitId = p.dashId;
+          this.damageEnemy(e, DASH_DAMAGE, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult);
+        }
+      }
     } else if (len > 0) {
       p.x += dx * PLAYER_SPEED * dt;
       p.y += dy * PLAYER_SPEED * dt;

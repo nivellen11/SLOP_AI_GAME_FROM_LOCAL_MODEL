@@ -4,17 +4,19 @@
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
 (plus a Warden boss every 5th wave) → 1-of-3 boon choice between waves →
 game over with score/best stats. Lantern charge drains constantly; braziers
-in the corners and embers refuel it. Pulse (Space), dash (Shift), pause
+in the corners and embers refuel it. Pulse (Space) clears a ring; dash
+(Shift) also strikes enemies it passes through. Pause
 (P/Esc), mute (M), persistent best score and settings.
 
 ## Implemented
 - Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
-  pulse/dash combat, braziers, embers, particles, events.
+  pulse/dash combat (dashing through an enemy strikes it once per dash),
+  braziers, embers, particles, events.
 - Canvas rendering with darkness/light-hole overlay, distinct enemy shapes,
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 13 automated tests including a 180-second headless gameplay smoke test.
+- 16 automated tests including a 180-second headless gameplay smoke test.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 
 ## Quality assessment
@@ -55,3 +57,6 @@ push the player outside the arena.
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
+7. Tune dash-strike damage and boon variance: probe runs show boss waves can
+   grind to 140–180 s when Bright Pulse is missed for several waves, while
+   lucky rolls clear them in ~35 s.
