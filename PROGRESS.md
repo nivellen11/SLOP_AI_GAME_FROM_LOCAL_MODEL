@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 61 automated tests (46 game + 6 input-queue + 5 render + 4 main/overlay
+- 63 automated tests (48 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -96,6 +96,11 @@ score and settings.
   wrong way exactly when the player needed to read its path. Wind-up and
   rest still face the player, as the dart chases then.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
+- Dead enemies no longer act in the enemy loop: `update()` iterates a
+  snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
+  on a summon tick no longer summons shades, dead enemies do not move
+  one extra step, and boss summons first act (and lose `spawnGrace`)
+  on the step after they spawn.
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
   (dart bursts), separation pushes, and edge spawns (24px spawn points

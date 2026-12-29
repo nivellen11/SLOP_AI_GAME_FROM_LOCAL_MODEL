@@ -998,3 +998,46 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 25 — Dead enemies do not act in the enemy loop — 2026-12-30
+- **Selected improvement:** The enemy update loop now iterates a
+  snapshot of `enemies` and skips dead ones, instead of iterating the
+  live array.
+- **Reason:** Baseline was green (61/61) with no recorded known bugs.
+  Auditing the enemy loop found a real defect: nothing skipped dead
+  enemies, so a Warden killed by a pulse on a summon tick
+  (`tick % 240 === 0`) still summoned two shades, and any enemy killed
+  by a pulse/dash strike moved one extra step toward the player before
+  being filtered out. A temporary probe confirmed both (dead boss →
+  `['shade', 'shade']`; dead shade moved 96 → 91.5px). The same live
+  iteration also visited boss summons pushed during the loop, making
+  them move off the 60px summon ring and burn a step of `spawnGrace`
+  on their spawn step — the 1/60 s effect noted as acceptable in
+  iteration 23, fixed here as part of the same invariant: enemies act
+  only while alive at their turn, and spawns act from the next step.
+- **Changes implemented:**
+  - `src/game/game.js`: `for (const e of [...this.enemies])` with an
+    early `if (e.dead) continue;`. No tuning numbers, speeds, HP, or
+    summon cadence changed; living enemies, the separation pass, and
+    the end-of-step dead filter are untouched.
+  - Two new tests (61 → 63 total): a pulse-killed Warden on a summon
+    tick leaves no enemies (and a pulse-killed shade stays at its
+    knockback position), and summons land exactly on the 60px ring
+    with full `spawnGrace` (0.35). Both failed before the fix.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (61/61); the two new tests before the fix (2 fail) and after (2/2);
+  probe re-run after (dead boss summons nothing, dead shade stationary,
+  summons at exactly 60px with grace 0.35); `node --test
+  tests/game.test.mjs` (48/48); full `npm run verify` after. No
+  balance probe: only when dead/newly-spawned enemies are processed
+  changed, not any stat or cadence.
+- **Verification results:** Pass, 63/63. No browser is available, so
+  no visual verification was performed or claimed. The temporary
+  probe scripts were deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

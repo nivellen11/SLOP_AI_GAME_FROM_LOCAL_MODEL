@@ -658,6 +658,50 @@ test('spawned enemies are always inside the arena', () => {
   }
 });
 
+test('dead enemies do not act in the enemy loop: no summons, no movement', () => {
+  // Regression pin: the enemy loop processed every enemy in this.enemies
+  // without skipping dead ones, so a Warden killed by a pulse on a
+  // summon tick (tick 240) still summoned two shades, and a dead shade
+  // moved one extra step toward the player.
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  const warden = { type: 'warden', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 3, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [warden];
+  g.tick = 239; // next update is a summon tick
+  assert.equal(g.doPulse(), true);
+  assert.ok(warden.dead, 'pulse kills the warden');
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 0, 'dead boss summons nothing and is filtered out');
+
+  // A dead enemy must not move in the enemy loop either: pulse knockback
+  // puts the shade at +96; one update must leave it there.
+  const g2 = new Game(99); g2.startGame(); g2.spawnQueue = [];
+  const shade = { type: 'shade', x: g2.player.x + 50, y: g2.player.y, radius: 13, hp: 3, maxHp: 3, speed: 600, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g2.enemies = [shade];
+  assert.equal(g2.doPulse(), true);
+  assert.ok(shade.dead, 'pulse kills the shade');
+  assert.equal(shade.x - g2.player.x, 96, 'knockback position before the update');
+  g2.update(1 / 60, {});
+  assert.equal(shade.x - g2.player.x, 96, 'dead shade does not move in the enemy loop');
+});
+
+test('boss summons first act on the next step, not their spawn step', () => {
+  // The enemy loop used to iterate the live array, so summons pushed by
+  // a boss were visited in the same step: they moved off the summon
+  // ring and burned a step of spawnGrace before ever being rendered.
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [boss];
+  g.tick = 239;
+  g.update(1 / 60, {});
+  const shades = g.enemies.filter((e) => e.type === 'shade');
+  assert.equal(shades.length, 2, 'warden summoned two shades');
+  for (const s of shades) {
+    assert.ok(Math.abs(Math.hypot(s.x - boss.x, s.y - boss.y) - 60) < 1e-9,
+      'summon stays on the 60px ring until next step');
+    assert.equal(s.spawnGrace, 0.35, 'summon keeps its full spawnGrace');
+  }
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];

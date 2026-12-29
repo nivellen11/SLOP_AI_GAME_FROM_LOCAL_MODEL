@@ -370,7 +370,12 @@ export class Game {
     }
 
     const lightR = this.lanternRadius();
-    for (const e of this.enemies) {
+    // Iterate a snapshot and skip the dead: enemies killed by a pulse,
+    // dash strike or bloom explosion earlier this step must not move or
+    // (for a boss) summon, and summons spawned this step first act on
+    // the next one (keeping their full spawnGrace and summon ring).
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
       if (e.spawnGrace > 0) e.spawnGrace -= dt;
       if (e.touchCd > 0) e.touchCd -= dt;
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
