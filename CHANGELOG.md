@@ -785,6 +785,54 @@ Append-only history. Newest entries at the bottom.
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
 
+## Iteration 23 — Dart faces its locked burst direction — 2026-12-30
+- **Selected improvement:** A bursting dart now renders facing its
+  locked `dartDx/dartDy` (diamond and eyes), instead of always facing
+  the player.
+- **Reason:** Baseline was green (58/58) with no recorded known bugs.
+  A simulation audit/probe found no new defect (bloom chain damage
+  stacks per explosion, which is defensible; boss summons and regular
+  spawns both burn one step of spawn grace on their spawn step, a
+  1/60 s effect; coincident-enemy separation is a measure-zero case),
+  so this iteration fixed a feedback-truth defect of the same class as
+  iterations 15 and 19: the dart's shape was documented as pointing
+  "at the player, so its burst direction reads", but during a burst
+  the dart travels along the direction locked at wind-up expiry — the
+  shape pointed the wrong way exactly when the player needed to read
+  its path to step aside (design principle 3). No simulation,
+  tuning, or balance behaviour changed.
+- **Changes implemented:**
+  - `src/render.js`: `drawEnemy()` computes a single facing vector —
+    `dartDx/dartDy` while `dartPhase === 2` (guarded on numeric
+    values), the player position otherwise — used for both the dart
+    diamond's rotation and the eye offset, so wind-up/rest still face
+    the player (the dart chases then) and a stale lock is ignored
+    before the burst starts.
+  - Two new tests in `tests/render.test.mjs` (58 → 60 total), with
+    `closePath()`/`rotate()` recording added to the canvas stub (the
+    dart path had never been drawn headlessly before): a west-locked
+    burst with the player to the east rotates π and puts both eyes
+    west of the dart; a wind-up with a stale west lock and the player
+    east still rotates 0 with eyes east. The burst test failed before
+    the fix (`rotates 0`) and passes after.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (58/58); `node --test tests/render.test.mjs` before the fix (burst
+  test fails, wind-up control passes) and after (5/5); full
+  `npm run verify` after. No balance probe: rendering only, the
+  simulation is untouched. The temporary probe script was deleted
+  before commit.
+- **Verification results:** Pass, 60/60. No browser is available, so
+  the dart's shape was not visually inspected in a real browser; the
+  rotation/eye positions it is drawn at are pinned headlessly. No
+  visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
 ## Iteration 20 — Boss summons spawn near the boss — 2026-12-30
 - **Selected improvement:** Boss summons (Warden shades, Husk skitters,
   Pyre blooms) now appear on a 60px ring around the boss, re-rolled to

@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 58 automated tests (46 game + 6 input-queue + 3 render + 3 main/overlay
+- 60 automated tests (46 game + 6 input-queue + 5 render + 3 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -87,6 +87,11 @@ score and settings.
 - Boss summons appear on a 60px ring around the boss (re-rolled to stay
   ≥80px from the player, spawn grace intact) instead of on the arena edge
   like ordinary spawns, so they actually pressure the boss fight.
+- A bursting dart faces its locked `dartDx/dartDy` (diamond and eyes),
+  not the player: during a burst the dart travels along the direction
+  locked at wind-up expiry, so the old player-facing shape pointed the
+  wrong way exactly when the player needed to read its path. Wind-up and
+  rest still face the player, as the dart chases then.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement

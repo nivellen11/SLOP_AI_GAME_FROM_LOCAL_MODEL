@@ -88,10 +88,19 @@ export class Renderer {
 
   drawEnemy(ctx, e, game) {
     const inLight = Math.hypot(e.x - game.player.x, e.y - game.player.y) < game.lanternRadius();
+    // Face the locked burst direction while bursting (the dart travels
+    // along dartDx/dartDy, not toward the player, once the wind-up locks
+    // it); in every other phase the dart chases the player, so face that.
+    const bursting = e.type === 'dart' && e.dartPhase === 2
+      && typeof e.dartDx === 'number' && typeof e.dartDy === 'number';
+    const faceDx = bursting ? e.dartDx : game.player.x - e.x;
+    const faceDy = bursting ? e.dartDy : game.player.y - e.y;
+    const faceLen = Math.hypot(faceDx, faceDy) || 1;
     ctx.beginPath();
     if (e.type === 'dart') {
-      // Diamond pointing at the player, so its burst direction reads.
-      const angle = Math.atan2(game.player.y - e.y, game.player.x - e.x);
+      // Diamond pointing the way the dart is actually travelling, so its
+      // burst direction reads.
+      const angle = Math.atan2(faceDy, faceDx);
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(angle);
@@ -117,10 +126,9 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    // Eyes face the player so threat direction reads at a glance.
-    const dx = game.player.x - e.x, dy = game.player.y - e.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const ex = (dx / len) * e.radius * 0.45, ey = (dy / len) * e.radius * 0.45;
+    // Eyes face the way the enemy travels (the player, or a bursting
+    // dart's locked direction) so threat direction reads at a glance.
+    const ex = (faceDx / faceLen) * e.radius * 0.45, ey = (faceDy / faceLen) * e.radius * 0.45;
     ctx.fillStyle = '#ff5a6a';
     ctx.beginPath(); ctx.arc(e.x + ex - 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(e.x + ex + 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();

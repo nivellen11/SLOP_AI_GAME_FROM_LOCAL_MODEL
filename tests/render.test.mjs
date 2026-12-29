@@ -9,12 +9,15 @@ import { Game } from '../src/game/game.js';
 // be hardcoded to the base 130px regardless of Bright Pulse stacks.
 function makeCtx() {
   const arcs = [];
+  const rotates = [];
   const gradient = { addColorStop() {} };
   const ctx = {
     arcs,
+    rotates,
     save() {}, restore() {}, translate() {}, beginPath() {},
-    moveTo() {}, lineTo() {}, stroke() {}, fill() {}, fillRect() {},
+    moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {}, fillRect() {},
     strokeRect() {}, clearRect() {}, drawImage() {},
+    rotate(a) { rotates.push(a); },
     createRadialGradient: () => gradient,
     arc(x, y, r) { arcs.push({ x, y, r }); },
   };
@@ -67,4 +70,38 @@ test('no pulse flash ring is drawn when pulseFlash has expired', () => {
   g.pulseFlash = 0;
   renderer.draw(g);
   assert.deepEqual(playerArcRadii(mainCtx, g), [14], 'only the player body arc');
+});
+
+const makeDart = (dartPhase, dartDx, dartDy) => ({
+  type: 'dart', x: 300, y: 300, radius: 11, hp: 99, maxHp: 99, speed: 0,
+  damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  dartPhase, dartTimer: 0.1, dartDx, dartDy,
+});
+
+test('dart faces its locked burst direction, not the player, during a burst', () => {
+  // Regression pin: the diamond (and eyes) used to rotate toward the
+  // player in every phase, so during a burst — which travels along the
+  // locked dartDx/dartDy set at wind-up expiry — the shape pointed the
+  // wrong way exactly when the player needs to read its path.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = [makeDart(2, -1, 0)]; // bursting west; player is east (480, 300)
+  renderer.draw(g);
+  assert.ok(mainCtx.rotates.includes(Math.PI) || mainCtx.rotates.includes(-Math.PI),
+    `burst diamond points west (locked), got rotates ${mainCtx.rotates}`);
+  const eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
+  assert.equal(eyes.length, 2, 'two eye arcs drawn');
+  assert.ok(eyes.every((a) => a.x < 300), `eyes face the burst direction west, got ${JSON.stringify(eyes)}`);
+});
+
+test('dart still faces the player during wind-up, before the burst locks', () => {
+  // During wind-up the dart crawls toward the player and the lock is not
+  // set yet (a stale dartDx from a previous burst must be ignored).
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = [makeDart(1, -1, 0)]; // winding up; player east, stale lock west
+  renderer.draw(g);
+  assert.ok(mainCtx.rotates.includes(0), `wind-up diamond points at the player (east), got rotates ${mainCtx.rotates}`);
+  const eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
+  assert.ok(eyes.every((a) => a.x > 300), `wind-up eyes face the player east, got ${JSON.stringify(eyes)}`);
 });
