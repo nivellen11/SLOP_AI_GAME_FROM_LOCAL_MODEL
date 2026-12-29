@@ -23,6 +23,26 @@ test('waves grow and boss waves occur every 5th wave', () => {
   assert.deepEqual(buildWave(3), buildWave(3), 'wave composition is seeded');
 });
 
+test('boss waves trim a shuffled add pool, keeping every enemy type', () => {
+  // Regression pin: buildWave() grouped adds by type and sliced the first
+  // 55% before shuffling, so wave 5 was 16 shades + Warden and later boss
+  // waves had no brutes/blooms at all. Trimming after shuffling keeps
+  // ~55% of the non-boss pool plus exactly one Warden.
+  for (const n of [5, 10, 15, 20, 25]) {
+    const wave = buildWave(n);
+    const count = (t) => wave.filter((x) => x === t).length;
+    assert.equal(count('warden'), 1, `wave ${n} has exactly one warden`);
+    assert.ok(count('shade') > 0, `wave ${n} keeps shades`);
+    assert.ok(count('skitter') > 0, `wave ${n} keeps skitters`);
+    assert.ok(count('brute') > 0, `wave ${n} keeps brutes`);
+    assert.ok(count('bloom') > 0, `wave ${n} keeps blooms`);
+    // Fewer adds than the neighbouring non-boss wave would spawn, but not
+    // a mono-type wave: total stays within 55%-ish of the full pool.
+    assert.ok(wave.length < buildWave(n - 1).length + 1, `wave ${n} has fewer adds than a full wave`);
+  }
+  assert.deepEqual(buildWave(10), buildWave(10), 'boss wave composition is seeded');
+});
+
 test('boon roll returns 3 distinct known boons', () => {
   const rolled = rollBoons(mulberry32(7));
   assert.equal(rolled.length, 3);

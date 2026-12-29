@@ -239,3 +239,40 @@ Append-only history. Newest entries at the bottom.
   The temporary probe script was deleted before commit; the
   pre-existing uncommitted fix to `ralph.ps1` was left untouched
   and uncommitted.
+
+## Iteration 7 — Boss waves keep every enemy type — 2026-12-29
+- **Selected improvement:** Fix boss-wave composition: shuffle the add
+  pool before trimming it to ~55%, instead of slicing the type-grouped
+  list first.
+- **Reason:** A wave probe showed the bug directly: wave 5 was
+  16 shades + Warden (no skitters, brutes, or blooms) and waves
+  10/15/20/25 had only 1–2 skitters and no brutes or blooms at all.
+  `buildWave()` appended adds by type, so `slice(0, 55%)` kept the
+  shade block (and the edge of the skitter block) and discarded the
+  rest, defeating the intended mixed boss-wave fights.
+- **Changes implemented:**
+  - `buildWave()` now shuffles the non-boss pool, takes
+    `BOSS_WAVE_ADD_FRACTION` (0.55, new `constants.js` entry) of it,
+    then adds the Warden and shuffles again so it does not always
+    arrive last and exactly one Warden is spawned.
+  - Regression test over boss waves 5/10/15/20/25: exactly one
+    Warden, at least one of each other type, fewer spawns than the
+    previous full wave, and deterministic composition.
+- **Files affected:** `src/game/waves.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 22 tests incl.
+  the 180-second headless smoke test); wave-composition probe before
+  and after the change.
+- **Verification results:** Pass, 22/22. Probe after: wave 5 =
+  9 shades / 3 skitters / 1 brute / 2 blooms + Warden (16 total);
+  wave 10 = 13/6/3/4 + Warden; wave 20 = 24/12/6/5 + Warden.
+  Non-boss waves are byte-identical to before (same seeded shuffle).
+  No browser is available, so no visual verification was performed
+  or claimed.
+- **Remaining limitations:** Charge-drain / wave-size balance,
+  dash-strike damage, and linear scaling of non-damaging boons remain
+  unvalidated by human feel. The temporary probe script lives in
+  `C:\Temp\opencode` (outside the repo, not staged); the
+  pre-existing uncommitted fix to `ralph.ps1` was left untouched
+  and uncommitted.

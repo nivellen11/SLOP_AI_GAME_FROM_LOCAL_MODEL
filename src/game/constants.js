@@ -46,3 +46,7 @@ export const WARDEN_HP_PER_EXTRA_BOSS_WAVE = 30;
 // did. Wardens scale separately, above, and are not affected by this.
 export const ENEMY_HP_TIER_WAVES = 5;
 export const ENEMY_HP_PER_TIER = 1;
+
+// Boss waves keep this fraction of the usual add pool (the Warden is added
+// on top), so the fight stays readable without discarding whole enemy types.
+export const BOSS_WAVE_ADD_FRACTION = 0.55;

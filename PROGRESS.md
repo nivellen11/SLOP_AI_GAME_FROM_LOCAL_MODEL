@@ -16,7 +16,7 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 20 automated tests including a 180-second headless gameplay smoke test.
+- 22 automated tests including a 180-second headless gameplay smoke test.
 - Non-warden enemy HP grows +1 per 5-wave tier (waves 1–5 base, 6–10 +1,
   11–15 +2, …), so stacked damage boons do not one-shot everything late.
 - Damaging boons (Bright Pulse, Thorn Glow) scale with sqrt(stacks):
@@ -28,6 +28,10 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
 - Warden HP 60 on wave 5 (20 base pulses), tuned down from 85 after probe
   runs; +30 HP per later boss wave (90/120/150) so stacked Bright Pulse
   does not trivialise wave-10+ Wardens.
+- Boss waves keep ~55% of a shuffled add pool (Warden on top), so every
+  boss wave mixes shades/skitters/brutes/blooms; trimming the grouped
+  list before shuffling used to make wave 5 shade-only and drop
+  brutes/blooms from later boss waves.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 
 ## Quality assessment
@@ -36,9 +40,10 @@ browser-verified visually (no browser/Playwright in this environment) and
 not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
-None known at initialization. Two bugs were found and fixed during baseline
-testing: boon rolls returned objects instead of IDs, and knockback could
-push the player outside the arena.
+None known. Bugs found and fixed: boon rolls returned objects instead of
+IDs, knockback could push the player outside the arena, and boss waves
+were shade-only (type-grouped list trimmed before shuffling; fixed in
+iteration 7).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright

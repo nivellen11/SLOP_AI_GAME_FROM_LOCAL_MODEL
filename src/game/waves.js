@@ -1,4 +1,5 @@
 import { mulberry32, shuffle } from './rng.js';
+import { BOSS_WAVE_ADD_FRACTION } from './constants.js';
 
 // Returns an ordered spawn list of enemy type ids for wave `n` (1-based).
 // Difficulty grows monotonically; every 5th wave is a Warden boss wave.
@@ -12,9 +13,14 @@ export function buildWave(n) {
   if (n >= 3) add('brute', Math.floor(n / 2));
   if (n >= 4) add('bloom', 1 + Math.floor(n / 3));
   if (n % 5 === 0) {
-    add('warden', 1);
-    // Boss waves spawn fewer adds so the fight stays readable.
-    return shuffle(rng, list.slice(0, Math.ceil(list.length * 0.55)).concat('warden'));
+    // Boss waves spawn fewer adds so the fight stays readable. Shuffle
+    // BEFORE trimming: `list` is grouped by type (all shades, then
+    // skitters, ...), so slicing first kept only shades (+1 skitter) and
+    // dropped brutes/blooms entirely. Trimming the shuffled pool keeps
+    // ~BOSS_WAVE_ADD_FRACTION of every type, then the Warden is added on
+    // top and shuffled in so it does not always arrive last.
+    const trimmed = shuffle(rng, list).slice(0, Math.ceil(list.length * BOSS_WAVE_ADD_FRACTION));
+    return shuffle(rng, [...trimmed, 'warden']);
   }
   return shuffle(rng, list);
 }
