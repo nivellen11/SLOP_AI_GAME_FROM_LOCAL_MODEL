@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 72 automated tests (57 game + 6 input-queue + 5 render + 4 main/overlay
+- 74 automated tests (59 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -118,6 +118,11 @@ score and settings.
   sat inside boss radii of 28–30px). Previously a pulsed shade at the
   left edge went to x = −22 — invisible, yet still dealing Thorn Glow
   and contact damage.
+- Contact `touchCd` is consumed only by a landed hit: `hurtPlayer()`
+  now returns whether damage landed, so a contact blocked by
+  invulnerability or a dash no longer sets the 0.6 s per-enemy cooldown
+  and delays the next hit past the shield's expiry (a dash-blocked hit
+  now lands on the first step after the dash, not ~0.42 s later).
 - Each browser run gets a fresh RNG seed: `Game.startGame(seed)` reseeds
   when a seed is supplied (omitting it keeps the construction seed, so
   headless tests stay reproducible), and `main.js` passes a new seed on
@@ -159,7 +164,9 @@ previous dash direction (or south on the first dash) instead of the
 last walking direction (fixed in iteration 18), and the HUD said
 "Pulse ready" when charge was below the pulse cost (fixed in
 iteration 19), and separation/ember effects still ran on the death
-step after the enemy-loop break (fixed in iteration 28).
+step after the enemy-loop break (fixed in iteration 28), and a
+contact blocked by invulnerability or a dash consumed `touchCd`,
+delaying the next hit past the shield's expiry (fixed in iteration 31).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
@@ -167,6 +174,12 @@ step after the enemy-loop break (fixed in iteration 28).
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
+- `update()` normalises movement input only when `len > 1`, so a
+  headless fractional input (e.g. `dx: 0.5`) walks/dashes at sub-unit
+  speed and records a non-unit `lastDx/lastDy`. Unreachable from the
+  keyboard `Input` getters (which return only -1/0/1); recorded by an
+  iteration-31 probe, not fixed there to keep that iteration to the
+  `touchCd` defect.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.

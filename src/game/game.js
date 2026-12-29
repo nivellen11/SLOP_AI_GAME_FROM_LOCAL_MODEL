@@ -3,6 +3,7 @@ import {
   LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
+  CONTACT_TOUCH_CD,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
@@ -254,8 +255,11 @@ export class Game {
     this.emit('explode', { x: bloom.x, y: bloom.y });
   }
 
+  // Returns whether damage actually landed: false when invulnerability
+  // or a dash blocked the hit, so callers (the contact check) can tell
+  // a landed hit from a blocked attempt.
   hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y) {
-    if (this.player.invuln > 0 || this.player.dashTime > 0) return;
+    if (this.player.invuln > 0 || this.player.dashTime > 0) return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
     this.player.charge = Math.max(0, this.player.charge - 8);
     this.player.invuln = CONTACT_INVULN;
@@ -268,6 +272,7 @@ export class Game {
       this.state = 'gameover';
       this.emit('gameover', { score: this.score, wave: this.wave });
     }
+    return true;
   }
 
   doPulse() {
@@ -454,7 +459,10 @@ export class Game {
       const dNow = dist(e, p);
       if (dNow < lightR && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
       if (!e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
-        if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
+        // Only a landed hit consumes touchCd: setting it on a hit blocked
+        // by invulnerability or a dash delayed the next hit past the
+        // shield's expiry (touchCd 0.6 s outlasted the 0.18 s dash).
+        if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y)) e.touchCd = CONTACT_TOUCH_CD;
       }
     }
     if (this.state !== 'playing') {

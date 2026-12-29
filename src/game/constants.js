@@ -22,6 +22,11 @@ export const DASH_DAMAGE = 1;
 export const DASH_KNOCKBACK = 30;
 
 export const CONTACT_INVULN = 0.9;
+// Per-enemy contact cooldown, set only when a hit actually lands (see
+// hurtPlayer()'s return value): a hit blocked by invulnerability or a
+// dash must not consume it, or the enemy's next hit is delayed past
+// the shield's expiry.
+export const CONTACT_TOUCH_CD = 0.6;
 export const EMBER_CHARGE_VALUE = 6;
 export const BRAZIER_RADIUS = 72;
 export const BRAZIER_REGEN = 30; // charge per second inside a brazier

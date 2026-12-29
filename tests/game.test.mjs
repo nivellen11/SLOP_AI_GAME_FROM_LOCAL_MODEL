@@ -484,6 +484,39 @@ test('contact hits on the step an enemy moves into range', () => {
   assert.equal(g.player.hp, 5, 'no second hit while invulnerable');
 });
 
+test('contact blocked by invulnerability does not consume touchCd', () => {
+  // Regression pin: the contact check set e.touchCd = 0.6 even when
+  // hurtPlayer() was blocked by invuln, so the enemy could not hit again
+  // until touchCd expired (~0.6 s) instead of as soon as invuln did.
+  // touchCd is a cooldown for a landed hit, not for an attempt.
+  const g = new Game(46); g.startGame(); g.spawnQueue = [];
+  const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.player.invuln = 0.05; // expires after three steps
+  step(g, 1);
+  assert.equal(g.player.hp, 6, 'invulnerable player takes no damage');
+  assert.equal(e.touchCd, 0, 'blocked contact does not consume touchCd');
+  step(g, 3); // invuln expires on the third of these steps
+  assert.equal(g.player.hp, 5, 'hit lands as soon as invulnerability expires');
+  assert.ok(Math.abs(e.touchCd - 0.6) < 1e-9, 'a landed hit does consume touchCd');
+});
+
+test('contact blocked by a dash does not consume touchCd', () => {
+  // Same defect via the dash shield: dash invulnerability lasts 0.18 s
+  // but touchCd lasted 0.6 s, so an enemy overlapped during a dash
+  // could not hurt the player for ~0.42 s after the dash ended.
+  const g = new Game(47); g.startGame(); g.spawnQueue = [];
+  const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.player.dashTime = 0.05; // still dashing after one step's decrement
+  step(g, 1);
+  assert.equal(g.player.hp, 6, 'dashing player takes no contact damage');
+  assert.equal(e.touchCd, 0, 'dash-blocked contact does not consume touchCd');
+  g.player.dashTime = 0; // dash over, enemy still overlapping
+  step(g, 1);
+  assert.equal(g.player.hp, 5, 'hit lands on the first step after the dash');
+});
+
 test('thorn glow uses the post-move position', () => {
   // Lantern radius at full charge is 90 + 100*1.7 = 260. An enemy at
   // +262px moves 16.7px in one step at 1000 px/s (darkness, full speed)

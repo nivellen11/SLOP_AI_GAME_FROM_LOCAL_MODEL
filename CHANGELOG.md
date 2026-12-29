@@ -1276,3 +1276,56 @@ Append-only history. Newest entries at the bottom.
   wave number by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 31 — Blocked contacts no longer consume touchCd — 2026-12-30
+- **Selected improvement:** The enemy contact check now sets
+  `touchCd` only when `hurtPlayer()` actually lands damage, instead
+  of on every contact attempt.
+- **Reason:** Baseline was green (72/72) with no recorded known bugs.
+  A probe found a real accounting defect: the contact check set
+  `touchCd = 0.6` even when `hurtPlayer()` returned early because of
+  invulnerability or dash invulnerability. With a dash (0.18 s) that
+  delayed the next hit by ~0.42 s past the dash's end; with
+  invulnerability the 0.6 s cooldown also masked the 0.9 s shield.
+  `touchCd` is a cooldown for a landed hit, not for an attempt, so
+  blocked attempts should leave it untouched. (The same probe found
+  that `update()` normalises movement only when `len > 1`, so a
+  headless fractional input walks/dashes at sub-unit speed; that is
+  unreachable from the keyboard `Input` getters, which return only
+  -1/0/1, so it was recorded in PROGRESS.md rather than bundled here.)
+- **Changes implemented:**
+  - `hurtPlayer()` in `src/game/game.js` now returns `false` when
+    blocked by invulnerability/`dashTime` and `true` when damage
+    lands (including a lethal hit); `explode()`'s call ignores the
+    return value as before.
+  - The contact check sets `e.touchCd = CONTACT_TOUCH_CD` only when
+    `hurtPlayer()` returns `true`. The literal `0.6` moved to a new
+    `CONTACT_TOUCH_CD` constant in `src/game/constants.js`, per the
+    tuning-numbers convention. No damage amounts, cooldown values, or
+    cadences changed.
+  - Two new tests in `tests/game.test.mjs` (72 → 74 total): an
+    invulnerability-blocked contact leaves `touchCd` at 0 and the hit
+    lands as soon as invuln expires (setting `touchCd` on the landed
+    hit), and a dash-blocked contact leaves `touchCd` at 0 with the
+    hit landing on the first step after the dash. Both failed before
+    the fix (`touchCd` 0.6 on the blocked step).
+- **Files affected:** `src/game/game.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (72/72); the two new tests before the fix (2 fail) and after
+  (2/2); temporary probe re-run after (blocked hit leaves
+  `touchCd` 0; dash-blocked hit lands on the dash's final step);
+  full `npm run verify` after (syntax check + 74 tests incl. the
+  180-second headless smoke test). No balance probe: damage,
+  invulnerability, dash duration and the `touchCd` value are
+  unchanged — only whether a blocked attempt consumes the cooldown.
+- **Verification results:** Pass, 74/74. No browser is available, so
+  no visual verification was performed or claimed. The temporary
+  probe scripts were deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The fractional-input normalisation note
+  above is recorded in PROGRESS.md known limitations. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
