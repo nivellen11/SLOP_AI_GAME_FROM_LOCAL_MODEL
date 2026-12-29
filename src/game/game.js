@@ -86,6 +86,16 @@ export class Game {
     return LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
   }
 
+  // Keep every enemy inside the arena: knockback, separation pushes, and
+  // dart bursts all move enemies directly, and an enemy pushed past an
+  // edge used to vanish from the canvas while still dealing Thorn Glow
+  // and contact damage — the enemy-side version of the player knockback
+  // bug fixed in iteration 0.
+  clampEnemy(e) {
+    e.x = clamp(e.x, e.radius, ARENA_W - e.radius);
+    e.y = clamp(e.y, e.radius, ARENA_H - e.radius);
+  }
+
   // Fraction of enemy speed inside the lantern radius, weakening with
   // wave tier so the light bubble stops being a safe holding pen late.
   lightSlowFactor() {
@@ -163,6 +173,10 @@ export class Game {
       else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
       if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
     }
+    // Edge spawn coordinates (24px) sit inside large enemy radii (bosses
+    // are 28-30px), so clamp into the arena the same as knockback.
+    x = clamp(x, def.radius, ARENA_W - def.radius);
+    y = clamp(y, def.radius, ARENA_H - def.radius);
     // Bosses grow tougher on later boss waves (Wardens per 5 waves, Husks
     // per 10, Pyres per 15); other types gain +1 HP per 5-wave tier
     // instead, so stacked damage boons stay relevant without making early
@@ -195,6 +209,7 @@ export class Game {
       enemy.x += (knockDx / len) * knockForce;
       enemy.y += (knockDy / len) * knockForce;
     }
+    this.clampEnemy(enemy);
     if (enemy.hp <= 0 && !enemy.dead) {
       enemy.dead = true;
       this.kills += 1;
@@ -376,6 +391,7 @@ export class Game {
       const moveY = inBurst ? e.dartDy : toPlayer.y / d;
       e.x += moveX * speed * dt;
       e.y += moveY * speed * dt;
+      this.clampEnemy(e);
       if (inLight && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
       if (!e.dead && e.spawnGrace <= 0 && d < e.radius + p.radius) {
         if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
@@ -395,6 +411,7 @@ export class Game {
         }
       }
     }
+    for (const e of this.enemies) this.clampEnemy(e);
     this.enemies = this.enemies.filter((e) => !e.dead);
 
     // Embers.

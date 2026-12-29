@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 36 automated tests including a 180-second headless gameplay smoke test,
+- 39 automated tests including a 180-second headless gameplay smoke test,
   plus 42 runner regression tests (`npm run test:ralph`, PowerShell 5.1
   and pwsh 7).
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
@@ -57,6 +57,12 @@ score and settings.
   unchanged; a first-pick kiting-bot probe (3 seeds × 600 s) went from
   waves 13–16 / no deaths to waves 14–15 with one death on wave 10.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
+- Enemies can no longer be pushed outside the arena: `clampEnemy()`
+  bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
+  (dart bursts), separation pushes, and edge spawns (24px spawn points
+  sat inside boss radii of 28–30px). Previously a pulsed shade at the
+  left edge went to x = −22 — invisible, yet still dealing Thorn Glow
+  and contact damage.
 - Hardened Ralph runner: native commands judged by exit code with
   stdout/stderr captured separately (git LF/CRLF warnings no longer abort
   the loop under PowerShell 5.1), bounded start-failure retries,
@@ -71,9 +77,10 @@ not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
 None known. Bugs found and fixed: boon rolls returned objects instead of
-IDs, knockback could push the player outside the arena, and boss waves
-were shade-only (type-grouped list trimmed before shuffling; fixed in
-iteration 7).
+IDs, knockback could push the player outside the arena, boss waves were
+shade-only (type-grouped list trimmed before shuffling; fixed in
+iteration 7), and knockback/separation/bursts/spawns could push enemies
+outside the arena (fixed in iteration 13).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
@@ -111,6 +118,10 @@ iteration 7).
    cost survival bots a wave or two. The damaging kiting bot still
    reaches waves 18–19; the next lever is further structural work
    (e.g. contact pressure, a third boss), not another scalar.
+   Shortening `CONTACT_INVULN` 0.9 → 0.4 was probed (6 seeds × 600 s,
+   damaging-preferring kiting bot) and came back byte-identical — the bot
+   never takes a second contact inside that window — so it was reverted;
+   contact pressure would need a range/damage change, not invuln duration.
 3. Use mouse aim for a directed pulse variant, or add a second active ability.
 4. Touch controls and gamepad support.
 5. Richer boon interactions (three bosses and a Dart now exist); Dart

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -496,6 +496,53 @@ test('ember pickup restores charge and score', () => {
   assert.ok(g.player.charge > 10);
   assert.ok(g.score >= 10);
   assert.equal(g.embers.length, 0);
+});
+
+test('pulse knockback cannot push an enemy outside the arena', () => {
+  // Regression pin: a shade at the left spawn edge (x=24) pulsed from the
+  // right took 46px of knockback to x=-22 — off the canvas, yet still
+  // dealing Thorn Glow / contact damage. It now clamps at its radius.
+  const g = new Game(41); g.startGame();
+  const e = { type: 'shade', x: 24, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.player.x = 74; // 50px to the right, so knockback pushes the enemy left
+  assert.equal(g.doPulse(), true);
+  assert.ok(e.hp < 99, 'pulse still damages the clamped enemy');
+  assert.equal(e.x, 13, 'knockback clamps at the arena edge');
+  assert.ok(e.y >= e.radius && e.y <= ARENA_H - e.radius);
+});
+
+test('separation pushes and dart bursts cannot push enemies outside the arena', () => {
+  const g = new Game(42); g.startGame();
+  // Two overlapping shades at the left edge: separation pushes one out.
+  g.enemies = [
+    { type: 'shade', x: 13, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    { type: 'shade', x: 15, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+  ];
+  step(g, 1);
+  for (const e of g.enemies) {
+    assert.ok(e.x >= e.radius && e.x <= ARENA_W - e.radius, 'separation keeps x in bounds');
+    assert.ok(e.y >= e.radius && e.y <= ARENA_H - e.radius, 'separation keeps y in bounds');
+  }
+  // A dart bursting left from x=20 would travel to x=-32 in 0.2s.
+  const dart = { type: 'dart', x: 20, y: 100, radius: 11, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, dartPhase: 2, dartTimer: 10, dartDx: -1, dartDy: 0 };
+  g.enemies = [dart];
+  step(g, 12);
+  assert.equal(dart.x, 11, 'burst movement clamps at the arena edge');
+});
+
+test('spawned enemies are always inside the arena', () => {
+  // Edge spawns at 24px sit inside boss radii (28-30px); spawning used to
+  // place large enemies partly off-canvas before their first move.
+  const g = new Game(43); g.startWave(6);
+  for (const type of Object.keys(ENEMY_TYPES)) {
+    for (let i = 0; i < 50; i++) {
+      g.spawnEnemy(type);
+      const e = g.enemies.at(-1);
+      assert.ok(e.x >= e.radius && e.x <= ARENA_W - e.radius, `${type} spawn x in bounds`);
+      assert.ok(e.y >= e.radius && e.y <= ARENA_H - e.radius, `${type} spawn y in bounds`);
+    }
+  }
 });
 
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {

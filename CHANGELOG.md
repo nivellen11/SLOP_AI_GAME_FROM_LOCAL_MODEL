@@ -506,3 +506,45 @@ Append-only history. Newest entries at the bottom.
   were left untouched and uncommitted; the pre-existing uncommitted
   `PROGRESS.md` Pyre documentation was carried forward in this
   commit alongside the Dart entry.
+
+## Iteration 13 — Enemies stay inside the arena — 2026-12-29
+- **Selected improvement:** Clamp enemy positions to the arena at every
+  site that moves them — knockback, movement, separation, and spawning.
+- **Reason:** The iteration's first hypothesis was contact pressure via
+  shortening `CONTACT_INVULN` 0.9 → 0.4 s (making the per-enemy
+  `touchCd` meaningful). A kiting-bot probe (6 seeds × 600 s,
+  damaging-preferring) came back byte-identical — the bot never takes a
+  second contact inside that window — so the change was reverted as
+  noise, the same failure mode as prior single-knob probes. Inspecting
+  the contact path instead surfaced a real bounds bug: pulse/dash
+  knockback (46px) from a 24px spawn edge sent enemies to x = −22,
+  where they vanished from the canvas yet still dealt Thorn Glow and
+  contact damage — the enemy-side version of the player knockback bug
+  fixed in iteration 0. Separation pushes and dart bursts could do the
+  same, and edge spawns at 24px sat inside boss radii (28–30px).
+- **Changes implemented:**
+  - New `Game.clampEnemy()` helper, applied after knockback in
+    `damageEnemy()` (covers pulse and dash strikes), after the
+    per-enemy movement update (dart bursts), after the separation
+    pass, and to spawn coordinates in `spawnEnemy()`. No tuning
+    numbers changed; knockback at an edge is truncated, not redirected.
+  - Three new tests (36 → 39 total): pulse knockback clamping at the
+    left edge, separation + dart-burst clamping, and 50 spawns per
+    enemy type always inside the arena.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm test` (39/39) and full `npm run verify`
+  (syntax check + 39 tests incl. the 180-second headless smoke test);
+  kiting-bot probe run before and after the reverted invuln experiment.
+- **Verification results:** Pass, 39/39. The clamp is a bounds
+  invariant only — wave composition, HP, and speeds are unchanged, so
+  no balance probe was needed beyond the rejected invuln experiment.
+  No browser is available, so no visual verification was performed or
+  claimed.
+- **Remaining limitations:** Contact pressure for the damaging kiting
+  bot is still open (invuln duration is not the lever); dash-strike
+  damage and Dart burst pressure remain unvalidated by human feel.
+  The temporary probe script was deleted before commit; the
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.
