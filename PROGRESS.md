@@ -19,6 +19,10 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
 - 20 automated tests including a 180-second headless gameplay smoke test.
 - Non-warden enemy HP grows +1 per 5-wave tier (waves 1–5 base, 6–10 +1,
   11–15 +2, …), so stacked damage boons do not one-shot everything late.
+- Damaging boons (Bright Pulse, Thorn Glow) scale with sqrt(stacks):
+  first stack at full advertised value, further stacks diminish — at
+  9 stacks Thorn Glow is 9 dps (not 27) and Bright Pulse deals 6.6
+  (not 13.8), so a damage-only build cannot trivialise late waves.
 - Boon rolls always offer at least one damaging boon (Bright Pulse /
   Thorn Glow) when 3 are offered; previously ~36% of rolls had none.
 - Warden HP 60 on wave 5 (20 base pulses), tuned down from 85 after probe
@@ -64,7 +68,8 @@ push the player outside the arena.
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. Non-warden HP now scales +1 per 5-wave tier, but a kiting bot that
-   only picks damaging boons still survives 600 s and clears 13–15 waves;
-   reassess charge drain / wave sizes if later waves feel too easy or
-   grindy. Dash-strike damage (1) is also still unvalidated by human feel.
+7. A kiting bot that only picks damaging boons still survives 600 s
+   (now waves 16–18, down from 19–20 after the sqrt diminishing-returns
+   change); reassess charge drain / wave sizes if later waves feel too
+   easy or grindy. Dash-strike damage (1) is also still unvalidated by
+   human feel.

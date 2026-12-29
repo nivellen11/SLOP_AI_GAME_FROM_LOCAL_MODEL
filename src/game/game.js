@@ -55,14 +55,19 @@ export class Game {
   derivedStats() {
     const c = this.boonCounts;
     const n = (id) => c[id] ?? 0;
+    // Damage boons scale with sqrt(stacks), not linearly: the first stack
+    // keeps its full advertised value, but stacking one damaging boon to
+    // 10+ (possible because a damaging boon is guaranteed every wave)
+    // must not trivialise late waves. Linear stacking gave Thorn Glow
+    // 39 dps at 13 stacks and Bright Pulse 9 damage / 260 radius at 5.
     return {
       radiusBonus: 25 * n('wide-lantern'),
       drainMult: Math.pow(0.7, n('steady-flame')),
       dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
-      pulseDamage: PULSE_DAMAGE * (1 + 0.4 * n('bright-pulse')),
-      pulseRadius: PULSE_RADIUS * (1 + 0.2 * n('bright-pulse')),
+      pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
+      pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse'))),
       magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * n('ember-magnet')),
-      thornDps: 3 * n('thorn-glow'),
+      thornDps: 3 * Math.sqrt(n('thorn-glow')),
       knockbackMult: 1 + 0.8 * n('heavy-lantern'),
     };
   }

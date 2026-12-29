@@ -197,3 +197,45 @@ Append-only history. Newest entries at the bottom.
   damage is still unvalidated by human feel. The temporary probe
   script was deleted before commit; the pre-existing uncommitted fix
   to `ralph.ps1` was left untouched and uncommitted.
+
+## Iteration 6 — Diminishing returns for damaging boons — 2026-12-29
+- **Selected improvement:** Bright Pulse and Thorn Glow now scale with
+  `sqrt(stacks)` instead of linearly.
+- **Reason:** A headless kiting-bot probe (6 seeds × 600 s, damaging
+  boons preferred) reached waves 19–20 at full HP. That was not just a
+  bot artefact: only two damaging boons exist and one is guaranteed in
+  every offer, so a damage-focused human run reaches 9–13 stacks, where
+  linear scaling gave Thorn Glow 39 dps and Bright Pulse 9 damage with
+  a 260 radius — enough to trivialise late waves regardless of play.
+  The first stack keeps its full advertised value; only further
+  stacking diminishes.
+- **Changes implemented:**
+  - `derivedStats()` in `src/game/game.js`: `pulseDamage`,
+    `pulseRadius`, and `thornDps` use `Math.sqrt(n)`; other boons
+    unchanged (Steady Flame / Swift Dash already diminish
+    exponentially).
+  - Boon descriptions in `src/game/boons.js` now state that stacks
+    have diminishing returns.
+  - Diminishing-returns pin test: 0/1/4/9 stacks for both boons
+    (thorn 0/3/6/9 dps; pulse 3/4.2/5.4/6.6 damage, radius
+    130/156/182). Design/progress docs updated.
+- **Files affected:** `src/game/game.js`, `src/game/boons.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 21 tests incl.
+  the 180-second headless smoke test); kiting-bot probe re-run
+  before and after the change.
+- **Verification results:** Pass, 21/21. Probe (damaging strategy):
+  final wave 19–20 → 16–18, scores down ~8–15%, wave times slightly
+  longer, and HP was lost on one seed where none was lost before.
+  First/survival strategies were unchanged, as expected, since they
+  rarely stack a damaging boon past 1–3 stacks. The near-optimal
+  kiting bot still survives 600 s — this curbs extreme stacks, it is
+  not a difficulty fix on its own. No browser is available, so no
+  visual verification was performed or claimed.
+- **Remaining limitations:** Charge-drain / wave-size balance and
+  dash-strike damage remain unvalidated by human feel; non-damaging
+  boons (e.g. Wide Lantern, Ember Magnet) still scale linearly.
+  The temporary probe script was deleted before commit; the
+  pre-existing uncommitted fix to `ralph.ps1` was left untouched
+  and uncommitted.

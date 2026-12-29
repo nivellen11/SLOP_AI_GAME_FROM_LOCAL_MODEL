@@ -216,6 +216,34 @@ test('boons change derived stats', () => {
   assert.ok(g.derivedStats().drainMult < 1);
 });
 
+test('damaging boons have diminishing returns when stacked', () => {
+  // Regression pin: linear stacking let a damage-only build reach
+  // Thorn Glow 39 dps at 13 stacks and Bright Pulse 9 damage / 260
+  // radius at 5 stacks, trivialising late waves. sqrt(stacks) keeps
+  // the first stack at its full advertised value and shrinks each
+  // further stack's marginal gain.
+  const g = new Game(14);
+  assert.equal(g.derivedStats().thornDps, 0);
+  assert.equal(g.derivedStats().pulseDamage, 3);
+  assert.equal(g.derivedStats().pulseRadius, 130);
+  g.applyBoon('thorn-glow');
+  assert.equal(g.derivedStats().thornDps, 3, 'first Thorn Glow stack: full 3 dps');
+  g.applyBoon('bright-pulse');
+  assert.ok(Math.abs(g.derivedStats().pulseDamage - 4.2) < 1e-9, 'first Bright Pulse stack: +40% damage');
+  assert.ok(Math.abs(g.derivedStats().pulseRadius - 156) < 1e-9, 'first Bright Pulse stack: +20% radius');
+  for (let i = 0; i < 3; i++) { g.applyBoon('thorn-glow'); g.applyBoon('bright-pulse'); }
+  // 4 stacks: thorn 3*sqrt(4)=6 (not 12); pulse 3*(1+0.4*2)=5.4 (not 7.8), radius 130*1.4=182 (not 234).
+  assert.ok(Math.abs(g.derivedStats().thornDps - 6) < 1e-9, '4 Thorn Glow stacks: 6 dps');
+  assert.ok(Math.abs(g.derivedStats().pulseDamage - 5.4) < 1e-9, '4 Bright Pulse stacks: 5.4 damage');
+  assert.ok(Math.abs(g.derivedStats().pulseRadius - 182) < 1e-9, '4 Bright Pulse stacks: 182 radius');
+  for (let i = 0; i < 5; i++) { g.applyBoon('thorn-glow'); g.applyBoon('bright-pulse'); }
+  // 9 stacks: thorn 9 (not 27); pulse 6.6 (not 13.8).
+  assert.ok(Math.abs(g.derivedStats().thornDps - 9) < 1e-9, '9 Thorn Glow stacks: 9 dps');
+  assert.ok(Math.abs(g.derivedStats().pulseDamage - 6.6) < 1e-9, '9 Bright Pulse stacks: 6.6 damage');
+  // Marginal gains shrink: stacks 5-9 add less than stacks 1-4 did.
+  assert.ok(g.derivedStats().thornDps - 6 < 6 - 0, 'thorn marginal gain shrinks with stacks');
+});
+
 test('game over at zero hp', () => {
   const g = new Game(9); g.startGame();
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
