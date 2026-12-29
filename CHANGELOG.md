@@ -595,3 +595,36 @@ Append-only history. Newest entries at the bottom.
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
   Dash-strike damage and Dart burst pressure remain unvalidated by
   human feel.
+
+## Iteration 15 — Pulse flash ring shows the real pulse radius — 2026-12-29
+- **Selected improvement:** Draw the pulse flash ring at
+  `game.derivedStats().pulseRadius` instead of a hardcoded 130px.
+- **Reason:** The flash was the player's only visual of how far a pulse
+  reached, but it never grew with Bright Pulse stacks, understating the
+  real range (182px at 4 stacks, 208px at 9) and misleading exactly the
+  builds that rely on pulse coverage. Deferred from iteration 14 to
+  keep that iteration to the single input defect; damage range was
+  always correct, only the feedback lied.
+- **Changes implemented:**
+  - `src/render.js`: flash arc radius is now
+    `game.derivedStats().pulseRadius`; no tuning numbers or simulation
+    behaviour changed.
+  - New `tests/render.test.mjs` (3 tests) with stubbed canvas 2D
+    contexts recording `arc()` calls, following the input-test pattern:
+    base 130px with no stacks, 182px (and no 130px ring) at 4 Bright
+    Pulse stacks, and no flash arc when `pulseFlash` is expired.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/render.test.mjs` (3/3) and full
+  `npm run verify` (syntax check for 14 files + 48 tests incl. the
+  180-second headless smoke test). No balance probe: the simulation is
+  untouched, only how a pulse is drawn.
+- **Verification results:** Pass, 48/48. No browser is available, so
+  the flash ring was not visually inspected in a real browser; the
+  radius it is drawn at is pinned headlessly instead. No visual
+  quality is claimed.
+- **Remaining limitations:** The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+  Dash-strike damage and Dart burst pressure remain unvalidated by
+  human feel; no Playwright/browser verification exists yet.

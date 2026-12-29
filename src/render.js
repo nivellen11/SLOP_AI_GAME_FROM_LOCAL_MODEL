@@ -34,7 +34,10 @@ export class Renderer {
     for (const p of game.particles) this.drawParticle(ctx, p);
     if (game.pulseFlash > 0) {
       ctx.beginPath();
-      ctx.arc(game.player.x, game.player.y, 130, 0, Math.PI * 2);
+      // Use the real pulse radius (Bright Pulse stacks grow it), not the
+      // base PULSE_RADIUS: the flash is the player's only visual of how
+      // far the pulse just reached, so it must not understate stacked range.
+      ctx.arc(game.player.x, game.player.y, game.derivedStats().pulseRadius, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(255, 207, 107, ${game.pulseFlash * 3})`;
       ctx.lineWidth = 3;
       ctx.stroke();
