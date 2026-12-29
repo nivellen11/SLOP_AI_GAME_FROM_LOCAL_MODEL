@@ -1041,3 +1041,41 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 26 — Separation no longer shoves living enemies off dead ones — 2026-12-30
+- **Selected improvement:** The separation pass in `update()` now skips
+  dead enemies, completing the iteration-25 invariant that dead enemies
+  do not act.
+- **Reason:** Baseline was green (63/63) with no recorded known bugs.
+  Auditing the post-iteration-25 code with a temporary probe confirmed
+  the separation pass still iterated the live `enemies` array: a dead
+  shade overlapping a living one pushed it −6.6px on the step the corpse
+  was filtered out — frequent, since kills happen in crowded clusters,
+  and the same class of defect iteration 25 fixed for movement/summons.
+  A second probe also confirmed the enemy loop still processes remaining
+  enemies on the one step the player dies; that is recorded in
+  PROGRESS.md known bugs rather than fixed here, to keep this iteration
+  to the one separation defect. Long-run invariant probes (12 seeds ×
+  180 s) found no bounds/HP/charge violations.
+- **Changes implemented:**
+  - `src/game/game.js`: `if (a.dead || b.dead) continue;` in the
+    separation pair loop. No tuning numbers, speeds, HP, or cadences
+    changed; living-vs-living separation is byte-identical.
+  - One new test in `tests/game.test.mjs` (63 → 64 total) covering a
+    pre-dead enemy overlapping a living one and a Thorn-Glow kill in
+    the same step's enemy loop. Docs updated (`PROGRESS.md`).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (63/63); the new test before the fix (fails: living enemy 104 → 97.4)
+  and after (1/1); full `npm run verify` after. No balance probe: only
+  whether dead enemies participate in separation changed.
+- **Verification results:** Pass, 64/64. No browser is available, so
+  no visual verification was performed or claimed. The temporary probe
+  scripts were deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; the one-step post-death enemy-loop behaviour
+  noted above is still present. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

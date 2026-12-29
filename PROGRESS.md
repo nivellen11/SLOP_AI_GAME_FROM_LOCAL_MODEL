@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 63 automated tests (48 game + 6 input-queue + 5 render + 4 main/overlay
+- 64 automated tests (49 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -100,7 +100,9 @@ score and settings.
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
   one extra step, and boss summons first act (and lose `spawnGrace`)
-  on the step after they spawn.
+  on the step after they spawn. The separation pass after the loop
+  likewise skips dead enemies, so a corpse no longer shoves a living
+  neighbour by up to ~6.6px on its way out.
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
   (dart bursts), separation pushes, and edge spawns (24px spawn points
@@ -120,7 +122,11 @@ browser-verified visually (no browser/Playwright in this environment) and
 not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
-- None currently recorded.
+- Minor, observed in iteration 26: the enemy loop keeps processing
+  remaining enemies on the one step the player dies (e.g. a far enemy
+  still moves 0.75px and a boss could summon on that step); invulnerability
+  blocks further damage and the wave-clear check is guarded, so the
+  effect is confined to that step. Left for a later iteration.
 Bugs found and fixed: player HP going to −1 on a 2-damage hit at 1 HP
   (`hurtPlayer()` now clamps at 0, fixed in iteration 21), boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were

@@ -684,6 +684,35 @@ test('dead enemies do not act in the enemy loop: no summons, no movement', () =>
   assert.equal(shade.x - g2.player.x, 96, 'dead shade does not move in the enemy loop');
 });
 
+test('separation does not shove living enemies off dead ones', () => {
+  // Regression pin: iteration 25 made the enemy loop skip dead enemies,
+  // but the separation pass after it still iterated the live array, so a
+  // corpse overlapping a living enemy pushed the living one by up to
+  // ~6.6px on the step the corpse was filtered out. Dead enemies must not
+  // act — including by moving other enemies.
+  // A pre-dead enemy overlapping a living one: the living one stays put.
+  const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  const dead = { type: 'shade', x: 100, y: 100, radius: 13, hp: 0, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, dead: true };
+  const live = { type: 'shade', x: 104, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [dead, live];
+  g.update(1 / 60, {});
+  assert.equal(live.x, 104, 'dead enemy does not push a living neighbour');
+  assert.equal(g.enemies.length, 1, 'dead enemy filtered out');
+
+  // An enemy killed by Thorn Glow during the enemy loop is still in the
+  // array when separation runs in the same step; it must not push the
+  // living neighbour it overlaps (victim hp 0.04 < one step of 3 dps).
+  const g2 = new Game(98); g2.startGame(); g2.spawnQueue = [];
+  g2.applyBoon('thorn-glow');
+  const victim = { type: 'shade', x: g2.player.x + 50, y: g2.player.y, radius: 13, hp: 0.04, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const neighbour = { type: 'shade', x: g2.player.x + 54, y: g2.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g2.enemies = [victim, neighbour];
+  g2.update(1 / 60, {});
+  assert.ok(victim.dead, 'thorn glow kills the victim in the enemy loop');
+  assert.equal(neighbour.x - g2.player.x, 54, 'living neighbour is not shoved by the corpse');
+  assert.equal(g2.enemies.length, 1, 'only the living enemy remains');
+});
+
 test('boss summons first act on the next step, not their spawn step', () => {
   // The enemy loop used to iterate the live array, so summons pushed by
   // a boss were visited in the same step: they moved off the summon

@@ -432,10 +432,14 @@ export class Game {
         if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
       }
     }
-    // Mild separation so enemies do not stack into one blob.
+    // Mild separation so enemies do not stack into one blob. Skip dead
+    // enemies: they are filtered out below, so a corpse must not shove a
+    // living enemy on its way out (the enemy loop above already skips
+    // them; this pass used to iterate the live array and push them).
     for (let i = 0; i < this.enemies.length; i++) {
       for (let j = i + 1; j < this.enemies.length; j++) {
         const a = this.enemies[i], b = this.enemies[j];
+        if (a.dead || b.dead) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const min = a.radius + b.radius;
         if (d > 0 && d < min) {
