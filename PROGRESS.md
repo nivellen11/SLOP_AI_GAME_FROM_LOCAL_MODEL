@@ -2,11 +2,12 @@
 
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
-(plus a Warden boss every 5th wave) → 1-of-3 boon choice between waves →
-game over with score/best stats. Lantern charge drains constantly; braziers
-in the corners and embers refuel it. Pulse (Space) clears a ring; dash
-(Shift) also strikes enemies it passes through. Pause
-(P/Esc), mute (M), persistent best score and settings.
+(plus a Warden boss every 5th wave, replaced by a Husk on waves divisible
+by 10) → 1-of-3 boon choice between waves → game over with score/best
+stats. Lantern charge drains constantly; braziers in the corners and
+embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
+enemies it passes through. Pause (P/Esc), mute (M), persistent best
+score and settings.
 
 ## Implemented
 - Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
@@ -16,7 +17,10 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 23 automated tests including a 180-second headless gameplay smoke test.
+- 27 automated tests including a 180-second headless gameplay smoke test.
+- Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
+  75% of pulse/dash knockback, and summons skitters instead of shades;
+  HP 75 on wave 10, +30 per later Husk wave.
 - Non-warden enemy HP grows +1 per 5-wave tier (waves 1–5 base, 6–10 +1,
   11–15 +2, …), so stacked damage boons do not one-shot everything late.
 - Damaging boons (Bright Pulse, Thorn Glow) scale with sqrt(stacks):
@@ -55,7 +59,7 @@ iteration 7).
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
-- Warden only summons shades; no second boss or endgame.
+- Two bosses (Warden/Husk) but no third boss or endgame.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.
@@ -73,14 +77,18 @@ iteration 7).
 
 ## Potential improvement opportunities
 1. Playwright/Chromium headless smoke test + screenshot capture.
-2. Balance pass from smoke-test survival data (charge drain, wave sizes).
+2. Balance pass from smoke-test survival data — but single-knob probes
+   (drain +12%/tier, denser spawning, enemy speed +10%/tier) were all
+   noise or counterproductive for a kiting bot, so the next lever is
+   structural (e.g. light-fear weakening, contact pressure), not another
+   scalar.
 3. Use mouse aim for a directed pulse variant, or add a second active ability.
 4. Touch controls and gamepad support.
-5. More enemy variety / second boss; richer boon interactions.
+5. More enemy variety / third boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. A kiting bot that only picks damaging boons still survives 600 s at
-   full HP (waves 14–16 after the non-damaging sqrt change; damaging
-   results were unchanged, as expected). Wave times stay flat
-   (~35–55 s) instead of escalating, so the next balance lever is
-   charge drain / wave sizes / spawn interval — not boon stacking.
-   Dash-strike damage (1) is also still unvalidated by human feel.
+7. A kiting bot that only picks damaging boons still survives 600 s
+   (waves 14–16 after the Husk; wave times stay ~35–55 s). Survival-pick
+   bots now lose HP on wave 10 against the Husk (e.g. seed 2: 5→5
+   before, 5→2 after), so boss pressure works; the damaging bot's
+   pulse AoE + kiting remains the dominant strategy. Dash-strike
+   damage (1) is also still unvalidated by human feel.

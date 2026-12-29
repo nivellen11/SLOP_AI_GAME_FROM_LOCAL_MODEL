@@ -4,10 +4,11 @@ import {
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
-  WARDEN_HP_PER_EXTRA_BOSS_WAVE, ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
+  WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
+  ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
-import { buildWave, isBossWave } from './waves.js';
+import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
 import { rollBoons } from './boons.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -93,7 +94,7 @@ export class Game {
     this.wave = n;
     this.spawnQueue = buildWave(n);
     this.spawnTimer = 0.5;
-    this.emit(isBossWave(n) ? 'boss' : 'wave', { wave: n });
+    this.emit(isBossWave(n) ? 'boss' : 'wave', { wave: n, bossType: bossTypeForWave(n) });
   }
 
   applyBoon(id) {
@@ -152,13 +153,15 @@ export class Game {
       else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
       if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
     }
-    // Wardens grow tougher on later boss waves; other types gain +1 HP
-    // per 5-wave tier instead, so stacked damage boons stay relevant
-    // without making early waves harder than the base HP values.
-    const extraBossWaves = Math.max(0, Math.floor(this.wave / 5) - 1);
+    // Bosses grow tougher on later boss waves (Wardens per 5 waves, Husks
+    // per 10); other types gain +1 HP per 5-wave tier instead, so stacked
+    // damage boons stay relevant without making early waves harder than
+    // the base HP values.
     const hp = type === 'warden'
-      ? def.hp + extraBossWaves * WARDEN_HP_PER_EXTRA_BOSS_WAVE
-      : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
+      ? def.hp + Math.max(0, Math.floor(this.wave / 5) - 1) * WARDEN_HP_PER_EXTRA_BOSS_WAVE
+      : type === 'husk'
+        ? def.hp + Math.max(0, Math.floor(this.wave / 10) - 1) * HUSK_HP_PER_EXTRA_BOSS_WAVE
+        : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
     this.enemies.push({
       type, x, y, radius: def.radius, hp, maxHp: hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
@@ -168,6 +171,9 @@ export class Game {
 
   damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
     enemy.hp -= amount;
+    // The Husk resists knockback, so pulses/dashes cannot hold it at range
+    // the way they hold a Warden; its speed does the rest of the closing.
+    if (enemy.type === 'husk') knockForce *= HUSK_KNOCKBACK_RESIST;
     if (knockForce > 0 && (knockDx || knockDy)) {
       const len = Math.hypot(knockDx, knockDy) || 1;
       enemy.x += (knockDx / len) * knockForce;
@@ -319,8 +325,11 @@ export class Game {
       if (e.type === 'skitter') {
         speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
       }
-      if (e.type === 'warden' && this.tick % 240 === 0 && this.enemies.length < 30) {
-        for (let i = 0; i < 2; i++) this.spawnEnemy('shade');
+      // Bosses summon every 4 s while the field is not overcrowded: the
+      // Warden brings slow shades, the Husk brings fast skitters.
+      const summon = e.type === 'warden' ? 'shade' : e.type === 'husk' ? 'skitter' : null;
+      if (summon && this.tick % 240 === 0 && this.enemies.length < 30) {
+        for (let i = 0; i < 2; i++) this.spawnEnemy(summon);
       }
       e.x += (toPlayer.x / d) * speed * dt;
       e.y += (toPlayer.y / d) * speed * dt;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../src/game/rng.js';
-import { buildWave, isBossWave } from '../src/game/waves.js';
+import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
 import { ARENA_W, ARENA_H } from '../src/game/constants.js';
@@ -31,7 +31,9 @@ test('boss waves trim a shuffled add pool, keeping every enemy type', () => {
   for (const n of [5, 10, 15, 20, 25]) {
     const wave = buildWave(n);
     const count = (t) => wave.filter((x) => x === t).length;
-    assert.equal(count('warden'), 1, `wave ${n} has exactly one warden`);
+    // Warden on every 5th wave, Husk (second boss) on waves divisible by 10.
+    assert.equal(count(bossTypeForWave(n)), 1, `wave ${n} has exactly one ${bossTypeForWave(n)}`);
+    assert.equal(count(bossTypeForWave(n) === 'husk' ? 'warden' : 'husk'), 0, `wave ${n} has no other boss`);
     assert.ok(count('shade') > 0, `wave ${n} keeps shades`);
     assert.ok(count('skitter') > 0, `wave ${n} keeps skitters`);
     assert.ok(count('brute') > 0, `wave ${n} keeps brutes`);
@@ -130,6 +132,55 @@ test('warden HP scales by +30 per boss wave after the first', () => {
   g.startWave(10);
   g.spawnEnemy('shade');
   assert.equal(g.enemies.at(-1).hp, 4, 'wave 10 shade is base 3 + 1 tier HP');
+});
+
+test('bossTypeForWave alternates Warden and Husk on boss waves', () => {
+  assert.equal(bossTypeForWave(4), null);
+  assert.equal(bossTypeForWave(5), 'warden');
+  assert.equal(bossTypeForWave(10), 'husk');
+  assert.equal(bossTypeForWave(15), 'warden');
+  assert.equal(bossTypeForWave(20), 'husk');
+  assert.equal(bossTypeForWave(30), 'husk');
+});
+
+test('husk HP scales by +30 per 10-wave boss after the first', () => {
+  const g = new Game(16);
+  for (const [wave, hp] of [[10, 75], [20, 105], [30, 135]]) {
+    g.startWave(wave);
+    g.spawnEnemy('husk');
+    const h = g.enemies.at(-1);
+    assert.equal(h.type, 'husk');
+    assert.equal(h.hp, hp, `wave ${wave} husk hp`);
+    assert.equal(h.maxHp, hp, `wave ${wave} husk maxHp`);
+  }
+});
+
+test('husk summons skitters every 4 seconds like the warden summons shades', () => {
+  const g = new Game(17); g.startGame();
+  g.enemies = [{
+    type: 'husk', x: g.player.x + 200, y: g.player.y, radius: 28,
+    hp: 75, maxHp: 75, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  }];
+  g.tick = 239; // next update makes tick 240, the summon interval
+  step(g, 1, {});
+  assert.equal(g.enemies.filter((e) => e.type === 'skitter').length, 2, 'husk summoned two skitters');
+});
+
+test('husk resists pulse knockback (quarter of a warden\u2019s displacement)', () => {
+  const displace = (type) => {
+    const g = new Game(18); g.startGame();
+    const e = {
+      type, x: g.player.x + 50, y: g.player.y, radius: type === 'husk' ? 28 : 30,
+      hp: 200, maxHp: 200, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    };
+    g.enemies.push(e);
+    const before = e.x;
+    assert.equal(g.doPulse(), true);
+    return e.x - before;
+  };
+  // doPulse applies 46 knockback; the Husk takes 25% of it.
+  assert.ok(Math.abs(displace('warden') - 46) < 1e-9, 'warden takes full pulse knockback');
+  assert.ok(Math.abs(displace('husk') - 46 * 0.25) < 1e-9, 'husk takes quarter pulse knockback');
 });
 
 test('non-warden enemy HP grows +1 per 5-wave tier', () => {

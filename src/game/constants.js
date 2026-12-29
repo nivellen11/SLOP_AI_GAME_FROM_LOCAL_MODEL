@@ -33,6 +33,7 @@ export const ENEMY_TYPES = {
   brute:   { hp: 12, speed: 34,  radius: 22, damage: 2, score: 40 },
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
+  husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
 };
 
 // Each boss wave after the first adds this much Warden HP (wave 5: 60,
@@ -46,6 +47,13 @@ export const WARDEN_HP_PER_EXTRA_BOSS_WAVE = 30;
 // did. Wardens scale separately, above, and are not affected by this.
 export const ENEMY_HP_TIER_WAVES = 5;
 export const ENEMY_HP_PER_TIER = 1;
+
+// Husk (second boss, waves divisible by 10) HP grows by this much per
+// extra 10-wave boss after the first (wave 10: 75, wave 20: 105, ...).
+// It also takes only this fraction of pulse/dash knockback, so it keeps
+// closing distance where a Warden can be held at bay.
+export const HUSK_HP_PER_EXTRA_BOSS_WAVE = 30;
+export const HUSK_KNOCKBACK_RESIST = 0.25;
 
 // Boss waves keep this fraction of the usual add pool (the Warden is added
 // on top), so the fight stays readable without discarding whole enemy types.

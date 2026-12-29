@@ -1,8 +1,15 @@
 import { mulberry32, shuffle } from './rng.js';
 import { BOSS_WAVE_ADD_FRACTION } from './constants.js';
 
+// The boss type for wave `n`: a Warden on every 5th wave, replaced by the
+// Husk on waves divisible by 10, and null on non-boss waves.
+export function bossTypeForWave(n) {
+  if (!isBossWave(n)) return null;
+  return n % 10 === 0 ? 'husk' : 'warden';
+}
+
 // Returns an ordered spawn list of enemy type ids for wave `n` (1-based).
-// Difficulty grows monotonically; every 5th wave is a Warden boss wave.
+// Difficulty grows monotonically; every 5th wave is a boss wave.
 export function buildWave(n) {
   const rng = mulberry32(n * 1000 + 7);
   const list = [];
@@ -20,7 +27,7 @@ export function buildWave(n) {
     // ~BOSS_WAVE_ADD_FRACTION of every type, then the Warden is added on
     // top and shuffled in so it does not always arrive last.
     const trimmed = shuffle(rng, list).slice(0, Math.ceil(list.length * BOSS_WAVE_ADD_FRACTION));
-    return shuffle(rng, [...trimmed, 'warden']);
+    return shuffle(rng, [...trimmed, bossTypeForWave(n)]);
   }
   return shuffle(rng, list);
 }

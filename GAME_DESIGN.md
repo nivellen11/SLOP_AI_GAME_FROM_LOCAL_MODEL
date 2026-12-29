@@ -39,13 +39,18 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 | Enemies in light | 55% slower (fear of light); Thorn Glow boon burns them |
 | Contact | Damage + 8 charge loss, 0.9 s invulnerability |
 | Boons | 8 stackable upgrades, 3 offered between waves (1/2/3 or click); at least one damaging boon (Bright Pulse / Thorn Glow) is always offered; Bright Pulse, Thorn Glow, Wide Lantern, Ember Magnet and Heavy Lantern scale with sqrt(stacks) (Steady Flame / Swift Dash exponentially; Vital Ember linear), so the first stack is full value and further stacks diminish |
-| Waves | Seeded composition; Skitters ≥2, Brutes ≥3, Blooms ≥4, Warden every 5 (boss waves keep ~55% of a shuffled add pool, so all types appear); non-warden enemies gain +1 HP per 5-wave tier (waves 1–5 base, 6–10 +1, 11–15 +2, …) |
+| Waves | Seeded composition; Skitters ≥2, Brutes ≥3, Blooms ≥4, Warden every 5 (boss waves keep ~55% of a shuffled add pool, so all types appear); non-boss enemies gain +1 HP per 5-wave tier (waves 1–5 base, 6–10 +1, 11–15 +2, …) |
 
 ## Enemy roster
 - **Shade** — basic chaser. **Skitter** — fast, zigzagging. **Brute** — slow,
   tanky, 2 damage. **Bloom** — explodes on death, hurting player and neighbours.
-  **Warden** (boss) — large (60 HP on wave 5, 20 base pulses; +30 HP per
-  later boss wave: 90 on wave 10, 120 on wave 15), periodic shade summons.
+  **Warden** (boss, waves 5/15/25…) — large (60 HP on wave 5, 20 base
+  pulses; +30 HP per later boss wave: 120 on wave 15), periodic shade
+  summons.
+- **Husk** (boss, waves 10/20/30…) — replaces the Warden every 10th wave;
+  faster (44 px/s), resists 75% of pulse/dash knockback, periodic
+  skitter summons; 75 HP on wave 10, +30 per later Husk wave (105 on
+  wave 20).
 
 ## Progression
 Boon stacks only; no meta-progression, levels, or unlocks yet. Best score/wave

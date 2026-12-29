@@ -322,3 +322,60 @@ Append-only history. Newest entries at the bottom.
   The temporary probe script was deleted before commit; the
   pre-existing uncommitted fix to `ralph.ps1` was left untouched
   and uncommitted.
+
+## Iteration 9 — Second boss: the Husk — 2026-12-29
+- **Selected improvement:** Add a second boss, the Husk, on waves
+  divisible by 10 (replacing the Warden there), instead of another
+  single-knob balance tweak.
+- **Reason:** Three probe hypotheses for the "kiting bot survives
+  600 s at waves 14–16" problem all failed on a 6-seed × 600 s × 3
+  strategy kiting bot: drain +12%/tier was noise (bot refuels at
+  charge ≤32), denser spawning made the game *easier* (more enemies
+  in pulse radius and more ember drops; damaging final waves
+  14–16 → 15–18 at full HP), and enemy speed +10%/tier was noise
+  (player outruns every enemy 3×). The dominance is structural —
+  pulse AoE + kiting — so a boss with a different shape (knockback
+  resistance, faster, skitter summons) is a more honest next step
+  than a fourth scalar. PROGRESS.md opportunity 5 also listed a
+  second boss.
+- **Changes implemented:**
+  - `husk` enemy type (75 HP, 44 px/s, radius 28, 2 damage, 300
+    score, boss) in `constants.js`, with `HUSK_HP_PER_EXTRA_BOSS_WAVE`
+    (30; wave 10: 75, wave 20: 105, wave 30: 135) and
+    `HUSK_KNOCKBACK_RESIST` (0.25).
+  - `bossTypeForWave()` in `waves.js` (Warden on other 5th waves,
+    Husk on %10, null otherwise); `buildWave()` adds that boss to
+    the same trimmed shuffled add pool, so every boss wave still
+    mixes all add types. Non-boss waves are byte-identical.
+  - `spawnEnemy()` scales Husk HP separately from Warden/non-boss
+    rules; `damageEnemy()` applies knockback resistance (covers
+    pulse and dash strikes); boss summoning now picks shade for
+    the Warden and skitter for the Husk, same 4 s cadence/cap.
+  - `startWave()` emits `bossType` on boss events; `main.js` shows
+    "The Husk stirs"; `render.js` gives the Husk its own colour.
+  - Four new tests (27 total): boss-type alternation, boss-wave
+    composition by boss type, Husk HP scaling, skitter summons,
+    and Husk quarter knockback vs. full Warden knockback.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `src/main.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 27 tests incl.
+  the 180-second headless smoke test); kiting-bot probe re-run
+  before and after (6 seeds × 600 s × damaging/first/survival).
+- **Verification results:** Pass, 27/27. Probe: damaging final
+  waves unchanged at 14–16 (pulse AoE still owns a single target,
+  as expected), while survival-pick bots now lose HP on wave 10
+  where they took none before (e.g. seed 2: 5→5 before, 5→2 after;
+  seed 3: 9→9 → 9→6; seed 5: 7→7 → 7→4), wave-10 durations staying
+  ~102–144 s — the skitter summons and knockback resistance bite
+  low-damage builds without turning wave 10 into a wall. No browser
+  is available, so no visual verification was performed or claimed
+  (the Husk's colour/banner are uninspected render output).
+- **Remaining limitations:** The damaging kiting bot still survives
+  600 s; single-knob levers have been shown not to move it, so the
+  next difficulty work must be structural. No browser/screenshot
+  verification; dash-strike damage still unvalidated by human
+  feel. The temporary probe scripts were deleted before commit;
+  the pre-existing uncommitted fix to `ralph.ps1` was left
+  untouched and uncommitted.
