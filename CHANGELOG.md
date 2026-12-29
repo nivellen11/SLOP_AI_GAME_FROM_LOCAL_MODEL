@@ -705,3 +705,42 @@ Append-only history. Newest entries at the bottom.
   changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 18 — Stationary dash follows last walking direction — 2026-12-29
+- **Selected improvement:** A dash pressed with no movement input now
+  continues in the last walking direction (initially east, matching
+  `facing`), instead of reusing the previous dash's direction — the
+  first dash of a run went south from the seeded `dashDy: 1`.
+- **Reason:** Confirmed by probe in iteration 17 and deferred there.
+  Dash direction decides whether a Shift press escapes, strikes, or
+  runs into an enemy, so repeating the *last dash* (rather than where
+  the player was actually heading) made standing-still dashes
+  unpredictable. This is a simulation fix with headless-testable
+  behaviour, preferred over the other deferred HUD wording issue.
+- **Changes implemented:**
+  - `src/game/game.js`: `reset()` seeds `lastDx/lastDy` (1, 0) and
+    `dashDx/dashDy` (1, 0); `update()` records the normalised movement
+    input into `lastDx/lastDy` on every step; `doDash()` uses them
+    when given no direction and does not redefine them when given one
+    (the held direction is already recorded by `update()`), so a dash
+    never becomes the stationary fallback.
+  - Two new tests (51 → 53 total): first stationary dash goes east
+    (not south), and a stationary dash after walking north still goes
+    north after an explicit east dash. Both failed before the fix
+    (41 pass / 2 fail in `tests/game.test.mjs`).
+  - Docs updated (`GAME_DESIGN.md` dash row, `PROGRESS.md`).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/game.test.mjs` before the fix
+  (2 new tests fail) and after (43/43); full `npm run verify`
+  (syntax check for 15 files + 53 tests incl. the 180-second
+  headless smoke test). No balance probe: dash speed, time, cooldown,
+  damage and knockback are unchanged, only the fallback direction.
+- **Verification results:** Pass, 53/53. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** The HUD still says "Pulse ready" when
+  charge is below the pulse cost (left for a later iteration, see
+  PROGRESS.md). Dash-strike damage and Dart burst pressure remain
+  unvalidated by human feel. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 51 automated tests (41 game + 6 input-queue + 3 render + 1 main/overlay
+- 53 automated tests (43 game + 6 input-queue + 3 render + 1 main/overlay
   integration test) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -26,6 +26,9 @@ score and settings.
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared
   by the per-frame `consume()` before any `update()` could see it.
+- A stationary dash continues in the last walking direction (initially
+  east, matching `facing`), not the previous dash's direction — a first
+  Shift press used to dash south from the seeded `dashDy: 1`.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`
   in the `waveclear` handler), so mouse players can click boon cards; the
   real `frame()` loop is covered headlessly by `tests/main.test.mjs`
@@ -102,16 +105,17 @@ dropped on sub-step frames at >60 Hz displays because `consume()` ran
 before any fixed step could see them (fixed in iteration 14), and the
 boon overlay never appeared on wave clear (fixed in iteration 16), and
 contact/Thorn Glow checked the pre-move distance, delaying hits by a
-full step (fixed in iteration 17).
+full step (fixed in iteration 17), and a stationary dash reused the
+previous dash direction (or south on the first dash) instead of the
+last walking direction (fixed in iteration 18).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
-- Dash with no movement input reuses the previous dash direction (the
-  first dash of a run goes south, the initial `dashDy`); HUD also says
-  "Pulse ready" even when charge is below the pulse cost. Both were
-  confirmed by probe in iteration 17 and left for a later iteration.
+- HUD still says "Pulse ready" even when charge is below the pulse cost
+  (confirmed by probe in iteration 17; the stationary-dash direction
+  half of that finding was fixed in iteration 18).
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.

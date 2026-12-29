@@ -52,7 +52,7 @@ export class Game {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, invuln: 0,
-      dashTime: 0, dashDx: 0, dashDy: 1, dashId: 0, facing: 1,
+      dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
     };
   }
 
@@ -276,8 +276,17 @@ export class Game {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
     const len = Math.hypot(dx, dy);
-    p.dashDx = len > 0 ? dx / len : p.dashDx;
-    p.dashDy = len > 0 ? dy / len : p.dashDy;
+    if (len > 0) {
+      p.dashDx = dx / len;
+      p.dashDy = dy / len;
+    } else {
+      // Standing still: continue in the last walking direction (initially
+      // east, matching facing), not the previous dash's direction.
+      // update() records lastDx/lastDy from movement input, so dashing
+      // itself must not redefine them.
+      p.dashDx = p.lastDx;
+      p.dashDy = p.lastDy;
+    }
     p.dashTime = DASH_TIME;
     p.dashCd = this.derivedStats().dashCd;
     p.dashId += 1; // each dash may strike a given enemy at most once
@@ -304,6 +313,9 @@ export class Game {
     let dx = input.dx ?? 0, dy = input.dy ?? 0;
     const len = Math.hypot(dx, dy);
     if (len > 1) { dx /= len; dy /= len; }
+    // Remember the last movement direction so a stationary dash continues
+    // that way (see doDash), even if the dash itself has no input.
+    if (len > 0) { p.lastDx = dx; p.lastDy = dy; }
     if (input.dash) this.doDash(dx, dy);
     if (p.dashTime > 0) {
       p.dashTime -= dt;

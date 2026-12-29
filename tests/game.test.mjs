@@ -353,6 +353,40 @@ test('dash grants movement and a cooldown', () => {
   assert.ok(g.player.dashCd > 0);
 });
 
+test('first stationary dash goes east, matching the initial facing', () => {
+  // Regression pin: reset() seeded dashDy: 1, so a first Shift press with
+  // no movement input dashed south despite facing east (facing: 1).
+  const g = new Game(4); g.startGame();
+  const x0 = g.player.x, y0 = g.player.y;
+  assert.equal(g.doDash(0, 0), true);
+  step(g, 12, {});
+  assert.ok(g.player.x > x0 + 40, 'dashed east');
+  assert.ok(Math.abs(g.player.y - y0) < 2, 'did not drift south');
+});
+
+test('stationary dash uses last movement direction, not the previous dash', () => {
+  // Regression pin: doDash(0, 0) reused the previous dash direction, so
+  // walking north, dashing east, then pressing Shift standing still
+  // dashed east again instead of continuing north.
+  const g = new Game(4); g.startGame();
+  step(g, 6, { dy: -1 }); // walk north
+  const x0 = g.player.x, y0 = g.player.y;
+  g.update(1 / 60, { dash: true }); // stationary dash: should go north
+  step(g, 12, {});
+  assert.ok(g.player.y < y0 - 40, 'dashed north after walking north');
+  assert.ok(Math.abs(g.player.x - x0) < 2, 'did not drift east');
+  // An explicit east dash must not become the stationary fallback.
+  g.player.dashCd = 0;
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  g.player.dashCd = 0;
+  const x1 = g.player.x, y1 = g.player.y;
+  g.update(1 / 60, { dash: true });
+  step(g, 12, {});
+  assert.ok(g.player.y < y1 - 40, 'stationary dash still goes north, not east');
+  assert.ok(Math.abs(g.player.x - x1) < 2, 'did not drift east');
+});
+
 test('dash strikes enemies it passes through, once per dash', () => {
   const g = new Game(4); g.startGame();
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
