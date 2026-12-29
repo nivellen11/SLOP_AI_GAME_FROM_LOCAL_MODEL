@@ -5,6 +5,7 @@ import {
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
+  PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
 } from './constants.js';
@@ -162,14 +163,16 @@ export class Game {
       if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
     }
     // Bosses grow tougher on later boss waves (Wardens per 5 waves, Husks
-    // per 10); other types gain +1 HP per 5-wave tier instead, so stacked
-    // damage boons stay relevant without making early waves harder than
-    // the base HP values.
+    // per 10, Pyres per 15); other types gain +1 HP per 5-wave tier
+    // instead, so stacked damage boons stay relevant without making early
+    // waves harder than the base HP values.
     const hp = type === 'warden'
       ? def.hp + Math.max(0, Math.floor(this.wave / 5) - 1) * WARDEN_HP_PER_EXTRA_BOSS_WAVE
       : type === 'husk'
         ? def.hp + Math.max(0, Math.floor(this.wave / 10) - 1) * HUSK_HP_PER_EXTRA_BOSS_WAVE
-        : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
+        : type === 'pyre'
+          ? def.hp + Math.max(0, Math.floor(this.wave / 15) - 1) * PYRE_HP_PER_EXTRA_BOSS_WAVE
+          : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
     this.enemies.push({
       type, x, y, radius: def.radius, hp, maxHp: hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
@@ -328,15 +331,20 @@ export class Game {
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
       const d = Math.hypot(toPlayer.x, toPlayer.y) || 1;
       // Enemies fear light: inside the lantern radius they slow and waver.
-      // The slow weakens with wave tier (see lightSlowFactor()).
+      // The slow weakens with wave tier (see lightSlowFactor()). The Pyre
+      // does not fear light at all, so holding enemies in the light bubble
+      // cannot hold the Pyre at bay — only knockback and damage can.
       const inLight = d < lightR;
-      let speed = e.speed * (inLight ? this.lightSlowFactor() : 1);
+      let speed = e.speed * (inLight && e.type !== 'pyre' ? this.lightSlowFactor() : 1);
       if (e.type === 'skitter') {
         speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
       }
       // Bosses summon every 4 s while the field is not overcrowded: the
-      // Warden brings slow shades, the Husk brings fast skitters.
-      const summon = e.type === 'warden' ? 'shade' : e.type === 'husk' ? 'skitter' : null;
+      // Warden brings slow shades, the Husk brings fast skitters, and the
+      // Pyre brings exploding blooms.
+      const summon = e.type === 'warden' ? 'shade'
+        : e.type === 'husk' ? 'skitter'
+        : e.type === 'pyre' ? 'bloom' : null;
       if (summon && this.tick % 240 === 0 && this.enemies.length < 30) {
         for (let i = 0; i < 2; i++) this.spawnEnemy(summon);
       }

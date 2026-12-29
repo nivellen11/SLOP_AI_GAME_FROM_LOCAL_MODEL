@@ -2,7 +2,7 @@ import { ARENA_W, ARENA_H } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', warden: '#1a1a2e', husk: '#7a5a12',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Draws the world (floor, braziers, pickups, entities, particles) and then a

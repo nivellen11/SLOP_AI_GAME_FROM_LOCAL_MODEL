@@ -2,9 +2,11 @@ import { mulberry32, shuffle } from './rng.js';
 import { BOSS_WAVE_ADD_FRACTION } from './constants.js';
 
 // The boss type for wave `n`: a Warden on every 5th wave, replaced by the
-// Husk on waves divisible by 10, and null on non-boss waves.
+// Husk on waves divisible by 10 and by the Pyre on waves divisible by 15
+// (so wave 30 is a Pyre, not a Husk), and null on non-boss waves.
 export function bossTypeForWave(n) {
   if (!isBossWave(n)) return null;
+  if (n % 15 === 0) return 'pyre';
   return n % 10 === 0 ? 'husk' : 'warden';
 }
 
@@ -24,7 +26,7 @@ export function buildWave(n) {
     // BEFORE trimming: `list` is grouped by type (all shades, then
     // skitters, ...), so slicing first kept only shades (+1 skitter) and
     // dropped brutes/blooms entirely. Trimming the shuffled pool keeps
-    // ~BOSS_WAVE_ADD_FRACTION of every type, then the Warden is added on
+    // ~BOSS_WAVE_ADD_FRACTION of every type, then the boss is added on
     // top and shuffled in so it does not always arrive last.
     const trimmed = shuffle(rng, list).slice(0, Math.ceil(list.length * BOSS_WAVE_ADD_FRACTION));
     return shuffle(rng, [...trimmed, bossTypeForWave(n)]);

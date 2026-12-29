@@ -28,12 +28,15 @@ test('boss waves trim a shuffled add pool, keeping every enemy type', () => {
   // 55% before shuffling, so wave 5 was 16 shades + Warden and later boss
   // waves had no brutes/blooms at all. Trimming after shuffling keeps
   // ~55% of the non-boss pool plus exactly one Warden.
-  for (const n of [5, 10, 15, 20, 25]) {
+  for (const n of [5, 10, 15, 20, 25, 30]) {
     const wave = buildWave(n);
     const count = (t) => wave.filter((x) => x === t).length;
-    // Warden on every 5th wave, Husk (second boss) on waves divisible by 10.
+    // Warden on every 5th wave, Husk on waves divisible by 10, Pyre on
+    // waves divisible by 15 (wave 30 is a Pyre, not a Husk).
     assert.equal(count(bossTypeForWave(n)), 1, `wave ${n} has exactly one ${bossTypeForWave(n)}`);
-    assert.equal(count(bossTypeForWave(n) === 'husk' ? 'warden' : 'husk'), 0, `wave ${n} has no other boss`);
+    for (const other of ['warden', 'husk', 'pyre']) {
+      if (other !== bossTypeForWave(n)) assert.equal(count(other), 0, `wave ${n} has no ${other}`);
+    }
     assert.ok(count('shade') > 0, `wave ${n} keeps shades`);
     assert.ok(count('skitter') > 0, `wave ${n} keeps skitters`);
     assert.ok(count('brute') > 0, `wave ${n} keeps brutes`);
@@ -134,13 +137,15 @@ test('warden HP scales by +30 per boss wave after the first', () => {
   assert.equal(g.enemies.at(-1).hp, 4, 'wave 10 shade is base 3 + 1 tier HP');
 });
 
-test('bossTypeForWave alternates Warden and Husk on boss waves', () => {
+test('bossTypeForWave alternates Warden, Husk and Pyre on boss waves', () => {
   assert.equal(bossTypeForWave(4), null);
   assert.equal(bossTypeForWave(5), 'warden');
   assert.equal(bossTypeForWave(10), 'husk');
-  assert.equal(bossTypeForWave(15), 'warden');
+  assert.equal(bossTypeForWave(15), 'pyre');
   assert.equal(bossTypeForWave(20), 'husk');
-  assert.equal(bossTypeForWave(30), 'husk');
+  assert.equal(bossTypeForWave(25), 'warden');
+  assert.equal(bossTypeForWave(30), 'pyre', 'waves divisible by 15 are Pyre, not Husk');
+  assert.equal(bossTypeForWave(45), 'pyre');
 });
 
 test('husk HP scales by +30 per 10-wave boss after the first', () => {
@@ -153,6 +158,48 @@ test('husk HP scales by +30 per 10-wave boss after the first', () => {
     assert.equal(h.hp, hp, `wave ${wave} husk hp`);
     assert.equal(h.maxHp, hp, `wave ${wave} husk maxHp`);
   }
+});
+
+test('pyre HP scales by +30 per 15-wave boss after the first', () => {
+  const g = new Game(21);
+  for (const [wave, hp] of [[15, 90], [30, 120], [45, 150]]) {
+    g.startWave(wave);
+    g.spawnEnemy('pyre');
+    const p = g.enemies.at(-1);
+    assert.equal(p.type, 'pyre');
+    assert.equal(p.hp, hp, `wave ${wave} pyre hp`);
+    assert.equal(p.maxHp, hp, `wave ${wave} pyre maxHp`);
+  }
+});
+
+test('pyre summons blooms every 4 seconds like the other bosses', () => {
+  const g = new Game(22); g.startGame();
+  g.enemies = [{
+    type: 'pyre', x: g.player.x + 200, y: g.player.y, radius: 30,
+    hp: 90, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  }];
+  g.tick = 239; // next update makes tick 240, the summon interval
+  step(g, 1, {});
+  assert.equal(g.enemies.filter((e) => e.type === 'bloom').length, 2, 'pyre summoned two blooms');
+});
+
+test('pyre ignores the light-fear slow but still takes thorn damage', () => {
+  // Behavioural pin: at 100 px/s, 100px away, 0.5s in full light closes
+  // 50px at full speed (Pyre) vs 22.5px at 0.45x (shade on wave 1).
+  const displacement = (type) => {
+    const g = new Game(23); g.startGame(); g.wave = 1;
+    const e = { type, x: g.player.x + 100, y: g.player.y, radius: type === 'pyre' ? 30 : 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    step(g, 30);
+    return 100 - (e.x - g.player.x);
+  };
+  assert.ok(Math.abs(displacement('pyre') - 50) < 1e-6, 'pyre moves at full speed in light');
+  assert.ok(Math.abs(displacement('shade') - 22.5) < 1e-6, 'shade still slowed in light');
+  // Light immunity is only about movement: Thorn Glow still burns it.
+  const g = new Game(24); g.startGame(); g.wave = 1; g.applyBoon('thorn-glow');
+  g.enemies.push({ type: 'pyre', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 99, maxHp: 99, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  step(g, 60);
+  assert.ok(g.enemies[0].hp < 99, 'thorn glow damages a pyre in light');
 });
 
 test('husk summons skitters every 4 seconds like the warden summons shades', () => {

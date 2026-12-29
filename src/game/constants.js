@@ -34,6 +34,7 @@ export const ENEMY_TYPES = {
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
+  pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
 };
 
 // Each boss wave after the first adds this much Warden HP (wave 5: 60,
@@ -64,6 +65,13 @@ export const LIGHT_FEAR_SLOW_MAX = 0.85;
 // closing distance where a Warden can be held at bay.
 export const HUSK_HP_PER_EXTRA_BOSS_WAVE = 30;
 export const HUSK_KNOCKBACK_RESIST = 0.25;
+
+// Pyre (third boss, waves divisible by 15) HP grows by this much per
+// extra 15-wave boss after the first (wave 15: 90, wave 30: 120, ...).
+// Its HP is below the wave-15 Warden's (120) because it ignores the
+// light-fear slow and summons exploding blooms, so its pressure comes
+// from closing distance in light, not from a longer HP grind.
+export const PYRE_HP_PER_EXTRA_BOSS_WAVE = 30;
 
 // Boss waves keep this fraction of the usual add pool (the Warden is added
 // on top), so the fight stays readable without discarding whole enemy types.

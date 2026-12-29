@@ -98,7 +98,9 @@ function handleEvents() {
     if (ev.type === 'boss') {
       els.waveBanner.textContent = ev.bossType === 'husk'
         ? `⚠ The Husk stirs — Wave ${ev.wave} ⚠`
-        : `⚠ The Warden rises — Wave ${ev.wave} ⚠`;
+        : ev.bossType === 'pyre'
+          ? `⚠ The Pyre burns — Wave ${ev.wave} ⚠`
+          : `⚠ The Warden rises — Wave ${ev.wave} ⚠`;
       els.waveBanner.classList.remove('hidden');
       setTimeout(() => els.waveBanner.classList.add('hidden'), 1800);
     }
