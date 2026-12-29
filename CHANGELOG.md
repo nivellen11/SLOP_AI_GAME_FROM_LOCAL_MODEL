@@ -1329,3 +1329,47 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 32 — Movement input normalised for any non-zero vector — 2026-12-30
+- **Selected improvement:** `update()` now normalises movement input
+  whenever `len > 0`, not only when `len > 1`.
+- **Reason:** The recorded iteration-31 limitation: input was treated
+  as a magnitude for sub-unit vectors, so a fractional input such as
+  `{ dx: 0.5 }` walked at half `PLAYER_SPEED` and stored a non-unit
+  `lastDx/lastDy` — which `doDash()` then used for the stationary-dash
+  fallback, making that dash travel at half `DASH_SPEED` too. A probe
+  confirmed both: 1 s of `dx: 0.5` moved 110px instead of 220 and the
+  following stationary dash moved 56.8px instead of 113.7px. Baseline
+  was green (74/74) with no known bugs, and the keyboard `Input`
+  getters only return -1/0/1, so this restores the direction invariant
+  the simulation assumes (and that any future analog/touch vector
+  input would rely on) without changing keyboard play.
+- **Changes implemented:**
+  - `src/game/game.js`: `if (len > 1)` → `if (len > 0)` with a comment
+    stating input is a direction, not a magnitude. No tuning numbers,
+    speeds, or cadences changed; diagonal (len > 1) and zero-input
+    behaviour are identical.
+  - Two new tests in `tests/game.test.mjs` (74 → 76 total): fractional
+    `dx: 0.5` walks 220px in 1 s and records `lastDx: 1`, a fractional
+    diagonal `(0.3, 0.4)` records `(0.6, 0.8)`, and a stationary dash
+    after a fractional walk travels 11 × 620 / 60 px at `dashDx: 1`.
+    Both failed before the fix and pass after. Docs updated
+    (`PROGRESS.md` implemented list, known limitations, test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (74/74); the two new tests before the fix (2 fail, via a temporary
+  stash of the `game.js` change) and after (2/2); temporary probe
+  re-run after (walk 220px, `lastDx` 1, dash 113.67px); full
+  `npm run verify` after (syntax check for 15 files + 76 tests incl.
+  the 180-second headless smoke test). No balance probe: keyboard
+  inputs (length 0, 1, or √2) take exactly the same code path as
+  before, only fractional lengths changed.
+- **Verification results:** Pass, 76/76. No browser is available, so
+  no visual verification was performed or claimed. No probe script
+  was left in the repo (inline `node --input-type=module` checks).
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

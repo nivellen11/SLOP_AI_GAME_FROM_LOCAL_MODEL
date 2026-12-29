@@ -427,6 +427,40 @@ test('stationary dash uses last movement direction, not the previous dash', () =
   assert.ok(Math.abs(g.player.x - x1) < 2, 'did not drift east');
 });
 
+test('fractional movement input walks at full speed and records a unit direction', () => {
+  // Regression pin: update() only normalised when len > 1, so { dx: 0.5 }
+  // walked at half speed and stored lastDx: 0.5, corrupting the next
+  // stationary dash. Input is a direction, so any non-zero vector is unit.
+  const dummy = (g) => [{ type: 'shade', x: 100, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+  const g = new Game(4); g.startGame(); g.spawnQueue = []; g.enemies = dummy(g);
+  const x0 = g.player.x;
+  step(g, 60, { dx: 0.5, dy: 0 }); // 1 second east
+  assert.ok(Math.abs(g.player.x - x0 - 220) < 1e-6, 'fractional dx walks at full PLAYER_SPEED');
+  assert.equal(g.player.lastDx, 1);
+  assert.equal(g.player.lastDy, 0);
+  const diag = new Game(4); diag.startGame(); diag.spawnQueue = []; diag.enemies = dummy(diag);
+  diag.update(1 / 60, { dx: 0.3, dy: 0.4 }); // length 0.5 -> (0.6, 0.8)
+  assert.ok(Math.abs(diag.player.lastDx - 0.6) < 1e-12, 'fractional diagonal normalised');
+  assert.ok(Math.abs(diag.player.lastDy - 0.8) < 1e-12, 'fractional diagonal normalised');
+});
+
+test('stationary dash after a fractional walk goes at full dash speed', () => {
+  // Companion pin: the half-speed lastDx recorded before the fix made the
+  // stationary dash travel at 0.5 * DASH_SPEED. The dash lasts 11 steps
+  // (DASH_TIME 0.18s at 60 Hz), so full speed moves 11 * 620 / 60 px.
+  const g = new Game(4); g.startGame(); g.spawnQueue = [];
+  g.enemies = [{ type: 'shade', x: 100, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+  step(g, 6, { dx: 0.5, dy: 0 }); // fractional walk east
+  g.player.dashCd = 0;
+  const x1 = g.player.x, y1 = g.player.y;
+  g.update(1 / 60, { dash: true }); // stationary dash: should go east at full speed
+  assert.equal(g.player.dashDx, 1);
+  assert.equal(g.player.dashDy, 0);
+  step(g, 11, {});
+  assert.ok(Math.abs(g.player.x - x1 - 11 * 620 / 60) < 1e-6, 'stationary dash travels at full DASH_SPEED');
+  assert.ok(Math.abs(g.player.y - y1) < 1e-9, 'did not drift');
+});
+
 test('dash strikes enemies it passes through, once per dash', () => {
   const g = new Game(4); g.startGame();
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };

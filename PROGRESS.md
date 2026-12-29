@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 74 automated tests (59 game + 6 input-queue + 5 render + 4 main/overlay
+- 76 automated tests (61 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -29,6 +29,10 @@ score and settings.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.
+- Movement input is normalised for any non-zero vector, not just
+  diagonals: a fractional input such as `{ dx: 0.5 }` walks at full
+  speed and records a unit `lastDx/lastDy`, so the next stationary dash
+  also travels at full `DASH_SPEED` instead of half speed.
 - The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
   expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
   more light" instead of "Pulse ready (Space)".
@@ -174,12 +178,6 @@ delaying the next hit past the shield's expiry (fixed in iteration 31).
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
-- `update()` normalises movement input only when `len > 1`, so a
-  headless fractional input (e.g. `dx: 0.5`) walks/dashes at sub-unit
-  speed and records a non-unit `lastDx/lastDy`. Unreachable from the
-  keyboard `Input` getters (which return only -1/0/1); recorded by an
-  iteration-31 probe, not fixed there to keep that iteration to the
-  `touchCd` defect.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.

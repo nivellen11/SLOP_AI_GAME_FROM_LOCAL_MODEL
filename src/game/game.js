@@ -335,7 +335,11 @@ export class Game {
     // Movement (dash overrides walk movement).
     let dx = input.dx ?? 0, dy = input.dy ?? 0;
     const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }
+    // Input is a direction, not a magnitude: normalise any non-zero
+    // vector (not just diagonals with len > 1), so a fractional input
+    // such as { dx: 0.5 } walks at full speed and lastDx/lastDy stay
+    // unit for the stationary-dash fallback in doDash().
+    if (len > 0) { dx /= len; dy /= len; }
     // Remember the last movement direction so a stationary dash continues
     // that way (see doDash), even if the dash itself has no input.
     if (len > 0) { p.lastDx = dx; p.lastDy = dy; }
