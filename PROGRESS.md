@@ -16,13 +16,18 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 22 automated tests including a 180-second headless gameplay smoke test.
+- 23 automated tests including a 180-second headless gameplay smoke test.
 - Non-warden enemy HP grows +1 per 5-wave tier (waves 1–5 base, 6–10 +1,
   11–15 +2, …), so stacked damage boons do not one-shot everything late.
 - Damaging boons (Bright Pulse, Thorn Glow) scale with sqrt(stacks):
   first stack at full advertised value, further stacks diminish — at
   9 stacks Thorn Glow is 9 dps (not 27) and Bright Pulse deals 6.6
   (not 13.8), so a damage-only build cannot trivialise late waves.
+- Wide Lantern, Ember Magnet and Heavy Lantern also scale with
+  sqrt(stacks) (Steady Flame / Swift Dash already diminish
+  exponentially; Vital Ember stays linear as discrete HP). At 9 stacks:
+  +75 radius (not +225), 156.8px magnet (not 358.4), 3.4x knockback
+  (not 8.2x) — first stack still at full advertised value.
 - Boon rolls always offer at least one damaging boon (Bright Pulse /
   Thorn Glow) when 3 are offered; previously ~36% of rolls had none.
 - Warden HP 60 on wave 5 (20 base pulses), tuned down from 85 after probe
@@ -73,8 +78,9 @@ iteration 7).
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. A kiting bot that only picks damaging boons still survives 600 s
-   (now waves 16–18, down from 19–20 after the sqrt diminishing-returns
-   change); reassess charge drain / wave sizes if later waves feel too
-   easy or grindy. Dash-strike damage (1) is also still unvalidated by
-   human feel.
+7. A kiting bot that only picks damaging boons still survives 600 s at
+   full HP (waves 14–16 after the non-damaging sqrt change; damaging
+   results were unchanged, as expected). Wave times stay flat
+   (~35–55 s) instead of escalating, so the next balance lever is
+   charge drain / wave sizes / spawn interval — not boon stacking.
+   Dash-strike damage (1) is also still unvalidated by human feel.

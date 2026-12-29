@@ -276,3 +276,49 @@ Append-only history. Newest entries at the bottom.
   `C:\Temp\opencode` (outside the repo, not staged); the
   pre-existing uncommitted fix to `ralph.ps1` was left untouched
   and uncommitted.
+
+## Iteration 8 — Diminishing returns for non-damaging boons — 2026-12-29
+- **Selected improvement:** Wide Lantern, Ember Magnet and Heavy Lantern
+  now scale with `sqrt(stacks)` instead of linearly, completing the
+  iteration-6 diminishing-returns principle for the three boons it left
+  linear. Steady Flame / Swift Dash already diminish exponentially;
+  Vital Ember stays linear (discrete HP).
+- **Reason:** Linear stacking had provable extremes: 9 stacks of Wide
+  Lantern added +225 lantern radius (485px at full charge, lighting
+  most of the arena and defeating light-fear slowing), Ember Magnet
+  vacuumed at 358.4px, and Heavy Lantern knocked back 8.2x. First
+  stack keeps its full advertised value, exactly as with damaging
+  boons. A pre-change kiting-bot probe (6 seeds × 600 s × 3 boon
+  strategies) also confirmed the remaining balance gap is not stacking:
+  the damaging strategy finished every seed at full HP (6/6) on waves
+  14–16 with flat ~35–55 s wave times, so charge drain / wave sizes /
+  spawn interval are the next lever, not boon math.
+- **Changes implemented:**
+  - `derivedStats()` in `src/game/game.js`: `radiusBonus`
+    `25 * sqrt(n)`, `magnetRadius` `56 * (1 + 0.6 * sqrt(n))`,
+    `knockbackMult` `1 + 0.8 * sqrt(n)`.
+  - Boon descriptions in `src/game/boons.js` state that stacks have
+    diminishing returns for the three changed boons.
+  - Pin test at 0/1/4/9 stacks (radius 0/25/50/75; magnet
+    56/89.6/123.2/156.8; knockback 1/1.8/2.6/3.4). Design/progress
+    docs updated.
+- **Files affected:** `src/game/game.js`, `src/game/boons.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 23 tests incl.
+  the 180-second headless smoke test); kiting-bot probe re-run before
+  and after the change.
+- **Verification results:** Pass, 23/23. Probe: damaging-strategy
+  results byte-identical before/after (it rarely stacks the three
+  changed boons); first/survival strategies diverge chaotically
+  through boon-pick cascades (first: waves 13–15 → 9–14; survival:
+  similar, one seed now dies earlier, one later). As in iteration 6,
+  this curbs extreme stacks — it is not a difficulty fix on its own.
+  No browser is available, so no visual verification was performed
+  or claimed.
+- **Remaining limitations:** The near-optimal kiting bot still
+  survives 600 s at full HP; charge-drain / wave-size / spawn-interval
+  balance and dash-strike damage remain unvalidated by human feel.
+  The temporary probe script was deleted before commit; the
+  pre-existing uncommitted fix to `ralph.ps1` was left untouched
+  and uncommitted.

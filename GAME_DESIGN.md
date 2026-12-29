@@ -38,7 +38,7 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 | Embers | Dropped by ~55% of kills; +6 charge, +10 score, magnet radius |
 | Enemies in light | 55% slower (fear of light); Thorn Glow boon burns them |
 | Contact | Damage + 8 charge loss, 0.9 s invulnerability |
-| Boons | 8 stackable upgrades, 3 offered between waves (1/2/3 or click); at least one damaging boon (Bright Pulse / Thorn Glow) is always offered; damaging boons scale with sqrt(stacks), so the first stack is full value and further stacks diminish |
+| Boons | 8 stackable upgrades, 3 offered between waves (1/2/3 or click); at least one damaging boon (Bright Pulse / Thorn Glow) is always offered; Bright Pulse, Thorn Glow, Wide Lantern, Ember Magnet and Heavy Lantern scale with sqrt(stacks) (Steady Flame / Swift Dash exponentially; Vital Ember linear), so the first stack is full value and further stacks diminish |
 | Waves | Seeded composition; Skitters ≥2, Brutes ≥3, Blooms ≥4, Warden every 5 (boss waves keep ~55% of a shuffled add pool, so all types appear); non-warden enemies gain +1 HP per 5-wave tier (waves 1–5 base, 6–10 +1, 11–15 +2, …) |
 
 ## Enemy roster

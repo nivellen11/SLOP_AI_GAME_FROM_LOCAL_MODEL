@@ -264,6 +264,37 @@ test('damaging boons have diminishing returns when stacked', () => {
   assert.ok(g.derivedStats().thornDps - 6 < 6 - 0, 'thorn marginal gain shrinks with stacks');
 });
 
+test('non-damaging boons have diminishing returns when stacked', () => {
+  // Regression pin: linear Wide Lantern / Ember Magnet / Heavy Lantern
+  // gave 9 stacks +225 lantern radius, a 358px ember vacuum, and 8.2x
+  // knockback. sqrt(stacks) keeps the first stack at its full advertised
+  // value and shrinks each further stack's marginal gain. Steady Flame /
+  // Swift Dash already diminish exponentially; Vital Ember stays linear
+  // (discrete HP), so only these three change here.
+  const g = new Game(15);
+  assert.equal(g.derivedStats().radiusBonus, 0);
+  assert.equal(g.derivedStats().magnetRadius, 56);
+  assert.equal(g.derivedStats().knockbackMult, 1);
+  g.applyBoon('wide-lantern');
+  g.applyBoon('ember-magnet');
+  g.applyBoon('heavy-lantern');
+  assert.equal(g.derivedStats().radiusBonus, 25, 'first Wide Lantern stack: full +25');
+  assert.ok(Math.abs(g.derivedStats().magnetRadius - 89.6) < 1e-9, 'first Ember Magnet stack: +60%');
+  assert.ok(Math.abs(g.derivedStats().knockbackMult - 1.8) < 1e-9, 'first Heavy Lantern stack: 1.8x');
+  for (let i = 0; i < 3; i++) { g.applyBoon('wide-lantern'); g.applyBoon('ember-magnet'); g.applyBoon('heavy-lantern'); }
+  // 4 stacks: radius 25*2=50 (not 100); magnet 56*(1+0.6*2)=123.2 (not 200.8);
+  // knockback 1+0.8*2=2.6 (not 4.2).
+  assert.equal(g.derivedStats().radiusBonus, 50, '4 Wide Lantern stacks: +50');
+  assert.ok(Math.abs(g.derivedStats().magnetRadius - 123.2) < 1e-9, '4 Ember Magnet stacks: 123.2px');
+  assert.ok(Math.abs(g.derivedStats().knockbackMult - 2.6) < 1e-9, '4 Heavy Lantern stacks: 2.6x');
+  for (let i = 0; i < 5; i++) { g.applyBoon('wide-lantern'); g.applyBoon('ember-magnet'); g.applyBoon('heavy-lantern'); }
+  // 9 stacks: radius 25*3=75 (not 225); magnet 56*(1+0.6*3)=156.8 (not 358.4);
+  // knockback 1+0.8*3=3.4 (not 8.2).
+  assert.equal(g.derivedStats().radiusBonus, 75, '9 Wide Lantern stacks: +75');
+  assert.ok(Math.abs(g.derivedStats().magnetRadius - 156.8) < 1e-9, '9 Ember Magnet stacks: 156.8px');
+  assert.ok(Math.abs(g.derivedStats().knockbackMult - 3.4) < 1e-9, '9 Heavy Lantern stacks: 3.4x');
+});
+
 test('game over at zero hp', () => {
   const g = new Game(9); g.startGame();
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;

@@ -61,14 +61,20 @@ export class Game {
     // must not trivialise late waves. Linear stacking gave Thorn Glow
     // 39 dps at 13 stacks and Bright Pulse 9 damage / 260 radius at 5.
     return {
-      radiusBonus: 25 * n('wide-lantern'),
+      // Wide Lantern / Ember Magnet / Heavy Lantern scale with sqrt(stacks)
+      // like the damaging boons: linear stacking gave 9 stacks +225 lantern
+      // radius (near-whole-arena light, defeating light-fear), a 358px
+      // ember vacuum, and 8.2x knockback. First stack keeps full value.
+      // Vital Ember stays linear (discrete HP), as do the already-exponential
+      // Steady Flame / Swift Dash.
+      radiusBonus: 25 * Math.sqrt(n('wide-lantern')),
       drainMult: Math.pow(0.7, n('steady-flame')),
       dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
       pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
       pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse'))),
-      magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * n('ember-magnet')),
+      magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * Math.sqrt(n('ember-magnet'))),
       thornDps: 3 * Math.sqrt(n('thorn-glow')),
-      knockbackMult: 1 + 0.8 * n('heavy-lantern'),
+      knockbackMult: 1 + 0.8 * Math.sqrt(n('heavy-lantern')),
     };
   }
 
