@@ -587,6 +587,20 @@ test('game over at zero hp', () => {
   assert.equal(g.player.hp, 0);
 });
 
+test('overkill damage clamps hp at zero', () => {
+  // Regression pin: a 2-damage hit (brute/boss) at 1 HP took hp to -1
+  // instead of 0. The game-over path was unaffected, but the raw value
+  // (and the hurt event's hp payload) must never go negative.
+  const g = new Game(9); g.startGame();
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.hurtPlayer(2, g.player.x - 10, g.player.y);
+  assert.equal(g.player.hp, 0);
+  assert.equal(g.state, 'gameover');
+  const hurt = g.drainEvents().find((e) => e.type === 'hurt');
+  assert.ok(hurt, 'hurt event emitted');
+  assert.equal(hurt.hp, 0, 'hurt event reports clamped hp');
+});
+
 test('ember pickup restores charge and score', () => {
   const g = new Game(10); g.startGame();
   g.player.charge = 10;

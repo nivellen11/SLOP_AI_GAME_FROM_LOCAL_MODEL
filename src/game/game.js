@@ -251,7 +251,7 @@ export class Game {
 
   hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y) {
     if (this.player.invuln > 0 || this.player.dashTime > 0) return;
-    this.player.hp -= amount;
+    this.player.hp = Math.max(0, this.player.hp - amount);
     this.player.charge = Math.max(0, this.player.charge - 8);
     this.player.invuln = CONTACT_INVULN;
     const len = Math.hypot(this.player.x - fromX, this.player.y - fromY) || 1;

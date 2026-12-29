@@ -832,3 +832,38 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 21 — Player HP clamps at zero on overkill — 2026-12-30
+- **Selected improvement:** Fix the one recorded known bug: a 2-damage
+  hit (brute/boss) landing at 1 HP took `player.hp` to −1 instead of 0.
+- **Reason:** Critical-fix priority. The game-over path (`hp <= 0`) and
+  the HUD (`Math.max(0, hp)`) masked it, but the raw value and the
+  `hurt` event's `hp` payload went negative, breaking the HP invariant
+  every other system relies on. Small, pure, and headless-testable —
+  preferred over another balance probe, whose single-knob variants
+  have repeatedly come back noise.
+- **Changes implemented:**
+  - `hurtPlayer()` in `src/game/game.js` now sets
+    `hp = Math.max(0, hp - amount)`; the `hp <= 0` game-over check is
+    unchanged and now fires at exactly 0.
+  - New regression test in `tests/game.test.mjs` (56 → 57 total):
+    a 2-damage hit at 1 HP leaves `hp === 0`, enters `gameover`, and
+    emits a `hurt` event reporting `hp: 0`. Verified to fail (1 fail)
+    with the clamp temporarily stashed and pass with it restored.
+  - Docs updated (`PROGRESS.md` implemented list, known bugs, test
+    count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (56/56), targeted `node --test --test-name-pattern="overkill
+  damage"` before/after (fail → pass), and full `npm run verify`
+  after (syntax check + 57 tests incl. the 180-second headless smoke
+  test). No balance probe: HP values, damage amounts, and the
+  game-over trigger are unchanged for every non-overkill hit.
+- **Verification results:** Pass, 57/57. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

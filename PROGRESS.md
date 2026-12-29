@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 56 automated tests (45 game + 6 input-queue + 3 render + 2 main/overlay
+- 57 automated tests (46 game + 6 input-queue + 3 render + 2 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -32,6 +32,8 @@ score and settings.
 - The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
   expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
   more light" instead of "Pulse ready (Space)".
+- `hurtPlayer()` clamps `player.hp` at 0, so an overkill hit (2 damage
+  at 1 HP) ends the run at exactly 0 instead of −1.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`
   in the `waveclear` handler), so mouse players can click boon cards; the
   real `frame()` loop is covered headlessly by `tests/main.test.mjs`
@@ -102,11 +104,9 @@ browser-verified visually (no browser/Playwright in this environment) and
 not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
-- Minor, pre-existing (observed in the iteration-20 probe, not caused by
-  it): a 2-damage hit (brute/boss) landing at 1 HP takes `player.hp` to
-  −1 instead of 0. The HUD guards the display with `Math.max(0, hp)` and
-  the game-over path is unaffected; only the raw value is off.
-Bugs found and fixed: boon rolls returned objects instead of
+- None currently recorded.
+Bugs found and fixed: player HP going to −1 on a 2-damage hit at 1 HP
+  (`hurtPlayer()` now clamps at 0, fixed in iteration 21), boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were
 shade-only (type-grouped list trimmed before shuffling; fixed in
 iteration 7), knockback/separation/bursts/spawns could push enemies
