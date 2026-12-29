@@ -1171,3 +1171,55 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 29 — The step ends when the player dies (dash/pulse phases) — 2026-12-30
+- **Selected improvement:** `update()` now returns immediately if the
+  player died during the dash-strike or pulse phase, instead of falling
+  through to brazier refuel and the next spawn (and, after a lethal
+  dash strike, to a pulse pressed on the same step).
+- **Reason:** Baseline was green (68/68) with no recorded known bugs.
+  Iterations 25–28 closed the death-step hole for the enemy loop and
+  its separation/ember tail, but a probe confirmed the same class of
+  defect in the two phases before the loop: a bloom killed by a pulse
+  whose explosion was lethal still let the step spawn a queued enemy
+  (and left the dead bloom unfiltered), and a pulse pressed on the
+  step a lethal dash strike landed still fired (far shade took
+  explosion + pulse damage, `pulseCd` set). Only the lethal-bloom
+  path can kill before the loop — dash contact is invulnerable and
+  `hurtPlayer()` is otherwise called from the loop — so this completes
+  the invariant rather than adding a new mechanism. The pulse/dash
+  action itself still completes its hits (atomic, as accepted in
+  iteration 28); only *later phases* of the step stop.
+- **Changes implemented:**
+  - `src/game/game.js`: after the dash movement/strike block and
+    again after `if (input.pulse) this.doPulse()`, if
+    `state !== 'playing'` filter out dead enemies and return, mirroring
+    the post-loop guard. No tuning numbers, speeds, HP, or cadences
+    changed.
+  - Two new tests (68 → 70 total): a lethal pulse spawns nothing,
+    leaves the queue untouched, and filters the dead bloom; a pulse
+    pressed on a lethal dash-strike step (final dash step, `dashTime`
+    crossing ≤ 0) does not fire, so the far shade takes only the 3
+    explosion damage. Both failed before the fix (spawned `skitter`;
+    `pulseCd` 2.2) and pass after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (68/68); temporary probe before/after (pulse-death spawned a
+  `skitter`; dash-death pulse fired); the two new tests before the fix
+  (both fail) and after (2/2), including a stash-based fail-before
+  re-check of the pulse test; full `npm run verify` after (syntax
+  check for 15 files + 70 tests incl. the 180-second headless smoke
+  test). No balance probe: only whether phases after `gameover`
+  changed, not any stat or cadence.
+- **Verification results:** Pass, 70/70. No browser is available, so
+  no visual verification was performed or claimed. The temporary
+  probe script was deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; a pulse/dash action still completes its
+  own hits if a bloom explosion from that same action kills the
+  player (by design, see above). The pre-existing uncommitted
+  changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

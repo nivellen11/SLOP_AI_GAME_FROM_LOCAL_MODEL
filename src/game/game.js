@@ -351,7 +351,23 @@ export class Game {
     p.x = clamp(p.x, p.radius, ARENA_W - p.radius);
     p.y = clamp(p.y, p.radius, ARENA_H - p.radius);
 
+    if (this.state !== 'playing') {
+      // A dash strike killed a bloom whose explosion ended the run (on
+      // the dash's final step dashTime crosses <= 0, so the explosion
+      // can hurt): the step is over, as after the enemy loop below — a
+      // pulse pressed on the same step must not fire after death.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
+
     if (input.pulse) this.doPulse();
+
+    if (this.state !== 'playing') {
+      // A pulse killed a bloom whose explosion ended the run: do not
+      // refuel at a brazier or spawn the next queued enemy after death.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
 
     // Braziers restore charge.
     for (const b of BRAZIERS) {
@@ -437,8 +453,9 @@ export class Game {
       }
     }
     if (this.state !== 'playing') {
-      // The player died during the enemy loop (or earlier this step):
-      // the step is over. Filter out enemies killed this step so no
+      // The player died during the enemy loop (deaths in the dash/pulse
+      // phases return earlier): the step is over. Filter out enemies
+      // killed this step so no
       // corpse is rendered, but run neither separation nor ember pickup
       // — separation used to shove living enemies by ~6.6px and an
       // ember at the player's feet scored +10 after the run had ended.

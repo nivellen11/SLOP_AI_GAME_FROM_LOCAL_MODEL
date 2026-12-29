@@ -801,6 +801,46 @@ test('separation does not move enemies on the step the player dies', () => {
   assert.equal(g.enemies.length, 3, 'dead victim is still filtered out');
 });
 
+test('no spawn or brazier refuel on the step a lethal pulse kills the player', () => {
+  // Regression pin: iterations 27-28 ended the step when the player died
+  // in the enemy loop, but a bloom killed by the pulse itself exploded
+  // onto the player before that loop ran — the step then still spawned
+  // the next queued enemy and left the dead bloom unfiltered.
+  const g = new Game(95); g.startGame();
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.player.charge = 100; g.player.pulseCd = 0;
+  g.enemies = [
+    { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+  ];
+  g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
+  g.update(1 / 60, { pulse: true });
+  assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
+  assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'no spawn after death; dead bloom filtered');
+  assert.equal(g.spawnQueue.length, 1, 'queued spawn is not consumed after death');
+});
+
+test('a pulse pressed on the step a lethal dash strike kills the player does not fire', () => {
+  // Same death-step guard, via the dash-strike phase: on the dash's final
+  // step dashTime crosses <= 0, so a struck bloom's explosion can hurt.
+  // The step must end there instead of firing the pulse input too.
+  const g = new Game(95); g.startGame();
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01;
+  g.player.dashDx = 1; g.player.dashDy = 0; g.player.dashId = 1;
+  g.player.charge = 100; g.player.pulseCd = 0;
+  const far = { type: 'shade', x: g.player.x + 100, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [
+    { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    far,
+  ];
+  g.spawnQueue = [];
+  g.update(1 / 60, { pulse: true });
+  assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
+  assert.equal(g.player.pulseCd, 0, 'pulse does not fire after death');
+  assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse');
+  assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'dead bloom filtered');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
