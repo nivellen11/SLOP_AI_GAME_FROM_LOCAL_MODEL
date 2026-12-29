@@ -48,6 +48,16 @@ export const WARDEN_HP_PER_EXTRA_BOSS_WAVE = 30;
 export const ENEMY_HP_TIER_WAVES = 5;
 export const ENEMY_HP_PER_TIER = 1;
 
+// Enemies inside the lantern radius move at this fraction of their speed
+// (light-fear). The slow weakens by LIGHT_FEAR_WEAKEN_PER_TIER per
+// ENEMY_HP_TIER_WAVES waves (waves 1-5: 0.45, 6-10: 0.55, 11-15: 0.65,
+// 16-20: 0.75, 21+: 0.85), capped at LIGHT_FEAR_SLOW_MAX so light never
+// stops slowing enemies entirely: late waves must not remain a safe
+// bubble that a pulse-and-kite player can hold enemies in indefinitely.
+export const LIGHT_FEAR_SLOW = 0.45;
+export const LIGHT_FEAR_WEAKEN_PER_TIER = 0.1;
+export const LIGHT_FEAR_SLOW_MAX = 0.85;
+
 // Husk (second boss, waves divisible by 10) HP grows by this much per
 // extra 10-wave boss after the first (wave 10: 75, wave 20: 105, ...).
 // It also takes only this fraction of pulse/dash knockback, so it keeps

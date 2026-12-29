@@ -41,6 +41,11 @@ score and settings.
   boss wave mixes shades/skitters/brutes/blooms; trimming the grouped
   list before shuffling used to make wave 5 shade-only and drop
   brutes/blooms from later boss waves.
+- Light-fear weakens with wave tier: enemies in the lantern move at 45%
+  speed on waves 1–5, +10 points per 5-wave tier (55% on waves 6–10,
+  65% on 11–15, 75% on 16–20), capped at 85% from wave 21 — early
+  waves are unchanged, but the light bubble stops being a safe holding
+  pen late.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 
 ## Quality assessment
@@ -77,18 +82,20 @@ iteration 7).
 
 ## Potential improvement opportunities
 1. Playwright/Chromium headless smoke test + screenshot capture.
-2. Balance pass from smoke-test survival data — but single-knob probes
+2. Balance pass from smoke-test survival data — single-knob probes
    (drain +12%/tier, denser spawning, enemy speed +10%/tier) were all
-   noise or counterproductive for a kiting bot, so the next lever is
-   structural (e.g. light-fear weakening, contact pressure), not another
-   scalar.
+   noise or counterproductive for a kiting bot, and the structural
+   light-fear weakening (iteration 10) only lengthened late waves and
+   cost survival bots a wave or two. The damaging kiting bot still
+   reaches waves 18–19; the next lever is further structural work
+   (e.g. contact pressure, a third boss), not another scalar.
 3. Use mouse aim for a directed pulse variant, or add a second active ability.
 4. Touch controls and gamepad support.
 5. More enemy variety / third boss; richer boon interactions.
 6. Music ambience and richer SFX.
 7. A kiting bot that only picks damaging boons still survives 600 s
-   (waves 14–16 after the Husk; wave times stay ~35–55 s). Survival-pick
-   bots now lose HP on wave 10 against the Husk (e.g. seed 2: 5→5
-   before, 5→2 after), so boss pressure works; the damaging bot's
-   pulse AoE + kiting remains the dominant strategy. Dash-strike
-   damage (1) is also still unvalidated by human feel.
+   (waves 18–19 in the current probe; late wave times ~30–40 s, lengthened
+   by the iteration-10 light-fear weakening). Survival-pick bots die on
+   waves 3–10 and lose HP against the Husk, so boss pressure works; the
+   damaging bot's pulse AoE + kiting remains the dominant strategy.
+   Dash-strike damage (1) is also still unvalidated by human feel.

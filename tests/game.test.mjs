@@ -203,6 +203,31 @@ test('non-warden enemy HP grows +1 per 5-wave tier', () => {
   }
 });
 
+test('light-fear slow weakens by wave tier, capped at 0.85', () => {
+  // Waves 1-5 keep the validated 0.45 slow; each later 5-wave tier adds
+  // 0.10, capped so enemies never move in light as fast as in darkness.
+  const g = new Game(19);
+  const cases = [[1, 0.45], [5, 0.45], [6, 0.55], [10, 0.55], [11, 0.65], [15, 0.65], [16, 0.75], [20, 0.75], [21, 0.85], [26, 0.85], [41, 0.85]];
+  for (const [wave, factor] of cases) {
+    g.wave = wave;
+    assert.ok(Math.abs(g.lightSlowFactor() - factor) < 1e-9, `wave ${wave} light slow ${factor}`);
+  }
+});
+
+test('enemies in the lantern move slower early than late', () => {
+  // Behavioural pin: a 100 px/s enemy 80px away for 0.5s in full light
+  // closes 22.5px on wave 1 (0.45) but 37.5px on wave 16 (0.75).
+  const displacement = (wave) => {
+    const g = new Game(20); g.startGame(); g.wave = wave;
+    const e = { type: 'shade', x: g.player.x + 80, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    step(g, 30);
+    return 80 - (e.x - g.player.x);
+  };
+  assert.ok(Math.abs(displacement(1) - 22.5) < 1e-6, 'wave 1 displacement at 0.45x');
+  assert.ok(Math.abs(displacement(16) - 37.5) < 1e-6, 'wave 16 displacement at 0.75x');
+});
+
 test('brazier refuels the lantern', () => {
   const g = new Game(3); g.startGame();
   g.player.x = BRAZIERS[0].x; g.player.y = BRAZIERS[0].y; g.player.charge = 20;

@@ -379,3 +379,48 @@ Append-only history. Newest entries at the bottom.
   feel. The temporary probe scripts were deleted before commit;
   the pre-existing uncommitted fix to `ralph.ps1` was left
   untouched and uncommitted.
+
+## Iteration 10 — Light-fear weakens with wave tier — 2026-12-29
+- **Selected improvement:** Enemies inside the lantern radius move at
+  45% speed on waves 1–5, but the slow weakens by +10 points per
+  5-wave tier (55% on waves 6–10, 65% on 11–15, 75% on 16–20),
+  capped at 85% from wave 21.
+- **Reason:** PROGRESS.md opportunity 2 named this after three
+  single-knob probes (drain +12%/tier, denser spawning, enemy speed
+  +10%/tier) all came back noise or counterproductive for a kiting
+  bot: the bot's dominance is structural — it holds enemies in a
+  55%-slow light bubble while pulsing on cooldown. Weakening the
+  slow only where the bot lives (late waves, in light) is a
+  structural lever that leaves waves 1–5 behaviour unchanged.
+  (Note: the Husk work above was committed as iteration 9, so this
+  run continues the changelog sequence as iteration 10.)
+- **Changes implemented:**
+  - `LIGHT_FEAR_SLOW` (0.45), `LIGHT_FEAR_WEAKEN_PER_TIER` (0.1) and
+    `LIGHT_FEAR_SLOW_MAX` (0.85) tuning constants; the hardcoded 0.45
+    in `game.js` is replaced by a `lightSlowFactor()` method used by
+    the enemy movement loop.
+  - Two new tests (29 total): factor pins for waves 1/5/6/10/11/15/
+    16/20/21/26/41, and a behavioural displacement check (a 100 px/s
+    enemy in full light closes 22.5px in 0.5s on wave 1, 37.5px on
+    wave 16). Design/progress docs updated.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 29 tests incl.
+  the 180-second headless smoke test); kiting-bot probe re-run
+  before and after (6 seeds × 600 s × damaging/survival/first).
+- **Verification results:** Pass, 29/29. Probe: waves 1–5 identical
+  before/after, as designed. Damaging bot: late wave times lengthened
+  on most seeds (e.g. seed 3 wave 15: 26.4→53.8 s; seed 4 wave 9:
+  35→96.9 s) and seed 3 final wave 18→16, but 4/6 seeds still reach
+  waves 18–19 at full HP — this is gentle pressure, not a difficulty
+  fix. Survival bot: seed 2 wave 10→8, seed 5 now dies on wave 10
+  (was still alive on wave 9 at 600 s). No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** The damaging kiting bot still survives
+  600 s; the next difficulty work must be further structural change
+  (contact pressure / third boss), not another scalar. No
+  browser/screenshot verification; dash-strike damage still
+  unvalidated by human feel. The temporary probe script was deleted
+  before commit; the pre-existing uncommitted fix to `ralph.ps1` was
+  left untouched and uncommitted.

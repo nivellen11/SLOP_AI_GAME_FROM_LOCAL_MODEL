@@ -6,6 +6,7 @@ import {
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
+  LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -81,6 +82,13 @@ export class Game {
 
   lanternRadius() {
     return LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+  }
+
+  // Fraction of enemy speed inside the lantern radius, weakening with
+  // wave tier so the light bubble stops being a safe holding pen late.
+  lightSlowFactor() {
+    const tier = Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES));
+    return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
   }
 
   startGame() {
@@ -320,8 +328,9 @@ export class Game {
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
       const d = Math.hypot(toPlayer.x, toPlayer.y) || 1;
       // Enemies fear light: inside the lantern radius they slow and waver.
+      // The slow weakens with wave tier (see lightSlowFactor()).
       const inLight = d < lightR;
-      let speed = e.speed * (inLight ? 0.45 : 1);
+      let speed = e.speed * (inLight ? this.lightSlowFactor() : 1);
       if (e.type === 'skitter') {
         speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
       }
