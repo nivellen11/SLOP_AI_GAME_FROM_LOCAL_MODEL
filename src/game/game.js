@@ -8,6 +8,7 @@ import {
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
+  DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -177,6 +178,10 @@ export class Game {
       type, x, y, radius: def.radius, hp, maxHp: hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
+      // Dart burst cycle (0 = resting, 1 = winding up, 2 = bursting).
+      // Initialised for every enemy so the update loop needs no branching
+      // on type presence; only darts advance the cycle.
+      dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
     });
   }
 
@@ -330,12 +335,31 @@ export class Game {
       if (e.touchCd > 0) e.touchCd -= dt;
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
       const d = Math.hypot(toPlayer.x, toPlayer.y) || 1;
+      // Darts cycle rest -> wind-up (slow, telegraphed) -> burst (locked
+      // direction, ignores light-fear) -> rest. Lazy-initialised so
+      // hand-built enemy objects still advance the cycle.
+      if (e.type === 'dart') {
+        if (e.dartPhase === undefined) { e.dartPhase = 0; e.dartTimer = DART_REST_TIME; e.dartDx = 1; e.dartDy = 0; }
+        e.dartTimer -= dt;
+        if (e.dartPhase === 0 && e.dartTimer <= 0) { e.dartPhase = 1; e.dartTimer = DART_WINDUP_TIME; }
+        if (e.dartPhase === 1 && e.dartTimer <= 0) {
+          // Lock the burst direction now: the burst is a straight line,
+          // so stepping aside during the wind-up is the counter-play.
+          e.dartPhase = 2; e.dartTimer = DART_BURST_TIME;
+          e.dartDx = toPlayer.x / d; e.dartDy = toPlayer.y / d;
+        }
+        if (e.dartPhase === 2 && e.dartTimer <= 0) { e.dartPhase = 0; e.dartTimer = DART_REST_TIME; }
+      }
+      const inBurst = e.type === 'dart' && e.dartPhase === 2;
       // Enemies fear light: inside the lantern radius they slow and waver.
       // The slow weakens with wave tier (see lightSlowFactor()). The Pyre
-      // does not fear light at all, so holding enemies in the light bubble
-      // cannot hold the Pyre at bay — only knockback and damage can.
+      // does not fear light at all, and a dart's burst punches through
+      // light the same way — holding enemies in the bubble cannot stall
+      // either, only knockback, damage, or stepping aside can.
       const inLight = d < lightR;
-      let speed = e.speed * (inLight && e.type !== 'pyre' ? this.lightSlowFactor() : 1);
+      let speed = e.speed
+        * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
+        * (inLight && e.type !== 'pyre' && !inBurst ? this.lightSlowFactor() : 1);
       if (e.type === 'skitter') {
         speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
       }
@@ -348,8 +372,10 @@ export class Game {
       if (summon && this.tick % 240 === 0 && this.enemies.length < 30) {
         for (let i = 0; i < 2; i++) this.spawnEnemy(summon);
       }
-      e.x += (toPlayer.x / d) * speed * dt;
-      e.y += (toPlayer.y / d) * speed * dt;
+      const moveX = inBurst ? e.dartDx : toPlayer.x / d;
+      const moveY = inBurst ? e.dartDy : toPlayer.y / d;
+      e.x += moveX * speed * dt;
+      e.y += moveY * speed * dt;
       if (inLight && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
       if (!e.dead && e.spawnGrace <= 0 && d < e.radius + p.radius) {
         if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }

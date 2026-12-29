@@ -2,7 +2,7 @@ import { ARENA_W, ARENA_H } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Draws the world (floor, braziers, pickups, entities, particles) and then a
@@ -86,12 +86,34 @@ export class Renderer {
   drawEnemy(ctx, e, game) {
     const inLight = Math.hypot(e.x - game.player.x, e.y - game.player.y) < game.lanternRadius();
     ctx.beginPath();
-    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    if (e.type === 'dart') {
+      // Diamond pointing at the player, so its burst direction reads.
+      const angle = Math.atan2(game.player.y - e.y, game.player.x - e.x);
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(angle);
+      ctx.moveTo(e.radius, 0);
+      ctx.lineTo(0, e.radius * 0.6);
+      ctx.lineTo(-e.radius, 0);
+      ctx.lineTo(0, -e.radius * 0.6);
+      ctx.closePath();
+      ctx.restore();
+    } else {
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    }
     ctx.fillStyle = ENEMY_COLORS[e.type] ?? '#222';
     ctx.fill();
     ctx.strokeStyle = inLight ? '#ffcf6b' : '#8a93c0';
     ctx.lineWidth = 2;
     ctx.stroke();
+    if (e.type === 'dart' && e.dartPhase === 1) {
+      // Wind-up telegraph: a pulsing ring warns the burst is coming.
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 5 + 2 * Math.sin(this.time * 12), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 207, 107, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     // Eyes face the player so threat direction reads at a glance.
     const dx = game.player.x - e.x, dy = game.player.y - e.y;
     const len = Math.hypot(dx, dy) || 1;

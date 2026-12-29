@@ -2,8 +2,9 @@
 
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
-(plus a Warden boss every 5th wave, replaced by a Husk on waves divisible
-by 10) → 1-of-3 boon choice between waves → game over with score/best
+(plus a boss every 5th wave — Warden, replaced by a Husk on waves
+divisible by 10 and by a Pyre on waves divisible by 15) → 1-of-3 boon
+choice between waves → game over with score/best
 stats. Lantern charge drains constantly; braziers in the corners and
 embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
 enemies it passes through. Pause (P/Esc), mute (M), persistent best
@@ -17,7 +18,9 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 27 automated tests including a 180-second headless gameplay smoke test.
+- 36 automated tests including a 180-second headless gameplay smoke test,
+  plus 42 runner regression tests (`npm run test:ralph`, PowerShell 5.1
+  and pwsh 7).
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
   75% of pulse/dash knockback, and summons skitters instead of shades;
   HP 75 on wave 10, +30 per later Husk wave.
@@ -46,7 +49,20 @@ score and settings.
   65% on 11–15, 75% on 16–20), capped at 85% from wave 21 — early
   waves are unchanged, but the light bubble stops being a safe holding
   pen late.
+- Third boss, the Pyre (waves divisible by 15): 90 HP (+30 per extra
+  15-wave boss), ignores light-fear slow, summons exploding blooms.
+- Dart enemy (waves 6+, 1 + ⌊wave/4⌋): cycles rest → wind-up (0.3×
+  speed, pulsing-ring telegraph, still light-slowed) → burst (locked
+  direction, 2.6× speed, ignores light-fear) → rest. Waves 1–5 are
+  unchanged; a first-pick kiting-bot probe (3 seeds × 600 s) went from
+  waves 13–16 / no deaths to waves 14–15 with one death on wave 10.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
+- Hardened Ralph runner: native commands judged by exit code with
+  stdout/stderr captured separately (git LF/CRLF warnings no longer abort
+  the loop under PowerShell 5.1), bounded start-failure retries,
+  iteration-level error recovery, filtered fallback commits that preserve
+  work on failure, `.gitattributes` line-ending policy, and accurate
+  start/finish/elapsed/interrupted/recovered statistics.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Not yet
@@ -64,7 +80,7 @@ iteration 7).
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
-- Two bosses (Warden/Husk) but no third boss or endgame.
+- Three bosses (Warden/Husk/Pyre) but no endgame.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.
@@ -79,6 +95,12 @@ iteration 7).
 - Pure simulation separated from rendering so logic is Node-testable.
 - Seeded RNG for reproducible waves/boons.
 - OpenCode v2 `permissions` list (ordered, last match wins) in `opencode.json`.
+- Runner native-process handling via `ProcessStartInfo` (`Invoke-CapturedProcess` /
+  `Invoke-LoggedProcess`): exit code is the only success criterion, so
+  PowerShell 5.1's stderr-as-error behaviour cannot abort an overnight run.
+  Recovered from iteration 10's Pyre work, which verified 32/32 but was left
+  staged (with probe/snapshot junk) when the old fallback `git add -A` threw
+  on a CRLF warning; committed as `479719b`.
 
 ## Potential improvement opportunities
 1. Playwright/Chromium headless smoke test + screenshot capture.
@@ -91,7 +113,8 @@ iteration 7).
    (e.g. contact pressure, a third boss), not another scalar.
 3. Use mouse aim for a directed pulse variant, or add a second active ability.
 4. Touch controls and gamepad support.
-5. More enemy variety / third boss; richer boon interactions.
+5. Richer boon interactions (three bosses and a Dart now exist); Dart
+   burst pressure is unvalidated by human feel.
 6. Music ambience and richer SFX.
 7. A kiting bot that only picks damaging boons still survives 600 s
    (waves 18–19 in the current probe; late wave times ~30–40 s, lengthened

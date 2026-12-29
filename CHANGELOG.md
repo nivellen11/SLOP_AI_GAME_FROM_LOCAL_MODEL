@@ -424,3 +424,85 @@ Append-only history. Newest entries at the bottom.
   unvalidated by human feel. The temporary probe script was deleted
   before commit; the pre-existing uncommitted fix to `ralph.ps1` was
   left untouched and uncommitted.
+
+## Iteration 11 — Third boss: the Pyre (restored entry) — 2026-12-29
+- **Note:** The code for this iteration landed as commit `479719b`
+  during a recovered run, but its changelog entry was lost with the
+  uncommitted runner-hardening work; this entry restores the record.
+- **Selected improvement:** Add a third boss, the Pyre, on waves
+  divisible by 15 (taking precedence over Husk on wave 30).
+- **Reason:** PROGRESS.md opportunity 5 listed a third boss after the
+  Warden and Husk, and a boss that ignores light-fear targets the
+  kiting bot's light-bubble strategy directly.
+- **Changes implemented:**
+  - `pyre` enemy type (90 HP, 48 px/s, radius 30, 2 damage, 500
+    score, boss) with `PYRE_HP_PER_EXTRA_BOSS_WAVE` (30; wave 15: 90,
+    wave 30: 120, wave 45: 150).
+  - `bossTypeForWave()` checks `% 15` before `% 10`; `spawnEnemy()`
+    scales Pyre HP separately from Warden/Husk/tier rules.
+  - Pyre ignores the light-fear slow but still takes Thorn Glow
+    damage; it summons two exploding blooms on the same 4 s cadence
+    as the other bosses. `main.js` shows "The Pyre burns" and
+    `render.js` gives it its own colour.
+  - Three new tests (29 → 32 total): Pyre HP scaling, bloom summons,
+    and light-fear immunity with Thorn Glow damage.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `src/main.js`,
+  `tests/game.test.mjs`, `PROGRESS.md` (docs for this boss were
+  likewise left uncommitted and are carried forward by iteration 12).
+- **Tests executed:** `npm run verify` at the time of the recovered
+  commit; re-run in iteration 12: 32/32 pass at baseline.
+- **Verification results:** Pass. No browser is available, so no
+  visual verification was performed or claimed.
+
+## Iteration 12 — Dart enemy: telegraphed burst through light — 2026-12-29
+- **Selected improvement:** Add a fifth enemy type, the Dart, from
+  wave 6: rest → wind-up (0.3× speed, 0.6 s, still light-slowed) →
+  burst (locked direction, 2.6× speed, 0.3 s, ignores light-fear) →
+  rest (1.2 s).
+- **Reason:** Prior balance probes showed single-knob tweaks (drain,
+  spawn density, enemy speed) were noise or counterproductive for a
+  kiting bot, whose dominance is structural: it holds enemies in the
+  light bubble and pulses on cooldown. A burst that ignores
+  light-fear attacks that strategy directly, while the slow wind-up
+  keeps danger visible before it hurts (design principle 3). Waves
+  1–5 are unchanged, preserving validated early-game difficulty.
+- **Changes implemented:**
+  - `dart` enemy type (3 HP base, 90 px/s, radius 11, 1 damage, 20
+    score) and `DART_*` tuning constants in `constants.js`; HP uses
+    the existing non-boss tier rule.
+  - `buildWave()` adds `1 + floor(n/4)` darts from wave 6 (boss-wave
+    trimming applies as for other types).
+  - `Game` tracks per-dart phase/timer/locked direction (initialised
+    in `spawnEnemy`, lazy-initialised for hand-built test enemies);
+    bursts move along the direction locked at wind-up expiry and
+    skip the light-fear slow.
+  - `render.js`: diamond shape pointing at the player and a pulsing
+    gold ring during wind-up as the telegraph.
+  - Four new tests (32 → 36 total): wave composition, tier HP, the
+    phase cycle with burst-direction lock, and wind-up vs. burst
+    displacement in light. `GAME_DESIGN.md` roster/waves and the menu
+    boss tip updated.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `GAME_DESIGN.md`, `index.html`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm test` (36/36) and full `npm run verify`
+  (syntax check + 36 tests incl. the 180-second headless smoke
+  test); kiting-bot probe (3 seeds × 600 s, first-pick boons) run
+  before and after, using a temporary `probe-dart.mjs` deleted
+  before commit.
+- **Verification results:** Pass, 36/36. Probe: waves 1–5 timings
+  identical before/after; from wave 6, wave times lengthened on
+  most seeds and seed 2 now dies on wave 10 (was alive on wave 13,
+  HP 6), while seeds 1 and 3 still reach waves 15 and 14 at 600 s —
+  real contact pressure without a wall. No browser is available, so
+  the Dart's shape/telegraph were not visually inspected and no
+  visual quality is claimed.
+- **Remaining limitations:** Dart burst pressure (and dash-strike
+  damage) remain unvalidated by human feel; the damaging-preferring
+  kiting bot from earlier probes was not re-run for this change.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted; the pre-existing uncommitted
+  `PROGRESS.md` Pyre documentation was carried forward in this
+  commit alongside the Dart entry.

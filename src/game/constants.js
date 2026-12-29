@@ -32,6 +32,7 @@ export const ENEMY_TYPES = {
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },
   brute:   { hp: 12, speed: 34,  radius: 22, damage: 2, score: 40 },
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
+  dart:    { hp: 3,  speed: 90,  radius: 11, damage: 1, score: 20 },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
   pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
@@ -76,3 +77,15 @@ export const PYRE_HP_PER_EXTRA_BOSS_WAVE = 30;
 // Boss waves keep this fraction of the usual add pool (the Warden is added
 // on top), so the fight stays readable without discarding whole enemy types.
 export const BOSS_WAVE_ADD_FRACTION = 0.55;
+
+// Dart (from wave 6): a fast, fragile chaser that periodically winds up
+// (slow, telegraphed) and then bursts in a locked direction at
+// DART_BURST_FACTOR x speed. The burst ignores the light-fear slow, so a
+// player holding enemies in the lantern bubble cannot stall a burst; the
+// wind-up is the counter-play (step aside while it crawls, then pulse).
+// Between bursts the dart moves at normal speed for DART_REST_TIME.
+export const DART_REST_TIME = 1.2;
+export const DART_WINDUP_TIME = 0.6;
+export const DART_BURST_TIME = 0.3;
+export const DART_WINDUP_FACTOR = 0.3;
+export const DART_BURST_FACTOR = 2.6;

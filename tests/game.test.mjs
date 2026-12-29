@@ -250,6 +250,68 @@ test('non-warden enemy HP grows +1 per 5-wave tier', () => {
   }
 });
 
+test('darts appear from wave 6, not before', () => {
+  assert.ok(!buildWave(1).includes('dart'), 'no darts on wave 1');
+  assert.ok(!buildWave(5).includes('dart'), 'no darts on wave 5');
+  const count = (n) => buildWave(n).filter((x) => x === 'dart').length;
+  assert.equal(count(6), 2, 'wave 6: 1 + floor(6/4) darts');
+  assert.equal(count(9), 3, 'wave 9: 1 + floor(9/4) darts');
+  assert.equal(count(12), 4, 'wave 12: 1 + floor(12/4) darts');
+  assert.deepEqual(buildWave(6), buildWave(6), 'dart composition is seeded');
+});
+
+test('dart HP follows the non-boss tier rule', () => {
+  const g = new Game(30);
+  g.startWave(1);
+  g.spawnEnemy('dart');
+  assert.equal(g.enemies.at(-1).hp, 3, 'wave 1 dart is base 3 HP');
+  g.startWave(6);
+  g.spawnEnemy('dart');
+  assert.equal(g.enemies.at(-1).hp, 4, 'wave 6 dart is base 3 + 1 tier HP');
+});
+
+test('dart cycles rest -> wind-up -> burst -> rest, locking burst direction', () => {
+  const g = new Game(31); g.startGame();
+  const e = {
+    type: 'dart', x: g.player.x + 200, y: g.player.y, radius: 11,
+    hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0,
+    dashHitId: 0, dartPhase: 0, dartTimer: 0.001, dartDx: 1, dartDy: 0,
+  };
+  g.enemies.push(e);
+  step(g, 1);
+  assert.equal(e.dartPhase, 1, 'expired rest enters wind-up');
+  assert.ok(Math.abs(e.dartTimer - 0.6) < 1e-9, 'wind-up lasts 0.6s');
+  e.dartTimer = 0.001;
+  step(g, 1);
+  assert.equal(e.dartPhase, 2, 'expired wind-up enters burst');
+  assert.ok(Math.abs(e.dartTimer - 0.3) < 1e-9, 'burst lasts 0.3s');
+  assert.equal(e.dartDx, -1, 'burst locks toward the player at burst start');
+  assert.equal(e.dartDy, 0);
+  e.dartTimer = 0.001;
+  step(g, 1);
+  assert.equal(e.dartPhase, 0, 'expired burst returns to rest');
+});
+
+test('dart wind-up crawls in light but its burst ignores light-fear', () => {
+  // At 100 px/s, 200px away for 0.2s in full light (short enough that
+  // neither phase reaches the player): wind-up closes
+  // 100 * 0.3 (wind-up) * 0.45 (light) * 0.2 = 2.7px, while a burst
+  // closes 100 * 2.6 * 0.2 = 52px — the light slow does not apply.
+  const displacement = (dartPhase) => {
+    const g = new Game(32); g.startGame(); g.wave = 1;
+    const e = {
+      type: 'dart', x: g.player.x + 200, y: g.player.y, radius: 11,
+      hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0,
+      touchCd: 0, dashHitId: 0, dartPhase, dartTimer: 10, dartDx: -1, dartDy: 0,
+    };
+    g.enemies.push(e);
+    step(g, 12);
+    return 200 - (e.x - g.player.x);
+  };
+  assert.ok(Math.abs(displacement(1) - 2.7) < 1e-6, 'wind-up is slowed by light-fear');
+  assert.ok(Math.abs(displacement(2) - 52) < 1e-6, 'burst ignores light-fear');
+});
+
 test('light-fear slow weakens by wave tier, capped at 0.85', () => {
   // Waves 1-5 keep the validated 0.45 slow; each later 5-wave tier adds
   // 0.10, capped so enemies never move in light as fast as in darkness.

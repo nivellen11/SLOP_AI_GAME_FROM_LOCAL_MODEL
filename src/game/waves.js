@@ -21,6 +21,9 @@ export function buildWave(n) {
   if (n >= 2) add('skitter', 2 + n);
   if (n >= 3) add('brute', Math.floor(n / 2));
   if (n >= 4) add('bloom', 1 + Math.floor(n / 3));
+  // Darts join from wave 6, once the basic roster is learned; waves 1-5
+  // are unchanged so the early game stays at its validated difficulty.
+  if (n >= 6) add('dart', 1 + Math.floor(n / 4));
   if (n % 5 === 0) {
     // Boss waves spawn fewer adds so the fight stays readable. Shuffle
     // BEFORE trimming: `list` is grouped by type (all shades, then
