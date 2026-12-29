@@ -16,7 +16,9 @@ in the corners and embers refuel it. Pulse (Space) clears a ring; dash
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 18 automated tests including a 180-second headless gameplay smoke test.
+- 20 automated tests including a 180-second headless gameplay smoke test.
+- Non-warden enemy HP grows +1 per 5-wave tier (waves 1–5 base, 6–10 +1,
+  11–15 +2, …), so stacked damage boons do not one-shot everything late.
 - Boon rolls always offer at least one damaging boon (Bright Pulse /
   Thorn Glow) when 3 are offered; previously ~36% of rolls had none.
 - Warden HP 60 on wave 5 (20 base pulses), tuned down from 85 after probe
@@ -62,7 +64,7 @@ push the player outside the arena.
 4. Touch controls and gamepad support.
 5. More enemy variety / second boss; richer boon interactions.
 6. Music ambience and richer SFX.
-7. Warden HP now scales (+30 per boss wave after the first), but other
-   enemy HP is flat and wave difficulty grows only via counts/spawn rate;
-   reassess if later waves feel too easy or grindy. Dash-strike damage
-   (1) is also still unvalidated by human feel.
+7. Non-warden HP now scales +1 per 5-wave tier, but a kiting bot that
+   only picks damaging boons still survives 600 s and clears 13–15 waves;
+   reassess charge drain / wave sizes if later waves feel too easy or
+   grindy. Dash-strike damage (1) is also still unvalidated by human feel.

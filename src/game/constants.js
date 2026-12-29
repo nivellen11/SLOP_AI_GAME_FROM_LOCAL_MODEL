@@ -39,3 +39,10 @@ export const ENEMY_TYPES = {
 // wave 10: 90, wave 15: 120, ...), so stacked Bright Pulse does not
 // trivialise later Wardens the way it does the first one.
 export const WARDEN_HP_PER_EXTRA_BOSS_WAVE = 30;
+
+// Non-warden enemies gain this much HP per tier of ENEMY_HP_TIER_WAVES
+// waves (waves 1-5 base, 6-10 +1, 11-15 +2, ...), so late-game stacks of
+// Bright Pulse / Thorn Glow do not one-shot everything the way flat HP
+// did. Wardens scale separately, above, and are not affected by this.
+export const ENEMY_HP_TIER_WAVES = 5;
+export const ENEMY_HP_PER_TIER = 1;

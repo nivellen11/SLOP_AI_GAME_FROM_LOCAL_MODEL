@@ -159,3 +159,41 @@ Append-only history. Newest entries at the bottom.
   grow only via counts/spawn rate); dash-strike damage is still
   unvalidated by human feel. The pre-existing uncommitted fix to
   `ralph.ps1` was left untouched and uncommitted.
+
+## Iteration 5 — Non-warden enemy HP scales by wave tier — 2026-12-29
+- **Selected improvement:** Non-warden enemies gain +1 HP per 5-wave
+  tier (waves 1–5 base, 6–10 +1, 11–15 +2, 16–20 +3), mirroring the
+  Warden scaling from the previous iteration.
+- **Reason:** A headless kiting-bot probe (6 seeds × 600 s, damaging
+  boons preferred) never died and cleared 13–15 waves with flat
+  ~35–50 s wave times, confirming PROGRESS.md opportunity 7: with flat
+  enemy HP, stacked Bright Pulse / Thorn Glow one-shots more and more
+  of every wave while difficulty grew only via counts and spawn rate.
+  Waves 1–5 stay at their validated base HP.
+- **Changes implemented:**
+  - `ENEMY_HP_TIER_WAVES` (5) and `ENEMY_HP_PER_TIER` (1) tuning
+    constants; `spawnEnemy()` applies the tier bonus to all non-warden
+    types only (Wardens keep their separate +30/boss-wave rule, and
+    Warden-summons scale with the current wave like any other spawn).
+  - Tier-pin test covering shade/brute/skitter/bloom at waves
+    1/5/6/10/11/15/16 (hp and maxHp); the existing Warden-scaling
+    test's wave-10 shade expectation updated from flat 3 to tiered 4.
+    Design/progress docs updated.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 20 tests incl.
+  the 180-second headless smoke test); kiting-bot probe re-run
+  before and after the change.
+- **Verification results:** Pass, 20/20. Probe: waves 1–5 identical
+  before/after (tier 0, as designed); waves 6+ comparable or slightly
+  longer (e.g. seed 1 wave 6: 40.1→53.2 s, wave 10: 43.6→49.7 s) and
+  the bot still cleared 13–15 waves in 600 s — this is a gentle
+  scaling that keeps pulse hits relevant, not a difficulty fix on its
+  own. No browser is available, so no visual verification was
+  performed or claimed.
+- **Remaining limitations:** The probe bot still survives 600 s, so
+  charge-drain / wave-size balance remains unvalidated; dash-strike
+  damage is still unvalidated by human feel. The temporary probe
+  script was deleted before commit; the pre-existing uncommitted fix
+  to `ralph.ps1` was left untouched and uncommitted.

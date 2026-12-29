@@ -105,10 +105,31 @@ test('warden HP scales by +30 per boss wave after the first', () => {
     assert.equal(w.hp, hp, `wave ${wave} warden hp`);
     assert.equal(w.maxHp, hp, `wave ${wave} warden maxHp`);
   }
-  // Non-warden types do not scale with the wave.
+  // Non-warden types scale only by the 5-wave tier rule (wave 10: +1),
+  // not by the Warden's +30 per boss wave.
   g.startWave(10);
   g.spawnEnemy('shade');
-  assert.equal(g.enemies.at(-1).hp, 3, 'shade HP is flat');
+  assert.equal(g.enemies.at(-1).hp, 4, 'wave 10 shade is base 3 + 1 tier HP');
+});
+
+test('non-warden enemy HP grows +1 per 5-wave tier', () => {
+  // Waves 1-5 use base HP; each later block of five adds 1 HP, so a
+  // base 3-damage pulse needs two hits on a shade from wave 11 on.
+  const g = new Game(13);
+  const cases = [
+    [1, 'shade', 3], [5, 'shade', 3], [6, 'shade', 4], [10, 'shade', 4],
+    [11, 'shade', 5], [15, 'shade', 5], [16, 'shade', 6],
+    [1, 'brute', 12], [6, 'brute', 13], [11, 'brute', 14], [16, 'brute', 15],
+    [5, 'skitter', 2], [6, 'skitter', 3],
+    [5, 'bloom', 4], [11, 'bloom', 6],
+  ];
+  for (const [wave, type, hp] of cases) {
+    g.startWave(wave);
+    g.spawnEnemy(type);
+    const e = g.enemies.at(-1);
+    assert.equal(e.hp, hp, `${type} hp on wave ${wave}`);
+    assert.equal(e.maxHp, hp, `${type} maxHp on wave ${wave}`);
+  }
 });
 
 test('brazier refuels the lantern', () => {

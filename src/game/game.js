@@ -4,7 +4,7 @@ import {
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
-  WARDEN_HP_PER_EXTRA_BOSS_WAVE,
+  WARDEN_HP_PER_EXTRA_BOSS_WAVE, ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave } from './waves.js';
@@ -141,9 +141,13 @@ export class Game {
       else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
       if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
     }
-    // Wardens grow tougher on later boss waves; other types never scale.
+    // Wardens grow tougher on later boss waves; other types gain +1 HP
+    // per 5-wave tier instead, so stacked damage boons stay relevant
+    // without making early waves harder than the base HP values.
     const extraBossWaves = Math.max(0, Math.floor(this.wave / 5) - 1);
-    const hp = type === 'warden' ? def.hp + extraBossWaves * WARDEN_HP_PER_EXTRA_BOSS_WAVE : def.hp;
+    const hp = type === 'warden'
+      ? def.hp + extraBossWaves * WARDEN_HP_PER_EXTRA_BOSS_WAVE
+      : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
     this.enemies.push({
       type, x, y, radius: def.radius, hp, maxHp: hp,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
