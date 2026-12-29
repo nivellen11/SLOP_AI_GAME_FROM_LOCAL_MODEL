@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST } from './game/constants.js';
 import { boonById } from './game/boons.js';
 
 const canvas = document.getElementById('game');
@@ -123,7 +123,13 @@ function updateHUD() {
   els.score.textContent = `Score ${game.score}`;
   els.kills.textContent = `Banished ${game.kills}`;
   els.best.textContent = `Best ${store.get('emberlight.best', 0)}`;
-  els.pulseCd.textContent = p.pulseCd > 0 ? `Pulse ${p.pulseCd.toFixed(1)}s` : 'Pulse ready (Space)';
+  // Mirror doPulse()'s gate: a pulse with charge below PULSE_COST is not
+  // usable even when the cooldown has expired, so do not call it ready.
+  els.pulseCd.textContent = p.pulseCd > 0
+    ? `Pulse ${p.pulseCd.toFixed(1)}s`
+    : p.charge < PULSE_COST
+      ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
+      : 'Pulse ready (Space)';
   els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
 }
 

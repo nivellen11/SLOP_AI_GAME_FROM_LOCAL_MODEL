@@ -744,3 +744,43 @@ Append-only history. Newest entries at the bottom.
   unvalidated by human feel. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 19 — Pulse HUD mirrors the charge gate — 2026-12-30
+- **Selected improvement:** `updateHUD()` now reports "Pulse needs N%
+  more light" when the pulse cooldown has expired but charge is below
+  `PULSE_COST`, instead of always saying "Pulse ready (Space)".
+- **Reason:** Confirmed in iteration 17 and deferred there (the other
+  half of that finding, dash direction, was fixed in iteration 18).
+  `doPulse()` blocks on `charge < PULSE_COST` (14), but the HUD only
+  checked `pulseCd`, so a player with an empty cooldown and a drained
+  lantern was told to press Space for a pulse that could not fire —
+  misleading feedback on the game's central resource decision.
+- **Changes implemented:**
+  - `src/main.js`: imports `PULSE_COST` and checks it in `updateHUD()`
+    after the cooldown check (cooldown text still takes precedence);
+    the shortfall is `Math.ceil(PULSE_COST - charge)`, matching the
+    strict `<` gate in `doPulse()`. No simulation behaviour changed.
+  - One new test in `tests/main.test.mjs` (53 → 54 total) driving the
+    real `frame()` loop: 0 charge shows "Pulse needs 14% more light",
+    cooldown 1.5s still shows "Pulse 1.5s", and full charge with no
+    cooldown shows "Pulse ready (Space)". Verified to fail against the
+    old line (`'Pulse ready (Space)'` at 0 charge) before restoring the
+    fix.
+  - Docs updated (`PROGRESS.md` implemented list, known bugs, known
+    limitations, test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/main.test.mjs` (2/2, incl. the
+  fail-before/pass-after check above) and full `npm run verify`
+  (syntax check for 15 files + 54 tests incl. the 180-second headless
+  smoke test). No balance probe: the simulation is untouched, only the
+  HUD text.
+- **Verification results:** Pass, 54/54. No browser is available, so
+  the HUD text was not visually inspected in a real browser; it is
+  pinned headlessly through the real `frame()`/`updateHUD()` path.
+  No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst pressure
+  remain unvalidated by human feel; no Playwright/browser verification
+  exists yet. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

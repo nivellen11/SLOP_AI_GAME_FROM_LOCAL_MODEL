@@ -103,3 +103,27 @@ test('clearing a wave shows the boon overlay; clicking a card hides it', () => {
   assert.equal(game.wave, 2);
   assert.ok(byId.get('boon').classList.contains('hidden'), 'boon overlay hides after a choice');
 });
+
+test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  const pulseEl = byId.get('pulse-cd');
+
+  // Charge 0 stays 0 through a step (drain is floored), so the HUD must
+  // say how much light is missing instead of "Pulse ready".
+  game.player.pulseCd = 0;
+  game.player.charge = 0;
+  drive(1);
+  assert.equal(pulseEl.textContent, 'Pulse needs 14% more light');
+
+  // Cooldown still takes precedence over the charge gate.
+  game.player.pulseCd = 1.5;
+  game.player.charge = 100;
+  drive(1);
+  assert.equal(pulseEl.textContent, 'Pulse 1.5s');
+
+  // Ready only when both gates pass.
+  game.player.pulseCd = 0;
+  game.player.charge = 100;
+  drive(1);
+  assert.equal(pulseEl.textContent, 'Pulse ready (Space)');
+});

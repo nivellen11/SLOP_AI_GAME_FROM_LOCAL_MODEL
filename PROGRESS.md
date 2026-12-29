@@ -18,8 +18,8 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 53 automated tests (43 game + 6 input-queue + 3 render + 1 main/overlay
-  integration test) including a 180-second
+- 54 automated tests (43 game + 6 input-queue + 3 render + 2 main/overlay
+  integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
 - Pulse/dash presses are queued as simulation actions, not frame-level
@@ -29,6 +29,9 @@ score and settings.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.
+- The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
+  expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
+  more light" instead of "Pulse ready (Space)".
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`
   in the `waveclear` handler), so mouse players can click boon cards; the
   real `frame()` loop is covered headlessly by `tests/main.test.mjs`
@@ -107,15 +110,14 @@ boon overlay never appeared on wave clear (fixed in iteration 16), and
 contact/Thorn Glow checked the pre-move distance, delaying hits by a
 full step (fixed in iteration 17), and a stationary dash reused the
 previous dash direction (or south on the first dash) instead of the
-last walking direction (fixed in iteration 18).
+last walking direction (fixed in iteration 18), and the HUD said
+"Pulse ready" when charge was below the pulse cost (fixed in
+iteration 19).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
-- HUD still says "Pulse ready" even when charge is below the pulse cost
-  (confirmed by probe in iteration 17; the stationary-dash direction
-  half of that finding was fixed in iteration 18).
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
