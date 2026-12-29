@@ -137,6 +137,36 @@ test('boon cards show current stack counts so diminishing returns are visible', 
   assert.equal(game.state, 'playing', 'picking a card starts the next wave');
 });
 
+test('boss HUD shows live boss HP and clears when no boss is alive', () => {
+  // The only boss HP feedback used to be the small bar above the boss,
+  // drawn in the world pass and then dimmed to 12% by the darkness
+  // overlay whenever the boss is outside the lantern — during a 20+
+  // pulse boss fight the player had no always-visible progress. The HUD
+  // now carries the same numbers.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  const bossEl = byId.get('boss');
+  game.spawnQueue = [];
+  game.enemies = [{
+    type: 'warden', x: game.player.x + 200, y: game.player.y, radius: 30,
+    hp: 60, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0,
+    touchCd: 0, dashHitId: 0,
+  }];
+  drive(1);
+  assert.equal(bossEl.textContent, 'Boss · Warden 60/60', 'full-HP boss shown');
+  game.enemies[0].hp = 33;
+  drive(1);
+  assert.equal(bossEl.textContent, 'Boss · Warden 33/60', 'boss HP tracks damage');
+  game.enemies = [];
+  drive(1);
+  assert.equal(bossEl.textContent, '', 'boss readout clears with no boss alive');
+  // Emptying the field cleared the wave: pick a card so the next test
+  // (which shares this game) starts from 'playing' again.
+  if (game.state === 'boon') {
+    byId.get('boon-cards').children[0]._handlers.click();
+    assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+  }
+});
+
 test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   const pulseEl = byId.get('pulse-cd');

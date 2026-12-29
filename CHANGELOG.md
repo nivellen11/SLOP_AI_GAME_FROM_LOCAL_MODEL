@@ -954,3 +954,47 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 24 — Boss HP readout in the HUD — 2026-12-30
+- **Selected improvement:** `updateHUD()` now shows live boss HP
+  ("Boss · Warden 33/60") while a boss is alive, clearing when none is.
+- **Reason:** Baseline was green (60/60) with no recorded known bugs.
+  An audit (including headless probes of bloom chain explosions, boss
+  summons, and player/enemy bounds over 600 s runs) found no new
+  simulation defect — the dart-diamond transform, bloom-chain, and
+  summon-minimum-distance hypotheses all checked out as correct or
+  geometrically unavoidable. The remaining feedback gap was boss
+  health: the only indicator was the small bar above the boss, drawn
+  in the world pass before the darkness overlay dims everything
+  outside the lantern/braziers to 12%, so during a 20+-pulse boss
+  fight the player had no always-visible progress. Presentation-only
+  feedback, same class as iterations 15, 19 and 22.
+- **Changes implemented:**
+  - `src/main.js`: `els.boss` and an `updateHUD()` line that finds
+    the first living enemy whose `ENEMY_TYPES` entry is a boss and
+    reports `Boss · <Name> <ceil(hp)>/<maxHp>`; empty when no boss is
+    alive. `Math.ceil` keeps fractional Thorn Glow HP above 0 from
+    displaying as dead.
+  - `index.html`: `<span id="boss"></span>` in the HUD, so the
+    production `$('boss')` lookup resolves (the test stub auto-creates
+    elements, which is why the fail-before run threw instead).
+  - One new test in `tests/main.test.mjs` (60 → 61 total) driving
+    the real `frame()` loop: full-HP Warden, damaged HP tracking,
+    and clearing when the field empties (restoring `playing` via a
+    boon-card click, as the shared-game tests require). Verified to
+    fail before the implementation and pass after.
+- **Files affected:** `src/main.js`, `index.html`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (60/60); `node --test tests/main.test.mjs` before (new test fails)
+  and after (4/4); full `npm run verify` after. No balance probe:
+  the simulation is untouched, only HUD text.
+- **Verification results:** Pass, 61/61. No browser is available, so
+  the HUD readout was not visually inspected in a real browser; its
+  text is pinned headlessly through the real `frame()`/`updateHUD()`
+  path. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

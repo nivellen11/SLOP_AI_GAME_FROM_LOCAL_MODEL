@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 60 automated tests (46 game + 6 input-queue + 5 render + 3 main/overlay
+- 61 automated tests (46 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -35,6 +35,9 @@ score and settings.
 - Boon cards show current stack counts ("Already held ×N") when the
   player already owns the boon, so diminishing-returns picks between a
   fresh boon and a 4th stack are made with the stack count visible.
+- The HUD shows live boss HP ("Boss · Warden 33/60") while a boss is
+  alive, so boss-fight progress is always visible — the in-world health
+  bar alone dims to 12% under the darkness overlay outside the lantern.
 - `hurtPlayer()` clamps `player.hp` at 0, so an overkill hit (2 damage
   at 1 HP) ends the run at exactly 0 instead of −1.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`

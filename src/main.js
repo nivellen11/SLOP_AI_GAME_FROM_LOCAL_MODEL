@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 
 const canvas = document.getElementById('game');
@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
@@ -134,6 +134,15 @@ function updateHUD() {
       ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
       : 'Pulse ready (Space)';
   els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
+  // Boss HP in the HUD, not only the small in-world bar: that bar is
+  // drawn before the darkness overlay, so it dims to 12% whenever the
+  // boss is outside the lantern, leaving no always-visible progress
+  // during a 20+-pulse boss fight. Math.ceil keeps a fractional
+  // (Thorn Glow) HP above 0 from displaying as dead.
+  const boss = game.enemies.find((e) => ENEMY_TYPES[e.type]?.boss && !e.dead);
+  els.boss.textContent = boss
+    ? `Boss · ${boss.type[0].toUpperCase()}${boss.type.slice(1)} ${Math.ceil(boss.hp)}/${boss.maxHp}`
+    : '';
 }
 
 export function frame(now) {
