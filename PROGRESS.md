@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 49 automated tests (39 game + 6 input-queue + 3 render + 1 main/overlay
+- 51 automated tests (41 game + 6 input-queue + 3 render + 1 main/overlay
   integration test) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -31,6 +31,10 @@ score and settings.
   real `frame()` loop is covered headlessly by `tests/main.test.mjs`
   (stubbed DOM), which caught that the cards were filled while the overlay
   stayed `display:none`.
+- Contact and Thorn Glow now use the enemy's post-move position: the
+  pre-move distance (which correctly sets this step's light-fear speed)
+  used to delay a hit by a full step whenever an enemy crossed into
+  range during its move.
 - The pulse flash ring is drawn at the real `derivedStats().pulseRadius`,
   so it grows with Bright Pulse stacks (182px at 4 stacks) instead of
   always showing the base 130px; pinned by stubbed-canvas render tests.
@@ -96,12 +100,18 @@ iteration 7), knockback/separation/bursts/spawns could push enemies
 outside the arena (fixed in iteration 13), pulse/dash presses were
 dropped on sub-step frames at >60 Hz displays because `consume()` ran
 before any fixed step could see them (fixed in iteration 14), and the
-boon overlay never appeared on wave clear (fixed in iteration 16).
+boon overlay never appeared on wave clear (fixed in iteration 16), and
+contact/Thorn Glow checked the pre-move distance, delaying hits by a
+full step (fixed in iteration 17).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
+- Dash with no movement input reuses the previous dash direction (the
+  first dash of a run goes south, the initial `dashDy`); HUD also says
+  "Pulse ready" even when charge is below the pulse cost. Both were
+  confirmed by probe in iteration 17 and left for a later iteration.
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
 - Enemy separation is O(n²) — fine at current counts, re-check if waves grow.

@@ -665,3 +665,43 @@ Append-only history. Newest entries at the bottom.
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
   Dash-strike damage and Dart burst pressure remain unvalidated by
   human feel; no Playwright/browser verification exists yet.
+
+## Iteration 17 — Contact and Thorn Glow use the post-move position — 2026-12-29
+- **Selected improvement:** Enemy contact and Thorn Glow now check the
+  distance after the enemy moves, instead of the pre-move distance.
+- **Reason:** Auditing the enemy update loop found that `d`/`inLight`
+  were computed before movement (correctly, since they set this step's
+  light-fear speed) but then reused for the contact and Thorn Glow
+  checks after movement — so an enemy crossing into range during a step
+  did not hurt or burn until the next step. A temporary headless probe
+  confirmed it: a shade at +29px closing 2.25px in one step did not hit
+  on that step and only hit on the second. The same probe confirmed a
+  second, deferred issue (stationary dash reusing the previous/initial
+  direction), recorded in PROGRESS.md rather than fixed here.
+- **Changes implemented:**
+  - `src/game/game.js`: after movement and `clampEnemy()`, recompute
+    `dNow = dist(e, p)` and use it for the Thorn Glow and contact
+    checks; pre-move `d`/`inLight` still govern speed only. No tuning
+    numbers changed.
+  - Two new tests (49 → 51 total): contact lands on the step an enemy
+    moves into range (and not again during invulnerability), and Thorn
+    Glow burns an enemy on the step it moves into the lantern radius.
+    Docs updated.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** temporary probe before and after (hit delayed by
+  one step before, same-step hit after); `node --test
+  tests/game.test.mjs` (41/41); full `npm run verify` (syntax check
+  for 15 files + 51 tests incl. the 180-second headless smoke test).
+  No balance probe: positions and speeds are unchanged, only which
+  step a crossing hit lands on.
+- **Verification results:** Pass, 51/51. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** The probe's stationary-dash direction and
+  the HUD "Pulse ready" text at charge below the pulse cost were left
+  for later iterations (see PROGRESS.md). Dash-strike damage and Dart
+  burst pressure remain unvalidated by human feel. The temporary
+  probe script was deleted before commit; the pre-existing uncommitted
+  changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

@@ -397,6 +397,31 @@ test('contact damage respects invulnerability', () => {
   assert.equal(g.player.hp, hp0 - 1, 'invulnerable immediately after a hit');
 });
 
+test('contact hits on the step an enemy moves into range', () => {
+  // Regression pin: contact used the pre-move distance, so an enemy that
+  // crossed into the player during a step did not hurt until the next
+  // step. At +29px (contact range 14+13=27) closing 2.25px in one step
+  // (300 px/s * 0.45 light slow / 60) enters range this step.
+  const g = new Game(44); g.startGame(); g.spawnQueue = [];
+  g.enemies.push({ type: 'shade', x: g.player.x + 29, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 300, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  g.update(1 / 60, {});
+  assert.equal(g.player.hp, 5, 'enemy entering contact range hurts on the same step');
+  g.update(1 / 60, {});
+  assert.equal(g.player.hp, 5, 'no second hit while invulnerable');
+});
+
+test('thorn glow uses the post-move position', () => {
+  // Lantern radius at full charge is 90 + 100*1.7 = 260. An enemy at
+  // +262px moves 16.7px in one step at 1000 px/s (darkness, full speed)
+  // into the light: Thorn Glow must burn it this step, not next.
+  const g = new Game(45); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  const e = { type: 'shade', x: g.player.x + 262, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 1000, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.update(1 / 60, {});
+  assert.ok(e.x - g.player.x < 260, 'enemy moved into the lantern radius');
+  assert.ok(e.hp < 99, 'thorn glow applies on the step it enters the light');
+});
+
 test('clearing a wave offers boons; choosing one starts the next wave', () => {
   const g = new Game(6); g.startGame();
   g.spawnQueue = []; g.enemies = [];

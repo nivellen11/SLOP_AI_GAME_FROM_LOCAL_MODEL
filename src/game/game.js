@@ -392,8 +392,13 @@ export class Game {
       e.x += moveX * speed * dt;
       e.y += moveY * speed * dt;
       this.clampEnemy(e);
-      if (inLight && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
-      if (!e.dead && e.spawnGrace <= 0 && d < e.radius + p.radius) {
+      // Contact and Thorn Glow use the post-move position: `d`/`inLight`
+      // above are pre-move (they set this step's speed), so checking them
+      // here delayed a hit by a full step whenever an enemy crossed into
+      // range during the move.
+      const dNow = dist(e, p);
+      if (dNow < lightR && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
+      if (!e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
         if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
       }
     }
