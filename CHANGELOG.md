@@ -628,3 +628,40 @@ Append-only history. Newest entries at the bottom.
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
   Dash-strike damage and Dart burst pressure remain unvalidated by
   human feel; no Playwright/browser verification exists yet.
+
+## Iteration 16 — Boon overlay actually appears on wave clear — 2026-12-29
+- **Selected improvement:** Fix a playability bug: on `waveclear`,
+  `handleEvents()` called `renderBoons()` but never `showOverlay('boon')`,
+  so the boon cards were populated while the overlay stayed
+  `display: none`. Mouse players could never click a boon; only the
+  1/2/3 keys (handled in `frame()`) worked, and the headless smoke test
+  bypassed `main.js` entirely by calling `chooseBoon()` directly.
+- **Reason:** Critical fix per the priority order — the between-wave boon
+  choice is the game's core decision, and it was unreachable by mouse.
+  Found by auditing every `showOverlay()` call site against the overlay
+  transitions, not by a balance probe.
+- **Changes implemented:**
+  - `src/main.js`: the `waveclear` handler now calls
+    `renderBoons(); showOverlay('boon');`. Exported `game` and `frame`
+    so the real frame loop can be driven headlessly.
+  - New `tests/main.test.mjs`: stubs `document`/`window`/`localStorage`/
+    `performance`/`requestAnimationFrame` and a canvas 2D context, then
+    starts a run via the real start-button handler, clears wave 1 by
+    emptying the spawn queue/enemies, and asserts the boon overlay is
+    visible with 3 cards matching `offeredBoons`; clicking the first
+    card hides the overlay and starts wave 2.
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/main.test.mjs` (1/1); the test
+  was verified to fail (exit 1) with the `showOverlay('boon')` call
+  temporarily removed, then pass again with the fix restored; full
+  `npm run verify` (syntax check + 49 tests incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass, 49/49. No browser is available, so the
+  overlay was not inspected in a real browser; visibility is pinned
+  headlessly through the real `frame()`/`handleEvents()` path.
+- **Remaining limitations:** The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+  Dash-strike damage and Dart burst pressure remain unvalidated by
+  human feel; no Playwright/browser verification exists yet.

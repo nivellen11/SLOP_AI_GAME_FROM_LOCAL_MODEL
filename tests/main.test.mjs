@@ -1,0 +1,105 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+// main.js touches the DOM at load time (elements, canvas, localStorage,
+// performance, requestAnimationFrame), so stub all of it before importing,
+// following the render/input test pattern. The game and frame loop under
+// test are the real ones, not fakes.
+function makeCtx() {
+  return {
+    save() {}, restore() {}, translate() {}, beginPath() {}, moveTo() {},
+    lineTo() {}, closePath() {}, stroke() {}, fill() {}, fillRect() {},
+    strokeRect() {}, clearRect() {}, drawImage() {}, arc() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+  };
+}
+
+function makeElement(id = '') {
+  const classes = new Set();
+  const el = {
+    id,
+    children: [],
+    style: {},
+    textContent: '',
+    className: '',
+    width: 0,
+    height: 0,
+    classList: {
+      add: (...cs) => cs.forEach((c) => classes.add(c)),
+      remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (classes.has(c)) classes.delete(c); else classes.add(c);
+        } else if (force) classes.add(c); else classes.delete(c);
+      },
+      contains: (c) => classes.has(c),
+    },
+    addEventListener: (type, fn) => { (el._handlers ??= {})[type] = fn; },
+    appendChild: (child) => { el.children.push(child); return child; },
+    getContext: () => makeCtx(),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 600 }),
+  };
+  let innerHTML = '';
+  Object.defineProperty(el, 'innerHTML', {
+    get: () => innerHTML,
+    set: (v) => { innerHTML = v; if (v === '') el.children = []; },
+  });
+  return el;
+}
+
+const byId = new Map();
+globalThis.document = {
+  getElementById: (id) => {
+    if (!byId.has(id)) byId.set(id, makeElement(id));
+    return byId.get(id);
+  },
+  createElement: (tag) => makeElement(tag),
+};
+const windowHandlers = {};
+globalThis.window = {
+  addEventListener: (type, fn) => { windowHandlers[type] = fn; },
+};
+const storeMap = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (storeMap.has(k) ? storeMap.get(k) : null),
+  setItem: (k, v) => storeMap.set(k, String(v)),
+};
+let fakeNow = 1000;
+globalThis.performance = { now: () => fakeNow };
+let rafCallback;
+globalThis.requestAnimationFrame = (fn) => { rafCallback = fn; return 1; };
+
+const { game, frame } = await import('../src/main.js');
+assert.equal(typeof rafCallback, 'function', 'main.js schedules its frame loop');
+
+const drive = (frames) => {
+  for (let i = 0; i < frames; i++) {
+    fakeNow += 1000 / 60;
+    frame(fakeNow);
+  }
+};
+
+test('clearing a wave shows the boon overlay; clicking a card hides it', () => {
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing');
+  assert.ok(byId.get('menu').classList.contains('hidden'), 'menu hidden once playing');
+
+  drive(10);
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon', 'empty spawn queue + no enemies enters boon state');
+
+  // Regression pin: handleEvents used to call renderBoons() on waveclear
+  // but never showOverlay('boon'), so the cards were filled while the
+  // overlay stayed display:none — only the 1/2/3 keys worked.
+  assert.ok(!byId.get('boon').classList.contains('hidden'), 'boon overlay is visible after waveclear');
+  const cards = byId.get('boon-cards').children;
+  assert.equal(cards.length, 3, 'three boon cards rendered');
+  assert.equal(cards.length, game.offeredBoons.length, 'cards match the offered boons');
+
+  cards[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+  assert.equal(game.wave, 2);
+  assert.ok(byId.get('boon').classList.contains('hidden'), 'boon overlay hides after a choice');
+});

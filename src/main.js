@@ -29,7 +29,9 @@ const settings = {
   shake: store.get('emberlight.shake', true),
 };
 
-const game = new Game(20261229);
+// Exported (with frame below) so tests/main.test.mjs can drive the real
+// frame loop headlessly; production code uses the same bindings.
+export const game = new Game(20261229);
 const renderer = new Renderer(canvas);
 const audio = new AudioEngine();
 const input = new Input(canvas);
@@ -89,7 +91,10 @@ function handleEvents() {
         `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best ${best}`;
       showOverlay('gameover');
     }
-    if (ev.type === 'waveclear') renderBoons();
+    // renderBoons() only fills the cards; without showOverlay('boon') the
+    // overlay stayed hidden and mouse players could not pick a boon (only
+    // the 1/2/3 keys, handled in frame(), worked).
+    if (ev.type === 'waveclear') { renderBoons(); showOverlay('boon'); }
     if (ev.type === 'wave') {
       els.waveBanner.textContent = `Wave ${ev.wave}`;
       els.waveBanner.classList.remove('hidden');
@@ -122,7 +127,7 @@ function updateHUD() {
   els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
 }
 
-function frame(now) {
+export function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 

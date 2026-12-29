@@ -18,13 +18,19 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 48 automated tests (39 game + 6 input-queue + 3 render tests) including a 180-second
+- 49 automated tests (39 game + 6 input-queue + 3 render + 1 main/overlay
+  integration test) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
 - Pulse/dash presses are queued as simulation actions, not frame-level
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared
   by the per-frame `consume()` before any `update()` could see it.
+- The boon overlay is actually shown on wave clear (`showOverlay('boon')`
+  in the `waveclear` handler), so mouse players can click boon cards; the
+  real `frame()` loop is covered headlessly by `tests/main.test.mjs`
+  (stubbed DOM), which caught that the cards were filled while the overlay
+  stayed `display:none`.
 - The pulse flash ring is drawn at the real `derivedStats().pulseRadius`,
   so it grows with Bright Pulse stacks (182px at 4 stacks) instead of
   always showing the base 130px; pinned by stubbed-canvas render tests.
@@ -87,9 +93,10 @@ None known. Bugs found and fixed: boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were
 shade-only (type-grouped list trimmed before shuffling; fixed in
 iteration 7), knockback/separation/bursts/spawns could push enemies
-outside the arena (fixed in iteration 13), and pulse/dash presses were
+outside the arena (fixed in iteration 13), pulse/dash presses were
 dropped on sub-step frames at >60 Hz displays because `consume()` ran
-before any fixed step could see them (fixed in iteration 14).
+before any fixed step could see them (fixed in iteration 14), and the
+boon overlay never appeared on wave clear (fixed in iteration 16).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
