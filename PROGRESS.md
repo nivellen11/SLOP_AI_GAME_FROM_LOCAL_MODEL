@@ -1,0 +1,57 @@
+# Progress — Emberlight
+
+## Current playable experience
+A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
+(plus a Warden boss every 5th wave) → 1-of-3 boon choice between waves →
+game over with score/best stats. Lantern charge drains constantly; braziers
+in the corners and embers refuel it. Pulse (Space), dash (Shift), pause
+(P/Esc), mute (M), persistent best score and settings.
+
+## Implemented
+- Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
+  pulse/dash combat, braziers, embers, particles, events.
+- Canvas rendering with darkness/light-hole overlay, distinct enemy shapes,
+  health bars, screen shake, wave/boss banners.
+- Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
+  overlays, responsive layout.
+- 13 automated tests including a 180-second headless gameplay smoke test.
+- `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
+
+## Quality assessment
+Playable baseline, mechanically complete for its scope. Not yet
+browser-verified visually (no browser/Playwright in this environment) and
+not yet play-tested by a human; balance is plausible but unvalidated by feel.
+
+## Known bugs
+None known at initialization. Two bugs were found and fixed during baseline
+testing: boon rolls returned objects instead of IDs, and knockback could
+push the player outside the arena.
+
+## Known limitations
+- No browser automation/screenshot verification yet (no Chromium/Playwright
+  installed). Visual claims are unverified until a future iteration adds it.
+- Mouse aim is tracked but unused; all combat is radial.
+- No gamepad support; no touch controls.
+- Warden only summons shades; no second boss or endgame.
+- Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
+- Permission rules in `opencode.json` restrict OpenCode, but are not OS
+  isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.
+
+## Technical debt
+- `src/main.js` handles HUD, input edges, and overlays in one file; split
+  only if it grows substantially.
+- No performance profiling in a real browser.
+
+## Recent important decisions
+- Zero-dependency vanilla JS + Canvas 2D for offline, install-free verification.
+- Pure simulation separated from rendering so logic is Node-testable.
+- Seeded RNG for reproducible waves/boons.
+- OpenCode v2 `permissions` list (ordered, last match wins) in `opencode.json`.
+
+## Potential improvement opportunities
+1. Playwright/Chromium headless smoke test + screenshot capture.
+2. Balance pass from smoke-test survival data (charge drain, wave sizes).
+3. Use mouse aim for a directed pulse variant, or add a second active ability.
+4. Touch controls and gamepad support.
+5. More enemy variety / second boss; richer boon interactions.
+6. Music ambience and richer SFX.

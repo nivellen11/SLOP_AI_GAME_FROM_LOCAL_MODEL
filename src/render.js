@@ -1,0 +1,173 @@
+import { ARENA_W, ARENA_H } from './game/constants.js';
+import { BRAZIERS } from './game/game.js';
+
+const ENEMY_COLORS = {
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', warden: '#1a1a2e',
+};
+
+// Draws the world (floor, braziers, pickups, entities, particles) and then a
+// darkness overlay with light "holes" punched in it, so the lantern radius is
+// the central visual. No DOM here; main.js owns the HUD.
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.dark = document.createElement('canvas');
+    this.dark.width = ARENA_W;
+    this.dark.height = ARENA_H;
+    this.dctx = this.dark.getContext('2d');
+    this.time = 0;
+  }
+
+  draw(game, shake = 0) {
+    const ctx = this.ctx;
+    this.time += 1 / 60;
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+    this.drawFloor(ctx);
+    this.drawBraziers(ctx, game);
+    for (const e of game.embers) this.drawEmber(ctx, e);
+    for (const e of game.enemies) this.drawEnemy(ctx, e, game);
+    this.drawPlayer(ctx, game);
+    for (const p of game.particles) this.drawParticle(ctx, p);
+    if (game.pulseFlash > 0) {
+      ctx.beginPath();
+      ctx.arc(game.player.x, game.player.y, 130, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 207, 107, ${game.pulseFlash * 3})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+    this.drawDarkness(game);
+  }
+
+  drawFloor(ctx) {
+    ctx.fillStyle = '#141a2e';
+    ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+    ctx.strokeStyle = 'rgba(120, 140, 200, 0.10)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= ARENA_W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA_H); ctx.stroke(); }
+    for (let y = 0; y <= ARENA_H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA_W, y); ctx.stroke(); }
+    ctx.strokeStyle = '#3d4a75';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(6, 6, ARENA_W - 12, ARENA_H - 12);
+  }
+
+  drawBraziers(ctx, game) {
+    for (const b of BRAZIERS) {
+      const flicker = 1 + 0.12 * Math.sin(this.time * 9 + b.x);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#2e2a4a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 10 * flicker, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 12);
+      grad.addColorStop(0, '#fff3b0');
+      grad.addColorStop(0.5, '#ffb347');
+      grad.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+  }
+
+  drawEmber(ctx, e) {
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffcf6b';
+    ctx.shadowColor = '#ffb347';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  drawEnemy(ctx, e, game) {
+    const inLight = Math.hypot(e.x - game.player.x, e.y - game.player.y) < game.lanternRadius();
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.fillStyle = ENEMY_COLORS[e.type] ?? '#222';
+    ctx.fill();
+    ctx.strokeStyle = inLight ? '#ffcf6b' : '#8a93c0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Eyes face the player so threat direction reads at a glance.
+    const dx = game.player.x - e.x, dy = game.player.y - e.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ex = (dx / len) * e.radius * 0.45, ey = (dy / len) * e.radius * 0.45;
+    ctx.fillStyle = '#ff5a6a';
+    ctx.beginPath(); ctx.arc(e.x + ex - 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x + ex + 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
+    if (e.type === 'bloom') {
+      ctx.fillStyle = '#ff8ac2';
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + this.time * 2;
+        ctx.beginPath();
+        ctx.arc(e.x + Math.cos(a) * e.radius, e.y + Math.sin(a) * e.radius, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (e.hp < e.maxHp) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(e.x - e.radius, e.y - e.radius - 8, e.radius * 2, 4);
+      ctx.fillStyle = '#ffcf6b';
+      ctx.fillRect(e.x - e.radius, e.y - e.radius - 8, (e.radius * 2) * (e.hp / e.maxHp), 4);
+    }
+  }
+
+  drawPlayer(ctx, game) {
+    const p = game.player;
+    if (p.invuln > 0 && Math.floor(this.time * 14) % 2 === 0 && p.dashTime <= 0) {
+      ctx.globalAlpha = 0.45;
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8e2d0';
+    ctx.fill();
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Lantern held to the side, facing direction.
+    const lx = p.x + p.facing * 18, ly = p.y - 10;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3b0';
+    ctx.shadowColor = '#ffb347';
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  drawParticle(ctx, p) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  drawDarkness(game) {
+    const d = this.dctx;
+    d.clearRect(0, 0, ARENA_W, ARENA_H);
+    d.globalCompositeOperation = 'source-over';
+    d.fillStyle = 'rgba(4, 6, 18, 0.88)';
+    d.fillRect(0, 0, ARENA_W, ARENA_H);
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, strength = 1) => {
+      const g = d.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(0,0,0,${strength})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = g;
+      d.beginPath();
+      d.arc(x, y, r, 0, Math.PI * 2);
+      d.fill();
+    };
+    hole(game.player.x, game.player.y, game.lanternRadius());
+    for (const b of BRAZIERS) hole(b.x, b.y, 125, 0.9);
+    for (const e of game.embers) hole(e.x, e.y, 30, 0.8);
+    this.ctx.drawImage(this.dark, 0, 0);
+  }
+}

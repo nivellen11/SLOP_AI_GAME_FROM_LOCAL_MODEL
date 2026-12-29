@@ -1,0 +1,22 @@
+# Dependencies / build artifacts
+node_modules/
+dist/
+*.log
+
+# Ralph Loop runtime
+logs/
+STOP
+ralph.lock
+.ralph-state.json
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+
+# Secrets (never commit)
+*.env
+*.env.*
+!.env.example

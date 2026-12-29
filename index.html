@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emberlight — Keeper of the Drowning Lanterns</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <h1>🕯 Emberlight</h1>
+    <p class="tagline">Keeper of the Drowning Lanterns — keep the light alive.</p>
+
+    <div class="stage">
+      <canvas id="game" width="960" height="600" aria-label="Emberlight game canvas"></canvas>
+
+      <div id="hud" class="hud hidden">
+        <span id="hp" aria-label="Health"></span>
+        <span class="charge-wrap"><span id="charge-fill"></span><span id="charge"></span></span>
+        <span id="wave"></span><span id="score"></span><span id="kills"></span><span id="best"></span>
+        <span id="pulse-cd"></span><span id="dash-cd"></span>
+      </div>
+
+      <div id="wave-banner" class="wave-banner hidden"></div>
+
+      <section id="menu" class="overlay">
+        <h2>🕯 Emberlight</h2>
+        <p>The dark is drowning the courtyard. Shades hunt in shadow and fear your lantern —
+          but your flame drains without rest. Shuttling between the four braziers and gathering
+          fallen embers is the only way to survive the rising waves.</p>
+        <ul class="controls">
+          <li><b>WASD / Arrows</b> — move</li>
+          <li><b>Space</b> — lantern pulse (pushes back the dark)</li>
+          <li><b>Shift</b> — dash (brief invulnerability)</li>
+          <li><b>Enter</b> — start · <b>P / Esc</b> — pause · <b>M</b> — mute</li>
+          <li><b>1 / 2 / 3</b> — choose a boon between waves</li>
+        </ul>
+        <p class="tip">Enemies inside your light slow down. Stand in a brazier's glow to refuel.
+          Every 5th wave, the Warden rises.</p>
+        <button id="start-btn" class="primary">Kindle the Lantern</button>
+        <div class="settings">
+          <button id="mute-btn"></button>
+          <button id="shake-btn"></button>
+        </div>
+      </section>
+
+      <section id="pause" class="overlay hidden">
+        <h2>Paused</h2>
+        <p>The dark waits. It does not rest, though.</p>
+        <button id="resume-btn" class="primary">Resume</button>
+        <button id="restart-btn">Restart run</button>
+      </section>
+
+      <section id="boon" class="overlay hidden">
+        <h2 id="boon-title">Choose a boon</h2>
+        <div id="boon-cards" class="boon-cards"></div>
+      </section>
+
+      <section id="gameover" class="overlay hidden">
+        <h2>✦ The light gutters out… ✦</h2>
+        <p id="final-stats"></p>
+        <button id="restart-btn-2" class="primary">Kindle again</button>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

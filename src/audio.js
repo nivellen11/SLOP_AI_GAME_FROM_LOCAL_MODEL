@@ -1,0 +1,58 @@
+// Synthesized WebAudio effects — no audio assets, no network. The context is
+// created lazily on the first user gesture (browser autoplay policy).
+export class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.muted = false;
+  }
+
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.25;
+    this.master.connect(this.ctx.destination);
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.master) this.master.gain.value = muted ? 0 : 0.25;
+  }
+
+  tone(freqStart, freqEnd, duration, type = 'sine', volume = 0.5, delay = 0) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
+    gain.gain.setValueAtTime(volume, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+    osc.connect(gain).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  play(eventType) {
+    if (!this.ctx || this.muted) return;
+    switch (eventType) {
+      case 'pulse': this.tone(420, 90, 0.22, 'sine', 0.6); break;
+      case 'dash': this.tone(220, 660, 0.14, 'triangle', 0.3); break;
+      case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
+      case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
+      case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
+      case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
+      case 'waveclear':
+        [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.16, 'sine', 0.35, i * 0.1));
+        break;
+      case 'boss': this.tone(110, 55, 0.7, 'sawtooth', 0.5); break;
+      case 'boon': [440, 554, 659].forEach((f, i) => this.tone(f, f, 0.14, 'triangle', 0.35, i * 0.08)); break;
+      case 'gameover': [392, 330, 262, 196].forEach((f, i) => this.tone(f, f, 0.28, 'triangle', 0.35, i * 0.18)); break;
+      default: break;
+    }
+  }
+}

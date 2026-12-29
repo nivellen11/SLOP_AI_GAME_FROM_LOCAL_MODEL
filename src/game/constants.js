@@ -1,0 +1,34 @@
+export const ARENA_W = 960;
+export const ARENA_H = 600;
+
+export const PLAYER_RADIUS = 14;
+export const PLAYER_SPEED = 220;
+export const PLAYER_MAX_HP = 6;
+
+export const LANTERN_MAX = 100;
+export const LANTERN_DRAIN_PER_SEC = 2.4; // base drain; braziers/embers restore it
+export const LANTERN_BASE_RADIUS = 90;
+export const LANTERN_RADIUS_PER_CHARGE = 1.7;
+
+export const PULSE_COST = 14;
+export const PULSE_COOLDOWN = 2.2;
+export const PULSE_RADIUS = 130;
+export const PULSE_DAMAGE = 3;
+
+export const DASH_COOLDOWN = 2.6;
+export const DASH_TIME = 0.18;
+export const DASH_SPEED = 620;
+
+export const CONTACT_INVULN = 0.9;
+export const EMBER_CHARGE_VALUE = 6;
+export const BRAZIER_RADIUS = 72;
+export const BRAZIER_REGEN = 30; // charge per second inside a brazier
+export const MAGNET_BASE_RADIUS = 56;
+
+export const ENEMY_TYPES = {
+  shade:   { hp: 3,  speed: 58,  radius: 13, damage: 1, score: 10 },
+  skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },
+  brute:   { hp: 12, speed: 34,  radius: 22, damage: 2, score: 40 },
+  bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
+  warden:  { hp: 85, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
+};

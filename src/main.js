@@ -1,0 +1,182 @@
+import { Game } from './game/game.js';
+import { Renderer } from './render.js';
+import { AudioEngine } from './audio.js';
+import { Input } from './input.js';
+import { ARENA_W, ARENA_H } from './game/constants.js';
+import { boonById } from './game/boons.js';
+
+const canvas = document.getElementById('game');
+canvas.width = ARENA_W;
+canvas.height = ARENA_H;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
+  wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'),
+  menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
+  boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
+  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
+};
+
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+
+const settings = {
+  muted: store.get('emberlight.muted', false),
+  shake: store.get('emberlight.shake', true),
+};
+
+const game = new Game(20261229);
+const renderer = new Renderer(canvas);
+const audio = new AudioEngine();
+const input = new Input(canvas);
+audio.setMuted(settings.muted);
+
+let shake = 0;
+let lastTime = performance.now();
+let accumulator = 0;
+const STEP = 1 / 60;
+
+function showOverlay(name) {
+  for (const el of [els.menu, els.pause, els.boon, els.gameover]) el.classList.add('hidden');
+  if (name) $(name).classList.remove('hidden');
+  els.hud.classList.toggle('hidden', name === 'menu');
+}
+
+function updateSettingsUI() {
+  els.muteBtn.textContent = settings.muted ? '🔇 Sound: Off (M)' : '🔊 Sound: On (M)';
+  els.shakeBtn.textContent = settings.shake ? 'Screen shake: On' : 'Screen shake: Off';
+}
+
+function startGame() {
+  audio.unlock();
+  game.startGame();
+  showOverlay(null);
+  updateHUD();
+}
+
+function togglePause() {
+  if (game.state === 'playing') { game.pause(); showOverlay('pause'); }
+  else if (game.state === 'paused') { game.resume(); showOverlay(null); }
+}
+
+function renderBoons() {
+  els.boonCards.innerHTML = '';
+  game.offeredBoons.forEach((id, i) => {
+    const boon = boonById(id);
+    if (!boon) return;
+    const card = document.createElement('button');
+    card.className = 'boon-card';
+    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span>${boon.desc}</span><small>Press ${i + 1}</small>`;
+    card.addEventListener('click', () => { audio.unlock(); if (game.chooseBoon(id)) showOverlay(null); });
+    els.boonCards.appendChild(card);
+  });
+  $('boon-title').textContent = `Wave ${game.wave} cleared — choose a boon`;
+}
+
+function handleEvents() {
+  for (const ev of game.drainEvents()) {
+    audio.play(ev.type);
+    if (ev.type === 'hurt' && settings.shake) shake = Math.max(shake, 10);
+    if (ev.type === 'explode' && settings.shake) shake = Math.max(shake, 8);
+    if (ev.type === 'gameover') {
+      const best = Math.max(store.get('emberlight.best', 0), game.score);
+      store.set('emberlight.best', best);
+      els.finalStats.textContent =
+        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best ${best}`;
+      showOverlay('gameover');
+    }
+    if (ev.type === 'waveclear') renderBoons();
+    if (ev.type === 'wave') {
+      els.waveBanner.textContent = `Wave ${ev.wave}`;
+      els.waveBanner.classList.remove('hidden');
+      setTimeout(() => els.waveBanner.classList.add('hidden'), 1400);
+    }
+    if (ev.type === 'boss') {
+      els.waveBanner.textContent = `⚠ The Warden rises — Wave ${ev.wave} ⚠`;
+      els.waveBanner.classList.remove('hidden');
+      setTimeout(() => els.waveBanner.classList.add('hidden'), 1800);
+    }
+    if (ev.type === 'boon') showOverlay(null);
+  }
+}
+
+function updateHUD() {
+  const p = game.player;
+  els.hp.textContent = '♥'.repeat(Math.max(0, p.hp)) + '♡'.repeat(Math.max(0, p.maxHp - p.hp));
+  els.chargeFill.style.width = `${p.charge}%`;
+  els.chargeFill.classList.toggle('low', p.charge < 25);
+  els.charge.textContent = `${Math.round(p.charge)}% light`;
+  els.wave.textContent = `Wave ${game.wave}`;
+  els.score.textContent = `Score ${game.score}`;
+  els.kills.textContent = `Banished ${game.kills}`;
+  els.best.textContent = `Best ${store.get('emberlight.best', 0)}`;
+  els.pulseCd.textContent = p.pulseCd > 0 ? `Pulse ${p.pulseCd.toFixed(1)}s` : 'Pulse ready (Space)';
+  els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (input.wasPressed('KeyM')) {
+    settings.muted = !settings.muted;
+    store.set('emberlight.muted', settings.muted);
+    audio.setMuted(settings.muted);
+    updateSettingsUI();
+  }
+  if (input.wasPressed('Escape', 'KeyP') && (game.state === 'playing' || game.state === 'paused')) {
+    audio.unlock();
+    togglePause();
+  }
+  if (input.wasPressed('Enter') && (game.state === 'menu' || game.state === 'gameover')) startGame();
+  if (game.state === 'boon') {
+    const idx = ['Digit1', 'Digit2', 'Digit3'].findIndex((c) => input.wasPressed(c));
+    if (idx >= 0 && game.offeredBoons[idx]) {
+      audio.unlock();
+      if (game.chooseBoon(game.offeredBoons[idx])) showOverlay(null);
+    }
+  }
+
+  if (game.state === 'playing') {
+    accumulator += dt;
+    while (accumulator >= STEP) {
+      game.update(STEP, {
+        dx: input.dx, dy: input.dy,
+        pulse: input.wasPressed('Space'),
+        dash: input.wasPressed('ShiftLeft', 'ShiftRight'),
+      });
+      accumulator -= STEP;
+      if (game.state !== 'playing') break;
+    }
+  }
+  input.consume();
+  handleEvents();
+  if (game.state === 'playing' || game.state === 'paused' || game.state === 'boon') updateHUD();
+  shake = Math.max(0, shake - dt * 30);
+  renderer.draw(game, shake);
+  requestAnimationFrame(frame);
+}
+
+$('start-btn').addEventListener('click', startGame);
+$('resume-btn').addEventListener('click', () => { audio.unlock(); game.resume(); showOverlay(null); });
+$('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
+$('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
+els.muteBtn.addEventListener('click', () => {
+  settings.muted = !settings.muted;
+  store.set('emberlight.muted', settings.muted);
+  audio.setMuted(settings.muted);
+  updateSettingsUI();
+});
+els.shakeBtn.addEventListener('click', () => {
+  settings.shake = !settings.shake;
+  store.set('emberlight.shake', settings.shake);
+  updateSettingsUI();
+});
+
+updateSettingsUI();
+showOverlay('menu');
+requestAnimationFrame(frame);

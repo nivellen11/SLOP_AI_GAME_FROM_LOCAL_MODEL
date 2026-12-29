@@ -1,0 +1,350 @@
+import {
+  ARENA_W, ARENA_H, PLAYER_RADIUS, PLAYER_SPEED, PLAYER_MAX_HP,
+  LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
+  PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE,
+  DASH_COOLDOWN, DASH_TIME, DASH_SPEED, CONTACT_INVULN,
+  EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
+} from './constants.js';
+import { mulberry32, randRange, pick } from './rng.js';
+import { buildWave, isBossWave } from './waves.js';
+import { rollBoons } from './boons.js';
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Braziers are fixed: four points of safety the player shuttles between.
+// The core tension of Emberlight: lantern charge drains, so you must keep
+// moving between braziers and ember pickups instead of camping one spot.
+export const BRAZIERS = [
+  { x: 110, y: 110 }, { x: ARENA_W - 110, y: 110 },
+  { x: 110, y: ARENA_H - 110 }, { x: ARENA_W - 110, y: ARENA_H - 110 },
+];
+
+export class Game {
+  constructor(seed = 1) {
+    this.seed = seed;
+    this.rng = mulberry32(seed);
+    this.reset();
+  }
+
+  reset() {
+    this.state = 'menu'; // menu | playing | paused | boon | gameover
+    this.time = 0;
+    this.tick = 0;
+    this.score = 0;
+    this.kills = 0;
+    this.wave = 0;
+    this.enemies = [];
+    this.embers = [];
+    this.particles = [];
+    this.spawnQueue = [];
+    this.spawnTimer = 0;
+    this.events = [];
+    this.offeredBoons = [];
+    this.boonCounts = {};
+    this.pulseFlash = 0;
+    this.player = {
+      x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
+      hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, invuln: 0,
+      dashTime: 0, dashDx: 0, dashDy: 1, facing: 1,
+    };
+  }
+
+  derivedStats() {
+    const c = this.boonCounts;
+    const n = (id) => c[id] ?? 0;
+    return {
+      radiusBonus: 25 * n('wide-lantern'),
+      drainMult: Math.pow(0.7, n('steady-flame')),
+      dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
+      pulseDamage: PULSE_DAMAGE * (1 + 0.4 * n('bright-pulse')),
+      pulseRadius: PULSE_RADIUS * (1 + 0.2 * n('bright-pulse')),
+      magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * n('ember-magnet')),
+      thornDps: 3 * n('thorn-glow'),
+      knockbackMult: 1 + 0.8 * n('heavy-lantern'),
+    };
+  }
+
+  lanternRadius() {
+    return LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+  }
+
+  startGame() {
+    this.reset();
+    this.state = 'playing';
+    this.startWave(1);
+    this.emit('start');
+  }
+
+  startWave(n) {
+    this.wave = n;
+    this.spawnQueue = buildWave(n);
+    this.spawnTimer = 0.5;
+    this.emit(isBossWave(n) ? 'boss' : 'wave', { wave: n });
+  }
+
+  applyBoon(id) {
+    this.boonCounts[id] = (this.boonCounts[id] ?? 0) + 1;
+    if (id === 'vital-ember') {
+      this.player.maxHp += 1;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2);
+    }
+    this.emit('boon', { id });
+  }
+
+  chooseBoon(id) {
+    if (this.state !== 'boon') return false;
+    if (!this.offeredBoons.includes(id)) return false;
+    this.applyBoon(id);
+    this.offeredBoons = [];
+    this.state = 'playing';
+    this.startWave(this.wave + 1);
+    return true;
+  }
+
+  pause() { if (this.state === 'playing') this.state = 'paused'; }
+  resume() { if (this.state === 'paused') this.state = 'playing'; }
+
+  drainEvents() {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  emit(type, data = {}) {
+    this.events.push({ type, ...data });
+  }
+
+  addParticle(x, y, vx, vy, life, color, size) {
+    this.particles.push({ x, y, vx, vy, life, maxLife: life, color, size });
+  }
+
+  burst(x, y, count, color, speed = 120) {
+    for (let i = 0; i < count; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const s = speed * (0.3 + this.rng() * 0.7);
+      this.addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.4 + this.rng() * 0.4, color, 2 + this.rng() * 2);
+    }
+  }
+
+  spawnEnemy(type) {
+    const def = ENEMY_TYPES[type];
+    // Spawn on an edge, at least 160px from the player so entry is readable.
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      const edge = Math.floor(this.rng() * 4);
+      if (edge === 0) { x = randRange(this.rng, 30, ARENA_W - 30); y = 24; }
+      else if (edge === 1) { x = randRange(this.rng, 30, ARENA_W - 30); y = ARENA_H - 24; }
+      else if (edge === 2) { x = 24; y = randRange(this.rng, 30, ARENA_H - 30); }
+      else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
+      if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
+    }
+    this.enemies.push({
+      type, x, y, radius: def.radius, hp: def.hp, maxHp: def.hp,
+      speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
+      seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0,
+    });
+  }
+
+  damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
+    enemy.hp -= amount;
+    if (knockForce > 0 && (knockDx || knockDy)) {
+      const len = Math.hypot(knockDx, knockDy) || 1;
+      enemy.x += (knockDx / len) * knockForce;
+      enemy.y += (knockDy / len) * knockForce;
+    }
+    if (enemy.hp <= 0 && !enemy.dead) {
+      enemy.dead = true;
+      this.kills += 1;
+      this.score += ENEMY_TYPES[enemy.type].score;
+      this.burst(enemy.x, enemy.y, enemy.type === 'warden' ? 40 : 10, '#ffb347');
+      if (enemy.type === 'bloom') this.explode(enemy);
+      if (this.rng() < 0.55) {
+        this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
+      }
+      this.emit('kill', { type: enemy.type, x: enemy.x, y: enemy.y });
+    }
+  }
+
+  explode(bloom) {
+    // Bloom death damages the player if close and damages nearby enemies.
+    if (dist(bloom, this.player) < 72 && this.player.invuln <= 0 && this.player.dashTime <= 0) {
+      this.hurtPlayer(1, bloom.x, bloom.y);
+    }
+    for (const other of this.enemies) {
+      if (other !== bloom && !other.dead && dist(other, bloom) < 80) {
+        this.damageEnemy(other, 3);
+      }
+    }
+    this.emit('explode', { x: bloom.x, y: bloom.y });
+  }
+
+  hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y) {
+    if (this.player.invuln > 0 || this.player.dashTime > 0) return;
+    this.player.hp -= amount;
+    this.player.charge = Math.max(0, this.player.charge - 8);
+    this.player.invuln = CONTACT_INVULN;
+    const len = Math.hypot(this.player.x - fromX, this.player.y - fromY) || 1;
+    this.player.x = clamp(this.player.x + ((this.player.x - fromX) / len) * 14, this.player.radius, ARENA_W - this.player.radius);
+    this.player.y = clamp(this.player.y + ((this.player.y - fromY) / len) * 14, this.player.radius, ARENA_H - this.player.radius);
+    this.burst(this.player.x, this.player.y, 8, '#ff5a6a', 100);
+    this.emit('hurt', { hp: this.player.hp });
+    if (this.player.hp <= 0) {
+      this.state = 'gameover';
+      this.emit('gameover', { score: this.score, wave: this.wave });
+    }
+  }
+
+  doPulse() {
+    const p = this.player;
+    const stats = this.derivedStats();
+    if (p.pulseCd > 0 || p.charge < PULSE_COST) return false;
+    p.charge -= PULSE_COST;
+    p.pulseCd = PULSE_COOLDOWN;
+    this.pulseFlash = 0.22;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      const d = dist(e, p);
+      if (d <= stats.pulseRadius + e.radius) {
+        hit++;
+        this.damageEnemy(e, stats.pulseDamage, e.x - p.x, e.y - p.y, 46 * stats.knockbackMult);
+      }
+    }
+    this.emit('pulse', { hit });
+    return true;
+  }
+
+  doDash(dx, dy) {
+    const p = this.player;
+    if (p.dashCd > 0 || p.dashTime > 0) return false;
+    const len = Math.hypot(dx, dy);
+    p.dashDx = len > 0 ? dx / len : p.dashDx;
+    p.dashDy = len > 0 ? dy / len : p.dashDy;
+    p.dashTime = DASH_TIME;
+    p.dashCd = this.derivedStats().dashCd;
+    this.emit('dash');
+    return true;
+  }
+
+  update(dt, input = {}) {
+    if (this.state !== 'playing') return;
+    this.time += dt;
+    this.tick += 1;
+    const p = this.player;
+    const stats = this.derivedStats();
+
+    p.pulseCd = Math.max(0, p.pulseCd - dt);
+    p.dashCd = Math.max(0, p.dashCd - dt);
+    p.invuln = Math.max(0, p.invuln - dt);
+    this.pulseFlash = Math.max(0, this.pulseFlash - dt);
+
+    // Lantern always drains; a dark lantern (charge 0) is a real threat.
+    p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * dt);
+
+    // Movement (dash overrides walk movement).
+    let dx = input.dx ?? 0, dy = input.dy ?? 0;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    if (input.dash) this.doDash(dx, dy);
+    if (p.dashTime > 0) {
+      p.dashTime -= dt;
+      p.x += p.dashDx * DASH_SPEED * dt;
+      p.y += p.dashDy * DASH_SPEED * dt;
+    } else if (len > 0) {
+      p.x += dx * PLAYER_SPEED * dt;
+      p.y += dy * PLAYER_SPEED * dt;
+      if (dx !== 0) p.facing = dx > 0 ? 1 : -1;
+    }
+    p.x = clamp(p.x, p.radius, ARENA_W - p.radius);
+    p.y = clamp(p.y, p.radius, ARENA_H - p.radius);
+
+    if (input.pulse) this.doPulse();
+
+    // Braziers restore charge.
+    for (const b of BRAZIERS) {
+      if (dist(p, b) < BRAZIER_RADIUS + p.radius) {
+        p.charge = Math.min(LANTERN_MAX, p.charge + BRAZIER_REGEN * dt);
+      }
+    }
+
+    // Spawning.
+    if (this.spawnQueue.length > 0) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnEnemy(this.spawnQueue.shift());
+        this.spawnTimer = Math.max(0.35, 1.1 - this.wave * 0.06);
+      }
+    }
+
+    const lightR = this.lanternRadius();
+    for (const e of this.enemies) {
+      if (e.spawnGrace > 0) e.spawnGrace -= dt;
+      if (e.touchCd > 0) e.touchCd -= dt;
+      const toPlayer = { x: p.x - e.x, y: p.y - e.y };
+      const d = Math.hypot(toPlayer.x, toPlayer.y) || 1;
+      // Enemies fear light: inside the lantern radius they slow and waver.
+      const inLight = d < lightR;
+      let speed = e.speed * (inLight ? 0.45 : 1);
+      if (e.type === 'skitter') {
+        speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
+      }
+      if (e.type === 'warden' && this.tick % 240 === 0 && this.enemies.length < 30) {
+        for (let i = 0; i < 2; i++) this.spawnEnemy('shade');
+      }
+      e.x += (toPlayer.x / d) * speed * dt;
+      e.y += (toPlayer.y / d) * speed * dt;
+      if (inLight && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
+      if (!e.dead && e.spawnGrace <= 0 && d < e.radius + p.radius) {
+        if (e.touchCd <= 0) { this.hurtPlayer(e.damage, e.x, e.y); e.touchCd = 0.6; }
+      }
+    }
+    // Mild separation so enemies do not stack into one blob.
+    for (let i = 0; i < this.enemies.length; i++) {
+      for (let j = i + 1; j < this.enemies.length; j++) {
+        const a = this.enemies[i], b = this.enemies[j];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const min = a.radius + b.radius;
+        if (d > 0 && d < min) {
+          const push = ((min - d) / 2) * 0.6;
+          const ux = (a.x - b.x) / d, uy = (a.y - b.y) / d;
+          a.x -= ux * push; a.y -= uy * push;
+          b.x += ux * push; b.y += uy * push;
+        }
+      }
+    }
+    this.enemies = this.enemies.filter((e) => !e.dead);
+
+    // Embers.
+    for (const ember of this.embers) {
+      if (dist(ember, p) < stats.magnetRadius) {
+        ember.x += (p.x - ember.x) * Math.min(1, 8 * dt);
+        ember.y += (p.y - ember.y) * Math.min(1, 8 * dt);
+      }
+      if (dist(ember, p) < p.radius + ember.radius) {
+        ember.taken = true;
+        p.charge = Math.min(LANTERN_MAX, p.charge + ember.value);
+        this.score += 10;
+        this.burst(ember.x, ember.y, 4, '#ffcf6b', 70);
+        this.emit('ember', { x: ember.x, y: ember.y });
+      }
+    }
+    this.embers = this.embers.filter((e) => !e.taken);
+
+    for (const part of this.particles) {
+      part.life -= dt;
+      part.x += part.vx * dt;
+      part.y += part.vy * dt;
+      part.vx *= 0.92; part.vy *= 0.92;
+    }
+    this.particles = this.particles.filter((part) => part.life > 0);
+
+    if (this.state !== 'playing') return; // hurtPlayer may have ended the run
+    if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
+      this.state = 'boon';
+      this.offeredBoons = rollBoons(this.rng);
+      this.emit('waveclear', { wave: this.wave });
+    }
+  }
+}

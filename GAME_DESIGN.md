@@ -1,0 +1,60 @@
+# Emberlight — Game Design Document
+
+## Identity
+- **Name:** Emberlight — Keeper of the Drowning Lanterns
+- **Genre:** Top-down 2D arena roguelite / light-survival
+- **Platform:** Browser (HTML5 Canvas 2D), desktop keyboard + mouse
+- **Visual direction:** Dark, wet stone courtyard in deep indigo; warm gold/orange
+  lantern light punched out of near-black darkness. Readability first: light radius
+  *is* the central visual and the central resource.
+
+## Original concept
+You are a lantern-keeper in a flooded courtyard being drowned by the dark.
+Shades hunt in shadow and are slowed — not killed — by light. Your lantern
+drains constantly, so camping is suicide: you must shuttle between four
+braziers and gather embers dropped by the banished, spending charge on pulses
+and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
+
+## Core loop
+1. Survive a wave of spawning Shades / Skitters / Brutes / Blooms.
+2. Keep lantern charge up via braziers (corners) and ember pickups.
+3. Use pulse (Space) and dash (Shift) to control space and survive contact.
+4. Clear the wave → choose 1 of 3 boons → next wave, harder and denser.
+5. Die → score, wave reached, and banish count are recorded; best score persists.
+
+## Player objectives
+- Survive as many waves as possible and score as high as possible.
+- No win state in v0.1; depth comes from boon builds and wave escalation.
+
+## Mechanics (current)
+| System | Detail |
+|---|---|
+| Movement | WASD / arrows, 220 px/s, clamped to arena |
+| Pulse | Space; costs 14 charge, 2.2 s cooldown, AoE damage + knockback |
+| Dash | Shift; 0.18 s burst, brief invulnerability, 2.6 s cooldown |
+| Lantern charge | 0–100; drains 2.4/s; radius = 90 + charge·1.7 (+ boon) |
+| Braziers | 4 fixed corner glows; +30 charge/s inside radius |
+| Embers | Dropped by ~55% of kills; +6 charge, +10 score, magnet radius |
+| Enemies in light | 55% slower (fear of light); Thorn Glow boon burns them |
+| Contact | Damage + 8 charge loss, 0.9 s invulnerability |
+| Boons | 8 stackable upgrades, 3 offered between waves (1/2/3 or click) |
+| Waves | Seeded composition; Skitters ≥2, Brutes ≥3, Blooms ≥4, Warden every 5 |
+
+## Enemy roster
+- **Shade** — basic chaser. **Skitter** — fast, zigzagging. **Brute** — slow,
+  tanky, 2 damage. **Bloom** — explodes on death, hurting player and neighbours.
+  **Warden** (boss) — large, periodic shade summons.
+
+## Progression
+Boon stacks only; no meta-progression, levels, or unlocks yet. Best score/wave
+persist in `localStorage`.
+
+## Design principles
+1. Light is weapon, resource, and readability system — never decorative only.
+2. One meaningful decision per wave (boon) and one per moment (pulse vs. dash vs. refuel).
+3. Danger must be visible before it hurts: spawn grace, enemy health bars, HUD cooldowns.
+4. Deterministic seeded logic so balance changes are testable headlessly.
+
+## Current gameplay systems
+Menu / playing / paused / boon / game-over states; fixed 60 Hz simulation;
+synthesized WebAudio SFX; screen shake (toggleable); mute (M).

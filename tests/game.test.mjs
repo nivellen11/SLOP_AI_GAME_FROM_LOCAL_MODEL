@@ -1,0 +1,140 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mulberry32 } from '../src/game/rng.js';
+import { buildWave, isBossWave } from '../src/game/waves.js';
+import { rollBoons, BOONS } from '../src/game/boons.js';
+import { Game, BRAZIERS } from '../src/game/game.js';
+import { ARENA_W, ARENA_H } from '../src/game/constants.js';
+
+const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
+
+test('rng is deterministic for a seed', () => {
+  const a = mulberry32(42), b = mulberry32(42);
+  for (let i = 0; i < 10; i++) assert.equal(a(), b());
+  assert.notEqual(mulberry32(1)(), mulberry32(2)());
+});
+
+test('waves grow and boss waves occur every 5th wave', () => {
+  assert.ok(buildWave(2).length > buildWave(1).length);
+  assert.ok(buildWave(10).length >= buildWave(5).length);
+  assert.ok(isBossWave(5) && isBossWave(10) && !isBossWave(4));
+  assert.ok(buildWave(5).includes('warden'));
+  assert.ok(!buildWave(1).includes('warden'));
+  assert.deepEqual(buildWave(3), buildWave(3), 'wave composition is seeded');
+});
+
+test('boon roll returns 3 distinct known boons', () => {
+  const rolled = rollBoons(mulberry32(7));
+  assert.equal(rolled.length, 3);
+  assert.equal(new Set(rolled).size, 3);
+  for (const id of rolled) assert.ok(BOONS.some((b) => b.id === id));
+});
+
+test('player moves, stays in bounds, and lantern drains', () => {
+  const g = new Game(1); g.startGame();
+  const x0 = g.player.x, charge0 = g.player.charge;
+  step(g, 60, { dx: 1, dy: 0 });
+  assert.ok(g.player.x > x0 + 100, 'player moved right');
+  assert.ok(g.player.charge < charge0, 'lantern drained');
+  step(g, 60 * 30, { dx: 1, dy: 0 });
+  assert.ok(g.player.x <= ARENA_W - g.player.radius);
+  assert.ok(g.player.y >= g.player.radius && g.player.y <= ARENA_H - g.player.radius);
+});
+
+test('pulse damages nearby enemies and costs charge', () => {
+  const g = new Game(2); g.startGame();
+  const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0 };
+  g.enemies.push(e);
+  const charge0 = g.player.charge;
+  assert.equal(g.doPulse(), true);
+  assert.ok(e.hp < 3);
+  assert.ok(g.player.charge < charge0);
+  assert.equal(g.doPulse(), false, 'pulse is on cooldown');
+});
+
+test('brazier refuels the lantern', () => {
+  const g = new Game(3); g.startGame();
+  g.player.x = BRAZIERS[0].x; g.player.y = BRAZIERS[0].y; g.player.charge = 20;
+  step(g, 60);
+  assert.ok(g.player.charge > 20 + 20, 'charge rose near a brazier');
+});
+
+test('dash grants movement and a cooldown', () => {
+  const g = new Game(4); g.startGame();
+  const x0 = g.player.x;
+  assert.equal(g.doDash(1, 0), true);
+  step(g, 12, {});
+  assert.ok(g.player.x > x0 + 40, 'dashed right');
+  assert.ok(g.player.dashCd > 0);
+});
+
+test('contact damage respects invulnerability', () => {
+  const g = new Game(5); g.startGame();
+  const hp0 = g.player.hp;
+  g.hurtPlayer(1, g.player.x - 10, g.player.y);
+  assert.equal(g.player.hp, hp0 - 1);
+  g.hurtPlayer(1, g.player.x - 10, g.player.y);
+  assert.equal(g.player.hp, hp0 - 1, 'invulnerable immediately after a hit');
+});
+
+test('clearing a wave offers boons; choosing one starts the next wave', () => {
+  const g = new Game(6); g.startGame();
+  g.spawnQueue = []; g.enemies = [];
+  step(g, 1);
+  assert.equal(g.state, 'boon');
+  assert.equal(g.offeredBoons.length, 3);
+  const chosen = g.offeredBoons[0];
+  const before = g.boonCounts[chosen] ?? 0;
+  assert.equal(g.chooseBoon(chosen), true);
+  assert.equal(g.state, 'playing');
+  assert.equal(g.wave, 2);
+  assert.equal(g.boonCounts[chosen], before + 1);
+  assert.equal(g.chooseBoon('wide-lantern'), false, 'cannot choose outside boon state');
+});
+
+test('boons change derived stats', () => {
+  const g = new Game(8);
+  const base = g.lanternRadius();
+  g.applyBoon('wide-lantern');
+  assert.ok(g.lanternRadius() > base + 20);
+  g.applyBoon('steady-flame');
+  assert.ok(g.derivedStats().drainMult < 1);
+});
+
+test('game over at zero hp', () => {
+  const g = new Game(9); g.startGame();
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.hurtPlayer(1, g.player.x - 10, g.player.y);
+  assert.equal(g.state, 'gameover');
+  assert.equal(g.player.hp, 0);
+});
+
+test('ember pickup restores charge and score', () => {
+  const g = new Game(10); g.startGame();
+  g.player.charge = 10;
+  g.embers.push({ x: g.player.x, y: g.player.y, radius: 6, value: 6 });
+  step(g, 2);
+  assert.ok(g.player.charge > 10);
+  assert.ok(g.score >= 10);
+  assert.equal(g.embers.length, 0);
+});
+
+test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
+  const g = new Game(123); g.startGame();
+  const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
+  for (let i = 0; i < 60 * 180; i++) {
+    const input = { dx: 0, dy: 0 };
+    if (g.state === 'playing') {
+      Object.assign(input, dirs[Math.floor(i / 60) % 4]);
+      input.pulse = i % 120 === 0;
+      input.dash = i % 150 === 0;
+    } else if (g.state === 'boon' && g.offeredBoons[0]) {
+      g.chooseBoon(g.offeredBoons[0]);
+    }
+    g.update(1 / 60, input);
+    assert.ok(Number.isFinite(g.player.x) && Number.isFinite(g.player.y));
+    assert.ok(Number.isFinite(g.score));
+    if (g.state === 'gameover') break;
+  }
+  assert.ok(g.wave >= 1 && g.score >= 0);
+});
