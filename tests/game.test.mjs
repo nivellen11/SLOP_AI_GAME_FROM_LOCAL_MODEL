@@ -30,6 +30,27 @@ test('boon roll returns 3 distinct known boons', () => {
   for (const id of rolled) assert.ok(BOONS.some((b) => b.id === id));
 });
 
+test('boon rolls always offer a damaging boon', () => {
+  // Regression pin: an unmodified shuffle of 8 boons offered neither
+  // Bright Pulse nor Thorn Glow in ~36% of 3-boon rolls.
+  const damaging = ['bright-pulse', 'thorn-glow'];
+  let sawBoth = false;
+  let sawNonDamaging = false;
+  for (let seed = 0; seed < 500; seed++) {
+    const rolled = rollBoons(mulberry32(seed));
+    assert.equal(rolled.length, 3);
+    assert.equal(new Set(rolled).size, 3, `distinct for seed ${seed}`);
+    const hits = rolled.filter((id) => damaging.includes(id));
+    assert.ok(hits.length >= 1, `damaging option for seed ${seed}: ${rolled}`);
+    if (hits.length === 2) sawBoth = true;
+    if (rolled.some((id) => !damaging.includes(id))) sawNonDamaging = true;
+  }
+  assert.ok(sawBoth, 'both-damaging rolls remain possible');
+  assert.ok(sawNonDamaging, 'non-damaging boons remain offerable');
+  // A single-offer roll has no choice to guarantee, so it is unrestricted.
+  assert.equal(rollBoons(mulberry32(3), 1).length, 1);
+});
+
 test('player moves, stays in bounds, and lantern drains', () => {
   const g = new Game(1); g.startGame();
   const x0 = g.player.x, charge0 = g.player.charge;

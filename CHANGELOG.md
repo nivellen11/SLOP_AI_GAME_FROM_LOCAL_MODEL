@@ -96,3 +96,34 @@ Append-only history. Newest entries at the bottom.
   can still offer no damaging boon (~36% of rolls). The temporary
   probe script was deleted before commit; the pre-existing uncommitted
   fix to `ralph.ps1` was left untouched and uncommitted.
+
+## Iteration 3 — Boon rolls always offer a damaging boon — 2026-12-29
+- **Selected improvement:** Guarantee at least one damaging boon
+  (Bright Pulse / Thorn Glow) in every 3-boon offer.
+- **Reason:** A probe over 10,000 seeded rolls confirmed ~36.1% offered
+  no damaging boon, so roughly one wave in three forced a survival
+  pick regardless of the player's build. This is a core-progression
+  decision, hit on every run, and is fixable without touching balance
+  numbers or the rest of the roll distribution.
+- **Changes implemented:**
+  - `rollBoons()` now swaps one damaging boon in for the last pick of
+    a damage-less roll (only when at least 2 boons are offered). Rolls
+    that already contain a damaging boon are untouched, so
+    both-damaging rolls remain possible at their previous rate.
+  - Regression test over 500 seeds asserting every roll is 3 distinct
+    known boons with at least one damaging boon, that both-damaging
+    and non-damaging offers still occur, and that a single-offer roll
+    is unrestricted. Docs updated.
+- **Files affected:** `src/game/boons.js`, `tests/game.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + 18 tests incl.
+  the 180-second headless smoke test); 10,000-roll distribution probe
+  before and after the change.
+- **Verification results:** Pass, 18/18. Probe: no-damaging rolls
+  36.1% → 0%, both-damaging rolls unchanged at 10.25% (as designed —
+  the swap only triggers on damage-less rolls). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Warden HP is still flat across boss
+  waves, so later Wardens trivialise under stacked Bright Pulse —
+  now easier to draw with this guarantee. The pre-existing uncommitted
+  fix to `ralph.ps1` was left untouched and uncommitted.

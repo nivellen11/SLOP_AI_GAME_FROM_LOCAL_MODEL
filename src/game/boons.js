@@ -17,8 +17,20 @@ export function boonById(id) {
   return BOONS.find((b) => b.id === id) ?? null;
 }
 
+// Only these two boons directly increase damage dealt. (Heavy Lantern
+// only adds knockback; Swift Dash only enables more dash strikes.)
+const DAMAGING_BOONS = ['bright-pulse', 'thorn-glow'];
+
 export function rollBoons(rng, count = 3) {
-  return shuffle(rng, BOONS)
-    .slice(0, Math.max(1, Math.min(count, BOONS.length)))
-    .map((b) => b.id);
+  const size = Math.max(1, Math.min(count, BOONS.length));
+  const rolled = shuffle(rng, BOONS).slice(0, size).map((b) => b.id);
+  // Guarantee a damaging option when the player is choosing between at
+  // least two boons: an unmodified shuffle offered none in ~36% of
+  // 3-boon rolls, forcing a survival pick regardless of build. Swap one
+  // damaging boon in for the last pick of a damage-less roll, leaving
+  // every other roll (including both-damaging ones) untouched.
+  if (size >= 2 && !rolled.some((id) => DAMAGING_BOONS.includes(id))) {
+    rolled[rolled.length - 1] = DAMAGING_BOONS[Math.floor(rng() * DAMAGING_BOONS.length)];
+  }
+  return rolled;
 }
