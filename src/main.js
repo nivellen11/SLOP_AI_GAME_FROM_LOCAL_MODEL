@@ -150,13 +150,17 @@ function frame(now) {
     while (accumulator >= STEP) {
       game.update(STEP, {
         dx: input.dx, dy: input.dy,
-        pulse: input.wasPressed('Space'),
-        dash: input.wasPressed('ShiftLeft', 'ShiftRight'),
+        // takeAction (not wasPressed): a press survives sub-step frames
+        // until a step consumes it, and fires in exactly one step.
+        pulse: input.takeAction('Space'),
+        dash: input.takeAction('ShiftLeft', 'ShiftRight'),
       });
       accumulator -= STEP;
       if (game.state !== 'playing') break;
     }
   }
+  // A press queued while not playing must not fire when play resumes.
+  if (game.state !== 'playing') input.consumeActions();
   input.consume();
   handleEvents();
   if (game.state === 'playing' || game.state === 'paused' || game.state === 'boon') updateHUD();

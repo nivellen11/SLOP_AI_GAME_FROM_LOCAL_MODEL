@@ -548,3 +548,50 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 14 — Pulse/dash presses no longer dropped at >60 Hz — 2026-12-29
+- **Selected improvement:** Queue Space/Shift presses as simulation
+  actions consumed by exactly one fixed 60 Hz step, instead of treating
+  them as per-frame edge triggers.
+- **Reason:** Inspecting the `main.js` frame loop found a real input
+  defect, not a balance question: `input.consume()` ran unconditionally
+  at the end of every frame, but pulse/dash were only read inside the
+  fixed-step `while` loop. On a 120 Hz display roughly half of all
+  frames accumulate less than one `STEP`, so a press arriving on such a
+  frame was cleared before any `update()` could see it — Space/Shift
+  silently did nothing, with no gameplay reason. Prior iterations had
+  left this unaddressed because it needs no simulation change to
+  trigger and is invisible at 60 Hz.
+- **Changes implemented:**
+  - `src/input.js`: Space/ShiftLeft/ShiftRight now queue in a separate
+    `actionPressed` set. New `takeAction()` delivers a queued action
+    once and removes it (so a multi-step frame does not double-fire);
+    `consume()` clears only frame-level presses; new `consumeActions()`
+    drops queued actions when the game leaves `playing`.
+  - `src/main.js`: the fixed-step loop uses `takeAction()` for
+    pulse/dash, and queued actions are discarded whenever the state is
+    not `playing`, so a press made while paused or choosing a boon
+    never fires on resume.
+  - Six new headless tests in `tests/input.test.mjs` (stubbed
+    `window`/canvas, synthetic key events): frame-level vs. action
+    separation, delivery-once, survival of `consume()` on a sub-step
+    frame, either Shift key, held-key auto-repeat, and `consumeActions()`.
+  - Docs updated; the pulse flash ring's hardcoded 130px radius in
+    `render.js` (understating Bright Pulse stacks) was recorded in
+    PROGRESS.md as a known limitation rather than fixed here, to keep
+    this iteration to the one input defect.
+- **Files affected:** `src/input.js`, `src/main.js`,
+  `tests/input.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/input.test.mjs` (6/6) and full
+  `npm run verify` (syntax check for 13 files + 45 tests incl. the
+  180-second headless smoke test). No balance probe: the simulation is
+  untouched, only how input reaches it.
+- **Verification results:** Pass, 45/45. No browser is available, so
+  the `main.js` frame-loop integration was not exercised in a real
+  browser; the queue semantics it relies on are pinned headlessly.
+  No visual quality is claimed.
+- **Remaining limitations:** The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+  Dash-strike damage and Dart burst pressure remain unvalidated by
+  human feel.

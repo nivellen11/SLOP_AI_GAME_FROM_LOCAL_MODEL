@@ -1,19 +1,30 @@
 import { ARENA_W, ARENA_H } from './game/constants.js';
 
-// Tracks held keys and pointer position. Edge-triggered actions (pulse/dash)
-// are consumed by main.js, which diffs `pressed` against the previous frame.
+// Tracks held keys and pointer position. Frame-level actions (pause, mute,
+// boon choice, start) are edge-triggered and consumed by main.js each frame
+// via wasPressed()/consume(). Simulation actions (pulse/dash) are queued
+// separately and delivered with takeAction(): main.js only feeds them to a
+// fixed 60 Hz step, and a frame may run no step at all on a >60 Hz display,
+// so a pulse/dash press must survive consume() until a step actually
+// consumes it — clearing it every frame dropped roughly half of all
+// pulse/dash presses at 120 Hz.
+const ACTION_CODES = ['Space', 'ShiftLeft', 'ShiftRight'];
+
 export class Input {
   constructor(canvas) {
     this.keys = new Set();
     this.mouse = { x: ARENA_W / 2, y: ARENA_H / 2 };
-    this.pressed = new Set(); // keys pressed since last consume()
+    this.pressed = new Set(); // frame-level keys pressed since last consume()
+    this.actionPressed = new Set(); // pulse/dash presses awaiting a sim step
     canvas.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
       this.mouse.x = ((e.clientX - r.left) / r.width) * ARENA_W;
       this.mouse.y = ((e.clientY - r.top) / r.height) * ARENA_H;
     });
     window.addEventListener('keydown', (e) => {
-      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      if (!this.keys.has(e.code)) {
+        (ACTION_CODES.includes(e.code) ? this.actionPressed : this.pressed).add(e.code);
+      }
       this.keys.add(e.code);
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
@@ -36,7 +47,22 @@ export class Input {
     return codes.some((c) => this.pressed.has(c));
   }
 
+  // Deliver a queued simulation action exactly once: remove it so the
+  // next fixed step in the same frame does not fire it again, and leave
+  // it queued if no step runs this frame.
+  takeAction(...codes) {
+    const hit = codes.some((c) => this.actionPressed.has(c));
+    for (const c of codes) this.actionPressed.delete(c);
+    return hit;
+  }
+
   consume() {
     this.pressed.clear();
+  }
+
+  // Drop queued pulse/dash presses (e.g. when the game leaves 'playing'),
+  // so a press made while paused or choosing a boon never fires on resume.
+  consumeActions() {
+    this.actionPressed.clear();
   }
 }

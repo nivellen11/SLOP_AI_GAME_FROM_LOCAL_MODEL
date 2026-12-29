@@ -18,9 +18,13 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 39 automated tests including a 180-second headless gameplay smoke test,
-  plus 42 runner regression tests (`npm run test:ralph`, PowerShell 5.1
-  and pwsh 7).
+- 45 automated tests (39 game + 6 input-queue tests) including a 180-second
+  headless gameplay smoke test, plus 42 runner regression tests
+  (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
+- Pulse/dash presses are queued as simulation actions, not frame-level
+  edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
+  survives until a fixed 60 Hz step consumes it, instead of being cleared
+  by the per-frame `consume()` before any `update()` could see it.
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
   75% of pulse/dash knockback, and summons skitters instead of shades;
   HP 75 on wave 10, +30 per later Husk wave.
@@ -79,12 +83,18 @@ not yet play-tested by a human; balance is plausible but unvalidated by feel.
 None known. Bugs found and fixed: boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were
 shade-only (type-grouped list trimmed before shuffling; fixed in
-iteration 7), and knockback/separation/bursts/spawns could push enemies
-outside the arena (fixed in iteration 13).
+iteration 7), knockback/separation/bursts/spawns could push enemies
+outside the arena (fixed in iteration 13), and pulse/dash presses were
+dropped on sub-step frames at >60 Hz displays because `consume()` ran
+before any fixed step could see them (fixed in iteration 14).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
   installed). Visual claims are unverified until a future iteration adds it.
+- The pulse flash ring in `render.js` is drawn at the base 130px radius
+  regardless of Bright Pulse stacks, so it understates the real pulse
+  radius once that boon is taken (visual feedback only; damage range is
+  correct).
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.

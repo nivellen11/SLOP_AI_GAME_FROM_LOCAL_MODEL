@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Input } from '../src/input.js';
+
+// Input needs only window/canvas event registration, so stub both with
+// callback capture and dispatch synthetic key events — no browser needed.
+function makeInput() {
+  const handlers = {};
+  globalThis.window = {
+    addEventListener: (type, fn) => { handlers[type] = fn; },
+  };
+  const input = new Input({ addEventListener: () => {} });
+  const keydown = (code) => handlers.keydown({ code, preventDefault() {} });
+  const keyup = (code) => handlers.keyup({ code });
+  return { input, keydown, keyup };
+}
+
+test('frame-level presses are edge-triggered and cleared by consume()', () => {
+  const { input, keydown } = makeInput();
+  assert.equal(input.wasPressed('KeyP'), false);
+  keydown('KeyP');
+  assert.equal(input.wasPressed('KeyP'), true);
+  input.consume();
+  assert.equal(input.wasPressed('KeyP'), false, 'consume() clears frame-level presses');
+  keydown('Digit1');
+  assert.equal(input.wasPressed('Digit1'), true);
+  assert.equal(input.wasPressed('KeyM'), false);
+});
+
+test('pulse/dash presses queue as actions, not frame-level presses', () => {
+  const { input, keydown } = makeInput();
+  keydown('Space');
+  assert.equal(input.wasPressed('Space'), false, 'Space is not a frame-level press');
+  assert.equal(input.takeAction('Space'), true, 'queued pulse is delivered once');
+  assert.equal(input.takeAction('Space'), false, 'one press fires in exactly one step');
+});
+
+test('an action press survives consume() when no sim step runs that frame', () => {
+  // Regression pin: main.js used to call input.consume() every frame, so a
+  // Space press arriving on a sub-step frame (routine at 120 Hz) was
+  // cleared before any fixed 60 Hz step could see it.
+  const { input, keydown } = makeInput();
+  keydown('Space');
+  input.consume(); // a frame with no step: frame-level set only
+  assert.equal(input.takeAction('Space'), true, 'press is still queued for the next step');
+  assert.equal(input.takeAction('Space'), false);
+});
+
+test('a dash press from either Shift key fires once', () => {
+  const { input, keydown } = makeInput();
+  keydown('ShiftLeft');
+  keydown('ShiftRight');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true);
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false, 'both shifts consumed by one dash');
+});
+
+test('a held key does not queue repeated actions', () => {
+  const { input, keydown, keyup } = makeInput();
+  keydown('Space');
+  keydown('Space'); // auto-repeat without keyup
+  assert.equal(input.takeAction('Space'), true);
+  assert.equal(input.takeAction('Space'), false, 'auto-repeat is not a second press');
+  keyup('Space');
+  keydown('Space');
+  assert.equal(input.takeAction('Space'), true, 're-press after release queues again');
+});
+
+test('consumeActions() drops queued actions (pause/boon guard)', () => {
+  const { input, keydown } = makeInput();
+  keydown('Space');
+  keydown('ShiftLeft');
+  input.consumeActions();
+  assert.equal(input.takeAction('Space'), false);
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false);
+});
