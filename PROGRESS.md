@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 64 automated tests (49 game + 6 input-queue + 5 render + 4 main/overlay
+- 66 automated tests (51 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -103,6 +103,9 @@ score and settings.
   on the step after they spawn. The separation pass after the loop
   likewise skips dead enemies, so a corpse no longer shoves a living
   neighbour by up to ~6.6px on its way out.
+- The enemy loop stops on the step the player dies: a lethal contact (or a
+  bloom explosion) sets `state` to `gameover`, and remaining enemies no
+  longer move, burn, or summon that step.
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
   (dart bursts), separation pushes, and edge spawns (24px spawn points
@@ -122,12 +125,12 @@ browser-verified visually (no browser/Playwright in this environment) and
 not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
-- Minor, observed in iteration 26: the enemy loop keeps processing
-  remaining enemies on the one step the player dies (e.g. a far enemy
-  still moves 0.75px and a boss could summon on that step); invulnerability
-  blocks further damage and the wave-clear check is guarded, so the
-  effect is confined to that step. Left for a later iteration.
-Bugs found and fixed: player HP going to −1 on a 2-damage hit at 1 HP
+None recorded. (The one-step post-death enemy-loop behaviour observed in
+iteration 26 was fixed in iteration 27: the enemy loop breaks once
+`hurtPlayer()` sets `gameover`.)
+Bugs found and fixed: the enemy loop kept processing remaining enemies
+on the step the player died (a far enemy moved 0.75px, a boss could
+summon), fixed in iteration 27; player HP going to −1 on a 2-damage hit at 1 HP
   (`hurtPlayer()` now clamps at 0, fixed in iteration 21), boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were
 shade-only (type-grouped list trimmed before shuffling; fixed in

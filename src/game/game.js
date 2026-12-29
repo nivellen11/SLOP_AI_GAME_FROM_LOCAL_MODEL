@@ -375,6 +375,10 @@ export class Game {
     // (for a boss) summon, and summons spawned this step first act on
     // the next one (keeping their full spawnGrace and summon ring).
     for (const e of [...this.enemies]) {
+      // hurtPlayer() may have ended the run on an earlier iteration this
+      // step (contact, or a bloom explosion via Thorn Glow): remaining
+      // enemies must not move, burn, or summon on the death step.
+      if (this.state !== 'playing') break;
       if (e.dead) continue;
       if (e.spawnGrace > 0) e.spawnGrace -= dt;
       if (e.touchCd > 0) e.touchCd -= dt;

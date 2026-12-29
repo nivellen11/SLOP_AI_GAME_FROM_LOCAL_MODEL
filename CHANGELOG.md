@@ -1079,3 +1079,41 @@ Append-only history. Newest entries at the bottom.
   noted above is still present. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 27 — Enemy loop stops on the step the player dies — 2026-12-30
+- **Selected improvement:** The enemy update loop now breaks as soon as
+  `hurtPlayer()` sets `state` to `gameover`, instead of processing the
+  remaining enemies on the death step.
+- **Reason:** The one known bug left by iteration 26. A lethal contact
+  left a far enemy moving 0.75px that step and, on a summon tick, let a
+  boss summon two enemies after the run had already ended. Invulnerability
+  blocked further damage and the wave-clear check was already guarded, so
+  the effect was confined to that step — small, pure, and headless-testable,
+  preferred over another balance probe.
+- **Changes implemented:**
+  - `src/game/game.js`: `if (this.state !== 'playing') break;` at the top
+    of each enemy-loop iteration. This also covers deaths before the loop
+    (e.g. a bloom explosion from a pulse/dash strike), where the first
+    iteration breaks immediately. No tuning numbers, speeds, HP, or
+    cadences changed; the separation/ember/particle tail and the existing
+    post-loop wave-clear guard are untouched.
+  - Two new tests (64 → 66 total): a lethal contact leaves a later,
+    100 px/s enemy exactly in place, and a boss on a summon tick (tick
+    240) summons nothing when a killer precedes it in the loop. Both
+    failed before the fix (679.25px instead of 680; 4 enemies instead
+    of 2) and pass after. Docs updated (`PROGRESS.md`).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (64/64); the two new tests before the fix (both fail) and after
+  (`node --test tests/game.test.mjs`, 51/51); full `npm run verify`
+  after (syntax check for 15 files + 66 tests incl. the 180-second
+  headless smoke test). No balance probe: only whether enemies act
+  after `gameover` changed.
+- **Verification results:** Pass, 66/66. No browser is available, so no
+  visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst pressure
+  remain unvalidated by human feel; no Playwright/browser verification
+  exists yet. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -731,6 +731,39 @@ test('boss summons first act on the next step, not their spawn step', () => {
   }
 });
 
+test('enemies after a lethal contact do not move on the death step', () => {
+  // Regression pin: iteration 26 recorded that the enemy loop kept
+  // processing remaining enemies on the one step the player dies — a far
+  // enemy still moved (100 px/s in light: 100 * 0.45 / 60 = 0.75px) and a
+  // boss could still summon. Once hurtPlayer() ends the run, the loop
+  // must stop.
+  const g = new Game(97); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const far = { type: 'shade', x: g.player.x + 200, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [killer, far];
+  const farX0 = far.x;
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'lethal contact ends the run');
+  assert.equal(g.player.hp, 0);
+  assert.equal(far.x, farX0, 'enemy later in the loop does not move after the player dies');
+});
+
+test('a boss does not summon on the step the player dies', () => {
+  // Same death-step guard as above, via the summon branch: tick 240 is a
+  // summon tick, but the killer is first in the loop, so the boss must
+  // not be processed at all on this step.
+  const g = new Game(96); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [killer, boss];
+  g.tick = 239; // next update makes tick 240, the summon interval
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'lethal contact ends the run');
+  assert.equal(g.enemies.length, 2, 'boss summoned nothing on the death step');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
