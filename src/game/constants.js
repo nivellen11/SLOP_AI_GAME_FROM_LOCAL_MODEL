@@ -90,6 +90,12 @@ export const BOSS_WAVE_ADD_FRACTION = 0.55;
 // still gives the player a beat before contact can land.
 export const BOSS_SUMMON_RADIUS = 60;
 export const BOSS_SUMMON_MIN_PLAYER_DIST = 80;
+// Seconds between a boss's summons, counted from that boss's own spawn
+// (per-enemy summonTimer), not from the global tick: a tick-phase check
+// summoned a pair on the first step for a boss spawned just before a
+// multiple of 240, and made the next boss wait up to 4 s for the same
+// first summon.
+export const BOSS_SUMMON_INTERVAL = 4;
 
 // Dart (from wave 6): a fast, fragile chaser that periodically winds up
 // (slow, telegraphed) and then bursts in a locked direction at

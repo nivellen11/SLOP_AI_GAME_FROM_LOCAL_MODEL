@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 76 automated tests (61 game + 6 input-queue + 5 render + 4 main/overlay
+- 78 automated tests (63 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -94,6 +94,11 @@ score and settings.
 - Boss summons appear on a 60px ring around the boss (re-rolled to stay
   ≥80px from the player, spawn grace intact) instead of on the arena edge
   like ordinary spawns, so they actually pressure the boss fight.
+- Boss summons run on a per-boss `summonTimer` (`BOSS_SUMMON_INTERVAL`,
+  4 s from the boss's own spawn), not the global `tick % 240` phase, so
+  a boss never summons a pair on its first step just because it spawned
+  before a tick multiple; a summon blocked by the 30-enemy field cap
+  keeps its expired timer and retries instead of losing the turn.
 - A bursting dart faces its locked `dartDx/dartDy` (diamond and eyes),
   not the player: during a burst the dart travels along the direction
   locked at wind-up expiry, so the old player-facing shape pointed the

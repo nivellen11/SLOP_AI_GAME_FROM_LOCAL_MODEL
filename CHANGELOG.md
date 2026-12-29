@@ -1373,3 +1373,44 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 33 — Boss summons run on a per-boss timer — 2026-12-30
+- **Selected improvement:** Boss summons now fire on a per-boss
+  `summonTimer` (`BOSS_SUMMON_INTERVAL`, 4 s counted from the boss's
+  own spawn), replacing the global `tick % 240 === 0` phase check.
+- **Reason:** Baseline was green (76/76) with no recorded known bugs.
+  A probe confirmed the first-summon delay depended on tick phase, not
+  boss age: a Warden spawned on the step making tick 240 summoned two
+  shades on its very first step, while a Warden spawned one step later
+  waited ~4 s for the same first summon. The cadence (4 s) and summon
+  count (2) are unchanged; only when the first summon lands is now
+  consistent. A cap-blocked summon now also keeps its expired timer and
+  retries next step, instead of silently losing the turn.
+- **Changes implemented:**
+  - `BOSS_SUMMON_INTERVAL` (4) tuning constant in `constants.js`;
+    `spawnEnemy()` initialises `summonTimer` for boss types.
+  - Enemy loop decrements the boss's own `summonTimer` (lazy-initialised
+    for hand-built enemies) and summons when it expires and the field
+    is under the 30-enemy cap, resetting only on a successful summon.
+  - Seven summon-related tests updated from `tick = 239` triggers to
+    `summonTimer: 0.001`, plus two new tests (76 → 78 total): a fresh
+    boss waits a full interval even when the next step makes tick 240,
+    and a cap-blocked summon retries once there is room.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (76/76); targeted summon tests before the implementation (module
+  fails: `BOSS_SUMMON_INTERVAL` not exported) and after; `node --test
+  tests/game.test.mjs` (63/63); temporary probe re-run after (no
+  summon on the spawn step at tick 240 or 241); full `npm run verify`
+  after (syntax check + 78 tests incl. the 180-second headless smoke
+  test). No balance probe: summon interval, count, ring, grace, and
+  field cap are unchanged, only the phase anchor moved.
+- **Verification results:** Pass, 78/78. No browser is available, so
+  no visual verification was performed or claimed. The temporary probe
+  script was deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -176,9 +176,8 @@ test('pyre summons blooms every 4 seconds like the other bosses', () => {
   const g = new Game(22); g.startGame();
   g.enemies = [{
     type: 'pyre', x: g.player.x + 200, y: g.player.y, radius: 30,
-    hp: 90, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    hp: 90, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001,
   }];
-  g.tick = 239; // next update makes tick 240, the summon interval
   step(g, 1, {});
   assert.equal(g.enemies.filter((e) => e.type === 'bloom').length, 2, 'pyre summoned two blooms');
 });
@@ -206,11 +205,43 @@ test('husk summons skitters every 4 seconds like the warden summons shades', () 
   const g = new Game(17); g.startGame();
   g.enemies = [{
     type: 'husk', x: g.player.x + 200, y: g.player.y, radius: 28,
-    hp: 75, maxHp: 75, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    hp: 75, maxHp: 75, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001,
   }];
-  g.tick = 239; // next update makes tick 240, the summon interval
   step(g, 1, {});
   assert.equal(g.enemies.filter((e) => e.type === 'skitter').length, 2, 'husk summoned two skitters');
+});
+
+test('boss summons run on a per-boss timer, not the global tick phase', () => {
+  // Regression pin: summons fired on `tick % 240 === 0`, so a boss that
+  // spawned on the step making tick a multiple of 240 summoned a pair on
+  // its very first step, while a boss spawned a step later waited ~4 s.
+  // A fresh boss must wait BOSS_SUMMON_INTERVAL from its own spawn.
+  const g = new Game(99); g.startGame(); g.spawnQueue = []; g.enemies = [];
+  g.tick = 239; // next update makes tick 240: the old code summoned here
+  g.spawnEnemy('warden');
+  const warden = g.enemies.at(-1);
+  assert.equal(warden.summonTimer, BOSS_SUMMON_INTERVAL, 'fresh boss waits a full interval');
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 1, 'no summon on the boss spawn step, tick phase or not');
+  warden.summonTimer = 0.02;
+  step(g, 1);
+  assert.equal(g.enemies.length, 1, 'timer not yet expired');
+  step(g, 1);
+  assert.equal(g.enemies.filter((e) => e.type === 'shade').length, 2, 'summons when the boss timer expires');
+  assert.ok(Math.abs(warden.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'timer resets for the next interval');
+});
+
+test('a summon blocked by the field cap retries instead of losing its turn', () => {
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  const fillers = Array.from({ length: 30 }, (_, i) => ({ type: 'shade', x: 100 + (i % 6) * 60, y: 100 + Math.floor(i / 6) * 60, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }));
+  g.enemies = [boss, ...fillers];
+  step(g, 1);
+  assert.equal(g.enemies.length, 31, 'cap blocks the summon');
+  assert.ok(boss.summonTimer <= 0, 'blocked summon keeps an expired timer so it retries');
+  g.enemies = [boss];
+  step(g, 1);
+  assert.equal(g.enemies.filter((e) => e.type === 'shade').length, 2, 'retried summon lands once there is room');
 });
 
 test('boss summons appear on a ring around the boss, away from the player', () => {
@@ -222,10 +253,9 @@ test('boss summons appear on a ring around the boss, away from the player', () =
   const g = new Game(77); g.startGame(); g.spawnQueue = [];
   const boss = {
     type: 'warden', x: g.player.x, y: g.player.y - 70, radius: 30,
-    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001,
   };
   g.enemies = [boss];
-  g.tick = 239;
   step(g, 1, {});
   const shades = g.enemies.filter((e) => e.type === 'shade');
   assert.equal(shades.length, 2, 'warden summoned two shades');
@@ -241,9 +271,8 @@ test('boss summons near a wall stay inside the arena', () => {
   const g = new Game(78); g.startGame(); g.spawnQueue = [];
   g.enemies = [{
     type: 'husk', x: 35, y: 35, radius: 28,
-    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001,
   }];
-  g.tick = 239;
   step(g, 1, {});
   const skitters = g.enemies.filter((e) => e.type === 'skitter');
   assert.equal(skitters.length, 2, 'husk summoned two skitters');
@@ -727,13 +756,12 @@ test('spawned enemies are always inside the arena', () => {
 
 test('dead enemies do not act in the enemy loop: no summons, no movement', () => {
   // Regression pin: the enemy loop processed every enemy in this.enemies
-  // without skipping dead ones, so a Warden killed by a pulse on a
-  // summon tick (tick 240) still summoned two shades, and a dead shade
+  // without skipping dead ones, so a Warden killed by a pulse with an
+  // expired summonTimer still summoned two shades, and a dead shade
   // moved one extra step toward the player.
   const g = new Game(99); g.startGame(); g.spawnQueue = [];
-  const warden = { type: 'warden', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 3, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const warden = { type: 'warden', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 3, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
   g.enemies = [warden];
-  g.tick = 239; // next update is a summon tick
   assert.equal(g.doPulse(), true);
   assert.ok(warden.dead, 'pulse kills the warden');
   g.update(1 / 60, {});
@@ -785,9 +813,8 @@ test('boss summons first act on the next step, not their spawn step', () => {
   // a boss were visited in the same step: they moved off the summon
   // ring and burned a step of spawnGrace before ever being rendered.
   const g = new Game(99); g.startGame(); g.spawnQueue = [];
-  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
   g.enemies = [boss];
-  g.tick = 239;
   g.update(1 / 60, {});
   const shades = g.enemies.filter((e) => e.type === 'shade');
   assert.equal(shades.length, 2, 'warden summoned two shades');
@@ -817,15 +844,14 @@ test('enemies after a lethal contact do not move on the death step', () => {
 });
 
 test('a boss does not summon on the step the player dies', () => {
-  // Same death-step guard as above, via the summon branch: tick 240 is a
-  // summon tick, but the killer is first in the loop, so the boss must
+  // Same death-step guard as above, via the summon branch: the boss's
+  // summonTimer is expired, but the killer is first in the loop, so the boss must
   // not be processed at all on this step.
   const g = new Game(96); g.startGame(); g.spawnQueue = [];
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
-  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
   g.enemies = [killer, boss];
-  g.tick = 239; // next update makes tick 240, the summon interval
   g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'lethal contact ends the run');
   assert.equal(g.enemies.length, 2, 'boss summoned nothing on the death step');

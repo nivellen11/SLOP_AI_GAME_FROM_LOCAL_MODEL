@@ -8,7 +8,7 @@ import {
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
-  BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST,
+  BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
 } from './constants.js';
@@ -215,6 +215,9 @@ export class Game {
       // Initialised for every enemy so the update loop needs no branching
       // on type presence; only darts advance the cycle.
       dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
+      // Bosses summon on their own timer from spawn (see
+      // BOSS_SUMMON_INTERVAL); non-bosses never summon, so 0 suffices.
+      summonTimer: def.boss ? BOSS_SUMMON_INTERVAL : 0,
     });
   }
 
@@ -442,14 +445,21 @@ export class Game {
       if (e.type === 'skitter') {
         speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
       }
-      // Bosses summon every 4 s while the field is not overcrowded: the
-      // Warden brings slow shades, the Husk brings fast skitters, and the
-      // Pyre brings exploding blooms.
+      // Bosses summon every BOSS_SUMMON_INTERVAL seconds of their own
+      // life while the field is not overcrowded: the Warden brings slow
+      // shades, the Husk brings fast skitters, and the Pyre brings
+      // exploding blooms. A blocked summon keeps its expired timer so it
+      // retries next step instead of losing the turn.
       const summon = e.type === 'warden' ? 'shade'
         : e.type === 'husk' ? 'skitter'
         : e.type === 'pyre' ? 'bloom' : null;
-      if (summon && this.tick % 240 === 0 && this.enemies.length < 30) {
-        for (let i = 0; i < 2; i++) this.spawnEnemy(summon, e);
+      if (summon) {
+        if (e.summonTimer === undefined) e.summonTimer = BOSS_SUMMON_INTERVAL;
+        e.summonTimer -= dt;
+        if (e.summonTimer <= 0 && this.enemies.length < 30) {
+          for (let i = 0; i < 2; i++) this.spawnEnemy(summon, e);
+          e.summonTimer = BOSS_SUMMON_INTERVAL;
+        }
       }
       const moveX = inBurst ? e.dartDx : toPlayer.x / d;
       const moveY = inBurst ? e.dartDy : toPlayer.y / d;
