@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 54 automated tests (43 game + 6 input-queue + 3 render + 2 main/overlay
+- 56 automated tests (45 game + 6 input-queue + 3 render + 2 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -79,6 +79,9 @@ score and settings.
   direction, 2.6× speed, ignores light-fear) → rest. Waves 1–5 are
   unchanged; a first-pick kiting-bot probe (3 seeds × 600 s) went from
   waves 13–16 / no deaths to waves 14–15 with one death on wave 10.
+- Boss summons appear on a 60px ring around the boss (re-rolled to stay
+  ≥80px from the player, spawn grace intact) instead of on the arena edge
+  like ordinary spawns, so they actually pressure the boss fight.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
@@ -99,7 +102,11 @@ browser-verified visually (no browser/Playwright in this environment) and
 not yet play-tested by a human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
-None known. Bugs found and fixed: boon rolls returned objects instead of
+- Minor, pre-existing (observed in the iteration-20 probe, not caused by
+  it): a 2-damage hit (brute/boss) landing at 1 HP takes `player.hp` to
+  −1 instead of 0. The HUD guards the display with `Math.max(0, hp)` and
+  the game-over path is unaffected; only the raw value is off.
+Bugs found and fixed: boon rolls returned objects instead of
 IDs, knockback could push the player outside the arena, boss waves were
 shade-only (type-grouped list trimmed before shuffling; fixed in
 iteration 7), knockback/separation/bursts/spawns could push enemies
@@ -160,8 +167,9 @@ iteration 19).
    burst pressure is unvalidated by human feel.
 6. Music ambience and richer SFX.
 7. A kiting bot that only picks damaging boons still survives 600 s
-   (waves 18–19 in the current probe; late wave times ~30–40 s, lengthened
-   by the iteration-10 light-fear weakening). Survival-pick bots die on
-   waves 3–10 and lose HP against the Husk, so boss pressure works; the
-   damaging bot's pulse AoE + kiting remains the dominant strategy.
+   (waves 14–16 in the iteration-20 probe). Boss summons now spawn near
+   the boss, which pressures low-damage builds (first-pick seed 2 died on
+   wave 5 instead of surviving to wave 10; survival seed 3 died on wave 8
+   instead of 10) but pulse AoE still clears ring summons, so the
+   damaging bot's pulse + kiting remains the dominant strategy.
    Dash-strike damage (1) is also still unvalidated by human feel.

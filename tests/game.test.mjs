@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -211,6 +211,46 @@ test('husk summons skitters every 4 seconds like the warden summons shades', () 
   g.tick = 239; // next update makes tick 240, the summon interval
   step(g, 1, {});
   assert.equal(g.enemies.filter((e) => e.type === 'skitter').length, 2, 'husk summoned two skitters');
+});
+
+test('boss summons appear on a ring around the boss, away from the player', () => {
+  // Regression pin: summons used spawnEnemy()'s edge logic, so they arrived
+  // seconds later from 160px+ away and never pressured the boss fight.
+  // Now they spawn BOSS_SUMMON_RADIUS from the boss, re-rolled to stay at
+  // least BOSS_SUMMON_MIN_PLAYER_DIST from the player (boss 70px from the
+  // player here, so angles toward the player must be rejected).
+  const g = new Game(77); g.startGame(); g.spawnQueue = [];
+  const boss = {
+    type: 'warden', x: g.player.x, y: g.player.y - 70, radius: 30,
+    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  };
+  g.enemies = [boss];
+  g.tick = 239;
+  step(g, 1, {});
+  const shades = g.enemies.filter((e) => e.type === 'shade');
+  assert.equal(shades.length, 2, 'warden summoned two shades');
+  for (const s of shades) {
+    const dBoss = Math.hypot(s.x - boss.x, s.y - boss.y);
+    assert.ok(dBoss >= 50 && dBoss <= BOSS_SUMMON_RADIUS + 1, `summon on the ring (got ${dBoss})`);
+    assert.ok(Math.hypot(s.x - g.player.x, s.y - g.player.y) >= BOSS_SUMMON_MIN_PLAYER_DIST,
+      'summon kept away from the player');
+  }
+});
+
+test('boss summons near a wall stay inside the arena', () => {
+  const g = new Game(78); g.startGame(); g.spawnQueue = [];
+  g.enemies = [{
+    type: 'husk', x: 35, y: 35, radius: 28,
+    hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  }];
+  g.tick = 239;
+  step(g, 1, {});
+  const skitters = g.enemies.filter((e) => e.type === 'skitter');
+  assert.equal(skitters.length, 2, 'husk summoned two skitters');
+  for (const s of skitters) {
+    assert.ok(s.x >= s.radius && s.x <= ARENA_W - s.radius, 'summon x in bounds');
+    assert.ok(s.y >= s.radius && s.y <= ARENA_H - s.radius, 'summon y in bounds');
+  }
 });
 
 test('husk resists pulse knockback (quarter of a warden\u2019s displacement)', () => {

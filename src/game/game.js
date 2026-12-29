@@ -7,6 +7,7 @@ import {
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
+  BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
 } from './constants.js';
@@ -161,17 +162,29 @@ export class Game {
     }
   }
 
-  spawnEnemy(type) {
+  spawnEnemy(type, near = null) {
     const def = ENEMY_TYPES[type];
-    // Spawn on an edge, at least 160px from the player so entry is readable.
     let x = 0, y = 0;
-    for (let tries = 0; tries < 12; tries++) {
-      const edge = Math.floor(this.rng() * 4);
-      if (edge === 0) { x = randRange(this.rng, 30, ARENA_W - 30); y = 24; }
-      else if (edge === 1) { x = randRange(this.rng, 30, ARENA_W - 30); y = ARENA_H - 24; }
-      else if (edge === 2) { x = 24; y = randRange(this.rng, 30, ARENA_H - 30); }
-      else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
-      if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
+    if (near) {
+      // Boss summon: appear on a ring around the boss (see
+      // BOSS_SUMMON_RADIUS), re-rolled to keep a minimum distance from
+      // the player so the summon is a threat, not an instant hit.
+      for (let tries = 0; tries < 8; tries++) {
+        const a = this.rng() * Math.PI * 2;
+        x = clamp(near.x + Math.cos(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_W - def.radius);
+        y = clamp(near.y + Math.sin(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_H - def.radius);
+        if (Math.hypot(x - this.player.x, y - this.player.y) >= BOSS_SUMMON_MIN_PLAYER_DIST) break;
+      }
+    } else {
+      // Spawn on an edge, at least 160px from the player so entry is readable.
+      for (let tries = 0; tries < 12; tries++) {
+        const edge = Math.floor(this.rng() * 4);
+        if (edge === 0) { x = randRange(this.rng, 30, ARENA_W - 30); y = 24; }
+        else if (edge === 1) { x = randRange(this.rng, 30, ARENA_W - 30); y = ARENA_H - 24; }
+        else if (edge === 2) { x = 24; y = randRange(this.rng, 30, ARENA_H - 30); }
+        else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
+        if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
+      }
     }
     // Edge spawn coordinates (24px) sit inside large enemy radii (bosses
     // are 28-30px), so clamp into the arena the same as knockback.
@@ -397,7 +410,7 @@ export class Game {
         : e.type === 'husk' ? 'skitter'
         : e.type === 'pyre' ? 'bloom' : null;
       if (summon && this.tick % 240 === 0 && this.enemies.length < 30) {
-        for (let i = 0; i < 2; i++) this.spawnEnemy(summon);
+        for (let i = 0; i < 2; i++) this.spawnEnemy(summon, e);
       }
       const moveX = inBurst ? e.dartDx : toPlayer.x / d;
       const moveY = inBurst ? e.dartDy : toPlayer.y / d;

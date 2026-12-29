@@ -784,3 +784,51 @@ Append-only history. Newest entries at the bottom.
   exists yet. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 20 — Boss summons spawn near the boss — 2026-12-30
+- **Selected improvement:** Boss summons (Warden shades, Husk skitters,
+  Pyre blooms) now appear on a 60px ring around the boss, re-rolled to
+  stay at least 80px from the player, instead of using ordinary edge
+  spawns (≥160px from the player).
+- **Reason:** Boss summons were behaviourally identical to regular
+  spawns — they trickled in from the arena edge seconds later and never
+  pressured the boss fight they were meant to complicate. A probe
+  confirmed the cadence itself was fine (2 summons every 4 s regardless
+  of spawn tick); only the spawn location was wrong. Structural fix
+  preferred over another scalar, per PROGRESS.md opportunity 7.
+- **Changes implemented:**
+  - `BOSS_SUMMON_RADIUS` (60) and `BOSS_SUMMON_MIN_PLAYER_DIST` (80)
+    tuning constants.
+  - `spawnEnemy(type, near = null)`: when `near` is a boss, positions
+    the enemy on the ring (up to 8 angle re-rolls for the player-distance
+    minimum), then the existing arena clamp applies; ordinary spawns
+    are byte-for-byte the previous edge logic. The summon loop passes
+    the boss. Spawn grace, HP/speed rules and the 4 s cadence are
+    unchanged.
+  - Two new tests (54 → 56 total): summons land on the ring and ≥80px
+    from a player 70px from the boss, and summons near a wall stay in
+    bounds. Docs updated.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `GAME_DESIGN.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/game.test.mjs` (45/45) and full
+  `npm run verify` (syntax check for 15 files + 56 tests incl. the
+  180-second headless smoke test); kiting-bot probe (3 seeds × 600 s ×
+  damaging/first/survival) run before and after with the same bot.
+- **Verification results:** Pass, 56/56. Probe: waves 1–4 are
+  byte-identical before/after (non-boss spawning untouched). Low-damage
+  builds are pressured: first-pick seed 2 died on wave 5 (was alive to
+  wave 10), survival seed 3 died on wave 8 (was wave 10), survival
+  seed 2 finished at 1 HP (was dead). The damaging-pick bot still
+  survives 600 s (waves 14–16) — pulse AoE clears ring summons, so
+  this makes summons present, not a difficulty fix for the dominant
+  strategy. The probe also surfaced a pre-existing minor bug (player
+  hp −1 on a 2-damage hit at 1 HP), recorded in PROGRESS.md known bugs
+  rather than fixed here. No browser is available, so no visual
+  verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst pressure
+  remain unvalidated by human feel; no Playwright/browser verification
+  exists yet. The temporary probe script was deleted before commit; the
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.

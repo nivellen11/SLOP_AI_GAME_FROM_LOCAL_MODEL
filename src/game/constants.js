@@ -78,6 +78,14 @@ export const PYRE_HP_PER_EXTRA_BOSS_WAVE = 30;
 // on top), so the fight stays readable without discarding whole enemy types.
 export const BOSS_WAVE_ADD_FRACTION = 0.55;
 
+// Boss summons appear on a ring this far from the boss, not on the arena
+// edge like ordinary spawns: edge-spawned summons took seconds to reach the
+// fight and never pressured it. They are re-rolled (up to 8 angles) to stay
+// at least BOSS_SUMMON_MIN_PLAYER_DIST from the player, and spawnGrace
+// still gives the player a beat before contact can land.
+export const BOSS_SUMMON_RADIUS = 60;
+export const BOSS_SUMMON_MIN_PLAYER_DIST = 80;
+
 // Dart (from wave 6): a fast, fragile chaser that periodically winds up
 // (slow, telegraphed) and then bursts in a locked direction at
 // DART_BURST_FACTOR x speed. The burst ignores the light-fear slow, so a
