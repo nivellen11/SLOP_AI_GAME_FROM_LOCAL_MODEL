@@ -19,6 +19,25 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Hexadecagon, a new auto-attack (iteration 218, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Tetradecagon, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  hexadecagon distance (max projection on eight axes 22.5 degrees
+  apart) falls between `HEXADECAOGON_INNER` (140) and the derived
+  `HEXADECAOGON_OUTER` (190, body-touching outer edge) — the
+  Hexadecagon's eight strips with an inner cutoff, so points between
+  the Tetradecagon's axes such as (118,79) fall inside the
+  Tetradecagon ring but below the hexadecagon inner edge while both
+  diagonal corners are cut off. `HEXADECAOGON_DAMAGE` 2 with
+  knockback 24, cost 7, 4.5 s `hexadecagonCd`, fires only with at
+  least `HEXADECAOGON_MIN` (2) crowding the ring. Not pulse-family, so
+  acolyte-shielded enemies take it like Flare and Spark. No manual
+  key, no RNG draw. HUD chip mirrors the gate; two hexadecagon
+  outlines draw after the darkness while playing; a distinct
+  `hexadecagon` audio cue. `HEXADECAOGON_OUTER_PER_STACK` and
+  `derivedStats().hexadecagonOuter` are pre-wired for a
+  Sunhexadecagon evolution (next iteration).
 - Ember Tetradecagon, a new auto-attack (iteration 216, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Dodecagon, between pulses (pulse on cooldown, no earlier

@@ -44,6 +44,7 @@ import {
   DECAGON_COST, DECAGON_COOLDOWN, DECAGON_INNER, DECAGON_OUTER, DECAGON_OUTER_PER_STACK, DECAGON_MIN, DECAGON_DAMAGE, DECAGON_KNOCKBACK, DECAGON_FLASH_DURATION,
   DODECAGON_COST, DODECAGON_COOLDOWN, DODECAGON_INNER, DODECAGON_OUTER, DODECAGON_OUTER_PER_STACK, DODECAGON_MIN, DODECAGON_DAMAGE, DODECAGON_KNOCKBACK, DODECAGON_FLASH_DURATION,
   TETRADECAGON_COST, TETRADECAGON_COOLDOWN, TETRADECAGON_INNER, TETRADECAGON_OUTER, TETRADECAGON_OUTER_PER_STACK, TETRADECAGON_MIN, TETRADECAGON_DAMAGE, TETRADECAGON_KNOCKBACK, TETRADECAGON_FLASH_DURATION,
+  HEXADECAOGON_COST, HEXADECAOGON_COOLDOWN, HEXADECAOGON_INNER, HEXADECAOGON_OUTER, HEXADECAOGON_OUTER_PER_STACK, HEXADECAOGON_MIN, HEXADECAOGON_DAMAGE, HEXADECAOGON_KNOCKBACK, HEXADECAOGON_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -183,6 +184,7 @@ export class Game {
     this.decagonFlash = 0; // Ember Decagon ring flash (render only, decays in update())
     this.dodecagonFlash = 0; // Ember Dodecagon ring flash (render only, decays in update())
     this.tetradecagonFlash = 0; // Ember Tetradecagon ring flash (render only, decays in update())
+    this.hexadecagonFlash = 0; // Ember Hexadecagon ring flash (render only, decays in update())
     this.starDx = 1; this.starDy = 0; // movement axis of the last Ember Star (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
@@ -198,7 +200,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -367,6 +369,8 @@ export class Game {
       dodecagonOuter: DODECAGON_OUTER + DODECAGON_OUTER_PER_STACK * n('sundodecagon'),
       // Suntetradecagon: each stack extends the Ember Tetradecagon ring's outer range.
       tetradecagonOuter: TETRADECAGON_OUTER + TETRADECAGON_OUTER_PER_STACK * n('suntetradecagon'),
+      // Sunhexadecagon: each stack extends the Ember Hexadecagon ring's outer range.
+      hexadecagonOuter: HEXADECAOGON_OUTER + HEXADECAOGON_OUTER_PER_STACK * n('sunhexadecagon'),
     };
   }
 
@@ -2397,6 +2401,42 @@ export class Game {
     return true;
   }
 
+  // Ember Hexadecagon: a thin hexadecagonal annulus between
+  // HEXADECAOGON_INNER and the derived hexadecagonOuter. An enemy is
+  // hit when the max projection on eight axes 22.5 degrees apart
+  // falls in that band, so points between the Tetradecagon's axes
+  // (e.g. (118,79)) fall inside TETRADECAGON_INNER but below
+  // HEXADECAOGON_INNER here.
+  doEmberHexadecagon() {
+    const p = this.player;
+    if (p.hexadecagonCd > 0 || p.pulseCd <= 0 || p.charge < HEXADECAOGON_COST) return false;
+    const outer = this.derivedStats().hexadecagonOuter;
+    const inHexadecagon = (e) => {
+      const dx = e.x - p.x, dy = e.y - p.y;
+      let d = 0;
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 8;
+        d = Math.max(d, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)));
+      }
+      return d > HEXADECAOGON_INNER && d <= outer + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inHexadecagon(e)).length < HEXADECAOGON_MIN) return false;
+    p.charge -= HEXADECAOGON_COST;
+    p.hexadecagonCd = HEXADECAOGON_COOLDOWN;
+    this.hexadecagonFlash = HEXADECAOGON_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-hexadecagon
+      if (inHexadecagon(e)) {
+        hit++;
+        this.damageEnemy(e, HEXADECAOGON_DAMAGE, e.x - p.x, e.y - p.y, HEXADECAOGON_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('hexadecagon', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -2472,6 +2512,7 @@ export class Game {
     p.decagonCd = Math.max(0, p.decagonCd - dt);
     p.dodecagonCd = Math.max(0, p.dodecagonCd - dt);
     p.tetradecagonCd = Math.max(0, p.tetradecagonCd - dt);
+    p.hexadecagonCd = Math.max(0, p.hexadecagonCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -2508,6 +2549,7 @@ export class Game {
     this.decagonFlash = Math.max(0, this.decagonFlash - dt);
     this.dodecagonFlash = Math.max(0, this.dodecagonFlash - dt);
     this.tetradecagonFlash = Math.max(0, this.tetradecagonFlash - dt);
+    this.hexadecagonFlash = Math.max(0, this.hexadecagonFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2843,7 +2885,13 @@ export class Game {
     // between pulses: only while the pulse is on cooldown and no
     // earlier auto-attack fired this step. doEmberTetradecagon()
     // rechecks cooldown/charge and the ring count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned && !dodecagoned) this.doEmberTetradecagon();
+    const tetradecagoned = (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned && !dodecagoned) && this.doEmberTetradecagon();
+
+    // Ember Hexadecagon fills the hexadecagonal thin-annulus gap
+    // between pulses: only while the pulse is on cooldown and no
+    // earlier auto-attack fired this step. doEmberHexadecagon()
+    // rechecks cooldown/charge and the ring count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned && !dodecagoned && !tetradecagoned) this.doEmberHexadecagon();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

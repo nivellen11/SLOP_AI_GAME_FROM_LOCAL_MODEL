@@ -8838,3 +8838,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Suntetradecagon|unlock-gated|Tetradecagon" tests/game.test.mjs tests/meta.test.mjs` (5/5), then `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (323/323), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 445/445, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 218 - Ember Hexadecagon auto-attack - 2026-12-30
+- **Selected improvement:** Ember Hexadecagon, a new auto-attack: a thin hexadecagonal annulus - hexadecagon distance (max projection on eight axes 22.5 degrees apart) between `HEXADECAOGON_INNER` (140) and the derived `HEXADECAOGON_OUTER` (190, body-touching outer edge) - dispatched last after Tetradecagon between pulses. `HEXADECAOGON_DAMAGE` 2, knockback 24, cost 7, 4.5 s `hexadecagonCd`, fires only with at least `HEXADECAOGON_MIN` (2) living enemies in the ring. `HEXADECAOGON_OUTER_PER_STACK` (15px) and `derivedStats().hexadecagonOuter` are pre-wired for a Sunhexadecagon evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; the Hexadecagon's eight-strip metric with an inner cutoff is a geometry none of the earlier polygons has (points between the Tetradecagon's axes, e.g. (118,79), fall inside the Tetradecagon ring but below the hexadecagon inner edge), on the Tetradecagon precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `HEXADECAOGON_*` tuning constants.
+  - `src/game/game.js`: `hexadecagonCd`/`hexadecagonFlash` state, `derivedStats().hexadecagonOuter`, `doEmberHexadecagon()` with pulse-cooldown/no-earlier-attack dispatch last (the Tetradecagon result is now captured as `tetradecagoned` so Hexadecagon never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two hexadecagon-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `hexadecagon` cue; `src/main.js` + `index.html`: Hexadecagon HUD chip mirroring the gate.
+  - Tests: two Ember Hexadecagon cases (hexa-annulus hits vs inner/Tetradecagon-inside/corner/out-of-range sparing, including the (118,79) point Tetradecagon hits, and all gate waits). Eight pre-existing setups now also hold `hexadecagonCd = 99` - Hexadecagon legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Hexadecagon|Tetradecagon|Dodecagon" tests/game.test.mjs` (8/8), then `node --test tests/game.test.mjs tests/main.test.mjs tests/render.test.mjs tests/audio.test.mjs` (379/379), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 447/447, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Hexadecagon balance is unprobed by human playtest; Sunhexadecagon evolution not yet implemented (pre-wired only).

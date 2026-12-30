@@ -815,6 +815,28 @@ export const TETRADECAGON_DAMAGE = 2;
 export const TETRADECAGON_KNOCKBACK = 24;
 export const TETRADECAGON_FLASH_DURATION = 0.22; // render.js tetradecagon flash value
 
+// Ember Hexadecagon: a thin hexadecagonal annulus — an enemy is hit
+// when its hexadecagon distance (the max projection on eight axes
+// 22.5 degrees apart) falls between HEXADECAOGON_INNER and the
+// derived HEXADECAOGON_OUTER. The denser axes pull points between
+// the Tetradecagon's axes further in: a point at 33.75 degrees, e.g.
+// (118,79), sits just inside TETRADECAGON_INNER yet below the
+// hexadecagon inner edge, while the body-touching outer edge still
+// cuts both diagonal corners. It spares the inner band the pulse
+// already covers and fires only when at least HEXADECAOGON_MIN living
+// enemies crowd the ring. Not pulse-family: hits acolyte-shielded
+// enemies like Flare and Spark. No RNG draw. Evolution:
+// Sunhexadecagon (HEXADECAOGON_OUTER_PER_STACK pre-wired).
+export const HEXADECAOGON_COST = 7;
+export const HEXADECAOGON_COOLDOWN = 4.5;
+export const HEXADECAOGON_INNER = 140;
+export const HEXADECAOGON_OUTER = 190;
+export const HEXADECAOGON_OUTER_PER_STACK = 15; // Sunhexadecagon: +hexadecagon outer range per stack
+export const HEXADECAOGON_MIN = 2;
+export const HEXADECAOGON_DAMAGE = 2;
+export const HEXADECAOGON_KNOCKBACK = 24;
+export const HEXADECAOGON_FLASH_DURATION = 0.22; // render.js hexadecagon flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

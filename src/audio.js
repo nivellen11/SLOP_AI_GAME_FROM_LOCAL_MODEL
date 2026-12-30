@@ -181,6 +181,8 @@ export class AudioEngine {
       case 'dodecagon': this.tone(155, 233, 0.14, 'triangle', 0.28); break;
       // Ember Tetradecagon: a tetradecagonal-ring chime, a step below the dodecagon's.
       case 'tetradecagon': this.tone(147, 220, 0.14, 'triangle', 0.28); break;
+      // Ember Hexadecagon: a hexadecagonal-ring chime, a step below the tetradecagon's.
+      case 'hexadecagon': this.tone(139, 208, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
