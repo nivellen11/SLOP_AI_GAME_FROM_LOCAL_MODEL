@@ -429,9 +429,13 @@ with no meta bonuses.
   pulse-family, so acolyte-shielded enemies take it like Flare and
   Spark. No manual key, no RNG draw. HUD chip mirrors the gate; a
   rotated-square flash draws after the darkness while playing; a
-  distinct `diamond` audio cue. Evolution: Sundiamond (next iteration,
-  `DIAMOND_RANGE_PER_STACK` 20 and `derivedStats().diamondRange`
-  pre-wired).
+  distinct `diamond` audio cue. Evolution: Sundiamond (iteration 185).
+- Sundiamond, the Ember Diamond evolution (iteration 185): a Hearth 🔥 30
+  Epic boon. Each stack extends the Diamond band by
+  `DIAMOND_RANGE_PER_STACK` (20px, `derivedStats().diamondRange`), at the
+  same cost, cooldown, damage and knockback. No stack means the original
+  200px band; no RNG change; the rotated-square flash still draws at the
+  derived range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

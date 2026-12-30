@@ -8232,3 +8232,37 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Manhattan-band balance is unprobed by
   human playtest; no Sundiamond evolution yet
   (`DIAMOND_RANGE_PER_STACK` is reserved for it).
+
+## Iteration 185 - Sundiamond boon - Ember Diamond evolution - 2026-12-30
+- **Selected improvement:** Sundiamond, the Ember Diamond evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the
+  Diamond band by `DIAMOND_RANGE_PER_STACK` (20px) via
+  `derivedStats().diamondRange`.
+- **Reason:** Iteration 184 reserved `DIAMOND_RANGE_PER_STACK` for
+  exactly this evolution and pre-wired `doDiamond()` to the derived
+  range; completing it finishes the attack/evolution pair started last
+  iteration with the smallest possible slice, on the Sunpincer
+  precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sundiamond` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sundiamond` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the range constant and the
+    `derivedStats()` wiring already existed from iteration 184.
+  - Tests: one Sundiamond scaling case (0/1/2 stacks; an axis pair at
+    Manhattan distance 215 fires only with a stack), fresh-pool and
+    unlock-map pins, meta unlock pins; sanitized-save fixtures
+    gained `'sundiamond': 0` (and the all-maxed fixture
+    `'sundiamond': 99`); Hearth card count 36 -> 37 and the vow-card
+    index 34 -> 35.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sundiamond|Ember Diamond|Sunpincer|unlock-gated|Hearth|default save|corrupt saves"`
+  (12/12), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 397/397, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Band-extension balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.
