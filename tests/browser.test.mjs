@@ -142,6 +142,16 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     // Keyboard pause / resume.
     await page.keyboard.press('KeyP');
     await page.locator('#pause').waitFor({ state: 'visible' });
+    // Q02: pause detail is a grouped snapshot (abilities first), and
+    // focus lands on Resume so Enter resumes without a mouse.
+    const pauseDetail = await page.locator('#pause-detail').textContent();
+    assert.ok(pauseDetail.includes('Abilities') && pauseDetail.includes('Pulse'), 'pause detail shows abilities');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'resume-btn', 'focus moves to Resume on pause');
+    await page.keyboard.press('Enter');
+    await page.locator('#pause').waitFor({ state: 'hidden' });
+    // Re-pause for the screenshot / button-resume path below.
+    await page.keyboard.press('KeyP');
+    await page.locator('#pause').waitFor({ state: 'visible' });
     const pauseShot = await page.screenshot({ path: path.join(shotDir, 'pause.png') });
     assert.ok(pauseShot.length > 5000, 'pause screenshot is non-trivial');
     await page.locator('#resume-btn').click();
@@ -155,6 +165,42 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
 
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no console errors');
+  });
+
+test('browser: Q02 pause detail stays inside the stage at three viewports',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 90_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.keyboard.press('KeyP');
+      await page.locator('#pause').waitFor({ state: 'visible' });
+      const bounds = await page.evaluate(() => {
+        const stage = document.getElementById('stage').getBoundingClientRect();
+        const detail = document.getElementById('pause-detail').getBoundingClientRect();
+        const resume = document.getElementById('resume-btn').getBoundingClientRect();
+        return { docW: document.documentElement.clientWidth, stage, detail, resume };
+      });
+      assert.equal(bounds.docW, w, `document width matches viewport at ${w}x${h}`);
+      assert.ok(bounds.detail.left >= bounds.stage.left && bounds.detail.right <= bounds.stage.right, `pause detail inside stage at ${w}x${h}`);
+      assert.ok(bounds.resume.bottom <= bounds.stage.bottom && bounds.resume.top >= bounds.stage.top, `Resume visible at ${w}x${h}`);
+      await page.screenshot({ path: path.join(os.tmpdir(), 'emberlight-browser-test', `q02-pause-${w}x${h}.png`) });
+      await page.keyboard.press('Enter'); // focused Resume
+      await page.locator('#pause').waitFor({ state: 'hidden' });
+    }
+    assert.deepEqual(pageErrors, [], 'no page errors across viewports');
   });
 
 test('browser: boon choice -> natural game over -> restart, no page errors',

@@ -2,8 +2,8 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
-import { activeSynergies, boonById, synergyCompletes } from './game/boons.js';
+import { ARENA_W, ARENA_H, PULSE_COST, PULSE_COOLDOWN, DASH_COOLDOWN, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
+import { activeSynergies, boonById, groupHeldBoons, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
 import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, toggleVow, unlockedBoons, unlockedLanterns } from './game/meta.js';
@@ -17,7 +17,7 @@ const els = {
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
-  menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
+  menu: $('menu'), pause: $('pause'), pauseDetail: $('pause-detail'), resumeBtn: $('resume-btn'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
@@ -411,8 +411,31 @@ function startDaily() {
   startGame(dailySeed(now), dailyDateKey(now));
 }
 
+// Pause detail (Q02): a snapshot taken once, on entering pause, so the
+// pulse/dash timers shown stay frozen while the simulation is paused.
+// updateHUD() must not call this — it runs every frame while paused.
+// Held boons are grouped by purpose (groupHeldBoons); auto-attacks stay
+// passive by design, so only the player-driven pulse/dash get timers.
+function renderPauseDetail() {
+  const p = game.player;
+  const pulse = p.pulseCd > 0 ? `Pulse ${p.pulseCd.toFixed(1)}s of ${PULSE_COOLDOWN}s`
+    : p.charge < PULSE_COST ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
+      : 'Pulse ready (automatic)';
+  const dash = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s of ${DASH_COOLDOWN}s` : 'Dash ready (Shift)';
+  const groups = groupHeldBoons(game.boonCounts);
+  const detail = groups.length
+    ? groups.map((g) => `<section class="pause-group"><h3>${g.title}</h3><ul>${g.items.map(({ boon, stacks }) => `<li><span class="pause-boon-icon" aria-hidden="true">${boon.icon}</span> <b>${boon.name}</b>${stacks > 1 ? ` ×${stacks}` : ''} — ${boon.desc}</li>`).join('')}</ul></section>`).join('')
+    : '<p class="pause-empty">No boons yet — clear a wave to choose one.</p>';
+  els.pauseDetail.innerHTML = `<p class="pause-status">Wave ${game.wave} · Score ${game.score} · ♥ ${Math.max(0, p.hp)}/${p.maxHp} · ${Math.round(p.charge)}% light</p><section class="pause-group"><h3>Abilities</h3><ul><li>${pulse}</li><li>${dash}</li></ul></section>${detail}`;
+}
+
 function togglePause() {
-  if (game.state === 'playing') { game.pause(); showOverlay('pause'); }
+  if (game.state === 'playing') {
+    game.pause(); renderPauseDetail(); showOverlay('pause');
+    // Keyboard access: put focus on Resume so Enter/Space resumes without
+    // reaching for the mouse; buttons below stay tabbable from there.
+    els.resumeBtn?.focus?.();
+  }
   else if (game.state === 'paused') {
     // Drop presses queued while paused (also covers the frame-level
     // P/Esc path; the frame() guard remains for boon-digit transitions).

@@ -52,7 +52,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q01 **Fit the live HUD.** Keep HP, charge, dash, pulse, wave and boss
   danger visible. Remove passive timers from the live strip. Assert document
   width ≤ viewport, HUD inside stage and arena unobstructed during combat.
-- [ ] Q02 **Move detail to pause.** Group relevant abilities and boons by
+- [x] Q02 **Move detail to pause.** Group relevant abilities and boons by
   purpose. Verify keyboard access, long lists, frozen timers and clean resume.
 - [ ] Q03 **Protect the viewport.** Exercise resize, fullscreen exit, boss
   banner and longest boon cards. Assert visible controls and correct pointer

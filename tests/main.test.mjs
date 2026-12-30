@@ -589,6 +589,43 @@ test('HUD pause button pauses a run in play, and only pauses', () => {
   assert.equal(game.state, 'playing', 'Resume button still restores play');
 });
 
+test('Q02: pause shows grouped boons and a frozen ability snapshot, focuses Resume', () => {
+  // Detail lives in pause, not the live HUD: held boons grouped by
+  // purpose, pulse/dash snapshot frozen at pause time, and focus on
+  // Resume so Enter/Space resumes without a mouse.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.boonCounts = { 'wide-lantern': 2, 'swift-dash': 1, 'thorn-glow': 1, sunburst: 3, 'no-such-boon': 5 };
+  game.player.pulseCd = 1.7; game.player.dashCd = 0.4; game.player.charge = 50; game.player.hp = 3;
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused', 'blur pauses');
+  const detail = byId.get('pause-detail').innerHTML;
+  assert.ok(detail.includes('Lantern &amp; pulse') || detail.includes('Lantern & pulse'), 'lantern group shown');
+  assert.ok(detail.includes('Dash &amp; movement') || detail.includes('Dash & movement'), 'dash group shown');
+  assert.ok(detail.includes('Burns &amp; pickups') || detail.includes('Burns & pickups'), 'burn group shown');
+  assert.ok(detail.includes('Auto-attack evolutions') && detail.includes('Sunburst') && detail.includes('×3'), 'evolution group with stacks');
+  assert.ok(!detail.includes('no-such-boon'), 'unknown boon ids are skipped');
+  assert.ok(detail.includes('Pulse 1.7s') && detail.includes('Dash 0.4s'), 'ability timers snapshot at pause');
+  assert.equal(globalThis.document.activeElement, byId.get('resume-btn'), 'focus moves to Resume');
+  // Frozen: frames while paused must not re-render or advance the snapshot.
+  drive(30);
+  assert.equal(byId.get('pause-detail').innerHTML, detail, 'pause detail unchanged while paused');
+  assert.equal(game.player.pulseCd, 1.7, 'simulation timers frozen while paused');
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'Resume restores play');
+});
+
+test('Q02: pause with no boons shows the empty-build hint, not groups', () => {
+  assert.equal(game.state, 'playing');
+  game.boonCounts = {};
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused');
+  const detail = byId.get('pause-detail').innerHTML;
+  assert.ok(detail.includes('No boons yet'), 'empty-build hint shown');
+  assert.ok(!detail.includes('Lantern') && !detail.includes('evolutions'), 'no empty boon groups rendered');
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'Resume restores play');
+});
+
 test('gamepad stick moves the player through the real frame loop', () => {
   byId.get('start-btn')._handlers.click();
   assert.equal(game.state, 'playing');

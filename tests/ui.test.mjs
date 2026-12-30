@@ -207,6 +207,19 @@ test('Q01: live HUD shows only pulse/dash timers; passive auto-attack timers are
   assert.match(css, /\.hud-group\s*\{[^}]*min-width:\s*0/, 'HUD groups may shrink below their content width');
 });
 
+test('Q02: pause overlay carries grouped detail, scrollable, rendered only on pause entry', () => {
+  const pause = html.slice(html.indexOf('id="pause"'), html.indexOf('id="boon"'));
+  assert.ok(pause.includes('id="pause-detail"'), 'pause overlay has a detail container');
+  assert.ok(pause.indexOf('id="pause-detail"') < pause.indexOf('id="resume-btn"'), 'detail sits above Resume');
+  assert.match(css, /\.pause-detail\s*\{[^}]*overflow-y:\s*auto/, 'long boon lists scroll inside the pause panel');
+  assert.match(css, /\.pause-detail\s*\{[^}]*max-height:/, 'detail is height-capped so Resume stays visible');
+  assert.ok(main.includes('function renderPauseDetail()'), 'main renders pause detail');
+  const togglePause = main.slice(main.indexOf('function togglePause'), main.indexOf('function renderBoons'));
+  assert.ok(togglePause.includes('renderPauseDetail()'), 'detail renders on pause entry');
+  assert.ok(!main.slice(main.indexOf('function updateHUD'), main.indexOf('export function frame')).includes('renderPauseDetail'),
+    'updateHUD does not re-render pause detail every frame');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

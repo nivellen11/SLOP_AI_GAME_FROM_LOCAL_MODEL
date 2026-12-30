@@ -69,6 +69,41 @@ export function boonById(id) {
   return BOONS.find((b) => b.id === id) ?? null;
 }
 
+// Pause detail (Q02): group held boons by purpose so the player can see
+// what the build does at a glance, instead of a flat stack list. Pure and
+// DOM-free: returns [{ id, title, items: [{ boon, stacks }] }] in a fixed
+// order, skipping empty groups and unknown ids. Every `sun*` boon is an
+// auto-attack evolution; the rest map by prefix / explicit id.
+const BOON_GROUPS = [
+  { id: 'lantern', title: 'Lantern & pulse', ids: new Set(['wide-lantern', 'steady-flame', 'bright-pulse', 'heavy-lantern', 'glass-lantern', 'echo-pulse', 'solar-crown', 'glass-bloom']) },
+  { id: 'dash', title: 'Dash & movement', ids: new Set(['swift-dash', 'comet-heart', 'ember-trail', 'deep-coat']) },
+  { id: 'burn', title: 'Burns & pickups', ids: new Set(['thorn-glow', 'ember-magnet']) },
+  { id: 'survival', title: 'Survival & rewards', ids: new Set(['vital-ember', 'ember-greed']) },
+];
+export const BOON_GROUP_TITLES = Object.fromEntries(BOON_GROUPS.map((g) => [g.id, g.title]));
+
+export function groupHeldBoons(counts) {
+  const held = Object.entries(counts ?? {})
+    .filter(([, n]) => (n ?? 0) > 0)
+    .map(([id, stacks]) => ({ boon: boonById(id), stacks }))
+    .filter((entry) => entry.boon);
+  const byGroup = new Map(BOON_GROUPS.map((g) => [g.id, []]));
+  const evolutions = [];
+  const other = [];
+  for (const entry of held) {
+    const group = BOON_GROUPS.find((g) => g.ids.has(entry.boon.id));
+    if (group) byGroup.get(group.id).push(entry);
+    else if (entry.boon.id.startsWith('sun')) evolutions.push(entry);
+    else other.push(entry);
+  }
+  const groups = BOON_GROUPS
+    .filter((g) => byGroup.get(g.id).length)
+    .map((g) => ({ id: g.id, title: g.title, items: byGroup.get(g.id) }));
+  if (evolutions.length) groups.push({ id: 'evolutions', title: 'Auto-attack evolutions', items: evolutions });
+  if (other.length) groups.push({ id: 'other', title: 'Other boons', items: other });
+  return groups;
+}
+
 // Synergy pairs (roadmap L-015): holding every boon in a pair activates
 // the named synergy; the bonus itself lives in Game.derivedStats() via
 // the SYNERGY_* constants. One stack of each is enough.

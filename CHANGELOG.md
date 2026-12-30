@@ -8901,3 +8901,44 @@ Append-only history. Newest entries at the bottom.
   Q31. Each verified follow-up opens one next lead through Q100 at most.
 - Keep the attack freeze, audit every ten tasks and pause without filler if
   evidence runs out. Runner time and attempt limits remain unchanged.
+
+## 2026-12-30 - Q02 Move detail to pause
+- **Selected improvement (Q02):** Pause showed only Resume/Restart, so the
+  40 passive auto-attack timers removed from the live HUD in Q01 had
+  nowhere to go and held boons were invisible until a boon offer.
+- **Reason:** Players need to review their build and current pulse/dash
+  state without live-HUD clutter; pause is the natural, frozen place.
+- **Changes implemented:**
+  - `src/game/boons.js`: pure `groupHeldBoons(counts)` — held boons grouped
+    by purpose (Lantern & pulse, Dash & movement, Burns & pickups,
+    Survival & rewards, Auto-attack evolutions for `sun*`), fixed order,
+    skipping empty groups, zero stacks and unknown ids.
+  - `src/main.js`: `renderPauseDetail()` renders a status line, an
+    Abilities section (pulse/dash snapshot) and the grouped boons into
+    `#pause-detail`, called once from `togglePause()` on pause entry only
+    (never from per-frame `updateHUD()`), so timers stay frozen while
+    paused. Resume receives focus on pause for Enter/Space resume.
+  - `index.html` / `styles.css`: `#pause-detail` panel above Resume;
+    internally scrollable with `max-height: 52vh` so long boon lists never
+    push Resume/Restart out of the stage.
+  - Tests: `groupHeldBoons` unit test, two pause-snapshot tests (grouped
+    rendering, frozen detail across 30 paused frames, focus, clean
+    resume; empty-build hint), a Q02 UI contract test, and a browser test
+    measuring pause detail/Resume bounds at 1280x720, 1366x768 and
+    1920x1080 with Enter-to-resume.
+- **Files affected:** `src/game/boons.js`, `src/main.js`, `index.html`,
+  `styles.css`, `tests/game.test.mjs`, `tests/main.test.mjs`,
+  `tests/ui.test.mjs`, `tests/browser.test.mjs`, `docs/QUALITY-30.md`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run check`; targeted
+  `node --test tests/ui.test.mjs tests/main.test.mjs tests/game.test.mjs`
+  (328/328) and browser pause tests (2/2, incl. three-viewport bounds);
+  then full `npm run verify` — see verification result.
+- **Verification results:** Pass - 454/454, 0 skipped, `VERIFY OK`
+  (syntax check + full suite incl. the 180-second headless smoke test
+  and browser tests). Automated measurements only; no human visual
+  inspection claimed.
+- **Remaining limitations:** Auto-attack detail remains only grouped
+  boons, not per-attack cooldowns (by design: passive attacks stay
+  frozen in pause and the live strip keeps pulse/dash only). No human
+  visual inspection claimed; browser checks are automated measurements.
