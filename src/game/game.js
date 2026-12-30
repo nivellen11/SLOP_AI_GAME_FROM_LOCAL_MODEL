@@ -1844,6 +1844,34 @@ export class Game {
     return true;
   }
 
+  // Q06: shared execution for every polygon ring/band (Square, Hex,
+  // Octagon and the Frame->Hexadecagon thin annuli). The caller supplies
+  // only the shape predicate; gate (own cooldown, pulse on cooldown,
+  // charge), minimum-crowd target check, single charge debit, cooldown
+  // and flash, damage loop and event live here exactly once. The loop
+  // stops immediately when a lethal bloom explosion leaves `playing`.
+  // Returns false without consuming charge or cooldown on any gate fail.
+  firePolygonRing({ cdKey, cost, cooldown, damage, knockback, min, flashKey, flashDuration, event, inShape }) {
+    const p = this.player;
+    if (p[cdKey] > 0 || p.pulseCd <= 0 || p.charge < cost) return false;
+    if (this.enemies.filter((e) => !e.dead && inShape(e)).length < min) return false;
+    p.charge -= cost;
+    p[cdKey] = cooldown;
+    this[flashKey] = flashDuration;
+    const kb = knockback * this.derivedStats().knockbackMult;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-ring
+      if (inShape(e)) {
+        hit++;
+        this.damageEnemy(e, damage, e.x - p.x, e.y - p.y, kb);
+      }
+    }
+    this.emit(event, { hit });
+    return true;
+  }
+
   // Ember Square: an axis-aligned square (Chebyshev-distance) band beyond
   // the pulse radius. The caller (update()) fires it only between pulses —
   // pulse on cooldown — and only when no earlier auto-attack fired this
@@ -1855,7 +1883,6 @@ export class Game {
   // Returns false without consuming charge or cooldown when the gate fails.
   doSquare() {
     const p = this.player;
-    if (p.squareCd > 0 || p.pulseCd <= 0 || p.charge < SQUARE_COST) return false;
     const pulseR = this.derivedStats().pulseRadius;
     const range = this.derivedStats().squareRange;
     const inSquare = (e) => {
@@ -1864,21 +1891,7 @@ export class Game {
       if (d <= pulseR + e.radius || d > range * Math.SQRT2 + e.radius) return false;
       return polygonDistance(e.x - p.x, e.y - p.y, SQUARE_AXES) <= range + e.radius;
     };
-    if (this.enemies.filter((e) => !e.dead && inSquare(e)).length < SQUARE_MIN) return false;
-    p.charge -= SQUARE_COST;
-    p.squareCd = SQUARE_COOLDOWN;
-    this.squareFlash = SQUARE_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-square
-      if (inSquare(e)) {
-        hit++;
-        this.damageEnemy(e, SQUARE_DAMAGE, e.x - p.x, e.y - p.y, SQUARE_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('square', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'squareCd', cost: SQUARE_COST, cooldown: SQUARE_COOLDOWN, damage: SQUARE_DAMAGE, knockback: SQUARE_KNOCKBACK, min: SQUARE_MIN, flashKey: 'squareFlash', flashDuration: SQUARE_FLASH_DURATION, event: 'square', inShape: inSquare });
   }
 
   // Ember Hex: a hexagon (three-strip) band beyond the pulse radius. The
@@ -1893,7 +1906,6 @@ export class Game {
   // gate fails.
   doHex() {
     const p = this.player;
-    if (p.hexCd > 0 || p.pulseCd <= 0 || p.charge < HEX_COST) return false;
     const pulseR = this.derivedStats().pulseRadius;
     const range = this.derivedStats().hexRange;
     const inHex = (e) => {
@@ -1903,21 +1915,7 @@ export class Game {
       if (d <= pulseR + e.radius || d > range * Math.SQRT2 + e.radius) return false;
       return polygonDistance(e.x - p.x, e.y - p.y, HEX_AXES) <= range + e.radius;
     };
-    if (this.enemies.filter((e) => !e.dead && inHex(e)).length < HEX_MIN) return false;
-    p.charge -= HEX_COST;
-    p.hexCd = HEX_COOLDOWN;
-    this.hexFlash = HEX_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-hex
-      if (inHex(e)) {
-        hit++;
-        this.damageEnemy(e, HEX_DAMAGE, e.x - p.x, e.y - p.y, HEX_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('hex', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'hexCd', cost: HEX_COST, cooldown: HEX_COOLDOWN, damage: HEX_DAMAGE, knockback: HEX_KNOCKBACK, min: HEX_MIN, flashKey: 'hexFlash', flashDuration: HEX_FLASH_DURATION, event: 'hex', inShape: inHex });
   }
 
   // Ember Octagon: an octagon (four-strip) band beyond the pulse radius.
@@ -1933,7 +1931,6 @@ export class Game {
   // gate fails.
   doOctagon() {
     const p = this.player;
-    if (p.octagonCd > 0 || p.pulseCd <= 0 || p.charge < OCTAGON_COST) return false;
     const pulseR = this.derivedStats().pulseRadius;
     const range = this.derivedStats().octagonRange;
     const inOctagon = (e) => {
@@ -1942,21 +1939,7 @@ export class Game {
       if (d <= pulseR + e.radius || d > range + e.radius) return false;
       return polygonDistance(e.x - p.x, e.y - p.y, OCTAGON_AXES) <= range + e.radius;
     };
-    if (this.enemies.filter((e) => !e.dead && inOctagon(e)).length < OCTAGON_MIN) return false;
-    p.charge -= OCTAGON_COST;
-    p.octagonCd = OCTAGON_COOLDOWN;
-    this.octagonFlash = OCTAGON_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-octagon
-      if (inOctagon(e)) {
-        hit++;
-        this.damageEnemy(e, OCTAGON_DAMAGE, e.x - p.x, e.y - p.y, OCTAGON_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('octagon', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'octagonCd', cost: OCTAGON_COST, cooldown: OCTAGON_COOLDOWN, damage: OCTAGON_DAMAGE, knockback: OCTAGON_KNOCKBACK, min: OCTAGON_MIN, flashKey: 'octagonFlash', flashDuration: OCTAGON_FLASH_DURATION, event: 'octagon', inShape: inOctagon });
   }
 
   // Ember Shell: a thin annulus between SHELL_INNER and the derived
@@ -2268,24 +2251,9 @@ export class Game {
   // charge or cooldown when the gate fails or too few enemies crowd it.
   doEmberFrame() {
     const p = this.player;
-    if (p.frameCd > 0 || p.pulseCd <= 0 || p.charge < FRAME_COST) return false;
     const outer = this.derivedStats().frameOuter;
     const inFrame = (e) => inPolygonAnnulus(e, p, SQUARE_AXES, FRAME_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inFrame(e)).length < FRAME_MIN) return false;
-    p.charge -= FRAME_COST;
-    p.frameCd = FRAME_COOLDOWN;
-    this.frameFlash = FRAME_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-frame
-      if (inFrame(e)) {
-        hit++;
-        this.damageEnemy(e, FRAME_DAMAGE, e.x - p.x, e.y - p.y, FRAME_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('frame', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'frameCd', cost: FRAME_COST, cooldown: FRAME_COOLDOWN, damage: FRAME_DAMAGE, knockback: FRAME_KNOCKBACK, min: FRAME_MIN, flashKey: 'frameFlash', flashDuration: FRAME_FLASH_DURATION, event: 'frame', inShape: inFrame });
   }
 
   // Ember Hexring: a thin hexagonal annulus between HEXRING_INNER and
@@ -2299,24 +2267,9 @@ export class Game {
   // cooldown when the gate fails or too few enemies crowd the ring.
   doEmberHexring() {
     const p = this.player;
-    if (p.hexringCd > 0 || p.pulseCd <= 0 || p.charge < HEXRING_COST) return false;
     const outer = this.derivedStats().hexringOuter;
     const inHexring = (e) => inPolygonAnnulus(e, p, HEX_AXES, HEXRING_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inHexring(e)).length < HEXRING_MIN) return false;
-    p.charge -= HEXRING_COST;
-    p.hexringCd = HEXRING_COOLDOWN;
-    this.hexringFlash = HEXRING_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-hexring
-      if (inHexring(e)) {
-        hit++;
-        this.damageEnemy(e, HEXRING_DAMAGE, e.x - p.x, e.y - p.y, HEXRING_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('hexring', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'hexringCd', cost: HEXRING_COST, cooldown: HEXRING_COOLDOWN, damage: HEXRING_DAMAGE, knockback: HEXRING_KNOCKBACK, min: HEXRING_MIN, flashKey: 'hexringFlash', flashDuration: HEXRING_FLASH_DURATION, event: 'hexring', inShape: inHexring });
   }
 
   // Ember Octring: a thin octagonal annulus between OCTRING_INNER and
@@ -2332,24 +2285,9 @@ export class Game {
   // few enemies crowd the ring.
   doEmberOctring() {
     const p = this.player;
-    if (p.octringCd > 0 || p.pulseCd <= 0 || p.charge < OCTRING_COST) return false;
     const outer = this.derivedStats().octringOuter;
     const inOctring = (e) => inPolygonAnnulus(e, p, OCTAGON_AXES, OCTRING_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inOctring(e)).length < OCTRING_MIN) return false;
-    p.charge -= OCTRING_COST;
-    p.octringCd = OCTRING_COOLDOWN;
-    this.octringFlash = OCTRING_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-octring
-      if (inOctring(e)) {
-        hit++;
-        this.damageEnemy(e, OCTRING_DAMAGE, e.x - p.x, e.y - p.y, OCTRING_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('octring', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'octringCd', cost: OCTRING_COST, cooldown: OCTRING_COOLDOWN, damage: OCTRING_DAMAGE, knockback: OCTRING_KNOCKBACK, min: OCTRING_MIN, flashKey: 'octringFlash', flashDuration: OCTRING_FLASH_DURATION, event: 'octring', inShape: inOctring });
   }
 
   // Ember Decagon: a thin decagonal annulus between DECAGON_INNER and
@@ -2365,25 +2303,10 @@ export class Game {
   // cooldown when the gate fails or too few enemies crowd the ring.
   doEmberDecagon() {
     const p = this.player;
-    if (p.decagonCd > 0 || p.pulseCd <= 0 || p.charge < DECAGON_COST) return false;
     const outer = this.derivedStats().decagonOuter;
     const axes = regularAxes(5);
     const inDecagon = (e) => inPolygonAnnulus(e, p, axes, DECAGON_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inDecagon(e)).length < DECAGON_MIN) return false;
-    p.charge -= DECAGON_COST;
-    p.decagonCd = DECAGON_COOLDOWN;
-    this.decagonFlash = DECAGON_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-decagon
-      if (inDecagon(e)) {
-        hit++;
-        this.damageEnemy(e, DECAGON_DAMAGE, e.x - p.x, e.y - p.y, DECAGON_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('decagon', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'decagonCd', cost: DECAGON_COST, cooldown: DECAGON_COOLDOWN, damage: DECAGON_DAMAGE, knockback: DECAGON_KNOCKBACK, min: DECAGON_MIN, flashKey: 'decagonFlash', flashDuration: DECAGON_FLASH_DURATION, event: 'decagon', inShape: inDecagon });
   }
 
   // Ember Dodecagon: a thin dodecagonal annulus between DODECAGON_INNER
@@ -2393,25 +2316,10 @@ export class Game {
   // inside the Decagon's inner edge fall below DODECAGON_INNER.
   doEmberDodecagon() {
     const p = this.player;
-    if (p.dodecagonCd > 0 || p.pulseCd <= 0 || p.charge < DODECAGON_COST) return false;
     const outer = this.derivedStats().dodecagonOuter;
     const axes = regularAxes(6);
     const inDodecagon = (e) => inPolygonAnnulus(e, p, axes, DODECAGON_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inDodecagon(e)).length < DODECAGON_MIN) return false;
-    p.charge -= DODECAGON_COST;
-    p.dodecagonCd = DODECAGON_COOLDOWN;
-    this.dodecagonFlash = DODECAGON_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-dodecagon
-      if (inDodecagon(e)) {
-        hit++;
-        this.damageEnemy(e, DODECAGON_DAMAGE, e.x - p.x, e.y - p.y, DODECAGON_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('dodecagon', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'dodecagonCd', cost: DODECAGON_COST, cooldown: DODECAGON_COOLDOWN, damage: DODECAGON_DAMAGE, knockback: DODECAGON_KNOCKBACK, min: DODECAGON_MIN, flashKey: 'dodecagonFlash', flashDuration: DODECAGON_FLASH_DURATION, event: 'dodecagon', inShape: inDodecagon });
   }
 
   // Ember Tetradecagon: a thin tetradecagonal annulus between
@@ -2421,25 +2329,10 @@ export class Game {
   // inner edge (e.g. (101,101)) fall inside TETRADECAGON_INNER here.
   doEmberTetradecagon() {
     const p = this.player;
-    if (p.tetradecagonCd > 0 || p.pulseCd <= 0 || p.charge < TETRADECAGON_COST) return false;
     const outer = this.derivedStats().tetradecagonOuter;
     const axes = regularAxes(7);
     const inTetradecagon = (e) => inPolygonAnnulus(e, p, axes, TETRADECAGON_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inTetradecagon(e)).length < TETRADECAGON_MIN) return false;
-    p.charge -= TETRADECAGON_COST;
-    p.tetradecagonCd = TETRADECAGON_COOLDOWN;
-    this.tetradecagonFlash = TETRADECAGON_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-tetradecagon
-      if (inTetradecagon(e)) {
-        hit++;
-        this.damageEnemy(e, TETRADECAGON_DAMAGE, e.x - p.x, e.y - p.y, TETRADECAGON_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('tetradecagon', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'tetradecagonCd', cost: TETRADECAGON_COST, cooldown: TETRADECAGON_COOLDOWN, damage: TETRADECAGON_DAMAGE, knockback: TETRADECAGON_KNOCKBACK, min: TETRADECAGON_MIN, flashKey: 'tetradecagonFlash', flashDuration: TETRADECAGON_FLASH_DURATION, event: 'tetradecagon', inShape: inTetradecagon });
   }
 
   // Ember Hexadecagon: a thin hexadecagonal annulus between
@@ -2450,25 +2343,10 @@ export class Game {
   // HEXADECAOGON_INNER here.
   doEmberHexadecagon() {
     const p = this.player;
-    if (p.hexadecagonCd > 0 || p.pulseCd <= 0 || p.charge < HEXADECAOGON_COST) return false;
     const outer = this.derivedStats().hexadecagonOuter;
     const axes = regularAxes(8);
     const inHexadecagon = (e) => inPolygonAnnulus(e, p, axes, HEXADECAOGON_INNER, outer);
-    if (this.enemies.filter((e) => !e.dead && inHexadecagon(e)).length < HEXADECAOGON_MIN) return false;
-    p.charge -= HEXADECAOGON_COST;
-    p.hexadecagonCd = HEXADECAOGON_COOLDOWN;
-    this.hexadecagonFlash = HEXADECAOGON_FLASH_DURATION;
-    let hit = 0;
-    for (const e of [...this.enemies]) {
-      if (e.dead) continue;
-      if (this.state !== 'playing') break; // lethal bloom explosion mid-hexadecagon
-      if (inHexadecagon(e)) {
-        hit++;
-        this.damageEnemy(e, HEXADECAOGON_DAMAGE, e.x - p.x, e.y - p.y, HEXADECAOGON_KNOCKBACK * this.derivedStats().knockbackMult);
-      }
-    }
-    this.emit('hexadecagon', { hit });
-    return true;
+    return this.firePolygonRing({ cdKey: 'hexadecagonCd', cost: HEXADECAOGON_COST, cooldown: HEXADECAOGON_COOLDOWN, damage: HEXADECAOGON_DAMAGE, knockback: HEXADECAOGON_KNOCKBACK, min: HEXADECAOGON_MIN, flashKey: 'hexadecagonFlash', flashDuration: HEXADECAOGON_FLASH_DURATION, event: 'hexadecagon', inShape: inHexadecagon });
   }
 
   doDash(dx, dy) {

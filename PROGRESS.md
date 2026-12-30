@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q06 done (2026-12-31): one shared `firePolygonRing()` executor now serves
+Square/Hex/Octagon and the Frame→Hexadecagon thin annuli — gate (own
+cooldown, pulse on cooldown, charge), minimum-crowd target check, single
+charge debit, cooldown/flash, stop-on-death loop, damage and event live
+once; each `do*()` supplies only its shape predicate. Tests pin exactly
+one debit per fire (and none on gate failure) and immediate stop after a
+lethal bloom explosion. Pure refactor: `attack-redundancy` seeds 1–20 ×
+180 s identical to the Q04 baseline (ring 603 fires / 1,272 hits / 4,221
+charge, `docs/Q04-baseline.json` unchanged). Next: Q07.
 Q05 done (2026-12-31): one parameterized polygon hit test
 (`regularAxes`/`polygonDistance`/`inPolygonAnnulus` in `src/game/game.js`)
 now serves Square/Hex/Octagon and the Frame→Hexadecagon thin annuli,

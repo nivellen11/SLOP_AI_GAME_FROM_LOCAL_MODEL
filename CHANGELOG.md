@@ -9067,3 +9067,42 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Only the polygon/strip family is unified;
   Euclidean, Manhattan and cone shapes keep their own tests and are
   Q06/Q10 scope. No human visual inspection claimed.
+
+## 2026-12-31 - Q06 Unify ring execution
+- **Selected improvement (Q06):** Share target checks, cost, cooldown
+  and damage handling across polygon rings; verify one charge debit
+  per fire and immediate stop on death.
+- **Reason:** After Q05 unified the geometry, Square/Hex/Octagon and
+  the eight Frame->Hexadecagon annuli still each repeated the same
+  gate, crowd count, debit, cooldown/flash, damage loop and emit -
+  eleven copies that could drift on cost/cooldown/death handling.
+- **Changes implemented:**
+  - `src/game/game.js`: new `firePolygonRing({ cdKey, cost, cooldown,
+    damage, knockback, min, flashKey, flashDuration, event, inShape })`
+    owning the pulse-on-cooldown/charge/cooldown gate, minimum-crowd
+    check, single charge debit, cooldown and flash, the
+    stop-on-`state !== 'playing'` damage loop (knockback scaled by
+    `knockbackMult`) and the event. `doSquare`, `doHex`, `doOctagon`
+    and `doEmberFrame`/`Hexring`/`Octring`/`Decagon`/`Dodecagon`/
+    `Tetradecagon`/`Hexadecagon` now supply only their shape
+    predicate and constants. No cost, cooldown, damage, RNG, dispatch
+    or boundary change.
+  - `tests/polygon.test.mjs`: three Q06 tests - exactly one debit,
+    cooldown, flash, damage and hit count for Square, Frame and
+    Hexadecagon; no debit/flash on cooldown, pulse-ready or low-charge
+    gates; stop-on-death via a lethal bloom (charge reflects one ring
+    debit plus the flat hurt drain, later enemy untouched).
+- **Files affected:** `src/game/game.js`, `tests/polygon.test.mjs`,
+  `docs/QUALITY-30.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/polygon.test.mjs` (6/6);
+  `node scripts/attack-redundancy.mjs` after - identical summary to
+  the Q04 baseline (ring 603 fires / 1,272 hits / 4,221 charge;
+  `docs/Q04-baseline.json` unchanged); full `npm run verify` twice.
+- **Verification results:** Pass - 463/463, 0 skipped, `VERIFY OK`
+  (syntax check + full suite incl. the 180-second headless smoke
+  test and real-browser tests). Pure simulation refactor with no
+  UI/render change, so no new browser measurements; automated
+  checks only.
+- **Remaining limitations:** Only the polygon family is unified;
+  other ring families keep their own execution (Q07 collapses the
+  family, Q10 reworks dispatch). No human visual inspection claimed.

@@ -66,7 +66,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q05 **Share ring geometry.** Replace repeated polygon hit calculations
   with one parameterized implementation. Preserve boundaries, body radius,
   rotation and seeded event traces for every existing shape.
-- [ ] Q06 **Unify ring execution.** Share target checks, cost, cooldown and
+- [x] Q06 **Unify ring execution.** Share target checks, cost, cooldown and
   damage handling. Verify one charge debit per fire and immediate stop on death.
 - [ ] Q07 **Collapse duplicate triggers.** Give redundant polygon rings one
   active family slot and one cooldown. Keep old IDs readable. Compare charge
