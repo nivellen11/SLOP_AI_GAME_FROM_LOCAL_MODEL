@@ -25,6 +25,22 @@ with no meta bonuses.
   same cost, cooldown, damage, knockback and inner edge. No stack
   means the original 190px outer edge; no RNG change; the square
   outlines already draw at the derived outer range.
+- Ember Hexring, a new auto-attack (iteration 208, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Frame, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose hex
+  distance (`max(|dx|, |dy|, |dx + dy|)`) falls between `HEXRING_INNER`
+  (140) and the derived `HEXRING_OUTER` (190, body-touching outer edge)
+  — the Hex's three strips with an inner cutoff, so diagonal corners
+  are cut off (unlike Frame/Square) and the inner band the pulse
+  covers is spared. `HEXRING_DAMAGE` 2 with knockback 24, cost 7,
+  4.5 s `hexringCd`, fires only with at least `HEXRING_MIN` (2)
+  crowding the ring. Not pulse-family, so acolyte-shielded enemies
+  take it like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; two hexagon outlines draw after the darkness
+  while playing; a distinct `hexring` audio cue.
+  `HEXRING_OUTER_PER_STACK` and `derivedStats().hexringOuter` are
+  pre-wired for a Sunhexring evolution (next iteration).
 - Ember Frame, a new auto-attack (iteration 206, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Broadside, between pulses (pulse on cooldown, no earlier

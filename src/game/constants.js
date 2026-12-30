@@ -722,6 +722,26 @@ export const FRAME_DAMAGE = 2;
 export const FRAME_KNOCKBACK = 24;
 export const FRAME_FLASH_DURATION = 0.22; // render.js frame flash value
 
+// Ember Hexring: a thin hexagonal annulus — an enemy is hit when its
+// hex distance (max of |dx|, |dy| and |dx + dy|) falls between
+// HEXRING_INNER and the derived HEXRING_OUTER. Like Ember Hex's outer
+// edge this cuts the diagonal corners a Square covers, but unlike Hex's
+// full band it spares the inner band the pulse already covers, and
+// unlike Ember Frame's Chebyshev annulus the anti-diagonal corners are
+// cut off too. It fires only when at least HEXRING_MIN living enemies
+// crowd the ring. Not pulse-family: hits acolyte-shielded enemies like
+// Flare and Spark. No RNG draw. Evolution: Sunhexring
+// (HEXRING_OUTER_PER_STACK pre-wired, like Sunframe was).
+export const HEXRING_COST = 7;
+export const HEXRING_COOLDOWN = 4.5;
+export const HEXRING_INNER = 140;
+export const HEXRING_OUTER = 190;
+export const HEXRING_OUTER_PER_STACK = 15; // Sunhexring: +hexring outer range per stack
+export const HEXRING_MIN = 2;
+export const HEXRING_DAMAGE = 2;
+export const HEXRING_KNOCKBACK = 24;
+export const HEXRING_FLASH_DURATION = 0.22; // render.js hexring flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

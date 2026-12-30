@@ -8708,3 +8708,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunframe|Ember Frame|unlock-gated|fresh" tests/game.test.mjs tests/meta.test.mjs` and Hearth-pattern `tests/main.test.mjs`, then `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (308/308), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 430/430, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 208 - Ember Hexring auto-attack - 2026-12-30
+- **Selected improvement:** Ember Hexring, a new auto-attack: a thin hexagonal annulus — hex distance `max(|dx|, |dy|, |dx + dy|)` between `HEXRING_INNER` (140) and the derived `HEXRING_OUTER` (190, body-touching outer edge) — dispatched last after Frame between pulses. `HEXRING_DAMAGE` 2, knockback 24, cost 7, 4.5 s `hexringCd`, fires only with at least `HEXRING_MIN` (2) living enemies in the ring. `HEXRING_OUTER_PER_STACK` (15px) and `derivedStats().hexringOuter` are pre-wired for a Sunhexring evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; a hexagonal thin annulus combines Hex's three-strip metric with Shell/Frame's inner cutoff in a geometry neither has (diagonal corners cut off, inner band spared), on the Frame precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `HEXRING_*` tuning constants.
+  - `src/game/game.js`: `hexringCd`/`hexringFlash` state, `derivedStats().hexringOuter`, `doEmberHexring()` with pulse-cooldown/no-earlier-attack dispatch last (the Frame result is now captured as `framed` so Hexring never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two hexagon-outline flashes (inner and derived outer) after the darkness, playing only.
+  - `src/audio.js`: distinct `hexring` cue; `src/main.js` + `index.html`: Hexring HUD chip mirroring the gate.
+  - Tests: two Ember Hexring cases (hex-annulus hits incl. anti-diagonal corner beyond Euclidean outer vs diagonal-corner/inner/out-of-range sparing, and all gate waits). Six pre-existing setups (Suntail, Sunwake, Sunshell, Sunstar, Ember Frame, Frame waits) now also hold `hexringCd = 99` — Hexring legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Hexring" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (261/261), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 432/432, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Hexring balance is unprobed by human playtest; Sunhexring evolution not yet implemented (pre-wired only).
