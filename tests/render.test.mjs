@@ -207,6 +207,21 @@ test('lance flash beams east from the player at LANCE_RANGE only while playing',
     'no frozen beam outside playing');
 });
 
+test('sunfall flash rings the blast centre at SUNFALL_RADIUS only while playing', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.sunfallX = 640; g.sunfallY = 300; g.sunfallFlash = 0.22;
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === 70),
+    `splash ring at the blast centre, got ${JSON.stringify(mainCtx.arcs.filter((a) => a.r === 70))}`);
+  mainCtx.arcs.length = 0;
+  g.state = 'boon'; // sunfallFlash decays only in update(), so it must not draw frozen
+  renderer.draw(g);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === 70),
+    'no frozen splash ring outside playing');
+});
+
 test('no pulse flash ring is drawn when pulseFlash has expired', () => {
   const { renderer, mainCtx } = makeRenderer();
   const g = new Game(1); g.startGame();

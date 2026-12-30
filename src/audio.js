@@ -109,6 +109,9 @@ export class AudioEngine {
       // Radiant Lance: a fast falling zap, distinct from the pulse thud
       // and the reprisal ping.
       case 'lance': this.tone(1600, 500, 0.14, 'square', 0.28); break;
+      // Sunfall: a dropping boom, distinct from the lance zap and the
+      // pulse thud.
+      case 'sunfall': this.tone(320, 70, 0.2, 'sawtooth', 0.35); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

@@ -193,6 +193,17 @@ with no meta bonuses.
   `LANCE_HALF_WIDTH_PER_STACK` 8px (`derivedStats().lanceHalfWidth`),
   at the same cost, cooldown, damage and knockback. No stack means the
   original 18px half-width; no RNG change; beam flash is unchanged.
+- Sunfall, a new auto-attack (iteration 150, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no flare
+  or lash fired this step), it bursts at the nearest living enemy
+  beyond the pulse radius but within `SUNFALL_RANGE` (210) when at
+  least two living enemies crowd its `SUNFALL_RADIUS` (70) splash —
+  `SUNFALL_DAMAGE` 2 with knockback 22 away from the blast centre,
+  cost 7, 3.5 s cooldown. Enemy-centred, unlike the player-centred
+  radial attacks; ignores the acolyte shield like Flare and Spark.
+  No manual key, no RNG draw. HUD chip mirrors the gate; a splash
+  ring draws after the darkness while playing; a distinct `sunfall`
+  audio cue. No boon evolution yet.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

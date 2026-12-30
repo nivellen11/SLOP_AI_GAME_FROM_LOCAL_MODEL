@@ -6909,3 +6909,47 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Sunlance has no audio distinction (the
   `lance` event already has a cue, but widened beams sound the same);
   corridor width balance is unprobed by human playtest.
+
+## Iteration 150 - Sunfall, enemy-centred splash auto-attack - 2026-12-30
+- **Selected improvement:** Sunfall, a new auto-attack continuing the
+  P0b attack-expansion direction past L-056-L-059, after every existing
+  attack had gained a boon evolution.
+- **Reason:** Every auto-attack was player-centred (pulse, flare,
+  reprisal), chained (Spark), linear (Lance), or single-target (Lash).
+  An enemy-centred blast fills the mid-range cluster gap between
+  pulses: beyond the pulse radius, where a Flare cone may miss and a
+  Spark has not fired.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SUNFALL_COST` 7, `SUNFALL_COOLDOWN` 3.5,
+    `SUNFALL_RANGE` 210, `SUNFALL_RADIUS` 70, `SUNFALL_DAMAGE` 2,
+    `SUNFALL_KNOCKBACK` 22, `SUNFALL_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `sunfallCd` on the player and a `sunfallFlash`
+    timer + blast centre, both decremented in `update()`; `doSunfall()`
+    fires only on a pulse-on-cooldown step where no flare/lash fired,
+    centres on the nearest enemy beyond the pulse radius but within
+    range, and only when at least two living enemies crowd its splash;
+    damage/knockback away from the centre, death-step guards, no RNG
+    draw, ignores the acolyte shield like Flare/Spark.
+  - Presentation: `sunfall-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a splash ring drawn after the
+    darkness only while playing (`src/render.js`), and a distinct
+    `sunfall` audio cue (`src/audio.js`).
+  - Tests: two game tests pin splash hits vs beyond-splash misses,
+    cost/cooldown/flash/event, and the pulse-ready/cooldown/charge/
+    range/alone gates; one render test pins the blast-centre ring and
+    the playing-only rule.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs tests/audio.test.mjs tests/main.test.mjs`
+  (276/276); full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 344/344, `VERIFY OK`. No visual
+  verification claimed: headless only; the splash ring is pinned by
+  stubbed-canvas render tests, not inspected in a browser.
+- **Remaining limitations:** Sunfall has no boon evolution yet; its
+  range/splash balance is unprobed by human playtest. The narrowed
+  trigger (beyond pulse radius, crowded splash) was chosen after an
+  unrestricted version fired in 24 close-range isolation tests.

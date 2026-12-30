@@ -198,6 +198,22 @@ export const LANCE_DAMAGE = 2;
 export const LANCE_KNOCKBACK = 22;
 export const LANCE_FLASH_DURATION = 0.18; // render.js beam flash value
 
+// Sunfall: an enemy-centred splash auto-attack fired between pulses
+// (pulse on cooldown, no Flare/Lash fired this step) at the nearest living
+// enemy beyond the pulse radius but within SUNFALL_RANGE, and only when
+// at least two living enemies crowd its SUNFALL_RADIUS splash. Unlike the
+// player-centred radial attacks, the blast is centred on that enemy, so
+// it hits a mid-range cluster the pulse cannot reach and Flare's cone
+// may miss. Not pulse-family: acolyte-shielded enemies take it like
+// Flare and Spark. No RNG draw.
+export const SUNFALL_COST = 7;
+export const SUNFALL_COOLDOWN = 3.5;
+export const SUNFALL_RANGE = 210;
+export const SUNFALL_RADIUS = 70;
+export const SUNFALL_DAMAGE = 2;
+export const SUNFALL_KNOCKBACK = 22;
+export const SUNFALL_FLASH_DURATION = 0.22; // render.js splash flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
