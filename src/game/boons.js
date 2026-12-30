@@ -44,6 +44,7 @@ export const BOONS = [
   { id: 'sunfarfall',   icon: '✧', name: 'Sunfarfall',        desc: 'Ember Farfall splash radius grows by 15px per stack.', rarity: 'epic', unlock: 'sunfarfall' },
   { id: 'sunscour',     icon: '✦', name: 'Sunscour',          desc: 'Ember Scour range grows by 20px per stack.', rarity: 'epic', unlock: 'sunscour' },
   { id: 'suntail',      icon: '◀', name: 'Suntail',           desc: 'Ember Tail corridor widens by 4px per stack.', rarity: 'epic', unlock: 'suntail' },
+  { id: 'sunwake',      icon: '◁', name: 'Sunwake',           desc: 'Ember Wake sector widens by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunwake' },
 ];
 
 export function boonById(id) {

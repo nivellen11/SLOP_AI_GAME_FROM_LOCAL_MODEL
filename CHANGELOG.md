@@ -8074,3 +8074,37 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/angle/cost/cooldown balance is
   unprobed by human playtest; no Sunwake evolution yet
   (`WAKE_HALF_ANGLE_PER_STACK` is reserved for it).
+
+## Iteration 181 - Sunwake boon - Ember Wake evolution - 2026-12-30
+- **Selected improvement:** Sunwake, the Ember Wake evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks widen the
+  Wake rear sector by `WAKE_HALF_ANGLE_PER_STACK` (0.12 rad) via
+  `derivedStats().wakeHalfAngle`.
+- **Reason:** Iteration 180 reserved `WAKE_HALF_ANGLE_PER_STACK` for
+  exactly this evolution and pre-wired `doWake()` to the derived
+  half-angle; completing it finishes the attack/evolution pair
+  started last iteration with the smallest possible slice, on the
+  Suntail precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunwake` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunwake` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the angle constant and the
+    `derivedStats()` wiring already existed from iteration 180.
+  - Tests: one Sunwake scaling case (0/1/2 stacks; a rear pair at
+    1.26 rad off the rear axis fires only with a stack), fresh-pool
+    and unlock-map pins, meta unlock pins; sanitized-save fixtures
+    gained `'sunwake': 0` (and the all-maxed fixture
+    `'sunwake': 99`); Hearth card count 34 -> 35 and the vow-card
+    index 32 -> 33.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunwake|Ember Wake|Suntail|unlock-gated|Hearth|default save|corrupt saves"`
+  (12/12), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 391/391, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Sector-angle balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.

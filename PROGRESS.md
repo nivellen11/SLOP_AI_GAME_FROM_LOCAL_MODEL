@@ -390,7 +390,13 @@ with no meta bonuses.
   shield like Flare and Spark. No manual key, no RNG draw. HUD chip
   mirrors the gate; a rear wedge draws after the darkness while
   playing; a distinct `wake` audio cue. Evolution: Sunwake
-  (next iteration, `WAKE_HALF_ANGLE_PER_STACK` reserved).
+  (iteration 181, below).
+- Sunwake, the Ember Wake evolution (iteration 181): a Hearth 🔥 30
+  Epic boon. Each stack widens the Wake rear sector by
+  `WAKE_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().wakeHalfAngle`,
+  pre-wired in iteration 180), at the same cost, cooldown, damage,
+  knockback and range. No stack means the original 1.2 rad half-angle;
+  no RNG change; the rear-wedge flash still draws at the base range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

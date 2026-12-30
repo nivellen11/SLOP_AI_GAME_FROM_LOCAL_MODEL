@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat') && !fresh.includes('sunpiercer') && !fresh.includes('sunburst') && !fresh.includes('counterflare') && !fresh.includes('sunlance') && !fresh.includes('sunshower') && !fresh.includes('suntether') && !fresh.includes('sunsnipe') && !fresh.includes('sunjavelin') && !fresh.includes('sunring') && !fresh.includes('suncross') && !fresh.includes('sunbackdraft') && !fresh.includes('sunflank') && !fresh.includes('sunarc') && !fresh.includes('sunx') && !fresh.includes('sunenvelop') && !fresh.includes('sunbreaker') && !fresh.includes('sunfarfall') && !fresh.includes('sunscour') && !fresh.includes('suntail'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat') && !fresh.includes('sunpiercer') && !fresh.includes('sunburst') && !fresh.includes('counterflare') && !fresh.includes('sunlance') && !fresh.includes('sunshower') && !fresh.includes('suntether') && !fresh.includes('sunsnipe') && !fresh.includes('sunjavelin') && !fresh.includes('sunring') && !fresh.includes('suncross') && !fresh.includes('sunbackdraft') && !fresh.includes('sunflank') && !fresh.includes('sunarc') && !fresh.includes('sunx') && !fresh.includes('sunenvelop') && !fresh.includes('sunbreaker') && !fresh.includes('sunfarfall') && !fresh.includes('sunscour') && !fresh.includes('suntail') && !fresh.includes('sunwake'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat'], ['sunpiercer', 'sunpiercer'], ['sunburst', 'sunburst'], ['counterflare', 'counterflare'], ['sunlance', 'sunlance'], ['sunshower', 'sunshower'], ['suntether', 'suntether'], ['sunsnipe', 'sunsnipe'], ['sunjavelin', 'sunjavelin'], ['sunring', 'sunring'], ['suncross', 'suncross'], ['sunbackdraft', 'sunbackdraft'], ['sunflank', 'sunflank'], ['sunarc', 'sunarc'], ['sunx', 'sunx'], ['sunenvelop', 'sunenvelop'], ['sunbreaker', 'sunbreaker'], ['sunfarfall', 'sunfarfall'], ['sunscour', 'sunscour'], ['suntail', 'suntail']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat'], ['sunpiercer', 'sunpiercer'], ['sunburst', 'sunburst'], ['counterflare', 'counterflare'], ['sunlance', 'sunlance'], ['sunshower', 'sunshower'], ['suntether', 'suntether'], ['sunsnipe', 'sunsnipe'], ['sunjavelin', 'sunjavelin'], ['sunring', 'sunring'], ['suncross', 'suncross'], ['sunbackdraft', 'sunbackdraft'], ['sunflank', 'sunflank'], ['sunarc', 'sunarc'], ['sunx', 'sunx'], ['sunenvelop', 'sunenvelop'], ['sunbreaker', 'sunbreaker'], ['sunfarfall', 'sunfarfall'], ['sunscour', 'sunscour'], ['suntail', 'suntail'], ['sunwake', 'sunwake']]);
 });
 
 test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
@@ -1489,6 +1489,36 @@ test('Ember Wake waits while the pulse is ready, on cooldown, below WAKE_COST, o
   g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, -260), mk(g, -280));
   g.update(1 / 60, {});
   assert.equal(g.player.wakeCd, 0, 'wake waits when the rear enemies are beyond WAKE_RANGE');
+});
+
+test('Sunwake: each stack widens the Ember Wake rear sector', () => {
+  const setup = (stacks) => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 1;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
+    if (stacks > 0) g.boonCounts['sunwake'] = stacks;
+    const mk = (dy) => ({ type: 'shade', x: g.player.x - 49, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    // At 1.26 rad off the rear (west) axis: outside the base 1.2 rad
+    // half-angle, inside one stack (1.32 rad).
+    const a = mk(152), b = mk(-152);
+    g.enemies.push(a, b);
+    return { g, a, b };
+  };
+  let { g, a, b } = setup(0);
+  assert.equal(g.derivedStats().wakeHalfAngle, WAKE_HALF_ANGLE, 'no stack: base half-angle');
+  g.update(1 / 60, {});
+  assert.equal(g.player.wakeCd, 0, 'wake waits: pair sits off the base sector');
+  assert.equal(a.hp, 99, 'off-sector enemy untouched without Sunwake');
+  assert.equal(b.hp, 99, 'off-sector enemy untouched without Sunwake');
+  ({ g, a, b } = setup(1));
+  assert.equal(g.derivedStats().wakeHalfAngle, WAKE_HALF_ANGLE + WAKE_HALF_ANGLE_PER_STACK, 'one stack widens the sector');
+  g.update(1 / 60, {});
+  assert.equal(g.player.wakeCd, WAKE_COOLDOWN, 'wake fires inside the widened sector');
+  assert.equal(a.hp, 99 - WAKE_DAMAGE, 'enemy inside the widened sector takes WAKE_DAMAGE');
+  assert.equal(b.hp, 99 - WAKE_DAMAGE, 'enemy inside the widened sector takes WAKE_DAMAGE');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'wake' && ev.hit === 2), 'wake emits hit 2 with Sunwake');
+  ({ g } = setup(2));
+  assert.equal(g.derivedStats().wakeHalfAngle, WAKE_HALF_ANGLE + 2 * WAKE_HALF_ANGLE_PER_STACK, 'sector widens per stack');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
