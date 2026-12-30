@@ -49,6 +49,17 @@ export const GLASS_BLOOM_CHARM_PER_STACK = 1.25;
 export const COMET_BONUS_DAMAGE = 1;
 export const COMET_KNOCKBACK_MULT = 1.3;
 
+// Deep Coat boon (roadmap L-014): a dash leaves one lingering light puddle
+// at its end, slowing enemies standing in it to DEEP_COAT_SLOW_MULT of
+// their speed (Pyre and bursting darts ignore it, like light-fear).
+// Unlike Ember Trail, the puddle deals no damage and covers a single spot
+// instead of a path; extra stacks lengthen it by
+// DEEP_COAT_DURATION_PER_STACK compounding. No stack means no puddle.
+export const DEEP_COAT_DURATION = 3;
+export const DEEP_COAT_DURATION_PER_STACK = 1.25;
+export const DEEP_COAT_RADIUS = 55;
+export const DEEP_COAT_SLOW_MULT = 0.5;
+
 // Flare (roadmap L-056): a cone auto-fired into the densest pair of
 // enemies within range, only while the pulse is on cooldown, so it fills
 // the gap between pulses instead of competing with them. Requires at
@@ -365,6 +376,7 @@ export const META_UPGRADES = [
   { id: 'solar-crown', name: 'Solar Crown', maxRank: 1, costs: [30], boon: 'solar-crown', desc: 'Unlocks the Solar Crown boon: pulses hitting 3+ enemies deal bonus damage to each' },
   { id: 'glass-bloom', name: 'Glass Bloom', maxRank: 1, costs: [30], boon: 'glass-bloom', desc: 'Unlocks the Glass Bloom boon: pulses charm blooms, making them flee and spare you on death' },
   { id: 'comet-heart', name: 'Comet Heart', maxRank: 1, costs: [30], boon: 'comet-heart', desc: 'Unlocks the Comet Heart boon: dash strikes deal bonus damage and knockback' },
+  { id: 'deep-coat', name: 'Deep Coat', maxRank: 1, costs: [30], boon: 'deep-coat', desc: 'Unlocks the Deep Coat boon: dashes leave a light puddle that slows enemies' },
 ];
 
 // Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at

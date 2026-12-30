@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 278 automated tests (121 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 280 automated tests (122 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -156,8 +156,16 @@ with no meta bonuses.
   `COMET_KNOCKBACK_MULT` (1.3, compounding per stack) knockback, on top
   of Heavy Lantern's multiplier — nothing lingers like Ember Trail, the
   dash itself is the heavier strike. No charge, cooldown, or RNG draw;
-  no stack means ordinary dash strikes. One L-014 boon remains
+  no stack means ordinary dash strikes. One L-014 boon remained
   (Deep Coat).
+- Deep Coat, the fourth and final L-014 build-defining epic (iteration 124):
+  a Hearth-unlocked 🔥 30 boon (Epic). A dash leaves one light puddle
+  (`DEEP_COAT_RADIUS` 55, 3 s ×1.25 compounding per stack) at its clamped
+  end position; enemies standing in it move at `DEEP_COAT_SLOW_MULT` (0.5),
+  Pyre and bursting darts exempt like light-fear. Unlike Ember Trail the
+  puddle deals no damage and covers one spot, not a path. No charge,
+  cooldown, or RNG draw; no stack means ordinary dashes. Rendered as a
+  fading gold pool before the darkness. L-014 is complete.
 - Trials vows (iteration 119, roadmap L-012): two free, toggleable
   Hearth modifiers — Faster Dark (lantern drain ×1.25) and Fragile
   Flame (−2 starting HP, floored at 2) — each multiplying score and
@@ -965,9 +973,8 @@ L-059 (Ember Trail: dashes leave a lingering damaging light trail,
 Hearth-unlocked boon) is done (iteration 118). P0b is complete.
 L-012 (Trials vows v1: Faster Dark + Fragile Flame) is done
 (iteration 119). L-013 (Boon rarity: weighted rolls, Epic every 5th
-draft, card badges) is done (iteration 120). L-014 New boons ×4 is
-three-quarters done: Solar Crown (121), Glass Bloom (122) and Comet
-Heart (123); Deep Coat remains.
+draft, card badges) is done (iteration 120). L-014 New boons ×4 is done: Solar Crown (121), Glass Bloom (122),
+Comet Heart (123) and Deep Coat (124).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

@@ -5961,3 +5961,45 @@ Append-only history. Newest entries at the bottom.
   Deep Coat remains. Bonus damage/knockback apply only to dash strikes,
   not Ember Trail segments. Pre-existing uncommitted user changes were
   left untouched; only this iteration's files were staged.
+
+## Iteration 124 - Deep Coat, fourth L-014 build-defining epic - 2026-12-30
+- **Selected improvement:** Deep Coat, a Hearth-unlocked Epic boon that
+  changes how dashes linger: one light puddle at the dash end slows
+  enemies standing in it.
+- **Reason:** L-014 is three-quarters done (Solar Crown 121, Glass Bloom
+  122, Comet Heart 123); Deep Coat is the last, and the roadmap defines
+  it as "dash leaves light puddle". It is distinct from Ember Trail:
+  no damage, a single 55px spot instead of a path of segments.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DEEP_COAT_DURATION` (3),
+    `DEEP_COAT_DURATION_PER_STACK` (1.25), `DEEP_COAT_RADIUS` (55),
+    `DEEP_COAT_SLOW_MULT` (0.5); `deep-coat` `META_UPGRADES` unlock
+    (30 Ash, maxRank 1).
+  - `src/game/boons.js`: `deep-coat` Epic boon entry, unlock-gated like
+    the other Hearth boons (fresh pool unchanged).
+  - `src/game/game.js`: `derivedStats().deepCoatDuration` (0 without a
+    stack, compounding per stack); `reset()` gains `puddles`;
+    `update()` drops exactly one puddle on the dash's final step at the
+    clamped end position, slows enemies inside a puddle (pre-move
+    position, like light-fear; Pyre and bursting darts exempt), and
+    ages puddles after the enemy loop. No RNG draw.
+  - `src/render.js`: fading gold pool at the real puddle radius, drawn
+    before the darkness overlay (guarded for games without `puddles`).
+  - Tests: game (duration scaling, no-stack, exactly-one-puddle,
+    shade slow vs Pyre exemption, expiry, unlock-pool pin), meta
+    (30-Ash buy, `unlockedBoons`, save-shape fixtures), main (Hearth
+    card count 14, vow card index shifted), render (puddle pool arc).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+meta+main+render
+  (212/212); full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 280/280, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed: no rendered output was inspected;
+  the puddle pool reuses existing draw paths.
+- **Remaining limitations:** L-014 is complete. Puddle slow applies
+  only on the pre-move position check (like light-fear); puddles do
+  not damage, charm, or interact with Thorn Glow. Pre-existing
+  uncommitted user changes were left untouched; only this iteration's
+  files were staged.

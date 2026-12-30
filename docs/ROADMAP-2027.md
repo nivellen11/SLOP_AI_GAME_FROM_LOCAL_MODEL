@@ -752,7 +752,10 @@ timing or area of attacks.
     they flee, cannot touch, and their blast spares the player).
     Third of four done iteration 123: Comet Heart (Hearth 30-Ash Epic;
      dash strikes deal sqrt-scaled bonus damage and compounding
-     knockback). Deep Coat remains.
+     knockback). Fourth of four done iteration 124: Deep Coat (Hearth
+     🔥 30 Epic; a dash leaves one 55px light puddle for 3 s ×1.25/stack
+     slowing enemies to 50% — Pyre/bursting darts exempt, no damage).
+     L-014 complete.
 - **L-015 Synergy v1 (pair system).** Data table `SYNERGIES` in
   `boons.js`; two pairs live (Sun Aura, Comet Dash); boon cards badge
   "completes synergy"; HUD synergy readout. Effect via `derivedStats()`.

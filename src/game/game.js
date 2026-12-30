@@ -28,6 +28,7 @@ import {
   SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE,
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
+  DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -78,6 +79,7 @@ export class Game {
     this.pulseFlash = 0;
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
+    this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
@@ -138,6 +140,10 @@ export class Game {
       // damage scales with sqrt like other damage boons, knockback compounds.
       cometBonusDamage: COMET_BONUS_DAMAGE * Math.sqrt(n('comet-heart')),
       cometKnockbackMult: n('comet-heart') > 0 ? Math.pow(COMET_KNOCKBACK_MULT, n('comet-heart')) : 1,
+      // Deep Coat (L-014): 0 without a stack means dashes leave no puddle;
+      // extra stacks lengthen the puddle compounding, like Glass Bloom.
+      deepCoatDuration: n('deep-coat') > 0
+        ? DEEP_COAT_DURATION * Math.pow(DEEP_COAT_DURATION_PER_STACK, n('deep-coat') - 1) : 0,
     };
   }
 
@@ -691,6 +697,12 @@ export class Game {
       // was missed). The clamp after this branch covers walking.
       p.x = clamp(p.x, p.radius, ARENA_W - p.radius);
       p.y = clamp(p.y, p.radius, ARENA_H - p.radius);
+      // Deep Coat (L-014): the dash's final step leaves one light puddle at
+      // the (clamped) end position. dashTime crosses <= 0 only on that step
+      // inside this branch, so a dash drops exactly one puddle.
+      if (p.dashTime <= 0 && stats.deepCoatDuration > 0) {
+        this.puddles.push({ x: p.x, y: p.y, life: stats.deepCoatDuration, maxLife: stats.deepCoatDuration });
+      }
       // Ember Trail (L-059): drop a lingering segment along the path
       // every DASH_TRAIL_SPACING px travelled. The trail pass below
       // burns enemies on a segment once per segment; `fresh` holds a
@@ -852,6 +864,9 @@ export class Game {
         if (e.dartPhase === 2 && e.dartTimer <= 0) { e.dartPhase = 0; e.dartTimer = DART_REST_TIME; }
       }
       const inBurst = e.type === 'dart' && e.dartPhase === 2;
+      // Deep Coat puddles slow like light (pre-move position, like the
+      // lantern check below); the Pyre and bursting darts ignore them.
+      const inPuddle = this.puddles.some((pud) => dist(e, pud) <= DEEP_COAT_RADIUS + e.radius);
       // Enemies fear light: inside the lantern radius they slow and waver.
       // The slow weakens with wave tier (see lightSlowFactor()). The Pyre
       // does not fear light at all, and a dart's burst punches through
@@ -865,7 +880,8 @@ export class Game {
       const inLight = d < lightR;
       let speed = e.speed
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
-        * (inLight && e.type !== 'pyre' && !inBurst ? this.lightSlowFactor() : 1);
+        * (inLight && e.type !== 'pyre' && !inBurst ? this.lightSlowFactor() : 1)
+        * (inPuddle && e.type !== 'pyre' && !inBurst ? DEEP_COAT_SLOW_MULT : 1);
       if (e.type === 'skitter') {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
       }
@@ -1037,6 +1053,12 @@ export class Game {
       }
       this.trail = this.trail.filter((seg) => seg.life > 0);
       if (hit > 0) this.emit('trail', { hit });
+    }
+    // Deep Coat (L-014): puddles age after the enemy loop, so a puddle
+    // dropped this step first slows enemies on the next step.
+    if (this.puddles.length > 0) {
+      for (const pud of this.puddles) pud.life -= dt;
+      this.puddles = this.puddles.filter((pud) => pud.life > 0);
     }
     // Post-separation contact: separation (and the clamp above) is the
     // last movement of the step, after the enemy loop's contact check, so
