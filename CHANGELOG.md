@@ -9033,3 +9033,37 @@ Append-only history. Newest entries at the bottom.
   because an earlier attack firing preempts them (that preemption is
   itself the finding). One bot/boon policy only; Q07 must re-run this
   script and compare paired seeds before/after.
+
+## 2026-12-31 - Q05 Share ring geometry
+- **Selected improvement (Q05):** Replace repeated polygon hit
+  calculations with one parameterized implementation.
+- **Reason:** Ten shapes (Square, Hex, Octagon, Frame, Hexring, Octring,
+  Decagon, Dodecagon, Tetradecagon, Hexadecagon) each recomputed their
+  strip projections per enemy, with the hex/octagon formulas using
+  unnormalized diagonal strips — easy to drift apart on consolidation.
+- **Changes implemented:**
+  - `src/game/game.js`: exported pure helpers `regularAxes(count,
+    rotation = 0)`, `polygonDistance(dx, dy, axes)` and
+    `inPolygonAnnulus(e, p, axes, inner, outer)` (strict `> inner`,
+    inclusive `<= outer + e.radius`), plus frozen shared `SQUARE_AXES`,
+    `HEX_AXES`, `OCTAGON_AXES` using the original unnormalized diagonal
+    vectors (1, 1) / (1, -1). All ten hit tests now use them; Square/
+    Hex/Octagon keep their verbatim Euclidean inner prefilter and
+    outer bound, so boundaries and body radius are unchanged. No cost,
+    cooldown, damage, RNG or dispatch change.
+  - `tests/polygon.test.mjs` (new): diagonal-strip, regular-axes,
+    rotation, shared-axis immutability and inner/outer boundary tests.
+- **Files affected:** `src/game/game.js`, `tests/polygon.test.mjs`,
+  `docs/QUALITY-30.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/polygon.test.mjs` (3/3);
+  `node --test tests/game.test.mjs tests/attack-stats.test.mjs`
+  (279/279); `node scripts/attack-redundancy.mjs` before and after —
+  identical output, `docs/Q04-baseline.json` unchanged; full
+  `npm run verify`.
+- **Verification results:** Pass - 460/460, 0 skipped, `VERIFY OK`
+  (syntax check + full suite incl. the 180-second headless smoke test
+  and browser tests). Pure simulation refactor with no UI/render
+  change, so no new browser measurements; automated checks only.
+- **Remaining limitations:** Only the polygon/strip family is unified;
+  Euclidean, Manhattan and cone shapes keep their own tests and are
+  Q06/Q10 scope. No human visual inspection claimed.

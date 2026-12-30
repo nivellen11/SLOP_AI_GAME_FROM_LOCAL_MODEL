@@ -2,6 +2,14 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q05 done (2026-12-31): one parameterized polygon hit test
+(`regularAxes`/`polygonDistance`/`inPolygonAnnulus` in `src/game/game.js`)
+now serves Square/Hex/Octagon and the Frame→Hexadecagon thin annuli,
+preserving strict inner edges, body-touching outer edges, unnormalized
+diagonal strips and rotation 0. Pure refactor: `attack-redundancy`
+seeds 1–20 × 180 s traces identical to Q04 baseline (ring 603 fires /
+1,272 hits / 4,221 charge, `docs/Q04-baseline.json` unchanged).
+Next: Q06.
 Q01 done (2026-12-30): the live HUD now shows only pulse/dash timers —
 the 40 passive auto-attack chips were removed from `index.html`/`main.js`
 and HUD groups wrap inside the stage. Browser-measured: document width

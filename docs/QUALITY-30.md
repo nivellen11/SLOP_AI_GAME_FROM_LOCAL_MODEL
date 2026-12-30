@@ -63,7 +63,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q04 **Measure redundancy.** Add a repeatable comparison using the
   protocol above. Count opportunities, actual fires, hits, charge and overlap
   by family. Identify candidates and a baseline for later audits.
-- [ ] Q05 **Share ring geometry.** Replace repeated polygon hit calculations
+- [x] Q05 **Share ring geometry.** Replace repeated polygon hit calculations
   with one parameterized implementation. Preserve boundaries, body radius,
   rotation and seeded event traces for every existing shape.
 - [ ] Q06 **Unify ring execution.** Share target checks, cost, cooldown and

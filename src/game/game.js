@@ -93,6 +93,44 @@ import { rollBoons } from './boons.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// Q05: one parameterized polygon (strip) distance shared by every
+// polygon-shaped hit test. A shape is its set of strip axes; the
+// distance is the max absolute projection of (dx, dy) on those axes.
+// Axis vectors are used verbatim (not normalized): the square/hex/
+// octagon strips use the unnormalized diagonal vectors (1, 1) and
+// (1, -1), exactly as the original per-shape formulas did, while the
+// regular n-gons use unit axes from regularAxes(). Inner/outer edges
+// are strict `>` / inclusive `<= outer + e.radius`, preserving the
+// original boundaries and body-touching outer edge.
+export function regularAxes(count, rotation = 0) {
+  const axes = [];
+  for (let k = 0; k < count; k++) {
+    const a = rotation + (k * Math.PI) / count;
+    axes.push({ x: Math.cos(a), y: Math.sin(a) });
+  }
+  return axes;
+}
+
+export function polygonDistance(dx, dy, axes) {
+  let d = 0;
+  for (const axis of axes) {
+    d = Math.max(d, Math.abs(dx * axis.x + dy * axis.y));
+  }
+  return d;
+}
+
+export function inPolygonAnnulus(e, p, axes, inner, outer) {
+  const d = polygonDistance(e.x - p.x, e.y - p.y, axes);
+  return d > inner && d <= outer + e.radius;
+}
+
+// Strip axes for the axis-aligned shapes. Frame reuses the square
+// axes with an inner cutoff; Hexring/Octring reuse the hex/octagon
+// axes likewise. Frozen: callers must not mutate shared geometry.
+export const SQUARE_AXES = Object.freeze([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
+export const HEX_AXES = Object.freeze([...SQUARE_AXES, { x: 1, y: 1 }]);
+export const OCTAGON_AXES = Object.freeze([...HEX_AXES, { x: 1, y: -1 }]);
+
 // Braziers are fixed: four points of safety the player shuttles between.
 // The core tension of Emberlight: lantern charge drains, so you must keep
 // moving between braziers and ember pickups instead of camping one spot.
@@ -1824,7 +1862,7 @@ export class Game {
       const d = dist(e, p);
       // Outer Euclidean bound is range * sqrt(2): a corner reaches it.
       if (d <= pulseR + e.radius || d > range * Math.SQRT2 + e.radius) return false;
-      return Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) <= range + e.radius;
+      return polygonDistance(e.x - p.x, e.y - p.y, SQUARE_AXES) <= range + e.radius;
     };
     if (this.enemies.filter((e) => !e.dead && inSquare(e)).length < SQUARE_MIN) return false;
     p.charge -= SQUARE_COST;
@@ -1863,8 +1901,7 @@ export class Game {
       // Outer Euclidean bound is range * sqrt(2): an anti-diagonal
       // vertex reaches it.
       if (d <= pulseR + e.radius || d > range * Math.SQRT2 + e.radius) return false;
-      const dx = e.x - p.x, dy = e.y - p.y;
-      return Math.abs(dx) <= range + e.radius && Math.abs(dy) <= range + e.radius && Math.abs(dx + dy) <= range + e.radius;
+      return polygonDistance(e.x - p.x, e.y - p.y, HEX_AXES) <= range + e.radius;
     };
     if (this.enemies.filter((e) => !e.dead && inHex(e)).length < HEX_MIN) return false;
     p.charge -= HEX_COST;
@@ -1903,8 +1940,7 @@ export class Game {
       const d = dist(e, p);
       // The cardinal vertices are the Euclidean farthest points (range).
       if (d <= pulseR + e.radius || d > range + e.radius) return false;
-      const dx = e.x - p.x, dy = e.y - p.y;
-      return Math.abs(dx) <= range + e.radius && Math.abs(dy) <= range + e.radius && Math.abs(dx + dy) <= range + e.radius && Math.abs(dx - dy) <= range + e.radius;
+      return polygonDistance(e.x - p.x, e.y - p.y, OCTAGON_AXES) <= range + e.radius;
     };
     if (this.enemies.filter((e) => !e.dead && inOctagon(e)).length < OCTAGON_MIN) return false;
     p.charge -= OCTAGON_COST;
@@ -2234,10 +2270,7 @@ export class Game {
     const p = this.player;
     if (p.frameCd > 0 || p.pulseCd <= 0 || p.charge < FRAME_COST) return false;
     const outer = this.derivedStats().frameOuter;
-    const inFrame = (e) => {
-      const c = Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y));
-      return c > FRAME_INNER && c <= outer + e.radius;
-    };
+    const inFrame = (e) => inPolygonAnnulus(e, p, SQUARE_AXES, FRAME_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inFrame(e)).length < FRAME_MIN) return false;
     p.charge -= FRAME_COST;
     p.frameCd = FRAME_COOLDOWN;
@@ -2268,11 +2301,7 @@ export class Game {
     const p = this.player;
     if (p.hexringCd > 0 || p.pulseCd <= 0 || p.charge < HEXRING_COST) return false;
     const outer = this.derivedStats().hexringOuter;
-    const inHexring = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      const h = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy));
-      return h > HEXRING_INNER && h <= outer + e.radius;
-    };
+    const inHexring = (e) => inPolygonAnnulus(e, p, HEX_AXES, HEXRING_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inHexring(e)).length < HEXRING_MIN) return false;
     p.charge -= HEXRING_COST;
     p.hexringCd = HEXRING_COOLDOWN;
@@ -2305,11 +2334,7 @@ export class Game {
     const p = this.player;
     if (p.octringCd > 0 || p.pulseCd <= 0 || p.charge < OCTRING_COST) return false;
     const outer = this.derivedStats().octringOuter;
-    const inOctring = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      const o = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy), Math.abs(dx - dy));
-      return o > OCTRING_INNER && o <= outer + e.radius;
-    };
+    const inOctring = (e) => inPolygonAnnulus(e, p, OCTAGON_AXES, OCTRING_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inOctring(e)).length < OCTRING_MIN) return false;
     p.charge -= OCTRING_COST;
     p.octringCd = OCTRING_COOLDOWN;
@@ -2342,15 +2367,8 @@ export class Game {
     const p = this.player;
     if (p.decagonCd > 0 || p.pulseCd <= 0 || p.charge < DECAGON_COST) return false;
     const outer = this.derivedStats().decagonOuter;
-    const inDecagon = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      let d = 0;
-      for (let k = 0; k < 5; k++) {
-        const a = k * Math.PI / 5;
-        d = Math.max(d, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)));
-      }
-      return d > DECAGON_INNER && d <= outer + e.radius;
-    };
+    const axes = regularAxes(5);
+    const inDecagon = (e) => inPolygonAnnulus(e, p, axes, DECAGON_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inDecagon(e)).length < DECAGON_MIN) return false;
     p.charge -= DECAGON_COST;
     p.decagonCd = DECAGON_COOLDOWN;
@@ -2377,15 +2395,8 @@ export class Game {
     const p = this.player;
     if (p.dodecagonCd > 0 || p.pulseCd <= 0 || p.charge < DODECAGON_COST) return false;
     const outer = this.derivedStats().dodecagonOuter;
-    const inDodecagon = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      let d = 0;
-      for (let k = 0; k < 6; k++) {
-        const a = k * Math.PI / 6;
-        d = Math.max(d, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)));
-      }
-      return d > DODECAGON_INNER && d <= outer + e.radius;
-    };
+    const axes = regularAxes(6);
+    const inDodecagon = (e) => inPolygonAnnulus(e, p, axes, DODECAGON_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inDodecagon(e)).length < DODECAGON_MIN) return false;
     p.charge -= DODECAGON_COST;
     p.dodecagonCd = DODECAGON_COOLDOWN;
@@ -2412,15 +2423,8 @@ export class Game {
     const p = this.player;
     if (p.tetradecagonCd > 0 || p.pulseCd <= 0 || p.charge < TETRADECAGON_COST) return false;
     const outer = this.derivedStats().tetradecagonOuter;
-    const inTetradecagon = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      let d = 0;
-      for (let k = 0; k < 7; k++) {
-        const a = k * Math.PI / 7;
-        d = Math.max(d, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)));
-      }
-      return d > TETRADECAGON_INNER && d <= outer + e.radius;
-    };
+    const axes = regularAxes(7);
+    const inTetradecagon = (e) => inPolygonAnnulus(e, p, axes, TETRADECAGON_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inTetradecagon(e)).length < TETRADECAGON_MIN) return false;
     p.charge -= TETRADECAGON_COST;
     p.tetradecagonCd = TETRADECAGON_COOLDOWN;
@@ -2448,15 +2452,8 @@ export class Game {
     const p = this.player;
     if (p.hexadecagonCd > 0 || p.pulseCd <= 0 || p.charge < HEXADECAOGON_COST) return false;
     const outer = this.derivedStats().hexadecagonOuter;
-    const inHexadecagon = (e) => {
-      const dx = e.x - p.x, dy = e.y - p.y;
-      let d = 0;
-      for (let k = 0; k < 8; k++) {
-        const a = k * Math.PI / 8;
-        d = Math.max(d, Math.abs(dx * Math.cos(a) + dy * Math.sin(a)));
-      }
-      return d > HEXADECAOGON_INNER && d <= outer + e.radius;
-    };
+    const axes = regularAxes(8);
+    const inHexadecagon = (e) => inPolygonAnnulus(e, p, axes, HEXADECAOGON_INNER, outer);
     if (this.enemies.filter((e) => !e.dead && inHexadecagon(e)).length < HEXADECAOGON_MIN) return false;
     p.charge -= HEXADECAOGON_COST;
     p.hexadecagonCd = HEXADECAOGON_COOLDOWN;
