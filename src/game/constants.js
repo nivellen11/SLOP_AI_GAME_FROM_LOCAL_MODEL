@@ -457,6 +457,24 @@ export const TAIL_DAMAGE = 2;
 export const TAIL_KNOCKBACK = 24;
 export const TAIL_FLASH_DURATION = 0.22; // render.js tail flash value
 
+// Ember Wake: a rear half-sector annulus fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Like Ember Arc it is
+// a sector band beyond the pulse radius, but it faces the rear axis
+// (-lastDx/-lastDy) and opens wide (WAKE_HALF_ANGLE), so it covers a
+// broad fan behind the player where Backdraft's narrow cone and Tail's
+// line miss; it fires only when at least WAKE_MIN living enemies crowd
+// it. Not pulse-family: acolyte-shielded enemies take it like Flare and
+// Spark. No RNG draw.
+export const WAKE_COST = 7;
+export const WAKE_COOLDOWN = 4.5;
+export const WAKE_RANGE = 190;
+export const WAKE_HALF_ANGLE = 1.2;
+export const WAKE_HALF_ANGLE_PER_STACK = 0.12; // Sunwake: +sector angle per stack
+export const WAKE_MIN = 2;
+export const WAKE_DAMAGE = 2;
+export const WAKE_KNOCKBACK = 24;
+export const WAKE_FLASH_DURATION = 0.22; // render.js wake flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

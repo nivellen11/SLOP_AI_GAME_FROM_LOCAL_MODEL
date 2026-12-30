@@ -8030,3 +8030,47 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Corridor-width balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 180 - Ember Wake auto-attack - 2026-12-30
+- **Selected improvement:** Ember Wake, a new auto-attack between
+  pulses sweeping a wide rear half-sector annulus opposite the last
+  movement direction beyond the pulse radius out to `WAKE_RANGE`
+  (190) within `WAKE_HALF_ANGLE` (1.2 rad) when at least `WAKE_MIN`
+  (2) living enemies crowd it (`WAKE_DAMAGE` 2, knockback 24, cost 7,
+  4.5 s `wakeCd`).
+- **Reason:** Iteration 179 finished the last evolution, so the next
+  P0b step is a new attack. Backdraft (narrow rear cone) and Tail
+  (narrow rear line) leave a broad rear fan uncovered; Wake fills it
+  with Arc's sector math run backwards and a band, at no new state
+  beyond a flash + rear-axis pair.
+- **Changes implemented:**
+  - `src/game/constants.js`: `WAKE_COST/COOLDOWN/RANGE/HALF_ANGLE/
+    HALF_ANGLE_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`WAKE_HALF_ANGLE_PER_STACK` reserved for a future Sunwake
+    evolution).
+  - `src/game/game.js`: `doWake()` (rear-sector check rechecked per
+    target, death-step guard), `wakeCd` init/decay, `wakeFlash` and
+    `wakeDx/wakeDy` render state, `derivedStats().wakeHalfAngle`
+    pre-wired for Sunwake; dispatched last in the between-pulses
+    chain, capturing the Tail result so it never double-fires.
+  - `src/render.js`: playing-only, after-darkness rear wedge at
+    `WAKE_RANGE` using the derived half-angle. `src/audio.js`:
+    distinct `wake` cue. `index.html` / `src/main.js`: `wake-cd` HUD
+    chip mirroring the cooldown/charge gate, no key to press.
+  - Tests: two Wake cases (rear-sector hit sparing front, close,
+    off-sector and out-of-range enemies; gate waits for pulse-ready,
+    cooldown, low charge, too few enemies, and out-of-range pairs).
+    The Suntail setup gained `wakeCd = 99` — its 0-stack pair sits
+    inside the Wake sector (isolation, per AGENT_LESSONS 2026-12-30).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Ember Wake|Ember Tail|Suntail"`
+  (5/5), then full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 390/390, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range/angle/cost/cooldown balance is
+  unprobed by human playtest; no Sunwake evolution yet
+  (`WAKE_HALF_ANGLE_PER_STACK` is reserved for it).

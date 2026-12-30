@@ -378,6 +378,19 @@ with no meta bonuses.
   at the same cost, cooldown, damage, knockback and range. No stack
   means the original 16px half-width; no RNG change; the rear-line
   flash still draws at the base range.
+- Ember Wake, a new auto-attack (iteration 180, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step), it
+  sweeps a wide rear half-sector annulus opposite the last movement
+  direction (`-lastDx`/`-lastDy`, initially west) beyond the pulse
+  radius out to `WAKE_RANGE` (190) within `WAKE_HALF_ANGLE` (1.2 rad)
+  when at least `WAKE_MIN` (2) living enemies crowd it — `WAKE_DAMAGE`
+  2 with knockback 24, cost 7, 4.5 s `wakeCd`. A broad rear fan where
+  Backdraft's narrow cone and Tail's line miss; ignores the acolyte
+  shield like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; a rear wedge draws after the darkness while
+  playing; a distinct `wake` audio cue. Evolution: Sunwake
+  (next iteration, `WAKE_HALF_ANGLE_PER_STACK` reserved).
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the
