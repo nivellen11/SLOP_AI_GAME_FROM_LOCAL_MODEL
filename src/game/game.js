@@ -9,7 +9,7 @@ import {
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
-  LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
+  LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -211,6 +211,8 @@ export class Game {
       flareHalfAngle: FLARE_HALF_ANGLE + FLARE_HALF_ANGLE_PER_STACK * n('sunburst'),
       // Counterflare: each stack widens the Ember Reprisal burst by a fixed radius.
       reprisalRadius: REPRISAL_RADIUS + REPRISAL_RADIUS_PER_STACK * n('counterflare'),
+      // Sunlance: each stack widens the Radiant Lance corridor by a fixed half-width.
+      lanceHalfWidth: LANCE_HALF_WIDTH + LANCE_HALF_WIDTH_PER_STACK * n('sunlance'),
     };
   }
 
@@ -903,10 +905,11 @@ export class Game {
     if (p.lanceCd > 0 || p.pulseCd > 0 || p.charge < LANCE_COST) return false;
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const ux = p.lastDx / len, uy = p.lastDy / len;
+    const halfWidth = this.derivedStats().lanceHalfWidth;
     const inCorridor = (e) => {
       const along = (e.x - p.x) * ux + (e.y - p.y) * uy;
       const perp = Math.abs((e.x - p.x) * uy - (e.y - p.y) * ux);
-      return along >= -e.radius && along <= LANCE_RANGE + e.radius && perp <= LANCE_HALF_WIDTH + e.radius;
+      return along >= -e.radius && along <= LANCE_RANGE + e.radius && perp <= halfWidth + e.radius;
     };
     if (!this.enemies.some((e) => !e.dead && inCorridor(e))) return false;
     p.charge -= LANCE_COST;

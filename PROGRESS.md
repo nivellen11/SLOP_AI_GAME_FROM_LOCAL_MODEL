@@ -188,6 +188,11 @@ with no meta bonuses.
   Flare and Spark. No manual key, no RNG draw. HUD chip mirrors the
   gate; a beam flash draws after the darkness while playing; a distinct
   `lance` audio cue.
+- Sunlance, the Radiant Lance evolution (iteration 149): a Hearth 🔥 30
+  Epic boon. Each stack widens the Lance corridor by
+  `LANCE_HALF_WIDTH_PER_STACK` 8px (`derivedStats().lanceHalfWidth`),
+  at the same cost, cooldown, damage and knockback. No stack means the
+  original 18px half-width; no RNG change; beam flash is unchanged.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

@@ -28,6 +28,7 @@ export const BOONS = [
   { id: 'sunpiercer',   icon: '☀', name: 'Sunpiercer',       desc: 'Solar Lash strikes one more weakened enemy per stack, weakest first.', rarity: 'epic', unlock: 'sunpiercer' },
   { id: 'sunburst',     icon: '✴', name: 'Sunburst',         desc: 'Flare cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunburst' },
   { id: 'counterflare', icon: '✹', name: 'Counterflare',     desc: 'Ember Reprisal burst radius grows by 25px per stack.', rarity: 'epic', unlock: 'counterflare' },
+  { id: 'sunlance',     icon: '➔', name: 'Sunlance',         desc: 'Radiant Lance corridor widens by 8px per stack.', rarity: 'epic', unlock: 'sunlance' },
 ];
 
 export function boonById(id) {

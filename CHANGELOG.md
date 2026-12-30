@@ -6874,3 +6874,38 @@ Append-only history. Newest entries at the bottom.
   browser.
 - **Remaining limitations:** Lance has no boon evolution yet; its
   corridor width/damage balance is unprobed by human playtest.
+
+## Iteration 149 - Sunlance, the Radiant Lance evolution - 2026-12-30
+- **Selected improvement:** Sunlance, a Hearth-unlocked boon that
+  evolves Radiant Lance (iteration 148) into a wider corridor,
+  continuing the P0b attack-changing direction.
+- **Reason:** Lance was the newest auto-attack without a boon evolution
+  (Pulse/Echo, Flare/Sunburst, Spark/Arc Web, Dash/Ember Trail,
+  Lash/Sunpiercer and Reprisal/Counterflare all had one); widening its
+  corridor changes which off-axis enemies a beam catches without
+  touching damage, cost, or pacing.
+- **Changes implemented:**
+  - `src/game/constants.js`: `LANCE_HALF_WIDTH_PER_STACK` 8 and a
+    `sunlance` one-time 🔥 30 Hearth unlock (maxRank 1, `boon` field,
+    like Sunburst/Counterflare).
+  - `src/game/boons.js`: Sunlance Epic boon, gated on that unlock.
+  - `src/game/game.js`: `derivedStats().lanceHalfWidth` (base + 8 per
+    stack); `doLance()` uses it for the corridor check. Same cost,
+    cooldown, damage, knockback and no RNG draw.
+  - Tests: one game test pins no-stack vs one-stack half-width and
+    that an enemy 35px off-axis is untouched without a stack and hit
+    with one; boon-pool, meta and main Hearth pins updated (card count
+    18 -> 19, vow-card index 16 -> 17).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (220/220); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 341/341, `VERIFY OK`. No visual
+  verification claimed: headless only; no render change (the beam
+  flash is a centre line and does not draw corridor width).
+- **Remaining limitations:** Sunlance has no audio distinction (the
+  `lance` event already has a cue, but widened beams sound the same);
+  corridor width balance is unprobed by human playtest.

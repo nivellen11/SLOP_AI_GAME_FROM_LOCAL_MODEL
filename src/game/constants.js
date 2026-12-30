@@ -193,6 +193,7 @@ export const LANCE_COST = 8;
 export const LANCE_COOLDOWN = 4;
 export const LANCE_RANGE = 260;
 export const LANCE_HALF_WIDTH = 18;
+export const LANCE_HALF_WIDTH_PER_STACK = 8; // Sunlance: +corridor width per stack
 export const LANCE_DAMAGE = 2;
 export const LANCE_KNOCKBACK = 22;
 export const LANCE_FLASH_DURATION = 0.18; // render.js beam flash value
@@ -591,6 +592,7 @@ export const META_UPGRADES = [
   { id: 'sunpiercer', name: 'Sunpiercer', maxRank: 1, costs: [30], boon: 'sunpiercer', desc: 'Unlocks the Sunpiercer boon: Solar Lash strikes one more weakened enemy per stack' },
   { id: 'sunburst', name: 'Sunburst', maxRank: 1, costs: [30], boon: 'sunburst', desc: 'Unlocks the Sunburst boon: Flare cones widen per stack' },
   { id: 'counterflare', name: 'Counterflare', maxRank: 1, costs: [30], boon: 'counterflare', desc: 'Unlocks the Counterflare boon: Ember Reprisal bursts reach further per stack' },
+  { id: 'sunlance', name: 'Sunlance', maxRank: 1, costs: [30], boon: 'sunlance', desc: 'Unlocks the Sunlance boon: Radiant Lance corridors widen per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
