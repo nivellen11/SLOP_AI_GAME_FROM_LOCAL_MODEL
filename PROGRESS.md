@@ -219,7 +219,12 @@ with no meta bonuses.
   Radiant Lance; not pulse-family, so acolyte-shielded enemies take it
   like Flare and Spark. No manual key, no RNG draw. HUD chip mirrors
   the gate; a tracer line draws after the darkness while playing; a
-  distinct `sunshot` audio cue. No boon evolution yet.
+  distinct `sunshot` audio cue. Evolution: Sunsnipe (iteration 155).
+- Sunsnipe, the Sunshot evolution (iteration 155): a Hearth Epic boon
+  (one-time 🔥 30 unlock). Each stack extends the Sunshot range by
+  `SUNSHOT_RANGE_PER_STACK` (30px, `derivedStats().sunshotRange`), at the
+  same cost, cooldown, damage and knockback. No stack means the original
+  280px range; no RNG change; the tracer flash is unchanged.
 - Suntether, the Lantern Tether evolution (iteration 153): a Hearth 🔥 30
   Epic boon. Each stack widens the Tether range by `TETHER_RANGE_PER_STACK`
   (20px, `derivedStats().tetherRange`) and strengthens the pull by

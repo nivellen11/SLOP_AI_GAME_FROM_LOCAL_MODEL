@@ -12,7 +12,7 @@ import {
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
-  SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
+  SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -226,6 +226,8 @@ export class Game {
       // Suntether: each stack widens the Tether range and strengthens its pull.
       tetherRange: TETHER_RANGE + TETHER_RANGE_PER_STACK * n('suntether'),
       tetherPull: TETHER_PULL + TETHER_PULL_PER_STACK * n('suntether'),
+      // Sunsnipe: each stack extends the Sunshot snipe range.
+      sunshotRange: SUNSHOT_RANGE + SUNSHOT_RANGE_PER_STACK * n('sunsnipe'),
     };
   }
 
@@ -1013,7 +1015,8 @@ export class Game {
 
   // Sunshot: a long-range snipe fired between pulses when no Flare, Lash,
   // Sunfall or Tether fired this step. It targets the farthest living
-  // enemy beyond the pulse radius but within SUNSHOT_RANGE. Returns false
+  // enemy beyond the pulse radius but within the derived sunshotRange.
+  // Returns false
   // without consuming charge or cooldown when the gate fails or no such
   // enemy is in range.
   doSunshot() {
@@ -1024,7 +1027,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.dead) continue;
       const d = dist(e, p);
-      if (d > pulseR + e.radius && d <= SUNSHOT_RANGE + e.radius && d > targetD) { target = e; targetD = d; }
+      if (d > pulseR + e.radius && d <= this.derivedStats().sunshotRange + e.radius && d > targetD) { target = e; targetD = d; }
     }
     if (!target) return false;
     p.charge -= SUNSHOT_COST;

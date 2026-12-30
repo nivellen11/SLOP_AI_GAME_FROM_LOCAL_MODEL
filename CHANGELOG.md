@@ -7105,3 +7105,33 @@ Append-only history. Newest entries at the bottom.
   inspection, not inspected in a browser.
 - **Remaining limitations:** Sunshot has no boon evolution yet; range/
   damage balance is unprobed by human playtest.
+
+## Iteration 155 - Sunsnipe boon - Sunshot evolution - 2026-12-30
+- **Selected improvement:** Sunsnipe, the Sunshot evolution, the last
+  auto-attack still without a boon evolution after iteration 154.
+- **Reason:** Every other auto-attack had gained a per-stack boon
+  evolution; Sunshot was the only one left, and range is the knob that
+  matters for a long-range snipe.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SUNSHOT_RANGE_PER_STACK` 30, plus a
+    `sunsnipe` one-time Hearth unlock (20th META_UPGRADES entry).
+  - `src/game/boons.js`: `sunsnipe` Epic boon gated on that unlock.
+  - `src/game/game.js`: `derivedStats().sunshotRange` (base + per-stack);
+    `doSunshot()` uses it for the range gate, at the same cost, cooldown,
+    damage and knockback. No RNG draw; tracer flash unchanged.
+  - Tests: one game test pins no-stack vs one-stack range (enemy at
+    300px: untouched without Sunsnipe, hit with one stack), pool/meta
+    pins for the new unlock, and Hearth card count 21 -> 22 with the
+    vow card index 19 -> 20.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (230/230); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 352/352, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.
