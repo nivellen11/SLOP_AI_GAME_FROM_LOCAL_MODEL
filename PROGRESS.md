@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q11 done (2026-12-31): pure readiness checks are now shared — exported
+`pulseStatus`/`dashStatus`/`pulseResourceReady`/`dashResourceReady`/
+`hasPulseTarget` in `src/game/game.js` drive `update()`'s pulse gate,
+`doPulse()`, `doDash()` and both `src/main.js` displays (HUD + pause),
+replacing duplicated cooldown/charge thresholds. 8 new tests in
+`tests/readiness.test.mjs` pin cooldown/charge/range boundaries (exact
+edge fires, one epsilon past does not), dead/shielded exclusion, and
+no-mutation reads on frozen inputs. Pure refactor:
+`attack-redundancy` seeds 1–20 × 180 s family totals identical to Q10
+(ring 572/1,233/4,004; deaths 7, median kills 127, wave 6,
+low-charge 53.6 s; `docs/Q04-baseline.json` restored, not regenerated).
+`npm run verify` 486/486. Next: Q12.
 Q10 done (2026-12-31): the ~45 boolean-guard dispatch lines are now
 two ordered short-circuit loops (`betweenPulse` 37 entries, then
 spark > lance) — first fire wins, each `do*()` still rechecks its

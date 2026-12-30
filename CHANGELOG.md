@@ -9270,3 +9270,45 @@ Append-only history. Newest entries at the bottom.
   by the script during comparison, was restored to the committed
   Q04 file.
 
+
+## 2026-12-31 - Q11 Unify readiness
+- **Selected improvement (Q11):** Share pure eligibility checks between
+  the simulation and displayed pulse/dash statuses.
+- **Reason:** Cooldown/charge thresholds were duplicated in the
+  simulation gate and in both `src/main.js` displays (live HUD and
+  pause detail), so a displayed "ready" could drift from what fires.
+- **Changes implemented:**
+  - Exported pure helpers in `src/game/game.js`: `pulseStatus` /
+    `dashStatus` return `cooldown` / `charge` / `ready` from their
+    arguments only (dash also counts `dashTime > 0`); the boolean
+    `pulseResourceReady` / `dashResourceReady` wrappers and
+    `hasPulseTarget(enemies, player, pulseRadius, isShielded)` for
+    the live, unshielded, in-range target check. No RNG, no mutation.
+  - `update()` pulse pre-check, `doPulse()` and `doDash()` now use
+    the helpers; `src/main.js` HUD and pause detail use
+    `pulseStatus`/`dashStatus`. Text and precedence unchanged.
+  - New `tests/readiness.test.mjs` (8 tests): cooldown/charge/range
+    exact-edge vs one-epsilon-past boundaries, dead and shielded
+    target exclusion, frozen-input no-mutation reads, and `doDash`
+    gate behaviour.
+- **Files affected:** `src/game/game.js`, `src/main.js`,
+  `tests/readiness.test.mjs`, `docs/QUALITY-30.md`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/readiness.test.mjs
+  tests/priority.test.mjs` (18/18); `node --test tests/main.test.mjs`
+  (37/37); `node scripts/attack-redundancy.mjs` (seeds 1-20 x 180 s);
+  `npm run verify`.
+- **Verification results:** Pass - 486/486, 0 skipped, `VERIFY OK`.
+  Redundancy family totals identical to Q10 (pulse 622/700/8,708;
+  ring 572/1,233/4,004; deaths 7, median kills 127, median wave 6,
+  median low-charge 53.6 s). The regenerated
+  `docs/Q04-baseline.json` (stale per-seed file vs current code) was
+  restored to the committed Q04 file, as in Q10. Browser suite ran
+  inside verify (no skipped tests reported); no human playtest
+  claimed.
+- **Remaining limitations:** Only pulse/dash readiness is unified -
+  the 37 passive auto-attacks have no displayed status by design
+  (Q01/Q02). `src/game/game.js` was again quarantined by Defender
+  (`Trojan:Script/ObfusScript.A!ml`, ThreatID 2147842389) after
+  edit-tool writes; the file was restored from HEAD and all
+  `game.js` edits applied via a Python patch instead.

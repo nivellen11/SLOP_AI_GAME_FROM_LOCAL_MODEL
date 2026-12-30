@@ -125,6 +125,31 @@ export function inPolygonAnnulus(e, p, axes, inner, outer) {
   return d > inner && d <= outer + e.radius;
 }
 
+// Q11: pure readiness checks shared by the simulation gates and the
+// displayed pulse/dash statuses. These read only their arguments - no
+// RNG, no mutation, no Game state - so a display read can never change
+// what fires. Resource readiness (cooldown + charge) is separate from
+// target range: the HUD reports resource readiness, while update()
+// additionally requires a live, unshielded target in pulse range.
+export function pulseStatus(player) {
+  if (player.pulseCd > 0) return 'cooldown';
+  if (player.charge < PULSE_COST) return 'charge';
+  return 'ready';
+}
+
+export const pulseResourceReady = (player) => pulseStatus(player) === 'ready';
+
+export function dashStatus(player) {
+  if (player.dashCd > 0 || player.dashTime > 0) return 'cooldown';
+  return 'ready';
+}
+
+export const dashResourceReady = (player) => dashStatus(player) === 'ready';
+
+export function hasPulseTarget(enemies, player, pulseRadius, isShielded = () => false) {
+  return enemies.some((e) => !e.dead && !isShielded(e) && dist(e, player) <= pulseRadius + e.radius);
+}
+
 // Strip axes for the axis-aligned shapes. Frame reuses the square
 // axes with an inner cutoff; Hexring/Octring reuse the hex/octagon
 // axes likewise. Frozen: callers must not mutate shared geometry.
@@ -921,7 +946,7 @@ export class Game {
   doPulse() {
     const p = this.player;
     const stats = this.derivedStats();
-    if (p.pulseCd > 0 || p.charge < PULSE_COST) return false;
+    if (!pulseResourceReady(p)) return false;
     p.charge -= PULSE_COST;
     p.pulseCd = PULSE_COOLDOWN;
     this.pulseFlash = PULSE_FLASH_DURATION;
@@ -2364,7 +2389,7 @@ export class Game {
 
   doDash(dx, dy) {
     const p = this.player;
-    if (p.dashCd > 0 || p.dashTime > 0) return false;
+    if (!dashResourceReady(p)) return false;
     const len = Math.hypot(dx, dy);
     if (len > 0) {
       p.dashDx = dx / len;
@@ -2577,11 +2602,10 @@ export class Game {
     // cooldown/charge gates. An input.pulse field, if a caller passes
     // one, is ignored.
     let pulsed = false;
-    if (p.pulseCd <= 0 && p.charge >= PULSE_COST
-      // Shielded-only targets do not fire the pulse (acolyte aura): a
-      // pulse spent on them would hit nothing, so wait for the acolyte
-      // to fall to dash/flare/spark/thorn damage first.
-      && this.enemies.some((e) => !e.dead && !this.isPulseShielded(e) && dist(e, p) <= stats.pulseRadius + e.radius)) {
+    // Shielded-only targets do not fire the pulse (acolyte aura): a
+    // pulse spent on them would hit nothing, so wait for the acolyte
+    // to fall to dash/flare/spark/thorn damage first.
+    if (pulseResourceReady(p) && hasPulseTarget(this.enemies, p, stats.pulseRadius, (e) => this.isPulseShielded(e))) {
       pulsed = this.doPulse();
     }
 

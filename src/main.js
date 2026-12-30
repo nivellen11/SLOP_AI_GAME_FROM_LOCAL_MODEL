@@ -1,4 +1,4 @@
-import { Game } from './game/game.js';
+import { Game, pulseStatus, dashStatus } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
@@ -418,10 +418,11 @@ function startDaily() {
 // passive by design, so only the player-driven pulse/dash get timers.
 function renderPauseDetail() {
   const p = game.player;
-  const pulse = p.pulseCd > 0 ? `Pulse ${p.pulseCd.toFixed(1)}s of ${PULSE_COOLDOWN}s`
-    : p.charge < PULSE_COST ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
+  const pulseState = pulseStatus(p);
+  const pulse = pulseState === 'cooldown' ? `Pulse ${p.pulseCd.toFixed(1)}s of ${PULSE_COOLDOWN}s`
+    : pulseState === 'charge' ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
       : 'Pulse ready (automatic)';
-  const dash = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s of ${DASH_COOLDOWN}s` : 'Dash ready (Shift)';
+  const dash = dashStatus(p) === 'cooldown' ? `Dash ${p.dashCd.toFixed(1)}s of ${DASH_COOLDOWN}s` : 'Dash ready (Shift)';
   const groups = groupHeldBoons(game.boonCounts);
   const detail = groups.length
     ? groups.map((g) => `<section class="pause-group"><h3>${g.title}</h3><ul>${g.items.map(({ boon, stacks }) => `<li><span class="pause-boon-icon" aria-hidden="true">${boon.icon}</span> <b>${boon.name}</b>${stacks > 1 ? ` ×${stacks}` : ''} — ${boon.desc}</li>`).join('')}</ul></section>`).join('')
@@ -597,12 +598,12 @@ function updateHUD() {
   // below PULSE_COST cannot fire even when the cooldown has expired, so
   // do not call it ready. Pulse fires on its own when an enemy is in
   // range — there is no key to press.
-  els.pulseCd.textContent = p.pulseCd > 0
+  els.pulseCd.textContent = pulseStatus(p) === 'cooldown'
     ? `Pulse ${p.pulseCd.toFixed(1)}s`
-    : p.charge < PULSE_COST
+    : pulseStatus(p) === 'charge'
       ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
       : 'Pulse ready';
-  els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
+  els.dashCd.textContent = dashStatus(p) === 'cooldown' ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
   // boss is outside the lantern, leaving no always-visible progress
