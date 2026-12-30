@@ -6537,3 +6537,39 @@ Append-only history. Newest entries at the bottom.
   are pinned by stubbed-canvas tests, not human inspection.
 - **Remaining limitations:** Stages 2 (enemies/props) and 3 (arena)
   not yet done; walk uses the single walk-down strip for all directions.
+
+## Iteration 140 - Ming enemies and props sprites, stage 2 - 2026-12-30
+- **Selected improvement:** Ming stage 2 per `docs/MING_ART_HANDOFF.md`:
+  shade/bloom/warden enemy strips and ember/brazier-flame prop strips.
+- **Reason:** Owner-commissioned art integration, next stage after the
+  hero (iteration 139); presentation-only, no simulation, tuning, or
+  balance change.
+- **Changes implemented:**
+  - `src/render.js`: generic `loadMingSprites()` loads hero/enemy/prop
+    maps once (`enemySprites`, `propSprites` alongside `heroSprites`);
+    shared `drawMingSprite()` (pixelated, save/restore, flip, returns
+    false when unloaded). `drawEnemy` replaces only the shaded body and
+    per-type details (plus bloom petals) for sprite species, centred at
+    4x radius and flipped west; telegraphs, eyes, charm/elite rings and
+    HP bars are unchanged, species without a strip keep the procedural
+    body. `drawEmber` draws the twinkle strip (position-phased, 20px)
+    instead of the dot, and the brazier flame layer draws the flame
+    strip base-anchored and flicker-sized instead of the two tongues;
+    both fall back procedurally while sheets load, error, or `Image`
+    is absent.
+  - Tests: three render tests pin the shade frame/anchor/body
+    replacement with eyes and HP bar kept, bloom sprite + blast ring
+    kept with a procedural dart control, and ember/brazier sprite
+    draws plus the unloaded-ember fallback.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/render.test.mjs`
+  (49/49); `npm run test:browser` (3/3, no page errors); full
+  `npm run verify` (syntax check + full suite incl. 180-second
+  headless smoke test).
+- **Verification results:** Pass - 327/327, `VERIFY OK`.
+  No visual verification claimed: headless only; sprite anchors,
+  frames and fallbacks are pinned by stubbed-canvas tests, not human
+  inspection.
+- **Remaining limitations:** Stage 3 (arena background, including the
+  baked-brazier double-fire check) not yet done.

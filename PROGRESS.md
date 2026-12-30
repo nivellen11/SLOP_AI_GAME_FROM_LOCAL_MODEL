@@ -2,7 +2,7 @@
 
 ## Następna praca graficzna zlecona przez właściciela
 
-Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Etap 1 (animacja bohatera) jest ukończony; następny jest etap 2 — przeciwnicy i rekwizyty.
+Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Etapy 1 (animacja bohatera) i 2 (przeciwnicy i rekwizyty) są ukończone; następny jest etap 3 — arena.
 
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
@@ -19,6 +19,15 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ming enemies/props sprites, stage 2 (iteration 140): `drawEnemy` draws
+  the local `assets/ming/` strips for shade/bloom/warden (centred, 4×
+  radius, west-facing flip) replacing only the shaded body + details —
+  telegraphs, eyes, charm/elite rings and HP bars stay; species without
+  a strip keep the procedural body. `drawEmber` and the brazier flame
+  layers use the ember/brazier strips (base-anchored, flicker-sized) with
+  the procedural dot/tongues as fallbacks when sheets are unloaded. The
+  generic `loadMingSprites()` loads all three maps once; `Image` absence
+  keeps every fallback.
 - Ming hero sprites, stage 1 (iteration 139): `drawPlayer` draws the local
   `assets/ming/` strips (idle / walk-down / dash-right / light-pulse, four
   128px frames each) when loaded, priority dash > pulse > walk > idle, feet

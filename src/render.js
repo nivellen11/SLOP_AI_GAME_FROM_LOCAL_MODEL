@@ -36,10 +36,23 @@ const HERO_SPRITES = {
   pulse: 'hero_light_pulse.png',
 };
 
-function loadHeroSprites() {
+// Ming sprite maps (docs/MING_ART_HANDOFF.md stages 1-2): every PNG is a
+// 512x128 strip of four 128x128 frames. Loaded once per map; null when
+// `Image` does not exist (headless tests) or construction fails.
+const ENEMY_SPRITES = {
+  shade: 'shade_drift.png',
+  bloom: 'bloom_pulse.png',
+  warden: 'warden_idle.png',
+};
+const PROP_SPRITES = {
+  brazier: 'brazier_flame.png',
+  ember: 'ember_twinkle.png',
+};
+
+function loadMingSprites(map) {
   if (typeof Image === 'undefined') return null;
   const sheets = {};
-  for (const [key, file] of Object.entries(HERO_SPRITES)) {
+  for (const [key, file] of Object.entries(map)) {
     try {
       const img = new Image();
       img.src = new URL(`../assets/ming/${file}`, import.meta.url).href;
@@ -93,7 +106,9 @@ export class Renderer {
     // while idle, so movement is read from position change here instead.
     this._bobPhase = 0;
     this._prevPlayer = null;
-    this.heroSprites = loadHeroSprites();
+    this.heroSprites = loadMingSprites(HERO_SPRITES);
+    this.enemySprites = loadMingSprites(ENEMY_SPRITES);
+    this.propSprites = loadMingSprites(PROP_SPRITES);
   }
 
   // Resize the backing store to the canvas's CSS size at `dpr` and
@@ -381,18 +396,27 @@ export class Renderer {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      // Two flame tongues: a tall outer flame and a smaller, brighter
-      // inner one swaying on a different phase, so the fire reads as
-      // layered rather than a single pulsing disc.
-      this.drawFlameTongue(ctx, b.x, b.y - 2,
-        BRAZIER_FLAME_HEIGHT * flicker, 10,
-        2.5 * Math.sin(this.time * 6.3 + phase),
-        ['#ff8c2e', '#ffb347', 'rgba(255, 120, 40, 0)']);
-      const innerFlicker = 1 + 0.1 * Math.sin(this.time * 11 + phase * 2);
-      this.drawFlameTongue(ctx, b.x, b.y - 2,
-        BRAZIER_FLAME_INNER_HEIGHT * innerFlicker, 6,
-        1.8 * Math.sin(this.time * 7.9 + phase + 1.3),
-        ['#fff3b0', '#ffd76a', 'rgba(255, 179, 71, 0)']);
+      // Flame: the Ming brazier strip (stage 2) anchored by its base at
+      // the coal bed, sized by the same flicker as the procedural flames;
+      // two procedural tongues as the fallback. Bowl, coals, sparks and
+      // the refuel ring below are unchanged either way.
+      const flameFrame = (Math.floor(this.time * 4) + Math.floor(phase * 10)) % 4;
+      const flameSize = 40 * flicker;
+      if (!this.drawMingSprite(ctx, this.propSprites?.brazier, flameFrame,
+        b.x - flameSize / 2, b.y - 2 - flameSize, flameSize, flameSize)) {
+        // Two flame tongues: a tall outer flame and a smaller, brighter
+        // inner one swaying on a different phase, so the fire reads as
+        // layered rather than a single pulsing disc.
+        this.drawFlameTongue(ctx, b.x, b.y - 2,
+          BRAZIER_FLAME_HEIGHT * flicker, 10,
+          2.5 * Math.sin(this.time * 6.3 + phase),
+          ['#ff8c2e', '#ffb347', 'rgba(255, 120, 40, 0)']);
+        const innerFlicker = 1 + 0.1 * Math.sin(this.time * 11 + phase * 2);
+        this.drawFlameTongue(ctx, b.x, b.y - 2,
+          BRAZIER_FLAME_INNER_HEIGHT * innerFlicker, 6,
+          1.8 * Math.sin(this.time * 7.9 + phase + 1.3),
+          ['#fff3b0', '#ffd76a', 'rgba(255, 179, 71, 0)']);
+      }
       // Ember sparks rising off the flame, fading as they climb: a short
       // upward streak with a head dot, not a static speck. Their positions
       // are a pure function of the animation clock (no RNG), so a paused
@@ -445,7 +469,30 @@ export class Renderer {
     ctx.fill();
   }
 
+  // One Ming strip frame at dest (dx, dy, dw, dh), pixelated and inside
+  // save/restore so no smoothing/transform leaks. Returns false (draw
+  // nothing) when the sheet is missing or not loaded yet, so callers fall
+  // back to their procedural layer.
+  drawMingSprite(ctx, sheet, frame, dx, dy, dw, dh, flip = false) {
+    if (!sheet || !sheet.complete || !sheet.naturalWidth) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (flip) {
+      ctx.translate(dx + dw, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sheet, frame * 128, 0, 128, 128, -dw, 0, dw, dh);
+    } else {
+      ctx.drawImage(sheet, frame * 128, 0, 128, 128, dx, dy, dw, dh);
+    }
+    ctx.restore();
+    return true;
+  }
+
   drawEmber(ctx, e) {
+    // Twinkle strip (stage 2), phase from position so embers do not pulse
+    // in lockstep; procedural glowing dot as the fallback.
+    const frame = (Math.floor(this.time * 4) + Math.floor((e.x + e.y) / 13)) % 4;
+    if (this.drawMingSprite(ctx, this.propSprites?.ember, frame, e.x - 10, e.y - 10, 20, 20)) return;
     ctx.beginPath();
     ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
     ctx.fillStyle = '#ffcf6b';
@@ -512,6 +559,15 @@ export class Renderer {
     ctx.ellipse(e.x + 2, e.y + e.radius * 0.45, e.radius * 0.9, e.radius * 0.35, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.fill();
+    // Ming sprite (stage 2) replaces the shaded body + per-type details
+    // for shade/bloom/warden only; telegraphs, eyes, charm/elite rings
+    // and the HP bar below stay, and species without a strip (dart, ...)
+    // keep the procedural body. Centred on the enemy, sized from the
+    // existing radius (transparent margins), flipped when facing west.
+    const spriteFrame = (Math.floor(this.time * 3) + Math.floor((e.x + e.y) / 37)) % 4;
+    const spriteDrawn = this.drawMingSprite(ctx, this.enemySprites?.[e.type], spriteFrame,
+      e.x - e.radius * 2, e.y - e.radius * 2, e.radius * 4, e.radius * 4, unitFaceX < 0);
+    if (!spriteDrawn) {
     ctx.beginPath();
     if (e.type === 'dart') {
       // Diamond pointing the way the dart is actually travelling, so its
@@ -556,6 +612,7 @@ export class Renderer {
       ctx.stroke();
     }
     this.drawEnemyDetails(ctx, e, unitFaceX, unitFaceY, perpUnitX, perpUnitY);
+    } // end procedural body/details (Ming sprite replaces them when loaded)
     if (e.type === 'dart' && e.dartPhase === 1) {
       // Wind-up telegraph: a pulsing ring warns the burst is coming.
       ctx.beginPath();
@@ -653,12 +710,14 @@ export class Renderer {
         ctx.lineWidth = 2;
         ctx.stroke();
       }
-      ctx.fillStyle = '#ff8ac2';
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI * 2 * i) / 6 + this.time * 2;
-        ctx.beginPath();
-        ctx.arc(e.x + Math.cos(a) * e.radius, e.y + Math.sin(a) * e.radius, 4, 0, Math.PI * 2);
-        ctx.fill();
+      if (!spriteDrawn) {
+        ctx.fillStyle = '#ff8ac2';
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI * 2 * i) / 6 + this.time * 2;
+          ctx.beginPath();
+          ctx.arc(e.x + Math.cos(a) * e.radius, e.y + Math.sin(a) * e.radius, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     if (e.hp < e.maxHp) {

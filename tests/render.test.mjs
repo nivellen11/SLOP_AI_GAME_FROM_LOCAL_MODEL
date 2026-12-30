@@ -1054,3 +1054,56 @@ test('unloaded hero sheets fall back to the procedural body', () => {
   assert.equal(heroDraws(mainCtx).length, 0, 'incomplete sheet is not drawn');
   assert.ok(mainCtx.arcs.some((a) => a.r === 14 && a.x === g.player.x), 'procedural body returns');
 });
+
+// Ming stage 2: enemy/prop strips replace silhouettes only when loaded.
+function loadedStage2Renderer() {
+  const { renderer, mainCtx } = makeRenderer();
+  const sheet = (name) => ({ complete: true, naturalWidth: 512, name });
+  renderer.enemySprites = { shade: sheet('shade'), bloom: sheet('bloom'), warden: sheet('warden') };
+  renderer.propSprites = { brazier: sheet('brazier'), ember: sheet('ember') };
+  return { renderer, mainCtx };
+}
+
+test('loaded shade sprite replaces the body, keeps eyes and HP bar', () => {
+  const { renderer, mainCtx } = loadedStage2Renderer();
+  const g = new Game(1); g.startGame();
+  const shade = { type: 'shade', x: 300, y: 300, radius: 13, hp: 2, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  renderer.drawEnemy(mainCtx, shade, g);
+  const draws = mainCtx.images.filter((a) => a[0] && a[0].name === 'shade');
+  assert.equal(draws.length, 1, 'one shade sprite draw');
+  assert.deepEqual(draws[0].slice(1), [0, 0, 128, 128, 300 - 26, 300 - 26, 52, 52],
+    'frame 0, centred on the enemy at 4x radius');
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 13),
+    'procedural body arc replaced by the sprite');
+  assert.ok(mainCtx.arcs.some((a) => a.r === 2.5), 'eyes still drawn over the sprite');
+  assert.ok(mainCtx.fillRects.some((f) => f.w === 26 && f.h === 4), 'HP bar still drawn');
+});
+
+test('loaded bloom keeps its blast ring; species without a strip stay procedural', () => {
+  const { renderer, mainCtx } = loadedStage2Renderer();
+  const g = new Game(1); g.startGame();
+  const bloom = { type: 'bloom', x: 300, y: 300, radius: 14, hp: 4, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  renderer.drawEnemy(mainCtx, bloom, g);
+  assert.equal(mainCtx.images.filter((a) => a[0] && a[0].name === 'bloom').length, 1, 'bloom sprite drawn');
+  assert.ok(mainCtx.arcs.some((a) => a.r === 72), 'blast-radius telegraph kept');
+  mainCtx.images.length = 0; mainCtx.arcs.length = 0;
+  const dart = { type: 'dart', x: 300, y: 300, radius: 12, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  renderer.drawEnemy(mainCtx, dart, g);
+  assert.equal(mainCtx.images.length, 0, 'dart has no Ming strip, no sprite draw');
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 12), 'procedural dart body drawn');
+});
+
+test('loaded ember and brazier flames draw sprites; unloaded sheets fall back', () => {
+  const { renderer, mainCtx } = loadedStage2Renderer();
+  const g = new Game(1); g.startGame();
+  renderer.time = 0;
+  renderer.drawEmber(mainCtx, { x: 200, y: 200, radius: 6 });
+  assert.equal(mainCtx.images.filter((a) => a[0] && a[0].name === 'ember').length, 1, 'ember sprite drawn');
+  renderer.drawBraziers(mainCtx, g);
+  assert.equal(mainCtx.images.filter((a) => a[0] && a[0].name === 'brazier').length, 4, 'one flame sprite per brazier');
+  renderer.propSprites.ember.complete = false;
+  mainCtx.images.length = 0; mainCtx.arcs.length = 0;
+  renderer.drawEmber(mainCtx, { x: 200, y: 200, radius: 6 });
+  assert.equal(mainCtx.images.length, 0, 'incomplete ember sheet is not drawn');
+  assert.ok(mainCtx.arcs.some((a) => a.x === 200 && a.y === 200 && a.r === 6), 'procedural ember dot returns');
+});
