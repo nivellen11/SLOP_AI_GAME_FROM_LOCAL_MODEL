@@ -2277,3 +2277,45 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 52 — Boss summons keep the furthest ring angle tried — 2026-12-30
+- **Selected improvement:** When all 8 boss-summon ring re-rolls fail
+  to reach `BOSS_SUMMON_MIN_PLAYER_DIST` (80px), `spawnEnemy()` now
+  falls back to the furthest angle tried instead of the last one.
+- **Reason:** The previous iteration left this change uncommitted
+  (verify passed but the commit stage failed), so this iteration
+  first restored a working, verifiable state and finished it rather
+  than starting a new feature. The defect itself: when the boss is
+  within ~50px of the player, no 60px ring point can usually reach
+  80px, so all re-rolls fail and the last-angle fallback averaged
+  60.7px from the player (worst 40px over 200 seeds) — a summon
+  spawning almost on top of the player despite the minimum-distance
+  rule. A try that meets the minimum still wins immediately, so the
+  common case and RNG consumption are unchanged.
+- **Changes implemented:**
+  - `src/game/game.js`: `spawnEnemy()` tracks the best (furthest)
+    candidate during the 8 re-rolls and uses it only when the final
+    position is still inside the player minimum. No tuning numbers,
+    cadence, cap, or ordinary edge spawns changed.
+  - One new test in `tests/game.test.mjs` (107 → 108 total): over
+    200 seeds with the boss 20px from the player, all 400 summons
+    average >70px from the player with worst ≥60px.
+  - `PROGRESS.md` updated (test count and implemented list).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` on the restored tree
+  (108/108); fail-before/pass-after check by temporarily restoring
+  the HEAD `src/game/game.js` — the new test failed with worst
+  40.0px, then passed again with the fix restored. No balance
+  probe: placement only changes in the all-re-rolls-fail fallback,
+  and the smoke test still passes.
+- **Verification results:** Pass, 108/108 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.

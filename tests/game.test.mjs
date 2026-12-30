@@ -338,6 +338,34 @@ test('boss summons appear on a ring around the boss, away from the player', () =
   }
 });
 
+test('boss summons keep the furthest angle tried when no ring point reaches the player minimum', () => {
+  // Regression pin: when the boss is 20px from the player, only the exact
+  // far ring point reaches BOSS_SUMMON_MIN_PLAYER_DIST (80), so all 8
+  // re-rolls almost always fail and the fallback used the last random
+  // angle — mean 60.7px from the player, worst 40px, over 200 seeds.
+  // The fallback must use the furthest angle tried (mean 78.4, worst
+  // 62.9 after the fix). A first try meeting the minimum still wins
+  // immediately, so this only changes the all-fail fallback.
+  let total = 0, sum = 0, worst = Infinity;
+  for (let seed = 0; seed < 200; seed++) {
+    const g = new Game(seed); g.startGame(); g.spawnQueue = [];
+    g.enemies = [{
+      type: 'warden', x: g.player.x + 20, y: g.player.y, radius: 30,
+      hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0,
+      touchCd: 0, dashHitId: 0, summonTimer: 0.001,
+    }];
+    g.player.invuln = 10; // isolate spawn placement from contact knockback
+    g.update(1 / 60, {});
+    for (const e of g.enemies.slice(1)) {
+      const d = Math.hypot(e.x - g.player.x, e.y - g.player.y);
+      total++; sum += d; worst = Math.min(worst, d);
+    }
+  }
+  assert.equal(total, 400, 'two summons per seed');
+  assert.ok(worst >= 60, `furthest-tried fallback keeps summons off the player (worst ${worst.toFixed(1)}px)`);
+  assert.ok(sum / total > 70, `furthest-tried fallback averages well beyond the last-angle fallback (mean ${(sum / total).toFixed(1)}px)`);
+});
+
 test('boss summons near a wall stay inside the arena', () => {
   const g = new Game(78); g.startGame(); g.spawnQueue = [];
   g.enemies = [{

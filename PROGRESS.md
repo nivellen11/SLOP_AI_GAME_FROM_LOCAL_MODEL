@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 107 automated tests (80 game + 8 input-queue + 12 render + 7 main/overlay
+- 108 automated tests (81 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -160,6 +160,12 @@ score and settings.
   pulse/dash strike this step (filtered only after the enemy loop) or by
   Thorn Glow earlier in the loop, so a boss at a full field summoned
   nothing for a step even though kills had just freed living slots.
+- Boss summons keep the furthest ring angle tried when no angle reaches
+  `BOSS_SUMMON_MIN_PLAYER_DIST` (80px) — when the boss is within ~50px
+  of the player all 8 re-rolls usually fail and the old last-angle
+  fallback averaged 60.7px (worst 40px) from the player; best-of-tried
+  averages 78.4px (worst 62.9px). A first try meeting the minimum still
+  wins immediately, so the common case and RNG consumption are unchanged.
 - Bosses draw a pulsing red warning ring when their `summonTimer` is
   within `BOSS_SUMMON_WARNING` (0.5 s) of expiring, so an incoming
   summon pair is visible before it appears on the 60px ring — like the

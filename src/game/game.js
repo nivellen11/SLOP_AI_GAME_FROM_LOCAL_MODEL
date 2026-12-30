@@ -176,12 +176,25 @@ export class Game {
     if (near) {
       // Boss summon: appear on a ring around the boss (see
       // BOSS_SUMMON_RADIUS), re-rolled to keep a minimum distance from
-      // the player so the summon is a threat, not an instant hit.
+      // the player so the summon is a threat, not an instant hit. When
+      // the boss is close to the player no ring point may reach the
+      // minimum (at 20px away only the exact far point does), so all 8
+      // re-rolls can fail; fall back to the furthest angle tried, not
+      // the last one — the last angle averaged 60.7px from the player
+      // (worst 40px) in a 200-seed probe, point-blank for a summon.
+      // A try meeting the minimum still wins immediately, so the
+      // common case and the RNG consumption are unchanged.
+      let bestX = 0, bestY = 0, bestDist = -1;
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
         x = clamp(near.x + Math.cos(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_W - def.radius);
         y = clamp(near.y + Math.sin(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_H - def.radius);
-        if (Math.hypot(x - this.player.x, y - this.player.y) >= BOSS_SUMMON_MIN_PLAYER_DIST) break;
+        const d = Math.hypot(x - this.player.x, y - this.player.y);
+        if (d >= BOSS_SUMMON_MIN_PLAYER_DIST) break;
+        if (d > bestDist) { bestDist = d; bestX = x; bestY = y; }
+      }
+      if (bestDist >= 0 && Math.hypot(x - this.player.x, y - this.player.y) < BOSS_SUMMON_MIN_PLAYER_DIST) {
+        x = bestX; y = bestY;
       }
     } else {
       // Spawn on an edge, at least 160px from the player so entry is readable.
