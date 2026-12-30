@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1683,5 +1683,109 @@ test('a pulse knocks an enemy exactly on the player away in the facing direction
     assert.equal(e.hp, 96, 'pulse still damages the coincident enemy');
     assert.equal(e.x, g.player.x + facing * 46, `knockback follows facing ${facing}`);
     assert.equal(e.y, g.player.y, 'knockback is horizontal for a coincident enemy');
+  }
+});
+
+test('invariant fuzz: bounds, cap, dead-filter and monotonic counters hold under three bot strategies', () => {
+  // The smoke test above only checks finite player/score on two seeds with
+  // one bot; most of the defects fixed in iterations 25-70 were invariant
+  // violations (dead enemies acting, field-cap overshoot, off-arena pushes,
+  // post-death effects) that a single strategy rarely triggers. This gate
+  // runs up to 600 s per run under three different strategies — a random
+  // walk with pulse/dash spam and random boons, a fleeing damaging build,
+  // and a fleeing survival build that never pulses/dashes — and asserts the
+  // simulation invariants after every step, with seed/strategy/step in the
+  // failure message so a regression points at its first violating step.
+  const strategies = {
+    random: {
+      boon: (g, rnd) => g.offeredBoons[Math.floor(rnd() * g.offeredBoons.length)],
+      input: (g, rnd) => ({
+        dx: rnd() < 0.5 ? (rnd() < 0.5 ? -1 : 1) : 0,
+        dy: rnd() < 0.5 ? (rnd() < 0.5 ? -1 : 1) : 0,
+        pulse: rnd() < 0.3,
+        dash: rnd() < 0.3,
+      }),
+    },
+    damaging: {
+      boon: (g) => ['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0],
+      input: (g) => {
+        let dx = 0, dy = 0;
+        if (g.player.charge < 25) {
+          const b = BRAZIERS.reduce((a, c) =>
+            Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(c.x - g.player.x, c.y - g.player.y) ? a : c);
+          dx = Math.sign(b.x - g.player.x); dy = Math.sign(b.y - g.player.y);
+        } else if (g.enemies.length) {
+          const e = g.enemies.reduce((a, b) =>
+            Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b);
+          dx = Math.sign(g.player.x - e.x); dy = Math.sign(g.player.y - e.y);
+          if (dx === 0) dx = 1;
+        }
+        return { dx, dy, pulse: true, dash: true };
+      },
+    },
+    survival: {
+      boon: (g) => ['wide-lantern', 'steady-flame', 'vital-ember'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0],
+      input: (g) => {
+        let dx = 0, dy = 0;
+        if (g.player.charge < 40) {
+          const b = BRAZIERS.reduce((a, c) =>
+            Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(c.x - g.player.x, c.y - g.player.y) ? a : c);
+          dx = Math.sign(b.x - g.player.x); dy = Math.sign(b.y - g.player.y);
+        } else if (g.enemies.length) {
+          const e = g.enemies.reduce((a, b) =>
+            Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b);
+          dx = Math.sign(g.player.x - e.x); dy = Math.sign(g.player.y - e.y);
+          if (dx === 0) dx = 1;
+        }
+        return { dx, dy, pulse: false, dash: false };
+      },
+    },
+  };
+  const allowedStates = ['menu', 'playing', 'paused', 'boon', 'gameover'];
+  for (const [name, strat] of Object.entries(strategies)) {
+    for (const seed of [1, 7, 42, 123]) {
+      const g = new Game(seed * 7919);
+      g.startGame();
+      let rngState = seed * 2654435761 >>> 0;
+      const rnd = () => { rngState = (rngState * 1664525 + 1013904223) >>> 0; return rngState / 4294967296; };
+      let lastScore = 0, lastKills = 0, lastWave = 0;
+      for (let t = 0; t < 60 * 600 && g.state !== 'gameover'; t++) {
+        const where = `${name} seed ${seed} step ${t}`;
+        if (g.state === 'boon') {
+          assert.equal(g.offeredBoons.length, 3, `${where}: boon offer has 3 picks`);
+          assert.equal(new Set(g.offeredBoons).size, 3, `${where}: boon picks are distinct`);
+          const pick = strat.boon(g, rnd);
+          assert.ok(g.offeredBoons.includes(pick), `${where}: bot pick is offered`);
+          assert.equal(g.chooseBoon(pick), true, `${where}: offered boon is accepted`);
+          continue;
+        }
+        if (g.state !== 'playing') continue;
+        g.update(1 / 60, strat.input(g, rnd));
+        const p = g.player;
+        assert.ok(allowedStates.includes(g.state), `${where}: state ${g.state}`);
+        assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.hp) && Number.isFinite(p.charge), `${where}: player fields finite`);
+        assert.ok(p.x >= p.radius - 1e-9 && p.x <= ARENA_W - p.radius + 1e-9, `${where}: player x ${p.x}`);
+        assert.ok(p.y >= p.radius - 1e-9 && p.y <= ARENA_H - p.radius + 1e-9, `${where}: player y ${p.y}`);
+        assert.ok(p.hp >= 0 && p.hp <= p.maxHp, `${where}: player hp ${p.hp}/${p.maxHp}`);
+        assert.ok(p.charge >= 0 && p.charge <= 100, `${where}: charge ${p.charge}`);
+        assert.ok(p.pulseCd >= 0 && p.dashCd >= 0 && p.invuln >= 0, `${where}: cooldowns ${p.pulseCd}/${p.dashCd}/${p.invuln}`);
+        assert.ok(p.dashTime >= -1 / 60 - 1e-9, `${where}: dashTime ${p.dashTime} (may cross <= 0 by one step)`);
+        assert.ok(g.pulseFlash >= 0, `${where}: pulseFlash ${g.pulseFlash}`);
+        assert.ok(g.enemies.length <= MAX_ENEMIES, `${where}: field ${g.enemies.length} over cap`);
+        for (const e of g.enemies) {
+          assert.ok(!e.dead, `${where}: dead enemy ${e.type} left in array`);
+          assert.ok(e.hp > 0, `${where}: enemy ${e.type} hp ${e.hp} <= 0 but not dead`);
+          assert.ok(Number.isFinite(e.x) && Number.isFinite(e.y) && Number.isFinite(e.hp), `${where}: enemy ${e.type} fields finite`);
+          assert.ok(e.x >= e.radius - 1e-9 && e.x <= ARENA_W - e.radius + 1e-9, `${where}: enemy ${e.type} x ${e.x}`);
+          assert.ok(e.y >= e.radius - 1e-9 && e.y <= ARENA_H - e.radius + 1e-9, `${where}: enemy ${e.type} y ${e.y}`);
+          assert.ok([0, 1, 2].includes(e.dartPhase), `${where}: dartPhase ${e.dartPhase}`);
+          assert.ok(e.spawnGrace <= 0.35 + 1e-9, `${where}: spawnGrace ${e.spawnGrace}`);
+        }
+        assert.ok(g.score >= lastScore, `${where}: score decreased`);
+        assert.ok(g.kills >= lastKills, `${where}: kills decreased`);
+        assert.ok(g.wave >= lastWave, `${where}: wave decreased`);
+        lastScore = g.score; lastKills = g.kills; lastWave = g.wave;
+      }
+    }
   }
 });

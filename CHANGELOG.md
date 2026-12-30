@@ -3199,3 +3199,48 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 71 — Invariant-fuzz gate for the simulation — 2026-12-30
+- **Selected improvement:** Added an invariant-fuzz gate to
+  `tests/game.test.mjs`: up to 600 s per run under three bot strategies
+  (random walk with pulse/dash spam, fleeing damaging build, fleeing
+  survival build), 4 seeds each, asserting after every step that
+  player/enemy positions stay in bounds, HP/charge/cooldowns stay in
+  range, the field respects `MAX_ENEMIES`, no dead enemy is left in the
+  array, dart phases and `spawnGrace` stay valid, and score/kills/wave
+  never decrease. Failure messages carry strategy, seed and step so a
+  regression points at its first violating step.
+- **Reason:** The previous iteration failed (exit code 1) with this
+  test and its `PROGRESS.md` description left uncommitted and a
+  leftover `probe71.mjs` in the tree, so this iteration first restored
+  a working, verifiable state: `npm run verify` passed 135/135 on the
+  restored tree before any new work, and the pending test was finished
+  (documented and committed) rather than a second improvement started.
+  The gate itself addresses the pattern behind most fixes since
+  iteration 25: invariant violations (dead enemies acting, field-cap
+  overshoot, off-arena pushes, post-death effects) that a single-bot
+  180 s smoke test rarely triggers. No simulation, tuning, or balance
+  behaviour changed.
+- **Changes implemented:**
+  - `tests/game.test.mjs`: the fuzz test above, plus the `MAX_ENEMIES`
+    import it asserts against. `PROGRESS.md` already described the gate
+    and updated the test count (134 → 135).
+  - Removed the leftover `probe71.mjs` scratch probe from the tree.
+- **Files affected:** `tests/game.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md` (probe71.mjs deleted).
+- **Tests executed:** restored-state `npm run verify` (135/135);
+  sensitivity re-verified in this iteration by temporarily removing
+  the final dead-filter in `src/game/game.js` (line 664) — the fuzz
+  test failed in 0.13 s — then restoring it (`git diff` clean for
+  that file); full `npm run verify` after, for the final count.
+- **Verification results:** Pass, 135/135 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed. The fuzz gate
+  passed on all 12 runs, so it found no new defect to fix.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

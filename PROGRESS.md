@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 134 automated tests (93 game + 8 input-queue + 14 render + 15 main/overlay
+- 135 automated tests (94 game + 8 input-queue + 14 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -29,6 +29,13 @@ score, best wave, and settings.
   wave 5, 85–91 kills). The previous direction-cycling bot ended 180 s
   still on wave 1 with 3 kills, so broken pulse/spawn/boon progression
   would have passed undetected.
+- An invariant-fuzz gate runs up to 600 s per run under three bot
+  strategies (random walk with pulse/dash spam, fleeing damaging build,
+  fleeing survival build) on 4 seeds each, asserting after every step:
+  player/enemy arena bounds, HP/charge bounds, field cap, dead-enemy
+  filtering, dart-phase/grace validity, and monotonic score/kills/wave.
+  Sensitivity was verified by temporarily breaking the final dead-filter,
+  which the test catches at the first violating step.
 - Pulse/dash presses are queued as simulation actions, not frame-level
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared
