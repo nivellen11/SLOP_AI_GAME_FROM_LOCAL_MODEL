@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 138 automated tests (96 game + 8 input-queue + 15 render + 15 main/overlay
+- 139 automated tests (96 game + 8 input-queue + 16 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -131,6 +131,10 @@ score, best wave, and settings.
 - The pulse flash ring is drawn at the real `derivedStats().pulseRadius`,
   so it grows with Bright Pulse stacks (182px at 4 stacks) instead of
   always showing the base 130px; pinned by stubbed-canvas render tests.
+- The pulse flash ring is drawn after the darkness overlay (still inside
+  the shake transform), so at low charge — lantern hole 90px vs pulse
+  radius 130px+ — its outer ring is not hidden under the 88%-opaque
+  darkness; pinned by a stubbed-canvas draw-order render test.
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
   75% of pulse/dash knockback, and summons skitters instead of shades;
   HP 75 on wave 10, +30 per later Husk wave.
@@ -421,7 +425,11 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
    burst pressure is unvalidated by human feel.
 6. Music ambience and richer SFX.
 7. A kiting bot that only picks damaging boons still survives 600 s
-   (waves 14–16 in the iteration-20 probe). Boss summons now spawn near
+   (waves 14–16 in the iteration-20 probe). A fresh 10-seed × 600 s probe
+   in iteration 74 (same flee/refuel-below-25 bot, damaging picks) instead
+   died on waves 4–9, so those older survival figures predate the Dart,
+   near-boss summons and light-fear weakening and must not be read as
+   "too easy" — no balance knob was changed on that basis. Boss summons now spawn near
    the boss, which pressures low-damage builds (first-pick seed 2 died on
    wave 5 instead of surviving to wave 10; survival seed 3 died on wave 8
    instead of 10) but pulse AoE still clears ring summons, so the

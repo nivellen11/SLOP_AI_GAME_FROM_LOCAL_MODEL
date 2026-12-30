@@ -3342,3 +3342,55 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 74 - Pulse flash drawn after the darkness overlay - 2026-12-30
+- **Selected improvement:** The pulse flash ring is now drawn after
+  `drawDarkness()` (still inside the screen-shake transform), instead
+  of before it.
+- **Reason:** Baseline was green (138/138) with no recorded known bugs.
+  A balance re-check first ruled out a tuning change: a fresh 10-seed
+  × 600 s probe with the damaging-pick fleeing bot (refuel below 25
+  charge) died on waves 4–9, so the "kiting bot survives at full HP"
+  figures in PROGRESS.md predate the Dart, near-boss summons and
+  light-fear weakening and do not justify making the game easier.
+  Auditing render order instead found a real feedback defect: the
+  flash was the player's only visual of how far a pulse reached
+  (iteration 15 pinned its radius), but it was drawn before the
+  darkness overlay. At low charge the lantern hole (90px at 0 charge)
+  is smaller than the pulse radius (130px+), so the outer ring sat
+  under the 88%-opaque darkness and was nearly invisible exactly when
+  the player needed to see where the pulse reached. No simulation,
+  tuning, or balance behaviour changed. Note: the loop prompt said
+  "iteration 70", but the changelog/git history was already at
+  iteration 73, so this entry continues the sequence as 74.
+- **Changes implemented:**
+  - `src/render.js`: moved the `pulseFlash` arc block to after
+    `this.drawDarkness(game)`, keeping it inside the shake transform
+    (`ctx.restore()` still follows it).
+  - One new test in `tests/render.test.mjs` (138 → 139 total) with
+    draw-order recording added to the canvas stub: the `arc:130`
+    flash entry must come after `drawImage` and before `restore`,
+    and an expired flash draws no ring. Docs updated (`PROGRESS.md`
+    implemented list, test count, and opportunity 7's stale survival
+    figures; `ARCHITECTURE.md` draw order).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `ARCHITECTURE.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (138/138); the new test before the fix (`node --test
+  tests/render.test.mjs`: 15 pass / 1 fail) and after (16/16); full
+  `npm run verify` after. No balance probe: rendering only, the
+  simulation is untouched (the 10-seed probe above was the balance
+  re-check that ruled out a tuning change, not a before/after for
+  this fix). The temporary probe scripts lived in `C:\Temp\opencode`
+  (outside the repo).
+- **Verification results:** Pass, 139/139 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the flash ring was not visually inspected in a real browser; its
+  draw order is pinned headlessly. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

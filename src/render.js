@@ -38,21 +38,26 @@ export class Renderer {
     for (const e of game.enemies) this.drawEnemy(ctx, e, game);
     this.drawPlayer(ctx, game);
     for (const p of game.particles) this.drawParticle(ctx, p);
-    if (game.pulseFlash > 0) {
-      ctx.beginPath();
-      // Use the real pulse radius (Bright Pulse stacks grow it), not the
-      // base PULSE_RADIUS: the flash is the player's only visual of how
-      // far the pulse just reached, so it must not understate stacked range.
-      ctx.arc(game.player.x, game.player.y, game.derivedStats().pulseRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 207, 107, ${game.pulseFlash * 3})`;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
     // Draw the darkness inside the shake transform, before restore: the
     // light holes are punched at the world's (shaken) positions, so drawing
     // the overlay after restore left the lantern hole fixed while the
     // player and enemies jittered around it on a hurt/explode hit.
     this.drawDarkness(game);
+    if (game.pulseFlash > 0) {
+      // Draw the flash AFTER the darkness (still inside the shake
+      // transform): the flash is the player's only visual of how far a
+      // pulse reached, and at low charge the lantern hole (90px at 0
+      // charge) is smaller than the pulse radius (130px+), so drawing it
+      // before the overlay left the outer ring under 88%-opaque darkness
+      // and nearly invisible. Use the real pulse radius (Bright Pulse
+      // stacks grow it), not the base PULSE_RADIUS, so it must not
+      // understate stacked range either.
+      ctx.beginPath();
+      ctx.arc(game.player.x, game.player.y, game.derivedStats().pulseRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 207, 107, ${game.pulseFlash * 3})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

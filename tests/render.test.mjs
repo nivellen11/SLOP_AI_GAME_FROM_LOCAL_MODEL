@@ -29,7 +29,7 @@ function makeCtx() {
     drawImage() { order.push('drawImage'); },
     rotate(a) { rotates.push(a); },
     createRadialGradient: () => gradient,
-    arc(x, y, r) { arcs.push({ x, y, r }); },
+    arc(x, y, r) { arcs.push({ x, y, r }); order.push(`arc:${r}`); },
   };
   return ctx;
 }
@@ -71,6 +71,36 @@ test('pulse flash ring grows with Bright Pulse stacks', () => {
   const radii = playerArcRadii(mainCtx, g);
   assert.ok(radii.includes(182), `flash ring at stacked 182px, got ${radii}`);
   assert.ok(!radii.includes(130), 'flash ring must not stay at the base radius');
+});
+
+test('pulse flash ring is drawn after the darkness overlay, not dimmed by it', () => {
+  // The flash is the player's only visual of how far a pulse reached
+  // (iteration 15 pinned its radius), but it was drawn before
+  // drawDarkness(): at low charge the lantern hole (90px at 0 charge)
+  // is smaller than the pulse radius (130px+), so the outer ring sat
+  // under the 88%-opaque darkness and was nearly invisible exactly
+  // when the player needed to see where the pulse reached. The flash
+  // must be drawn after the darkness drawImage (still inside the shake
+  // transform, before restore).
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.pulseFlash = 0.22;
+  renderer.draw(g);
+  const order = mainCtx.order;
+  const drawImageIdx = order.indexOf('drawImage');
+  const flashIdx = order.lastIndexOf('arc:130');
+  assert.ok(drawImageIdx >= 0, `darkness drawn, got order ${order}`);
+  assert.ok(flashIdx > drawImageIdx,
+    `flash ring after darkness (flash ${flashIdx} vs drawImage ${drawImageIdx}), got ${order}`);
+  assert.ok(flashIdx < order.lastIndexOf('restore'),
+    'flash still drawn inside the shake transform, before restore');
+  // Control: no flash at all when pulseFlash has expired.
+  mainCtx.order.length = 0;
+  g.pulseFlash = 0;
+  renderer.draw(g);
+  assert.ok(!mainCtx.order.includes('arc:130'),
+    `expired pulse draws no flash ring, got order ${mainCtx.order}`);
 });
 
 test('no pulse flash ring is drawn when pulseFlash has expired', () => {

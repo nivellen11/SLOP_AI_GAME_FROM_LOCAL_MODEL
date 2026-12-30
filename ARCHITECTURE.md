@@ -34,8 +34,9 @@ ralph.ps1             Autonomous loop runner (read-only during iterations)
   Rendering, audio, and HUD consume events; they never mutate the simulation.
 - `Renderer` draws floor → braziers → pickups → enemies → player → particles,
   then draws the darkness canvas (filled dark, `destination-out` radial holes
-  for player/braziers/embers). The lantern radius is therefore both the
-  mechanic and the picture.
+  for player/braziers/embers), then the pulse flash ring on top of the
+  darkness (still inside the shake transform) so its range reads at low
+  charge. The lantern radius is therefore both the mechanic and the picture.
 - `main.js` runs a fixed 60 Hz accumulator loop, translates input into the
   `update(dt, input)` shape, and handles overlays/boon cards/keyboard UI.
 
