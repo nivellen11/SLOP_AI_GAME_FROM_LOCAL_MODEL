@@ -19,6 +19,25 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Tetradecagon, a new auto-attack (iteration 216, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Dodecagon, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  tetradecagon distance (max projection on seven axes 180/7 degrees
+  apart) falls between `TETRADECAGON_INNER` (140) and the derived
+  `TETRADECAGON_OUTER` (190, body-touching outer edge) — the
+  Tetradecagon's seven strips with an inner cutoff, so both diagonal
+  corners are cut off and diagonal points just inside the Dodecagon's
+  inner edge such as (101,101) fall inside the ring (unlike Dodecagon)
+  while (140,0) stays below the inner edge. `TETRADECAGON_DAMAGE` 2 with
+  knockback 24, cost 7, 4.5 s `tetradecagonCd`, fires only with at
+  least `TETRADECAGON_MIN` (2) crowding the ring. Not pulse-family, so
+  acolyte-shielded enemies take it like Flare and Spark. No manual
+  key, no RNG draw. HUD chip mirrors the gate; two tetradecagon
+  outlines draw after the darkness while playing; a distinct
+  `tetradecagon` audio cue. `TETRADECAGON_OUTER_PER_STACK` and
+  `derivedStats().tetradecagonOuter` are pre-wired for a
+  Suntetradecagon evolution (next iteration).
 - Sundodecagon, the Ember Dodecagon evolution (iteration 215): a Hearth 🔥 30
   Epic boon. Each stack extends the Dodecagon outer edge by
   `DODECAGON_OUTER_PER_STACK` 15px (`derivedStats().dodecagonOuter`), at the

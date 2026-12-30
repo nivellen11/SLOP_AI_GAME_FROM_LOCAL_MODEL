@@ -793,6 +793,28 @@ export const DODECAGON_DAMAGE = 2;
 export const DODECAGON_KNOCKBACK = 24;
 export const DODECAGON_FLASH_DURATION = 0.22; // render.js dodecagon flash value
 
+// Ember Tetradecagon: a thin tetradecagonal annulus — an enemy is hit
+// when its tetradecagon distance (the max projection on seven axes
+// 180/7 degrees apart) falls between TETRADECAGON_INNER and the
+// derived TETRADECAGON_OUTER. The extra 180/7-degree axes pull the
+// diagonal in further: points just inside the Dodecagon's inner edge
+// along a diagonal (e.g. (101,101), dodec distance ~138) fall inside
+// TETRADECAGON_INNER here, while the body-touching outer edge still
+// cuts both diagonal corners. It spares the inner band the pulse
+// already covers and fires only when at least TETRADECAGON_MIN living
+// enemies crowd the ring. Not pulse-family: hits acolyte-shielded
+// enemies like Flare and Spark. No RNG draw. Evolution:
+// Suntetradecagon (TETRADECAGON_OUTER_PER_STACK pre-wired).
+export const TETRADECAGON_COST = 7;
+export const TETRADECAGON_COOLDOWN = 4.5;
+export const TETRADECAGON_INNER = 140;
+export const TETRADECAGON_OUTER = 190;
+export const TETRADECAGON_OUTER_PER_STACK = 15; // Suntetradecagon: +tetradecagon outer range per stack
+export const TETRADECAGON_MIN = 2;
+export const TETRADECAGON_DAMAGE = 2;
+export const TETRADECAGON_KNOCKBACK = 24;
+export const TETRADECAGON_FLASH_DURATION = 0.22; // render.js tetradecagon flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
