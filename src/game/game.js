@@ -9,6 +9,7 @@ import {
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
+  LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -100,6 +101,7 @@ export class Game {
     this.boonCounts = {};
     this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
+    this.lanceFlash = 0; // Radiant Lance beam flash (render only, decays in update())
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
@@ -112,7 +114,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -887,6 +889,42 @@ export class Game {
     return true;
   }
 
+  // Radiant Lance: a linear auto-attack. The caller (update()) fires it
+  // only on a pulse-ready step where no pulse and no spark fired, so it
+  // fills the long-range gap past SPARK_RANGE (or Spark's cooldown). The
+  // beam runs along lastDx/lastDy (initially east, matching facing); an
+  // enemy is hit when its body touches the corridor: projection along
+  // the axis within 0..LANCE_RANGE and perpendicular distance within
+  // LANCE_HALF_WIDTH. Not pulse-family: acolyte-shielded enemies take
+  // it. Returns false without consuming charge or cooldown when the
+  // gate fails or nothing touches the corridor.
+  doLance() {
+    const p = this.player;
+    if (p.lanceCd > 0 || p.pulseCd > 0 || p.charge < LANCE_COST) return false;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    const inCorridor = (e) => {
+      const along = (e.x - p.x) * ux + (e.y - p.y) * uy;
+      const perp = Math.abs((e.x - p.x) * uy - (e.y - p.y) * ux);
+      return along >= -e.radius && along <= LANCE_RANGE + e.radius && perp <= LANCE_HALF_WIDTH + e.radius;
+    };
+    if (!this.enemies.some((e) => !e.dead && inCorridor(e))) return false;
+    p.charge -= LANCE_COST;
+    p.lanceCd = LANCE_COOLDOWN;
+    this.lanceFlash = LANCE_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-beam
+      if (inCorridor(e)) {
+        hit++;
+        this.damageEnemy(e, LANCE_DAMAGE, ux, uy, LANCE_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('lance', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -927,8 +965,10 @@ export class Game {
     p.sparkCd = Math.max(0, p.sparkCd - dt);
     p.lashCd = Math.max(0, p.lashCd - dt);
     p.reprisalCd = Math.max(0, p.reprisalCd - dt);
+    p.lanceCd = Math.max(0, p.lanceCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
+    this.lanceFlash = Math.max(0, this.lanceFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1064,7 +1104,7 @@ export class Game {
     // while the pulse is on cooldown and no flare fired this step, at
     // the weakest enemy within LASH_RANGE. doLash() rechecks
     // cooldown/charge/weakness.
-    if (!pulsed && !flared && p.pulseCd > 0) this.doLash();
+    const lashed = !pulsed && !flared && p.pulseCd > 0 && this.doLash();
 
     if (this.state !== 'playing') {
       // A lash killed a bloom whose explosion ended the run: same
@@ -1077,10 +1117,23 @@ export class Game {
     // L-058): it fires only on a pulse-ready step where no pulse fired
     // (an enemy within SPARK_RANGE but beyond pulseRadius), so it never
     // competes with a pulse. doSpark() rechecks cooldown/charge/range.
-    if (!pulsed && p.pulseCd <= 0) this.doSpark();
+    const sparked = !pulsed && p.pulseCd <= 0 && this.doSpark();
 
     if (this.state !== 'playing') {
       // A spark killed a bloom whose explosion ended the run: same
+      // stop-the-step rule as after the auto-pulse above.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
+
+    // Radiant Lance fills the long-range gap past Chain Spark: a beam
+    // along the last movement direction, only on a pulse-ready step
+    // where no pulse or spark fired. doLance() rechecks cooldown/charge
+    // and the corridor.
+    if (!pulsed && !sparked && p.pulseCd <= 0) this.doLance();
+
+    if (this.state !== 'playing') {
+      // A lance killed a bloom whose explosion ended the run: same
       // stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;

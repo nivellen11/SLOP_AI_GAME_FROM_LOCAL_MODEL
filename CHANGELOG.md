@@ -6826,3 +6826,51 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Counterflare has no audio distinction
   (the `reprisal` event already has a cue, but widened bursts sound
   the same); late-game burst coverage is unprobed by playtest.
+
+## Iteration 148 - Radiant Lance, linear auto-attack - 2026-12-30
+- **Selected improvement:** Radiant Lance, a new auto-attack
+  continuing the P0b attack-expansion direction past the L-056-L-059
+  set and the Lash/Reprisal additions.
+- **Reason:** Every auto-attack was radial (pulse, reprisal), conical
+  (Flare), chain (Spark), or single-target (Lash). A linear beam
+  along the last movement direction adds a targeting shape that
+  rewards facing/positioning, and a pulse-ready, post-Spark window
+  (past SPARK_RANGE) lets it fill a gap without pre-empting the pulse
+  or Spark.
+- **Changes implemented:**
+  - `src/game/constants.js`: `LANCE_COST` 8, `LANCE_COOLDOWN` 4,
+    `LANCE_RANGE` 260, `LANCE_HALF_WIDTH` 18, `LANCE_DAMAGE` 2,
+    `LANCE_KNOCKBACK` 22, `LANCE_FLASH_DURATION` 0.18.
+  - `src/game/game.js`: `lanceCd` on the player and a `lanceFlash`
+    timer, both decremented in `update()`; `doLance()` gates on
+    cooldown / pulse-ready / charge and a non-empty corridor, then
+    damages every corridor enemy with knockback along the beam,
+    ignoring the acolyte shield like Flare/Spark, with death-step
+    guards. `update()` calls it only when no pulse and no spark fired
+    this step. No RNG draw.
+  - Presentation: `lance-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a beam flash drawn after the
+    darkness only while playing (`src/render.js`), and a distinct
+    `lance` audio cue (`src/audio.js`).
+  - Tests: two game tests pin corridor hits (on-axis and down-range)
+    vs off-axis/behind/beyond-range misses, cost/cooldown/flash/event,
+    and the pulse-cooldown/cooldown/charge/empty-corridor gates; one
+    render test pins the east beam endpoint and the playing-only rule.
+    Three existing tests hold `lanceCd = 99` to isolate their subject
+    (Chain Spark gates, shielded-only pulse trigger, Thorn Glow
+    post-move), following the flare/lash hold pattern.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (170/170), `tests/main.test.mjs` + `tests/render.test.mjs` +
+  `tests/audio.test.mjs` (101/101, then render 53/53 with the new
+  pin); full `npm run verify` (syntax check + full suite incl. the
+  180-second headless smoke test) - see verification result below.
+- **Verification results:** Pass - 340/340, `VERIFY OK`. No visual
+  verification claimed: headless only; the beam flash
+  is pinned by stubbed-canvas render tests, not inspected in a
+  browser.
+- **Remaining limitations:** Lance has no boon evolution yet; its
+  corridor width/damage balance is unprobed by human playtest.

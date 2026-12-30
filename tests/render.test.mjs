@@ -192,6 +192,21 @@ test('pulse flash ring is drawn after the darkness overlay, not dimmed by it', (
     `expired pulse draws no flash ring, got order ${mainCtx.order}`);
 });
 
+test('lance flash beams east from the player at LANCE_RANGE only while playing', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.player.lastDx = 1; g.player.lastDy = 0; g.lanceFlash = 0.18;
+  renderer.draw(g);
+  assert.ok(mainCtx.segments.some((s) => s.kind === 'lineTo' && s.x === 740 && s.y === 300),
+    `beam endpoint at player + 260px east, got ${JSON.stringify(mainCtx.segments.filter((s) => s.kind === 'lineTo'))}`);
+  mainCtx.segments.length = 0;
+  g.state = 'boon'; // lanceFlash decays only in update(), so it must not draw frozen
+  renderer.draw(g);
+  assert.ok(!mainCtx.segments.some((s) => s.kind === 'lineTo' && s.x === 740 && s.y === 300),
+    'no frozen beam outside playing');
+});
+
 test('no pulse flash ring is drawn when pulseFlash has expired', () => {
   const { renderer, mainCtx } = makeRenderer();
   const g = new Game(1); g.startGame();

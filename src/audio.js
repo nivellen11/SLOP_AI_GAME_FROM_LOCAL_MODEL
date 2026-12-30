@@ -106,6 +106,9 @@ export class AudioEngine {
       // Ember Reprisal answers a landed hit, so its cue layers after the
       // hurt tone: a sharp high ping distinct from the pulse thud.
       case 'reprisal': this.tone(1250, 700, 0.12, 'triangle', 0.35); break;
+      // Radiant Lance: a fast falling zap, distinct from the pulse thud
+      // and the reprisal ping.
+      case 'lance': this.tone(1600, 500, 0.14, 'square', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

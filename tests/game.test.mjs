@@ -392,6 +392,48 @@ test('Solar Lash waits while the pulse is ready, on cooldown, or below LASH_COST
   assert.equal(g.enemies[0].hp, 3, 'no lash on an enemy above LASH_MAX_HP');
 });
 
+test('Radiant Lance beams the corridor ahead and misses off-axis, behind, and beyond range', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 0; // pulse-ready: lance's window
+  g.player.sparkCd = 99; // hold Chain Spark: it would pre-empt the beam
+  g.player.lastDx = 1; g.player.lastDy = 0; // beam east
+  const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const near = mk(180, 0), far = mk(240, 10), offAxis = mk(200, 60), behind = mk(-180, 0), tooFar = mk(320, 0);
+  g.enemies.push(near, far, offAxis, behind, tooFar);
+  g.update(1 / 60, {});
+  assert.equal(near.hp, 97, 'enemy on the axis takes LANCE_DAMAGE');
+  assert.equal(far.hp, 97, 'enemy down the corridor takes LANCE_DAMAGE');
+  assert.equal(offAxis.hp, 99, 'enemy off the corridor is untouched');
+  assert.equal(behind.hp, 99, 'enemy behind the player is untouched');
+  assert.equal(tooFar.hp, 99, 'enemy beyond LANCE_RANGE is untouched');
+  assert.ok(g.player.lanceCd > 0, 'lance sets its cooldown');
+  assert.ok(g.player.charge < 100, 'lance spends LANCE_COST');
+  assert.ok(g.lanceFlash > 0, 'lance sets its render flash');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'lance' && ev.hit === 2), 'lance emits hit count');
+});
+
+test('Radiant Lance waits while the pulse is on cooldown, on cooldown, below LANCE_COST, or with nothing in the corridor', () => {
+  const mk = (g, dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; return g; };
+  let g = fresh(); g.player.pulseCd = 1;
+  g.enemies.push(mk(g, 180, 0)); // beyond pulse radius, in the east corridor
+  g.update(1 / 60, {});
+  assert.equal(g.player.lanceCd, 0, 'lance waits for a pulse-ready step');
+  g = fresh(); g.player.pulseCd = 0; g.player.lanceCd = 1;
+  g.enemies.push(mk(g, 180, 0)); // beyond pulse radius, in the east corridor
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no lance on cooldown');
+  g = fresh(); g.player.pulseCd = 0; g.player.charge = 7;
+  g.enemies.push(mk(g, 180, 0)); // beyond pulse radius, in the east corridor
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no lance below LANCE_COST');
+  g = fresh(); g.player.pulseCd = 0;
+  g.enemies.push(mk(g, 200, 60)); // beyond pulse radius, off the east corridor
+  g.update(1 / 60, {});
+  assert.equal(g.player.lanceCd, 0, 'lance waits when nothing touches the corridor');
+  assert.equal(g.enemies[0].hp, 99, 'off-corridor enemy untouched');
+});
+
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
@@ -507,6 +549,7 @@ test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {
 test('Chain Spark does not fire on cooldown, below SPARK_COST, out of range, or on a pulse step', () => {
   const fresh = () => {
     const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.pulseCd = 0;
+    g.player.lanceCd = 99; // hold Radiant Lance: it would beam the 150px target
     g.mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     return g;
   };
@@ -1627,7 +1670,7 @@ test('a pulse and an echo spare shielded enemies but hit the acolyte', () => {
 test('the auto-pulse trigger ignores shielded-only targets', () => {
   const g = new Game(66); g.startGame(); g.spawnQueue = [];
   g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.pulseCd = 0;
-  g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.player.flareCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; // hold lance: it ignores the shield
   // Shade is in pulse range (110px) but 110px from an acolyte that is
   // 220px from the player, so the only in-range target is shielded.
   g.enemies = [
@@ -2293,6 +2336,7 @@ test('thorn glow uses the post-move position', () => {
   // +262px moves 16.7px in one step at 1000 px/s (darkness, full speed)
   // into the light: Thorn Glow must burn it this step, not next.
   const g = new Game(45); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.lanceCd = 99; // hold Radiant Lance: its knockback would push the enemy back out
   const e = { type: 'shade', x: g.player.x + 262, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 1000, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   g.update(1 / 60, {});

@@ -177,6 +177,17 @@ with no meta bonuses.
   `REPRISAL_RADIUS_PER_STACK` 25px (`derivedStats().reprisalRadius`),
   at the same cost, cooldown, damage and knockback. No stack means the
   original 130px burst; no RNG change.
+- Radiant Lance, a new auto-attack (iteration 148, continuing the P0b
+  direction past L-059): on a pulse-ready step where no pulse and no
+  Chain Spark fired, it beams along the last movement direction
+  (`lastDx`/`lastDy`, initially east) — every living enemy whose body
+  touches the corridor (projection 0..`LANCE_RANGE` 260, perpendicular
+  within `LANCE_HALF_WIDTH` 18) takes `LANCE_DAMAGE` 2 with knockback 22
+  along the beam, cost 8, 4 s `lanceCd`. A linear shape none of the
+  radial/cone/chain attacks have; it ignores the acolyte shield like
+  Flare and Spark. No manual key, no RNG draw. HUD chip mirrors the
+  gate; a beam flash draws after the darkness while playing; a distinct
+  `lance` audio cue.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

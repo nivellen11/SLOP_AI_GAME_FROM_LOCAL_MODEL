@@ -180,6 +180,23 @@ export const REPRISAL_RADIUS_PER_STACK = 25; // Counterflare: +burst radius per 
 export const REPRISAL_DAMAGE = 2;
 export const REPRISAL_KNOCKBACK = 25;
 
+// Radiant Lance: a linear auto-attack fired on a pulse-ready step when
+// no pulse and no Chain Spark fired (an enemy in the corridor but beyond
+// SPARK_RANGE, or Spark on cooldown), along the player's last movement
+// direction (lastDx/lastDy, initially east). It hits every living enemy
+// whose body touches the corridor — projection 0..LANCE_RANGE along the
+// axis and perpendicular distance within LANCE_HALF_WIDTH — unlike the
+// radial pulse/reprisal, the cone flare, and the chain spark. Not
+// pulse-family: acolyte-shielded enemies take it like Flare and Spark.
+// No RNG draw.
+export const LANCE_COST = 8;
+export const LANCE_COOLDOWN = 4;
+export const LANCE_RANGE = 260;
+export const LANCE_HALF_WIDTH = 18;
+export const LANCE_DAMAGE = 2;
+export const LANCE_KNOCKBACK = 22;
+export const LANCE_FLASH_DURATION = 0.18; // render.js beam flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

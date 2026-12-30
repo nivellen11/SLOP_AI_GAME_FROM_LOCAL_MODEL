@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, LASH_COST, REPRISAL_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, LASH_COST, REPRISAL_COST, LANCE_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
 import { activeSynergies, boonById, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), lashCd: $('lash-cd'), reprisalCd: $('reprisal-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), lashCd: $('lash-cd'), reprisalCd: $('reprisal-cd'), lanceCd: $('lance-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
@@ -615,6 +615,16 @@ function updateHUD() {
     : p.charge < REPRISAL_COST
       ? `Reprisal needs ${Math.ceil(REPRISAL_COST - p.charge)}% more light`
       : 'Reprisal ready';
+  // Mirror the auto-lance gate: lance needs its own cooldown, a
+  // pulse-ready step, and LANCE_COST charge. It beams along the last
+  // movement direction on its own — no key to press.
+  els.lanceCd.textContent = p.lanceCd > 0
+    ? `Lance ${p.lanceCd.toFixed(1)}s`
+    : p.pulseCd > 0
+      ? 'Lance armed'
+      : p.charge < LANCE_COST
+        ? `Lance needs ${Math.ceil(LANCE_COST - p.charge)}% more light`
+        : 'Lance ready';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
   // boss is outside the lantern, leaving no always-visible progress
