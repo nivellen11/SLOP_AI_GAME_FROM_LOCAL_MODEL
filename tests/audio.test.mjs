@@ -86,6 +86,36 @@ test('starting a run plays a two-note motif', () => {
     'second note is delayed, not simultaneous');
 });
 
+test('a pulse that hits nothing plays only the whoosh', () => {
+  // doPulse() emits { hit } on every pulse; with no hit data (or hit 0)
+  // the cue must stay the plain sweep, so a connecting pulse is
+  // distinguishable by ear from a whiffed one.
+  const engine = makeEngine();
+  engine.play('pulse');
+  assert.equal(oscillators.length, 1, 'one oscillator for a pulse with no hit data');
+  assert.equal(oscillators[0].frequency.start, 420);
+  assert.equal(oscillators[0].frequency.end, 90);
+  engine.play('pulse', { hit: 0 });
+  assert.equal(oscillators.length, 2, 'hit 0 adds no thud');
+});
+
+test('a pulse that hits enemies adds a simultaneous thud', () => {
+  // handleEvents() forwards the whole event, so doPulse()'s hit count
+  // reaches play(); a hit > 0 must layer a low thud on the whoosh
+  // instead of sounding identical to a miss.
+  const engine = makeEngine();
+  engine.play('pulse', { hit: 3 });
+  assert.equal(oscillators.length, 2, 'whoosh plus thud when the pulse connects');
+  assert.equal(oscillators[1].frequency.start, 180);
+  assert.equal(oscillators[1].frequency.end, 60);
+  assert.equal(oscillators[1].type, 'triangle');
+  assert.equal(oscillators[1].startedAt, oscillators[0].startedAt,
+    'thud sounds with the whoosh, not as a delayed echo');
+  engine.setMuted(true);
+  engine.play('pulse', { hit: 3 });
+  assert.equal(oscillators.length, 2, 'muted hit pulse stays silent');
+});
+
 test('muted and unknown events produce no sound', () => {
   const engine = makeEngine();
   engine.setMuted(true);

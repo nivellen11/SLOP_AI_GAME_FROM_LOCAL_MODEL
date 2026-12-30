@@ -37,7 +37,7 @@ export class AudioEngine {
     osc.stop(t0 + duration + 0.02);
   }
 
-  play(eventType) {
+  play(eventType, data = {}) {
     if (!this.ctx || this.muted) return;
     switch (eventType) {
       // 'start' and 'wave' are emitted by every run (startGame/startWave),
@@ -46,7 +46,13 @@ export class AudioEngine {
       // rising motif for the run opening, a soft sweep per new wave.
       case 'start': [262, 392].forEach((f, i) => this.tone(f, f, 0.16, 'triangle', 0.35, i * 0.09)); break;
       case 'wave': this.tone(300, 420, 0.15, 'sine', 0.3); break;
-      case 'pulse': this.tone(420, 90, 0.22, 'sine', 0.6); break;
+      // The whoosh alone sounds the same whether the pulse connected or
+      // whiffed; doPulse() emits { hit }, so a connecting pulse layers a
+      // low thud on the same instant — hit-or-miss readable by ear.
+      case 'pulse':
+        this.tone(420, 90, 0.22, 'sine', 0.6);
+        if (data.hit > 0) this.tone(180, 60, 0.15, 'triangle', 0.35);
+        break;
       case 'dash': this.tone(220, 660, 0.14, 'triangle', 0.3); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;

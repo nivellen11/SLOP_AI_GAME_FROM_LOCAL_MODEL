@@ -135,7 +135,10 @@ function renderBoons() {
 
 function handleEvents() {
   for (const ev of game.drainEvents()) {
-    audio.play(ev.type);
+    // Forward the whole event, not just its type: doPulse()'s { hit }
+    // count is what lets audio.js distinguish a connecting pulse from
+    // a whiffed one.
+    audio.play(ev.type, ev);
     if (ev.type === 'hurt' && settings.shake) shake = Math.max(shake, 10);
     if (ev.type === 'explode' && settings.shake) shake = Math.max(shake, 8);
     if (ev.type === 'gameover') {

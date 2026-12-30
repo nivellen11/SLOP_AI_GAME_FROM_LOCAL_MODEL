@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 169 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 4 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
+- 171 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 6 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -239,6 +239,12 @@ score, best wave, and settings.
   motif) and `wave` (soft rising sweep) previously fell through
   `AudioEngine.play()`'s switch silently, the only two silent events; pinned
   by the first audio tests (`tests/audio.test.mjs`, stubbed `AudioContext`).
+- A connecting pulse sounds different from a whiffed one: `doPulse()` already
+  emitted `{ hit }`, but `handleEvents()` forwarded only the event type, so
+  every pulse played the same whoosh. `handleEvents()` now forwards the whole
+  event and `AudioEngine.play()` layers a low thud on the whoosh when
+  `hit > 0` (hit 0 / no data stays whoosh-only); pinned by stubbed-`AudioContext`
+  tests.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Blooms draw a faint ring at `BLOOM_BLAST_PLAYER_RADIUS` (72px, the
   strict player-blast radius in `explode()`), so killing a bloom next

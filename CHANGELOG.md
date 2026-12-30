@@ -4349,3 +4349,51 @@ Append-only history. Newest entries at the bottom.
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted; probe scripts and the temporary screenshot copy were
   removed before commit.
+
+## Iteration 93 — Pulse hit feedback: connecting pulses thud — 2026-12-30
+- **Selected improvement:** A pulse that hits enemies now layers a low
+  thud on the whoosh, so hit-or-miss is readable by ear. (The loop
+  prompt said "iteration 11", but the changelog/git history was already
+  at iteration 92, so this entry continues the sequence as 93.)
+  Restoration first: the baseline was re-verified green before any
+  change — `npm run verify` passed 169/169, so the previous
+  iteration's exit-1 failure left no broken tree to repair; the
+  pre-existing uncommitted runner-hardening changes were left
+  untouched, as in every recent iteration.
+- **Reason:** Baseline was green with no recorded known bugs. Auditing
+  the event/audio path found a feedback gap of the same class as
+  iterations 15/19/23: `doPulse()` already emits `{ hit }`, but
+  `handleEvents()` forwarded only `ev.type` to `audio.play()`, so a
+  pulse that connected with five enemies sounded identical to one
+  that hit nothing — the player had to watch the ring to know.
+- **Changes implemented:**
+  - `src/audio.js`: `play(eventType, data = {})`; the `pulse` case
+    keeps the 420→90 sine whoosh and, when `data.hit > 0`, adds a
+    simultaneous 180→60 triangle thud. Hit 0 and calls with no data
+    stay whoosh-only, so existing callers are unchanged.
+  - `src/main.js`: `handleEvents()` now forwards the whole event
+    (`audio.play(ev.type, ev)`), carrying `{ hit }` to the audio
+    engine. No simulation, tuning, or balance behaviour changed.
+  - Two new tests in `tests/audio.test.mjs` (stubbed
+    `AudioContext`): no-data/hit-0 pulses play one oscillator; a
+    hit-3 pulse plays whoosh + simultaneous thud (same `startedAt`),
+    and a muted hit pulse stays silent.
+- **Files affected:** `src/audio.js`, `src/main.js`,
+  `tests/audio.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** new tests first against the old code (5 pass /
+  1 fail — the hit pulse produced 1 oscillator instead of 2), then
+  `node --test tests/audio.test.mjs tests/main.test.mjs` (25/25) and
+  full `npm run verify` (syntax check + 171 tests incl. the
+  180-second headless smoke test and the browser tests).
+- **Verification results:** Pass, 171/171. Headless only: the audio
+  cue is pinned via the stubbed `AudioContext` oscillator records;
+  no browser was used to hear the cue and no listening quality is
+  claimed. The `main.js` forwarding line is exercised by the full
+  suite through the real `handleEvents()` path (audio inert without
+  an `AudioContext` there).
+- **Remaining limitations:** The thud does not scale with hit count
+  (any hit sounds the same); dash-strike hits still have no distinct
+  cue. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.
