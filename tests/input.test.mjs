@@ -12,7 +12,8 @@ function makeInput() {
   const input = new Input({ addEventListener: () => {} });
   const keydown = (code) => handlers.keydown({ code, preventDefault() {} });
   const keyup = (code) => handlers.keyup({ code });
-  return { input, keydown, keyup };
+  const blur = () => handlers.blur();
+  return { input, keydown, keyup, blur };
 }
 
 test('frame-level presses are edge-triggered and cleared by consume()', () => {
@@ -72,4 +73,24 @@ test('consumeActions() drops queued actions (pause/boon guard)', () => {
   input.consumeActions();
   assert.equal(input.takeAction('Space'), false);
   assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false);
+});
+
+test('window blur clears held keys and queued presses (missed keyup)', () => {
+  // Alt-tabbing while holding a movement key sends the keyup to the other
+  // window, so without a blur handler the key stays stuck and the player
+  // drifts into enemies on return; a queued pulse would fire stale too.
+  const { input, keydown, blur } = makeInput();
+  keydown('KeyD');
+  keydown('ArrowUp');
+  keydown('Space');
+  keydown('KeyP');
+  assert.equal(input.dx, 1, 'KeyD held before blur');
+  assert.equal(input.dy, -1, 'ArrowUp held before blur');
+  blur();
+  assert.equal(input.dx, 0, 'blur releases held movement keys');
+  assert.equal(input.dy, 0, 'blur releases held movement keys');
+  assert.equal(input.wasPressed('KeyP'), false, 'blur drops frame-level presses');
+  assert.equal(input.takeAction('Space'), false, 'blur drops queued actions');
+  keydown('KeyD');
+  assert.equal(input.dx, 1, 'input still works for fresh presses after blur');
 });

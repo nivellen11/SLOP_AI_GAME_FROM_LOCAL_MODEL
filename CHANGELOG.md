@@ -2031,3 +2031,56 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 47 - Window blur clears input and pauses - 2026-12-30
+- **Selected improvement:** Losing window focus now clears all input
+  state and pauses a run in play.
+- **Reason:** Baseline was green (99/99) with no recorded known bugs.
+  An input-layer audit found `Input` registered `keydown`/`keyup` but
+  no `blur` handler: alt-tabbing while holding a movement key sends
+  the `keyup` to the other window, so the key stayed stuck in `keys`
+  and the player drifted into enemies on return, while a queued
+  Space/Shift could fire stale. A temporary probe confirmed it:
+  handlers were only `keydown, keyup`, and after a missed keyup `dx`
+  was still 1 with Space still queued. `main.js` also let the
+  simulation keep running unattended while unfocused. The settled
+  dash-final-step and pulse/dash-atomicity semantics were left alone.
+- **Changes implemented:**
+  - `src/input.js`: a `window` `blur` listener clears `keys`,
+    `pressed`, and `actionPressed`, so no held or queued press
+    survives a focus switch.
+  - `src/main.js`: a `window` `blur` listener pauses via the existing
+    `togglePause()` path when `game.state === 'playing'` only, so a
+    blur over a boon choice or the menu does nothing.
+  - Two new tests (99 -> 101 total): an input test that a blur
+    releases held movement keys, drops frame-level and queued
+    presses, and that fresh presses still work afterwards; and a
+    main test driving the real `frame()` loop that a blur pauses a
+    run in play (pause overlay shown, second blur does not resume)
+    and the resume button restores play. Both failed before the fix
+    (11 pass / 2 fail) and pass after. Docs updated (`PROGRESS.md`).
+  - No simulation, tuning, or balance behaviour changed; the
+    presentation layer only.
+- **Files affected:** `src/input.js`, `src/main.js`,
+  `tests/input.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (99/99); temporary blur probe before (no handler, stuck `dx`,
+  stale queued Space); the two new tests before the fix (2 fail)
+  and after (`node --test tests/input.test.mjs tests/main.test.mjs`,
+  13/13); full `npm run verify` after. No balance probe: the
+  simulation is untouched. The temporary probe script was deleted
+  before commit.
+- **Verification results:** Pass, 101/101 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so real alt-tab focus behaviour was not exercised in
+  a browser; the blur handlers are pinned headlessly through the
+  real `Input` and `frame()` paths. No visual quality is claimed.
+- **Remaining limitations:** Focus-loss handling is `window` `blur`
+  only; no `visibilitychange` wiring (hidden tabs already stop
+  `requestAnimationFrame`, so the simulation cannot fast-forward).
+  Dash-strike damage and Dart burst pressure remain unvalidated by
+  human feel; no Playwright/browser verification exists yet. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

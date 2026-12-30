@@ -203,3 +203,19 @@ test('starting a run blurs the active button so Enter/Space cannot re-trigger it
   assert.equal(game.state, 'playing', 'run still starts');
   globalThis.document.activeElement = undefined;
 });
+
+test('losing window focus pauses a run in play', () => {
+  // Alt-tabbing mid-run must not leave the simulation running unattended
+  // while the player is away; blur pauses (same path as P/Esc), and a
+  // blur outside 'playing' must not pop the pause overlay over a boon
+  // choice or the menu.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused', 'blur pauses a run in play');
+  assert.ok(!byId.get('pause').classList.contains('hidden'), 'pause overlay shown on blur');
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused', 'a second blur does not resume or double-pause');
+  // Resume via the real handler so the shared game is left playing.
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'resume button restores play');
+});

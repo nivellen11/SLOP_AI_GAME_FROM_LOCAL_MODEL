@@ -31,6 +31,15 @@ export class Input {
       }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    // Alt-tabbing while holding a key sends the keyup to the other window,
+    // so without this the key stays stuck in `keys` and the player drifts
+    // into enemies on return. Blur is the only signal the game gets, so
+    // drop every held/queued press; main.js also pauses on blur.
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.pressed.clear();
+      this.actionPressed.clear();
+    });
   }
 
   get dx() {

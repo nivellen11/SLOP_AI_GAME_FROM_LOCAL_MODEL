@@ -202,6 +202,13 @@ export function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Losing focus (alt-tab) pauses a run in play, so the simulation does not
+// keep running unattended while the player is away; Input clears held
+// keys on the same event so no keyup is missed across the switch.
+window.addEventListener('blur', () => {
+  if (game.state === 'playing') togglePause();
+});
+
 $('start-btn').addEventListener('click', startGame);
 $('resume-btn').addEventListener('click', () => { audio.unlock(); game.resume(); showOverlay(null); });
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
