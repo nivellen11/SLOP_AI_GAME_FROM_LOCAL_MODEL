@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_META_BONUSES, META_KEY, META_VERSION, ashesForRun, bankRun,
-  defaultMetaSave, metaBonuses, sanitizeMetaSave,
+  DEFAULT_META_BONUSES, META_KEY, META_VERSION, ashesForRun, buyUpgrade, bankRun,
+  defaultMetaSave, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave,
 } from '../src/game/meta.js';
 
 // Meta skeleton (roadmap L-005): pure rules only — main.js owns the
@@ -63,4 +63,41 @@ test('metaBonuses scale per rank and cap at maxRank', () => {
   const bonuses = metaBonuses(null);
   bonuses.maxHpBonus = 99;
   assert.equal(DEFAULT_META_BONUSES.maxHpBonus, 0, 'metaBonuses returns a fresh object');
+});
+
+test('nextUpgradeCost escalates per rank and is null when maxed or unknown', () => {
+  assert.equal(nextUpgradeCost(null, 'hardy-heart'), 10, 'fresh save: first rank costs 10');
+  assert.equal(nextUpgradeCost({ ashes: 99, upgrades: { 'hardy-heart': 1 } }, 'hardy-heart'), 25);
+  assert.equal(nextUpgradeCost({ ashes: 99, upgrades: { 'hardy-heart': 2 } }, 'hardy-heart'), 50);
+  assert.equal(nextUpgradeCost({ ashes: 99, upgrades: { 'hardy-heart': 3 } }, 'hardy-heart'), null, 'maxed');
+  assert.equal(nextUpgradeCost(null, 'no-such-upgrade'), null, 'unknown id');
+});
+
+test('buyUpgrade deducts, raises rank, and rejects maxed, unknown and unaffordable buys', () => {
+  const rich = { ...defaultMetaSave(), ashes: 100 };
+  const bought = buyUpgrade(rich, 'lantern-focus');
+  assert.deepEqual(bought, {
+    version: META_VERSION, ashes: 90, runs: 0,
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0 },
+  }, 'buy deducts the rank-1 cost and raises only that upgrade');
+  assert.equal(rich.ashes, 100, 'input save is untouched');
+  assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 9 }, 'hardy-heart'), null, 'insufficient Ashes');
+  assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 100, upgrades: { 'hardy-heart': 3 } }, 'hardy-heart'), null, 'maxed');
+  assert.equal(buyUpgrade(rich, 'no-such-upgrade'), null, 'unknown id');
+  // Escalating: the second rank costs 25, not another 10.
+  assert.equal(buyUpgrade(bought, 'lantern-focus').ashes, 65);
+});
+
+test('nextUnlock picks the cheapest unmaxed rank, or null when all maxed', () => {
+  assert.deepEqual(nextUnlock(null), { id: 'hardy-heart', name: 'Hardy Heart', rank: 1, cost: 10 },
+    'fresh save: first upgrade in table order at the shared first-rank cost');
+  assert.deepEqual(nextUnlock({ upgrades: { 'hardy-heart': 1 } }),
+    { id: 'lantern-focus', name: 'Lantern Focus', rank: 1, cost: 10 },
+    'a raised upgrade drops out of the cheapest hint');
+  assert.deepEqual(nextUnlock({ upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 1 } }),
+    { id: 'warm-braziers', name: 'Warm Braziers', rank: 2, cost: 25 },
+    'cheapest remaining rank wins over a pricier later rank of another upgrade');
+  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99 } }), null,
+    'all maxed (ranks clamped) means no next unlock');
+  assert.deepEqual(nextUnlock('corrupt'), nextUnlock(null), 'corrupt saves fall back like the other rules');
 });

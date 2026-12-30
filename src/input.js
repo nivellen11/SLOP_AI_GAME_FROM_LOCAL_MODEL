@@ -98,6 +98,9 @@ export class Input {
   // without auto-repeat: A queues a pulse, B a dash, and Start adds both
   // KeyP (pause/resume) and Enter (start) — frame()'s state checks make
   // the two mutually exclusive, so Start does exactly one of them.
+  // D-pad directions and A/B also add Pad* frame-level codes so menus
+  // (the Hearth screen) can navigate/activate on rising edges instead
+  // of the level-based padDx/padDy movement axes.
   pollGamepad() {
     const pad = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
       ? navigator.getGamepads()?.find((p) => p && p.connected !== false) ?? null
@@ -111,8 +114,17 @@ export class Input {
     this.padDy = pressed(12) || pressed(13) ? (pressed(13) ? 1 : 0) - (pressed(12) ? 1 : 0) : axis(1);
     const now = new Set();
     buttons.forEach((b, i) => { if (b?.pressed) now.add(i); });
-    if (now.has(0) && !this._padPrevButtons.has(0)) this.actionPressed.add('Space');
-    if (now.has(1) && !this._padPrevButtons.has(1)) this.actionPressed.add('ShiftLeft');
+    if (now.has(0) && !this._padPrevButtons.has(0)) {
+      this.actionPressed.add('Space');
+      this.pressed.add('PadA');
+    }
+    if (now.has(1) && !this._padPrevButtons.has(1)) {
+      this.actionPressed.add('ShiftLeft');
+      this.pressed.add('PadB');
+    }
+    for (const [index, code] of [[12, 'PadUp'], [13, 'PadDown'], [14, 'PadLeft'], [15, 'PadRight']]) {
+      if (now.has(index) && !this._padPrevButtons.has(index)) this.pressed.add(code);
+    }
     if (now.has(9) && !this._padPrevButtons.has(9)) {
       this.pressed.add('KeyP');
       this.pressed.add('Enter');

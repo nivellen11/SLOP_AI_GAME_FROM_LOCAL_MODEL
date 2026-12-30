@@ -71,8 +71,13 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
   per later Pyre wave (120 on wave 30).
 
 ## Progression
-Boon stacks only; no meta-progression, levels, or unlocks yet. Best score/wave
-persist in `localStorage`.
+Boon stacks only during a run, plus Hearth meta-progression between runs:
+finished runs bank Ashes (1 per banish, 5 per cleared wave, 25 per boss,
+5 per elite banish) that buy permanent starting upgrades at the Hearth
+(Hardy Heart +1 HP, Lantern Focus +12 lantern radius, Warm Braziers
+×1.15 brazier regen; ranks 1–3 at 🔥 10/25/50). Daily Lantern runs ignore
+Hearth bonuses but still bank Ashes. Best score/wave, the Hall of Records
+and achievements persist in `localStorage`.
 
 ## Design principles
 1. Light is weapon, resource, and readability system — never decorative only.

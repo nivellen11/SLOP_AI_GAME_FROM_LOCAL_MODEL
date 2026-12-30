@@ -232,6 +232,19 @@ test('an achievement unlock plays a two-note rising chime', () => {
   assert.equal(oscillators.length, 2, 'muted achievement stays silent');
 });
 
+test('a Hearth purchase plays a warm three-note rise', () => {
+  // main.js calls audio.play('hearth') from buyHearthUpgrade(), outside
+  // the simulation event stream; without a case a purchase would be
+  // silent, unlike every other player-facing action.
+  const engine = makeEngine();
+  engine.play('hearth');
+  assert.equal(oscillators.length, 3, 'three notes in the hearth cue');
+  assert.deepEqual(oscillators.map((o) => o.frequency.start), [392, 523, 659]);
+  engine.setMuted(true);
+  engine.play('hearth');
+  assert.equal(oscillators.length, 3, 'muted hearth purchase stays silent');
+});
+
 test('muted and unknown events produce no sound', () => {
   const engine = makeEngine();
   engine.setMuted(true);

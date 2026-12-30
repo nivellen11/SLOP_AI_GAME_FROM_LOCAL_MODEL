@@ -36,6 +36,9 @@ function makeElement(id = '') {
       contains: (c) => classes.has(c),
     },
     addEventListener: (type, fn) => { (el._handlers ??= {})[type] = fn; },
+    click: () => { el._handlers?.click?.(); },
+    focus: () => { globalThis.document.activeElement = el; },
+    blur: () => { if (globalThis.document.activeElement === el) globalThis.document.activeElement = undefined; },
     appendChild: (child) => { el.children.push(child); return child; },
     getContext: () => makeCtx(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 600 }),
@@ -921,4 +924,104 @@ test('game over records the run in the Hall of Records, ranked, with a menu togg
   assert.ok(!byId.get('records-menu').classList.contains('hidden'), 'toggle shows the records');
   byId.get('records-btn')._handlers.click();
   assert.ok(byId.get('records-menu').classList.contains('hidden'), 'toggle hides the records again');
+});
+
+test('Hearth buys upgrades with banked Ashes and explains a failed buy', () => {
+  // L-010: the Hearth is the first spend for Ashes. A buy deducts the
+  // escalating cost and raises the rank in the persisted meta save; an
+  // unaffordable buy changes nothing and says why.
+  localStorage.setItem('emberlight.meta.v1', JSON.stringify({
+    version: 1, ashes: 15, upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 2,
+  }));
+  byId.get('hearth-btn')._handlers.click();
+  assert.ok(!byId.get('hearth').classList.contains('hidden'), 'hearth overlay shows');
+  assert.ok(byId.get('menu').classList.contains('hidden'), 'menu hides behind the hearth');
+  assert.equal(byId.get('hearth-balance').textContent, '🔥 Ashes: 15 · 2 runs banked');
+  assert.ok(byId.get('hearth-next').textContent.includes('Hardy Heart rank 1 for 🔥 10'),
+    `next-unlock hint names the cheapest rank, got: ${byId.get('hearth-next').textContent}`);
+  const cards = byId.get('hearth-list').children;
+  assert.equal(cards.length, 3, 'one card per META_UPGRADES entry');
+  assert.ok(cards[0].textContent.includes('Hardy Heart') && cards[0].textContent.includes('🔥 10'),
+    `first card shows the name and rank-1 cost, got: ${cards[0].textContent}`);
+  assert.equal(cards[0].disabled, false, 'affordable card is enabled');
+
+  cards[0]._handlers.click();
+  assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
+    version: 1, ashes: 5, runs: 2,
+    upgrades: { 'hardy-heart': 1, 'lantern-focus': 0, 'warm-braziers': 0 },
+  }, 'buy deducts 10 Ashes and raises Hardy Heart to rank 1');
+  assert.ok(byId.get('hearth-message').textContent.includes('rank 1'),
+    'buy confirms the new rank');
+  assert.equal(byId.get('meta-info').textContent, '🔥 Ashes banked: 5', 'menu readout follows the buy');
+
+  // Rank 2 costs 25 but only 5 Ashes remain: no purchase, and the reason
+  // is shown instead of a dead click. The cheapest rank (Lantern Focus
+  // rank 1, 🔥 10) is also short by 5, so the hint shows that shortfall.
+  byId.get('hearth-list').children[0]._handlers.click();
+  assert.equal(JSON.parse(localStorage.getItem('emberlight.meta.v1')).ashes, 5,
+    'unaffordable buy deducts nothing');
+  assert.equal(JSON.parse(localStorage.getItem('emberlight.meta.v1')).upgrades['hardy-heart'], 1,
+    'unaffordable buy raises no rank');
+  assert.ok(byId.get('hearth-message').textContent.includes('costs 🔥 25'),
+    `failed buy explains the shortfall, got: ${byId.get('hearth-message').textContent}`);
+  assert.ok(byId.get('hearth-next').textContent.includes('earn 5 more Ashes'),
+    'next-unlock hint shows the shortfall to the cheapest rank');
+
+  byId.get('hearth-back-btn')._handlers.click();
+  assert.ok(byId.get('hearth').classList.contains('hidden'), 'back hides the hearth');
+  assert.ok(!byId.get('menu').classList.contains('hidden'), 'back returns to the menu');
+  localStorage.setItem('emberlight.meta.v1', 'null');
+});
+
+test('Hearth focus moves with arrows/D-pad and A buys, B returns', () => {
+  // The shop must be fully navigable without a mouse: arrow keys (and
+  // D-pad rising edges) move focus, PadA activates the focused card,
+  // PadB closes. Enter while the Hearth is open must not start a run.
+  game.state = 'menu'; // previous test left a run on the game-over screen
+  localStorage.setItem('emberlight.meta.v1', JSON.stringify({
+    version: 1, ashes: 30, upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 0,
+  }));
+  byId.get('hearth-btn')._handlers.click();
+  const cards = byId.get('hearth-list').children;
+  assert.equal(document.activeElement, cards[0], 'opening focuses the first card');
+  const keydown = (code) => windowHandlers.keydown({ code, preventDefault() {} });
+  const keyup = (code) => windowHandlers.keyup({ code });
+
+  keydown('ArrowDown'); keyup('ArrowDown');
+  drive(1);
+  assert.equal(document.activeElement, cards[1], 'ArrowDown moves focus to the second card');
+
+  // Enter with the Hearth open must not start a run (state stays menu).
+  keydown('Enter'); keyup('Enter');
+  drive(1);
+  assert.equal(game.state, 'menu', 'Enter over the Hearth starts no run');
+  assert.ok(!byId.get('hearth').classList.contains('hidden'), 'Enter leaves the Hearth open');
+
+  // A gamepad press: button 0 (A) on a rising edge activates the
+  // focused card — Lantern Focus rank 1 for 🔥 10.
+  const savedNavigator = globalThis.navigator;
+  const pad = { pressed: false };
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, writable: true,
+    value: { getGamepads: () => [{ connected: true, axes: [0, 0], buttons: [pad, { pressed: false }] }] },
+  });
+  try {
+    pad.pressed = true;
+    drive(1);
+    assert.equal(JSON.parse(localStorage.getItem('emberlight.meta.v1')).upgrades['lantern-focus'], 1,
+      'PadA buys the focused upgrade');
+    pad.pressed = false;
+    drive(1); // release so B is a fresh rising edge
+    // PadDown moves focus, then B (button 1) closes the Hearth.
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true, writable: true,
+      value: { getGamepads: () => [{ connected: true, axes: [0, 0], buttons: [{ pressed: false }, { pressed: true }] }] },
+    });
+    drive(1);
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: savedNavigator });
+  }
+  assert.ok(byId.get('hearth').classList.contains('hidden'), 'PadB returns to the menu');
+  assert.ok(!byId.get('menu').classList.contains('hidden'), 'menu shows again after PadB');
+  localStorage.setItem('emberlight.meta.v1', 'null');
 });

@@ -69,6 +69,21 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
   pointer-events: none; white-space: nowrap; text-align: center;
 }
 .achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
+/* Hearth (L-010): one buy button per upgrade, gold on deep blue like the
+   boon cards; the selected/focused button lifts like a boon card. */
+.hearth-list { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.hearth-card {
+  width: 230px; display: flex; flex-direction: column; gap: 8px; padding: 16px 14px;
+  text-align: center; line-height: 1.45; white-space: pre-line;
+  background: linear-gradient(180deg, #232c4d, #171f38);
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.hearth-card:hover, .hearth-card:focus-visible {
+  transform: translateY(-3px); border-color: var(--gold);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .5), 0 0 0 1px var(--gold), 0 0 24px rgba(255, 179, 71, .25);
+}
+.hearth-card:disabled { cursor: default; opacity: .55; }
+.hearth-card:disabled:hover { transform: none; border-color: var(--line); box-shadow: none; }
 .daily-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
 .meta-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
 /* Hall of Records (L-006): one ranked line per finished run, like the

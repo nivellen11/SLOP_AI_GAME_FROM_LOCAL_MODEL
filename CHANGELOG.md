@@ -5268,3 +5268,72 @@ Append-only history. Newest entries at the bottom.
   viewport. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 109 - Hearth screen: spend Ashes on upgrades (roadmap L-010) - 2026-12-30
+- **Selected improvement:** The L-010 Hearth: a menu-adjacent purchase
+  overlay for the three L-005 upgrades, with Ashes balance, escalating
+  buy costs, a "next unlock" hint, and full keyboard/D-pad navigation.
+  (The loop prompt said "iteration 6", but the changelog/git history
+  was already at iteration 108, so this entry continues the sequence
+  as 109, as iterations 102-108 did.)
+- **Reason:** Baseline was green (236/236) with no recorded known bugs,
+  and L-010 is the next item in `docs/ROADMAP-2027.md` after the P0
+  foundations (L-001..L-006, done iterations 103-108). Ashes had no
+  spend at all, so the meta skeleton's currency was a dead end; the
+  upgrade effects were already wired into `Game.startGame`, so this
+  iteration only adds the buy flow. No simulation, tuning, or balance
+  surface.
+- **Changes implemented:**
+  - `src/game/constants.js`: each `META_UPGRADES` entry gains
+    `costs: [10, 25, 50]` and a one-line `desc` of its per-rank effect.
+  - `src/game/meta.js`: pure `nextUpgradeCost(save, id)` (null when
+    unknown or maxed), `buyUpgrade(save, id)` (pure fold returning a
+    new save with the cost deducted and rank raised, or `null` for
+    unknown/maxed/unaffordable — input never mutated), and
+    `nextUnlock(save)` (cheapest unmaxed next rank, table order on
+    ties, null when all maxed).
+  - `src/main.js`: `#hearth` overlay rendered by `renderHearth()` from
+    the stored save — balance header, one buy card per upgrade (rank,
+    effect, next cost, disabled when maxed/unaffordable), next-unlock
+    hint with shortfall, and a feedback line for buys and failed buys.
+    `hearthOpen` guards the Enter-start path; arrows move focus
+    (wrapping, including Back), gamepad A activates the focused card,
+    B returns to the menu. Successful buys persist under `META_KEY`
+    and play a new `hearth` audio cue.
+  - `src/input.js`: D-pad directions and A/B now also add rising-edge
+    `Pad*` frame-level codes (in addition to the existing pulse/dash
+    actions), so menus can navigate without a mouse.
+  - `index.html` / `styles.css`: `#hearth-btn` on the menu, the
+    `#hearth` overlay, and `.hearth-card`/`.hearth-list` styling in
+    the boon-card treatment.
+- **Files affected:** `src/game/constants.js`, `src/game/meta.js`,
+  `src/main.js`, `src/input.js`, `src/audio.js`, `index.html`,
+  `styles.css`, `tests/meta.test.mjs`, `tests/audio.test.mjs`,
+  `tests/ui.test.mjs`, `tests/main.test.mjs`, `GAME_DESIGN.md`,
+  `PROGRESS.md`, `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (236/236); targeted `node --test tests/meta.test.mjs
+  tests/audio.test.mjs tests/ui.test.mjs tests/main.test.mjs` (62/62
+  after fixing two wrong expectations in the new main tests: the
+  cheapest unlock after a buy is a different upgrade, and the prior
+  test left `game.state` at `gameover`); a temporary headless-Chrome
+  probe (deleted before commit) that seeded 30 Ashes, opened the
+  Hearth, bought Lantern Focus rank 1 and returned to the menu;
+  full `npm run verify` after.
+- **Verification results:** Pass, 243/243 (syntax check + full suite,
+  incl. the 180-second headless smoke test and the 3 real-browser
+  smoke tests). The Hearth was screenshot-verified in headless Chrome
+  (1000×760): all three cards, ranks, costs, balance and next-unlock
+  hint render, and the buy flow persisted
+  `{"ashes": 20, "upgrades": {"hardy-heart": 1, "lantern-focus": 1,
+  "warm-braziers": 0}}` with the confirmation message shown. The
+  roadmap's "starting charge" upgrade was not implemented: charge
+  already starts at `LANTERN_MAX`, so that upgrade would need a
+  max-charge concept instead — recorded as deferred in the roadmap
+  entry rather than silently substituted with a fourth upgrade.
+- **Remaining limitations:** Ashes earn rates and the 10/25/50 costs
+  are unvalidated by human play; the Hearth sells only the three
+  L-005 upgrades (unlock-pool boons are L-011, trials L-012). The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.

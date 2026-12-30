@@ -4,9 +4,9 @@
 // localStorage read/write under META_KEY, this module only derives the
 // save shape, the earn math, and the starting bonuses a run applies.
 //
-// No purchase flow yet (that is L-010, the Hearth screen): the upgrade
-// table and metaBonuses() exist so a future shop spends Ashes on ranks
-// whose effect is already wired into Game.startGame(seed, bonuses).
+// The Hearth purchase flow (roadmap L-010) is buyUpgrade()/nextUnlock()
+// below, spending Ashes on ranks whose effect metaBonuses() already
+// wires into Game.startGame(seed, bonuses).
 // Daily runs are exempt from bonuses in main.js — they pass {} — but
 // they still bank Ashes, since banking costs the shared challenge
 // nothing.
@@ -82,6 +82,51 @@ export function bankRun(save, stats = {}) {
 // ranks: linear per rank, capped by maxRank. Returns a fresh object on
 // every call, so callers cannot mutate a shared default.
 const UPGRADES_BY_ID = Object.fromEntries(META_UPGRADES.map((u) => [u.id, u]));
+
+// Ashes cost of the next rank of `id` in `save`, or null when the id is
+// unknown or the upgrade is already at maxRank — the two cases where no
+// purchase is possible regardless of the Ashes balance.
+export function nextUpgradeCost(save, id) {
+  const def = UPGRADES_BY_ID[id];
+  if (!def) return null;
+  const rank = sanitizeMetaSave(save).upgrades[id] ?? 0;
+  return rank < def.maxRank ? def.costs[rank] : null;
+}
+
+// Buy the next rank of `id` (roadmap L-010): a pure fold like bankRun —
+// returns a new save with the cost deducted and the rank raised, or null
+// when the purchase is impossible (unknown id, maxed, or not enough
+// Ashes), so the caller can show why instead of silently doing nothing.
+// The input save is never mutated.
+export function buyUpgrade(save, id) {
+  const previous = sanitizeMetaSave(save);
+  const def = UPGRADES_BY_ID[id];
+  if (!def) return null;
+  const rank = previous.upgrades[id] ?? 0;
+  const cost = rank < def.maxRank ? def.costs[rank] : null;
+  if (cost === null || previous.ashes < cost) return null;
+  return {
+    ...previous,
+    ashes: previous.ashes - cost,
+    upgrades: { ...previous.upgrades, [id]: rank + 1 },
+  };
+}
+
+// The cheapest unmaxed next rank across all upgrades — the "next unlock
+// in N Ashes" hint on the Hearth screen — or null when everything is
+// maxed. Ties keep META_UPGRADES order, so the hint is deterministic.
+export function nextUnlock(save) {
+  const clean = sanitizeMetaSave(save);
+  let best = null;
+  for (const def of META_UPGRADES) {
+    const rank = clean.upgrades[def.id] ?? 0;
+    const cost = rank < def.maxRank ? def.costs[rank] : null;
+    if (cost !== null && (best === null || cost < best.cost)) {
+      best = { id: def.id, name: def.name, rank: rank + 1, cost };
+    }
+  }
+  return best;
+}
 
 export function metaBonuses(save) {
   const { upgrades } = sanitizeMetaSave(save);

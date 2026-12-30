@@ -249,7 +249,7 @@ export const GAMEPAD_DEADZONE = 0.25;
 // Meta-progression (roadmap L-005, src/game/meta.js): Ashes are banked
 // soft currency earned on every finished run — death is progress, never
 // pure loss — and Hearth upgrades bought with them (purchase flow is
-// L-010; this skeleton only banks Ashes and derives starting bonuses).
+// L-010, src/game/meta.js buyUpgrade()).
 // Earn rates are per finished run: every banish, every cleared wave
 // (wave - 1 at game over), every boss banish and every elite banish.
 // Upgrade effects apply linearly per rank up to maxRank, and meta.js
@@ -261,9 +261,9 @@ export const ASHES_PER_WAVE_CLEARED = 5;
 export const ASHES_PER_BOSS_BANISH = 25;
 export const ASHES_PER_ELITE_BANISH = 5;
 export const META_UPGRADES = [
-  { id: 'hardy-heart', name: 'Hardy Heart', maxRank: 3, hpPerRank: 1 },
-  { id: 'lantern-focus', name: 'Lantern Focus', maxRank: 3, radiusPerRank: 12 },
-  { id: 'warm-braziers', name: 'Warm Braziers', maxRank: 3, brazierRegenPerRank: 0.15 },
+  { id: 'hardy-heart', name: 'Hardy Heart', maxRank: 3, hpPerRank: 1, costs: [10, 25, 50], desc: '+1 starting HP per rank' },
+  { id: 'lantern-focus', name: 'Lantern Focus', maxRank: 3, radiusPerRank: 12, costs: [10, 25, 50], desc: '+12 lantern radius per rank' },
+  { id: 'warm-braziers', name: 'Warm Braziers', maxRank: 3, brazierRegenPerRank: 0.15, costs: [10, 25, 50], desc: '+15% brazier refuel per rank' },
 ];
 
 // Hall of Records (roadmap L-006): how many finished runs the local

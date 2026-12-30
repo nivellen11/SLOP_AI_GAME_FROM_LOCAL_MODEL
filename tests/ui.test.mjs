@@ -114,6 +114,23 @@ test('meta Ashes readout and banking are wired', () => {
   assert.match(css, /\.meta-info\s*\{/, 'meta readout is styled');
 });
 
+test('Hearth overlay, buy cards and purchase flow are wired', () => {
+  // L-010: the Hearth is presentation over src/game/meta.js's pure buy
+  // rules; index.html needs the button and overlay, main.js must buy
+  // through buyUpgrade() under META_KEY, and the CSS must style cards.
+  for (const id of ['hearth-btn', 'hearth', 'hearth-balance', 'hearth-list', 'hearth-next', 'hearth-message', 'hearth-back-btn']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html has #${id}`);
+  }
+  assert.ok(html.includes('id="hearth" class="overlay hidden"'), 'hearth overlay starts hidden');
+  assert.ok(main.includes('buyUpgrade'), 'buy flow uses the pure buyUpgrade rule');
+  assert.ok(main.includes('nextUnlock'), 'next-unlock hint uses the pure rule');
+  assert.ok(main.includes("store.set(META_KEY, bought)"), 'successful buys persist under META_KEY');
+  assert.ok(main.includes("audio.play('hearth')"), 'a purchase plays the hearth cue');
+  assert.ok(main.includes('hearthFocus('), 'D-pad/arrow navigation moves Hearth focus');
+  assert.match(css, /\.hearth-card\s*\{/, 'upgrade cards are styled');
+  assert.match(css, /\.hearth-list\s*\{/, 'upgrade list is styled');
+});
+
 test('Hall of Records is shown on game over and behind a menu toggle', () => {
   // L-006: the top-10 table lives in src/game/records.js; index.html
   // needs the toggle and both containers, and main.js must record each

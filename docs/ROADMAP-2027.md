@@ -649,10 +649,18 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
 
 ### P1 — Meta + buildcraft (the retention core)
 
-- **L-010 Hearth screen.** Menu-adjacent overlay: Ashes balance, first 3
+- ~~**L-010 Hearth screen.** Menu-adjacent overlay: Ashes balance, first 3
   upgrades (HP rank, starting charge, brazier regen), buy flow, "next
   unlock in N" hint. Fully D-pad navigable. Screenshot-verified.
-  Depends: L-005.
+  Depends: L-005.~~ - done iteration 109 (pure `buyUpgrade()` /
+  `nextUnlock()` in `src/game/meta.js`, escalating 🔥 10/25/50 costs for
+  the three shipped L-005 upgrades — Hardy Heart, Lantern Focus, Warm
+  Braziers — with a next-unlock hint and shortfall; arrow/D-pad focus
+  navigation, PadA buys, PadB returns; screenshot-verified in headless
+  Chrome, 243/243 tests. The roadmap's "starting charge" was not
+  implemented: charge already starts at LANTERN_MAX, so a starting-charge
+  upgrade would need a max-charge concept instead — deferred, not
+  silently substituted.)
 - **L-011 Unlock-pool plumbing.** `boons.js` gains `unlock` requirement
   field; `rollBoons` filters by save unlocks (tests pass unlock set);
   2 new boons purchasable at Hearth (e.g. *Glass Lantern* pulse-crit,

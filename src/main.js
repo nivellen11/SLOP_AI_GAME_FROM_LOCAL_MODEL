@@ -2,11 +2,11 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
-import { META_KEY, ashesForRun, bankRun, metaBonuses, sanitizeMetaSave } from './game/meta.js';
+import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave } from './game/meta.js';
 import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
@@ -24,6 +24,8 @@ const els = {
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
+  hearth: $('hearth'), hearthBalance: $('hearth-balance'), hearthList: $('hearth-list'),
+  hearthNext: $('hearth-next'), hearthMessage: $('hearth-message'), hearthBackBtn: $('hearth-back-btn'),
   seedForm: $('seed-form'), seedInput: $('seed-input'), seedMessage: $('seed-message'),
   shareText: $('share-text'), shareFeedback: $('share-feedback'),
   recordsBtn: $('records-btn'), recordsMenu: $('records-menu'), recordsGameover: $('records-gameover'),
@@ -137,14 +139,89 @@ let runEliteKills = 0;
 
 // Meta-progression (roadmap L-005): the banked Ashes and Hearth upgrade
 // ranks, persisted under META_KEY by the pure rules in src/game/meta.js.
-// No purchase flow yet (L-010); this iteration banks Ashes on game over
-// and shows the banked count on the menu.
+// Ashes bank on game over and the count shows on the menu; the Hearth
+// purchase flow (L-010) is openHearth()/buyHearthUpgrade() below.
 function loadMeta() {
   return sanitizeMetaSave(store.get(META_KEY, null));
 }
 
 function renderMetaInfo() {
   els.metaInfo.textContent = `🔥 Ashes banked: ${loadMeta().ashes}`;
+}
+
+// Hearth (roadmap L-010): the menu-adjacent purchase screen for the
+// L-005 upgrades. Pure rules live in src/game/meta.js (buyUpgrade /
+// nextUnlock); this only renders and persists. The game state stays
+// 'menu' while the Hearth is open, so hearthOpen guards the Enter-start
+// path in frame() from starting a run over the shop.
+let hearthOpen = false;
+let hearthFocusIndex = 0; // 0..META_UPGRADES.length-1 are buy buttons; last is Back
+let hearthButtons = [];
+
+function hearthFocus(i) {
+  const count = hearthButtons.length;
+  if (!count) return;
+  hearthFocusIndex = ((i % count) + count) % count;
+  hearthButtons[hearthFocusIndex]?.focus?.();
+}
+
+function buyHearthUpgrade(id) {
+  const save = loadMeta();
+  const bought = buyUpgrade(save, id);
+  if (bought) {
+    store.set(META_KEY, bought);
+    renderMetaInfo();
+    const rank = bought.upgrades[id];
+    const def = META_UPGRADES.find((u) => u.id === id);
+    els.hearthMessage.textContent = `${def?.name ?? id} raised to rank ${rank} · 🔥 ${bought.ashes} left`;
+    audio.play('hearth');
+    renderHearth();
+    return;
+  }
+  // buyUpgrade() returned null: say which gate stopped it, so a dead
+  // click never reads as a shop bug.
+  const cost = nextUpgradeCost(save, id);
+  els.hearthMessage.textContent = cost === null
+    ? 'That upgrade is already at max rank.'
+    : `Not enough Ashes — next rank costs 🔥 ${cost} (you have 🔥 ${save.ashes}).`;
+  renderHearth();
+}
+
+function renderHearth() {
+  const save = loadMeta();
+  els.hearthBalance.textContent = `🔥 Ashes: ${save.ashes} · ${save.runs} runs banked`;
+  const next = nextUnlock(save);
+  els.hearthNext.textContent = next
+    ? `Next unlock: ${next.name} rank ${next.rank} for 🔥 ${next.cost}${save.ashes < next.cost ? ` — earn ${next.cost - save.ashes} more Ashes` : ''}`
+    : 'All Hearth upgrades are maxed.';
+  els.hearthList.innerHTML = '';
+  hearthButtons = [];
+  for (const def of META_UPGRADES) {
+    const rank = save.upgrades[def.id] ?? 0;
+    const cost = nextUpgradeCost(save, def.id);
+    const button = document.createElement('button');
+    button.className = 'hearth-card';
+    button.type = 'button';
+    button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? 'MAX' : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
+    button.disabled = cost === null || save.ashes < cost;
+    button.addEventListener('click', () => { audio.unlock(); buyHearthUpgrade(def.id); });
+    els.hearthList.appendChild(button);
+    hearthButtons.push(button);
+  }
+  hearthButtons.push(els.hearthBackBtn);
+  hearthFocus(hearthFocusIndex);
+}
+
+function openHearth() {
+  hearthOpen = true;
+  hearthFocusIndex = 0;
+  renderHearth();
+  showOverlay('hearth');
+}
+
+function closeHearth() {
+  hearthOpen = false;
+  showOverlay('menu');
 }
 // Share line for the most recent game over (roadmap L-004): built in the
 // gameover handler and copied by the share button. Empty until a run ends.
@@ -198,7 +275,7 @@ function showWaveBanner(text, duration) {
 }
 
 function showOverlay(name) {
-  for (const el of [els.menu, els.pause, els.boon, els.gameover]) el.classList.add('hidden');
+  for (const el of [els.menu, els.pause, els.boon, els.gameover, els.hearth]) el.classList.add('hidden');
   if (name) $(name).classList.remove('hidden');
   els.hud.classList.toggle('hidden', name === 'menu');
 }
@@ -448,7 +525,22 @@ export function frame(now) {
   // random run: only the keyboard Enter (not the form submit) reaches
   // here, and the focused input is the tell.
   if (input.wasPressed('Enter', 'NumpadEnter') && (game.state === 'menu' || game.state === 'gameover')
-    && document.activeElement !== els.seedInput) startGame();
+    && document.activeElement !== els.seedInput && !hearthOpen) startGame();
+  if (hearthOpen) {
+    // D-pad (Pad*) and arrow keys move the Hearth focus (wrapping); A
+    // activates the focused control and B returns to the menu, so the
+    // shop is fully navigable without a mouse. Mouse/keyboard users
+    // keep the real buttons: arrow moves focus, Enter/Space activate
+    // the focused button natively.
+    if (input.wasPressed('ArrowUp', 'PadUp')) hearthFocus(hearthFocusIndex - 1);
+    if (input.wasPressed('ArrowDown', 'PadDown')) hearthFocus(hearthFocusIndex + 1);
+    if (input.wasPressed('PadA')) {
+      const focused = hearthButtons[hearthFocusIndex];
+      if (focused === els.hearthBackBtn) closeHearth();
+      else if (focused) focused.click?.();
+    }
+    if (input.wasPressed('PadB')) closeHearth();
+  }
   if (game.state === 'boon') {
     // e.code distinguishes the top row from the numpad (Digit1 vs
     // Numpad1), so both must be matched — the top-row-only check left
@@ -517,6 +609,18 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('start-btn').addEventListener('click', startGame);
+$('hearth-btn').addEventListener('click', () => {
+  audio.unlock();
+  // Blur like the settings buttons: a focused Hearth button would
+  // re-fire on Enter/Space instead of starting a run on return.
+  document.activeElement?.blur?.();
+  els.hearthMessage.textContent = '';
+  openHearth();
+});
+els.hearthBackBtn.addEventListener('click', () => {
+  document.activeElement?.blur?.();
+  closeHearth();
+});
 $('daily-btn').addEventListener('click', () => { audio.unlock(); startDaily(); });
 // Play a seed (roadmap L-004): a bare seed or a pasted share line. Invalid
 // input is rejected with a message and no run starts — silently falling

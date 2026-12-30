@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 236 automated tests (104 game + 5 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 29 main/overlay
-  integration tests + 12 audio tests + 9 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 243 automated tests (104 game + 8 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 31 main/overlay
+  integration tests + 13 audio tests + 10 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -153,8 +153,18 @@ with no meta bonuses.
   regen (×1.15/rank) for Hardy Heart / Lantern Focus / Warm Braziers,
   applied via `Game.startGame(seed, bonuses)`; Daily runs pass `{}` (no
   bonuses, still bank Ashes). Menu shows the banked Ashes count and
-  game over reports the Ashes earned. No purchase flow yet (L-010
-  Hearth); a fresh save derives exactly the pre-meta starting state.
+  game over reports the Ashes earned. A fresh save derives exactly the
+  pre-meta starting state.
+- Hearth (iteration 109, roadmap L-010): menu-adjacent purchase overlay
+  for the three L-005 upgrades, sold at escalating costs (🔥 10/25/50 per
+  rank) by the pure `buyUpgrade()` / `nextUnlock()` rules in
+  `src/game/meta.js` (failed buys return null and are explained, never
+  silently deducted). Cards show rank, effect and next cost; the header
+  shows the Ashes balance and the cheapest next unlock (with shortfall).
+  Fully keyboard/D-pad navigable: arrows/D-pad move focus, A buys the
+  focused card, B returns to the menu; Enter over the Hearth does not
+  start a run. Screenshot-verified in headless Chrome. No simulation,
+  tuning, or balance change — the upgrades' effects were already live.
 - Hall of Records (iteration 108, roadmap L-006): pure `src/game/records.js`
   keeps a top-10 local table (`emberlight.records.v1`) of finished runs
   ranked by score, then wave, then kills (ties keep insertion order, so a
