@@ -12,6 +12,7 @@ import {
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
+  BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -248,12 +249,12 @@ export class Game {
 
   explode(bloom) {
     // Bloom death damages the player if close and damages nearby enemies.
-    if (dist(bloom, this.player) < 72 && this.player.invuln <= 0 && this.player.dashTime <= 0) {
+    if (dist(bloom, this.player) < BLOOM_BLAST_PLAYER_RADIUS && this.player.invuln <= 0 && this.player.dashTime <= 0) {
       this.hurtPlayer(1, bloom.x, bloom.y);
     }
     for (const other of this.enemies) {
-      if (other !== bloom && !other.dead && dist(other, bloom) < 80) {
-        this.damageEnemy(other, 3);
+      if (other !== bloom && !other.dead && dist(other, bloom) < BLOOM_BLAST_ENEMY_RADIUS) {
+        this.damageEnemy(other, BLOOM_BLAST_DAMAGE);
       }
     }
     this.emit('explode', { x: bloom.x, y: bloom.y });

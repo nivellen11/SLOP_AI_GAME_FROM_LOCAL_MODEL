@@ -103,6 +103,15 @@ export const BOSS_SUMMON_INTERVAL = 4;
 // field past the cap when the player is not killing fast enough.
 export const MAX_ENEMIES = 30;
 
+// Bloom death blast (explode()): hurts the player within
+// BLOOM_BLAST_PLAYER_RADIUS and damages neighbouring enemies within
+// BLOOM_BLAST_ENEMY_RADIUS (strict <). render.js draws a ring at the
+// player radius so killing a bloom near yourself is a visible choice,
+// not a surprise hit.
+export const BLOOM_BLAST_PLAYER_RADIUS = 72;
+export const BLOOM_BLAST_ENEMY_RADIUS = 80;
+export const BLOOM_BLAST_DAMAGE = 3;
+
 // Dart (from wave 6): a fast, fragile chaser that periodically winds up
 // (slow, telegraphed) and then bursts in a locked direction at
 // DART_BURST_FACTOR x speed. The burst ignores the light-fear slow, so a

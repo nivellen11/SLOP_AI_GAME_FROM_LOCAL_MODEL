@@ -1698,3 +1698,48 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 40 — Bloom blast-radius telegraph — 2026-12-30
+- **Selected improvement:** Blooms now draw a faint ring at their
+  player-blast radius (72px), and the blast radii/damage are named
+  `BLOOM_BLAST_*` constants in `constants.js` instead of literals in
+  `explode()`.
+- **Reason:** Baseline was green (88/88) with no recorded known bugs.
+  A fresh audit found the bloom was the one area-damage threat with no
+  radius feedback: its only mark was pink petals, so pulsing, dashing
+  or Thorn Glowing a bloom next to yourself hurt the player by
+  surprise. A probe confirmed the mechanics the ring must match —
+  player hurt only at `<72px`, neighbours take 3 damage only at
+  `<80px` (strict) — and that no test pinned those numbers. Drawing
+  the ring is the same design-principle-3 fix as the dart wind-up
+  telegraph (iteration 23), not a balance change: values are identical.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BLOOM_BLAST_PLAYER_RADIUS` (72),
+    `BLOOM_BLAST_ENEMY_RADIUS` (80), `BLOOM_BLAST_DAMAGE` (3).
+  - `src/game/game.js`: `explode()` uses the constants.
+  - `src/render.js`: `drawEnemy()` strokes a ring at
+    `BLOOM_BLAST_PLAYER_RADIUS` around blooms (before the petals).
+  - Two new tests (88 → 90 total): a game test pinning the constants
+    and both strict boundaries (player 71 hurts / 72 safe; neighbour
+    79 takes 3 / 80 untouched), and a render test pinning the 72px
+    ring arc for a bloom and its absence for a shade.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `tests/render.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (88/88); a temporary probe of the pre-change blast boundaries;
+  `node --test tests/render.test.mjs tests/game.test.mjs` after
+  (80/80); the new render test against `src/render.js` temporarily
+  stashed (fails: no 72px arc) then restored. Full `npm run verify`
+  after.
+- **Verification results:** Pass, 90/90. No browser is available, so
+  the ring was not visually inspected in a real browser; the arc it
+  is drawn at is pinned headlessly. No balance probe: blast radii,
+  damage and the strict `<` checks are unchanged.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1163,6 +1163,35 @@ test('queued spawn below MAX_ENEMIES still spawns on schedule', () => {
   g.update(1 / 60, {});
   assert.equal(g.enemies.length, 30, 'spawn lands at 29 enemies');
   assert.equal(g.enemies.at(-1).type, 'skitter');
+});
+
+test('bloom blast radii are strict and deal 3 damage to neighbours', () => {
+  // The blast radii used to be hardcoded 72/80 in explode() with no test
+  // pinning them; render.js draws its telegraph ring at the player
+  // radius, so the constants and the strict-< boundaries must stay in
+  // step. Player at 71px is hurt, at exactly 72px is safe.
+  assert.equal(BLOOM_BLAST_PLAYER_RADIUS, 72);
+  assert.equal(BLOOM_BLAST_ENEMY_RADIUS, 80);
+  assert.equal(BLOOM_BLAST_DAMAGE, 3);
+  const mkBloom = (g, x, y) => ({ type: 'bloom', x, y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  for (const [dist, hpAfter] of [[71, 5], [72, 6]]) {
+    const g = new Game(1); g.startGame();
+    const bloom = mkBloom(g, g.player.x + dist, g.player.y);
+    g.enemies = [bloom];
+    g.damageEnemy(bloom, 1);
+    assert.ok(bloom.dead, `bloom dies at player distance ${dist}`);
+    assert.equal(g.player.hp, hpAfter, `player at ${dist}px from the blast`);
+  }
+  // Enemy at 79px takes the full 3 damage, at exactly 80px is untouched.
+  // The player is kept far away (arena centre vs. blast at 200,200).
+  for (const [dist, hpAfter] of [[79, 96], [80, 99]]) {
+    const g = new Game(1); g.startGame();
+    const bloom = mkBloom(g, 200, 200);
+    const other = { type: 'shade', x: 200 + dist, y: 200, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies = [bloom, other];
+    g.damageEnemy(bloom, 1);
+    assert.equal(other.hp, hpAfter, `neighbour at ${dist}px from the blast`);
+  }
 });
 
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {

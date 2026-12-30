@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 const ENEMY_COLORS = {
@@ -133,6 +133,14 @@ export class Renderer {
     ctx.beginPath(); ctx.arc(e.x + ex - 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(e.x + ex + 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
     if (e.type === 'bloom') {
+      // Blast-radius telegraph: a faint ring at the player blast radius
+      // (explode() uses a strict <, so the ring edge is safe), so pulsing
+      // or dashing through a bloom next to the player reads as a choice.
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, BLOOM_BLAST_PLAYER_RADIUS, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 138, 194, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.fillStyle = '#ff8ac2';
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI * 2 * i) / 6 + this.time * 2;

@@ -108,6 +108,26 @@ test('lantern is drawn on the dash side while dashing west', () => {
   assert.equal(lantern.y, g.player.y - 10);
 });
 
+test('bloom draws a blast-radius ring at the player blast radius', () => {
+  // A bloom's explosion hurts the player within 72px (strict <) — before
+  // this, only its petals marked it as explosive, so killing one next
+  // to yourself was a surprise hit. The ring at BLOOM_BLAST_PLAYER_RADIUS
+  // makes the blast a visible decision, like the dart wind-up ring.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  const bloom = { type: 'bloom', x: 300, y: 300, radius: 14, hp: 4, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [bloom]; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 72),
+    `bloom blast ring at 72px, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+  // Control: a shade has no such ring.
+  const shade = { type: 'shade', x: 300, y: 300, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [shade];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.ok(!mainCtx.arcs.some((a) => a.r === 72), 'shade draws no blast ring');
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

@@ -43,7 +43,8 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 
 ## Enemy roster
 - **Shade** — basic chaser. **Skitter** — fast, zigzagging. **Brute** — slow,
-  tanky, 2 damage. **Bloom** — explodes on death, hurting player and neighbours.
+  tanky, 2 damage. **Bloom** — explodes on death, hurting player (within a
+  72px ring drawn around it) and neighbours (within 80px).
   **Dart** (waves 6+) — fragile (3 HP base) and fast; periodically winds up
   (slow, pulsing-ring telegraph) then bursts in a locked direction at 2.6×
   speed, ignoring light-fear, so stepping aside during the wind-up is the

@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 88 automated tests (72 game + 6 input-queue + 6 render + 4 main/overlay
+- 90 automated tests (73 game + 6 input-queue + 7 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -116,6 +116,11 @@ score and settings.
   wrong way exactly when the player needed to read its path. Wind-up and
   rest still face the player, as the dart chases then.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
+- Blooms draw a faint ring at `BLOOM_BLAST_PLAYER_RADIUS` (72px, the
+  strict player-blast radius in `explode()`), so killing a bloom next
+  to yourself is a visible choice, not a surprise hit; the blast radii
+  and damage are now named `BLOOM_BLAST_*` constants instead of literals
+  in `explode()`.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
