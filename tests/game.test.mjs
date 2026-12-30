@@ -1208,6 +1208,43 @@ test('pulse loop stops after a lethal bloom explosion instead of hitting later e
   assert.equal(g.kills, 1, 'only the bloom scores a kill');
 });
 
+test('a bloom killed by a lethal blast does not chain another explosion', () => {
+  // Regression pin: explode()'s blast pass still lands after a lethal
+  // hit (simultaneous), but a second bloom killed by that blast used to
+  // explode again, damaging and scoring after gameover. A at +10 explodes
+  // onto the 1-HP player; B at +40 (30px from A) dies from A's blast;
+  // C at +100 is 90px from A (outside A's blast) but 60px from B, so
+  // only a chained explosion from B could reach it.
+  const mk = (type, x, y, hp) => ({ type, x, y, radius: type === 'bloom' ? 14 : 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  const a = mk('bloom', g.player.x + 10, g.player.y, 1);
+  const b = mk('bloom', g.player.x + 40, g.player.y, 3);
+  const c = mk('shade', g.player.x + 100, g.player.y, 99);
+  g.enemies = [a, b, c];
+  g.damageEnemy(a, 1);
+  assert.equal(g.state, 'gameover', 'lethal explosion ends the run');
+  assert.ok(b.dead, 'B dies from the killing bloom\'s blast');
+  assert.equal(c.hp, 99, 'no chained explosion from B after death');
+  assert.equal(g.drainEvents().filter((e) => e.type === 'explode').length, 1, 'only the killing bloom explodes');
+});
+
+test('bloom chains still propagate while the run is playing', () => {
+  // Control for the lethal-chain guard: with the player surviving,
+  // B's blast must still reach C (same geometry as above), so the
+  // guard stops only post-death chains, not chaining itself.
+  const mk = (type, x, y, hp) => ({ type, x, y, radius: type === 'bloom' ? 14 : 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  const a = mk('bloom', g.player.x + 10, g.player.y, 1);
+  const b = mk('bloom', g.player.x + 40, g.player.y, 3);
+  const c = mk('shade', g.player.x + 100, g.player.y, 99);
+  g.enemies = [a, b, c];
+  g.damageEnemy(a, 1);
+  assert.equal(g.state, 'playing', 'player survives the first blast');
+  assert.ok(b.dead, 'B dies from A\'s blast');
+  assert.equal(c.hp, 96, 'chained explosion from B damages C while playing');
+});
+
 test('dash-strike loop stops after a lethal bloom explosion instead of striking later enemies', () => {
   // Same within-loop hole as the pulse test, via the dash-strike phase:
   // on the dash's final step the struck bloom explodes lethally, and the

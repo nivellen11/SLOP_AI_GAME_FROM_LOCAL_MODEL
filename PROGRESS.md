@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 108 automated tests (81 game + 8 input-queue + 12 render + 7 main/overlay
+- 110 automated tests (83 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -160,6 +160,11 @@ score and settings.
   pulse/dash strike this step (filtered only after the enemy loop) or by
   Thorn Glow earlier in the loop, so a boss at a full field summoned
   nothing for a step even though kills had just freed living slots.
+- A bloom killed by a lethal blast does not chain another explosion after
+  `gameover`: `damageEnemy()` only calls `explode()` while `playing`, so the
+  killing bloom's own blast pass still lands but a second bloom killed by
+  it cannot damage or score after the run ended (chains while playing are
+  unchanged).
 - Boss summons keep the furthest ring angle tried when no angle reaches
   `BOSS_SUMMON_MIN_PLAYER_DIST` (80px) — when the boss is within ~50px
   of the player all 8 re-rolls usually fail and the old last-angle

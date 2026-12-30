@@ -252,7 +252,12 @@ export class Game {
       this.kills += 1;
       this.score += ENEMY_TYPES[enemy.type].score;
       this.burst(enemy.x, enemy.y, enemy.type === 'warden' ? 40 : 10, '#ffb347');
-      if (enemy.type === 'bloom') this.explode(enemy);
+      // A bloom killed by a blast after a lethal explosion must not chain
+      // another explosion after gameover: the killing bloom's own blast
+      // pass still lands (simultaneous, see explode()), but a second
+      // explosion would keep damaging and scoring after the run ended.
+      // While the run is playing, chains propagate as before.
+      if (enemy.type === 'bloom' && this.state === 'playing') this.explode(enemy);
       if (this.rng() < 0.55) {
         this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
       }

@@ -2319,3 +2319,49 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 53 — Chained bloom explosions stop after a lethal hit — 2026-12-30
+- **Selected improvement:** `damageEnemy()` now calls `explode()` for a
+  bloom only while the run is still `playing`, so a second bloom killed
+  by a lethal blast cannot chain another explosion after `gameover`.
+- **Reason:** Baseline was green (108/108) with no recorded known bugs.
+  A probe confirmed the last hole in the death-step invariant: the
+  killing bloom's blast pass still lands (simultaneous, pinned in
+  iterations 49–50), but when that blast killed a second bloom, its
+  recursive `explode()` damaged further enemies and scored kills after
+  the run had ended (probe: shade at 70px took 93 instead of 96, kills
+  0→2, score 0→50, all after `gameover`). Chains while the player
+  survives are intended behaviour, so only the post-death recursion
+  must stop.
+- **Changes implemented:**
+  - `src/game/game.js`: `if (enemy.type === 'bloom' && this.state ===
+    'playing') this.explode(enemy);` in `damageEnemy()`, with a comment
+    recording the simultaneous-blast vs. post-death-chain distinction.
+    No tuning numbers, blast radii, damage, or chain behaviour while
+    playing changed.
+  - Two new tests in `tests/game.test.mjs` (108 → 110 total): a
+    lethal blast kills the second bloom without chaining (shade stays
+    at 99, exactly one `explode` event), and a surviving-player control
+    with identical geometry still chains (shade takes the second blast).
+    Both were verified fail-before/pass-after by stashing the
+    `game.js` change (lethal test fails, control passes, then 2/2).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (108/108); temporary probe before (chained hit 93, kills 2 after
+  death) and after (blast-only 96, control unchanged); targeted
+  `node --test --test-name-pattern="chain"` fail-before/pass-after;
+  `node --test tests/game.test.mjs` after (83/83); full
+  `npm run verify` after. No balance probe: the change only removes
+  damage/score applied after `gameover`.
+- **Verification results:** Pass, 110/110 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed. The temporary
+  probe script was deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.
