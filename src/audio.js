@@ -133,6 +133,8 @@ export class AudioEngine {
       case 'arc': this.tone(760, 1400, 0.14, 'triangle', 0.3); break;
       // Ember X: a crossed double-chime, distinct from the arc sweep.
       case 'emberx': this.tone(900, 1350, 0.12, 'square', 0.26, 0); this.tone(1350, 900, 0.12, 'square', 0.26, 0.07); break;
+      // Ember Envelop: a wide closing ring, distinct from the X chime.
+      case 'envelop': this.tone(500, 1000, 0.16, 'triangle', 0.3); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

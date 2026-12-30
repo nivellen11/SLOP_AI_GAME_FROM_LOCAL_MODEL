@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 373 automated tests (202 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 375 automated tests (204 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -295,6 +295,19 @@ with no meta bonuses.
   `derivedStats().xHalfWidth`), at the same cost, cooldown, damage and
   knockback. No stack means the original 16px half-width; no RNG
   change; the diagonal flash is unchanged.
+- Ember Envelop, a new auto-attack (iteration 170, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it fires only when at least one living
+  enemy lies in each of the four quadrants around the player (relative
+  to the last movement direction) in the band beyond the pulse radius
+  out to `ENVELOP_RANGE` (210) — a distribution trigger none of the
+  count/shape attacks have — then damages every living enemy in that
+  band for `ENVELOP_DAMAGE` 2 with radial knockback 26, cost 7, 5 s
+  `envelopCd`. Not pulse-family, so acolyte-shielded enemies take it
+  like Flare and Spark. No manual key, no RNG draw. HUD chip mirrors
+  the gate; a band-edge ring draws after the darkness while playing; a
+  distinct `envelop` audio cue. Evolution: Sunenvelop (next iteration,
+  `ENVELOP_RANGE_PER_STACK` 20 reserved).
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

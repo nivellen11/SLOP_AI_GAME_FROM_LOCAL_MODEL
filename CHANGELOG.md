@@ -7648,3 +7648,39 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Half-width balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 170 - Ember Envelop auto-attack - 2026-12-30
+- **Selected improvement:** Ember Envelop, a new auto-attack between
+  pulses keyed on encirclement (all four quadrants around the player
+  occupied) rather than a shape, target count, or single target.
+- **Reason:** Every auto-attack has an evolution after iteration 169,
+  so the next P0b step was a new attack; the quadrant-distribution
+  trigger fills the gap no disc/cone/line/annulus/chain/projectile
+  attack covers.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ENVELOP_COST` 7, `ENVELOP_COOLDOWN` 5,
+    `ENVELOP_RANGE` 210, `ENVELOP_RANGE_PER_STACK` 20 (reserved for
+    the next iteration's Sunenvelop evolution), `ENVELOP_DAMAGE` 2,
+    `ENVELOP_KNOCKBACK` 26, `ENVELOP_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `player.envelopCd`, `envelopFlash` state with
+    decay, `doEmberEnvelop()` (pulse on cooldown, no earlier
+    auto-attack fired this step, band beyond the pulse radius, all
+    four quadrants strictly occupied, lethal-bloom stop-the-step
+    guard, `envelop` event), dispatched last in the between-pulses
+    chain.
+  - `src/render.js`: band-edge ring flash after the darkness,
+    playing-only. `src/audio.js`: distinct `envelop` cue.
+  - `src/main.js` + `index.html`: `envelop-cd` HUD chip mirroring
+    the cooldown/charge gate. No manual key, no RNG draw, no boon.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember
+  Envelop"` (2/2), full `tests/game.test.mjs` (204/204), syntax
+  check, then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 375/375, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Envelop has no boon evolution yet
+  (`ENVELOP_RANGE_PER_STACK` is reserved for Sunenvelop); range, cost
+  and cooldown balance are unprobed by human playtest.

@@ -367,6 +367,23 @@ export const X_DAMAGE = 2;
 export const X_KNOCKBACK = 24;
 export const X_FLASH_DURATION = 0.22; // render.js x flash value
 
+// Ember Envelop: an encirclement auto-attack fired between pulses (pulse
+// on cooldown, no earlier auto-attack fired this step). Unlike every
+// other auto-attack it keys on spatial distribution, not a shape or a
+// target count: it fires only when at least one living enemy lies in
+// each of the four quadrants around the player (relative to the last
+// movement direction) in the band beyond the pulse radius out to
+// ENVELOP_RANGE, then damages every living enemy in that band. Not
+// pulse-family: acolyte-shielded enemies take it like Flare and Spark.
+// No RNG draw.
+export const ENVELOP_COST = 7;
+export const ENVELOP_COOLDOWN = 5;
+export const ENVELOP_RANGE = 210;
+export const ENVELOP_RANGE_PER_STACK = 20; // reserved for the Sunenvelop evolution
+export const ENVELOP_DAMAGE = 2;
+export const ENVELOP_KNOCKBACK = 26;
+export const ENVELOP_FLASH_DURATION = 0.22; // render.js envelop flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
