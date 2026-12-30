@@ -116,7 +116,16 @@ export class Renderer {
       && typeof e.dartDx === 'number' && typeof e.dartDy === 'number';
     const faceDx = bursting ? e.dartDx : game.player.x - e.x;
     const faceDy = bursting ? e.dartDy : game.player.y - e.y;
-    const faceLen = Math.hypot(faceDx, faceDy) || 1;
+    // An enemy exactly on the player has no facing vector: `hypot || 1`
+    // used to leave both eye offsets at zero, collapsing the eyes onto
+    // the body centre. Fall back to facing east — the deterministic
+    // fallback the simulation uses for coincident enemies — so the eyes
+    // stay a distinct side-by-side pair. (Also covers a bursting dart
+    // with a zero locked direction.)
+    const faceLenRaw = Math.hypot(faceDx, faceDy);
+    const faceLen = faceLenRaw > 0 ? faceLenRaw : 1;
+    const unitFaceX = faceLenRaw > 0 ? faceDx / faceLen : 1;
+    const unitFaceY = faceLenRaw > 0 ? faceDy / faceLen : 0;
     ctx.beginPath();
     if (e.type === 'dart') {
       // Diamond pointing the way the dart is actually travelling, so its
@@ -165,8 +174,8 @@ export class Renderer {
     // both sit forward of the body, separated perpendicular to the facing
     // vector. (Separating them always on x put one eye ahead and one
     // behind for east/west-facing enemies.)
-    const ex = (faceDx / faceLen) * e.radius * 0.45, ey = (faceDy / faceLen) * e.radius * 0.45;
-    const perpX = (-faceDy / faceLen) * 3, perpY = (faceDx / faceLen) * 3;
+    const ex = unitFaceX * e.radius * 0.45, ey = unitFaceY * e.radius * 0.45;
+    const perpX = -unitFaceY * 3, perpY = unitFaceX * 3;
     ctx.fillStyle = '#ff5a6a';
     ctx.beginPath(); ctx.arc(e.x + ex - perpX, e.y + ey - perpY, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(e.x + ex + perpX, e.y + ey + perpY, 2.5, 0, Math.PI * 2); ctx.fill();

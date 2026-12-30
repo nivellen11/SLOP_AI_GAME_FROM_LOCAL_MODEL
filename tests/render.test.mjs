@@ -275,6 +275,29 @@ test('enemy eyes sit side by side, perpendicular to the facing direction', () =>
     'south-facing eyes remain separated horizontally');
 });
 
+test('enemy exactly on the player still draws two side-by-side eyes', () => {
+  // Same zero-vector hole as the simulation fixes (iterations 65/69/72):
+  // with the enemy at the player's exact position the facing vector is
+  // (0, 0), so `hypot || 1` made both eye offsets zero and the two eyes
+  // collapsed onto the body centre. Fall back to facing east (the
+  // deterministic fallback the sim uses), so the eyes stay distinct.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.embers = []; g.particles = [];
+  g.enemies = [{
+    type: 'shade', x: g.player.x, y: g.player.y, radius: 13, hp: 3, maxHp: 3,
+    speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  }];
+  renderer.draw(g);
+  const eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
+  assert.equal(eyes.length, 2, 'two eye arcs drawn');
+  assert.ok(Math.abs(eyes[0].x - (g.player.x + 13 * 0.45)) < 1e-9,
+    `coincident eyes face east, in front of the body (got ${JSON.stringify(eyes)})`);
+  assert.deepEqual(eyes.map((a) => a.y).sort((a, b) => a - b),
+    [g.player.y - 3, g.player.y + 3],
+    'coincident eyes are separated perpendicular to the fallback facing');
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

@@ -3291,3 +3291,54 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 73 — Coincident enemy still draws two eyes — 2026-12-30
+- **Selected improvement:** `drawEnemy()` in `src/render.js` now falls
+  back to facing east when the facing vector is zero (enemy exactly on
+  the player), instead of collapsing both eyes onto the body centre.
+- **Reason:** Baseline was green (137/137) with no recorded known bugs.
+  Auditing the last unguarded zero-vector site (the class fixed for
+  dart burst locks, coincident enemy movement, pulse knockback and
+  player knockback in iterations 65/69/72) found one in render:
+  `Math.hypot(faceDx, faceDy) || 1` left both eye offsets at zero when
+  the enemy sat at the player's exact position, so the two eyes drew
+  at identical coordinates. Other audited hypotheses were left alone:
+  the post-separation Thorn Glow radius cannot go stale via a bloom
+  explosion (a post-separation-only burner sits ~260px out, far
+  outside the 72px blast), and edge spawns stay ≥160px from the player
+  in 40k spawns per probe position (per-try success ~0.91, so all 12
+  retries failing is negligible). No tuning, simulation, or balance
+  behaviour changed. Note: the loop prompt said "iteration 69", but
+  the changelog/git history was already at iteration 72, so this
+  entry continues the sequence as 73.
+- **Changes implemented:**
+  - `src/render.js`: `drawEnemy()` computes a unit facing vector
+    explicitly; a zero-length facing (coincident enemy, or a bursting
+    dart with a zero locked direction) uses east `(1, 0)`, so the
+    forward/perpendicular eye offsets stay distinct. The dart diamond
+    `atan2(0, 0) = 0` already pointed east and is unchanged; every
+    non-zero facing is byte-identical.
+  - One new test in `tests/render.test.mjs` (137 → 138 total): a
+    shade exactly on the player draws its eyes east of the body
+    (x + 13·0.45) separated vertically at y ± 3. Verified fail-before
+    (both eyes at the body centre) / pass-after.
+  - Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (137/137); the new test before the fix (`node --test
+  tests/render.test.mjs`: 14 pass / 1 fail) and after (15/15); full
+  `npm run verify` after. No balance probe: rendering only, the
+  simulation is untouched.
+- **Verification results:** Pass, 138/138 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the eye positions were not visually inspected in a real browser;
+  the coordinates they are drawn at are pinned headlessly. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
