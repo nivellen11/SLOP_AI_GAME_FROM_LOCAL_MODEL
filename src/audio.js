@@ -40,6 +40,12 @@ export class AudioEngine {
   play(eventType) {
     if (!this.ctx || this.muted) return;
     switch (eventType) {
+      // 'start' and 'wave' are emitted by every run (startGame/startWave),
+      // but had no case here and fell through silently — the only two
+      // events with no cue. Both now sound like the other cues: a short
+      // rising motif for the run opening, a soft sweep per new wave.
+      case 'start': [262, 392].forEach((f, i) => this.tone(f, f, 0.16, 'triangle', 0.35, i * 0.09)); break;
+      case 'wave': this.tone(300, 420, 0.15, 'sine', 0.3); break;
       case 'pulse': this.tone(420, 90, 0.22, 'sine', 0.6); break;
       case 'dash': this.tone(220, 660, 0.14, 'triangle', 0.3); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;

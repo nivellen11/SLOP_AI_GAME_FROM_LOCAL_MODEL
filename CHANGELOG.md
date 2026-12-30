@@ -2868,3 +2868,47 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 64 - Audio cues for `start` and `wave` - 2026-12-30
+- **Selected improvement:** Give the `start` and `wave` events audio cues
+  in `AudioEngine.play()`, and add the first audio tests.
+- **Reason:** Baseline was green (123/123) with no recorded known bugs.
+  Auditing the event->audio path found a completeness gap in an untested
+  subsystem: `Game.startGame()`/`startWave()` emit `start`/`wave` and
+  `handleEvents()` forwards every event to `audio.play()`, but the
+  switch had cases for every other emitted type (pulse, dash, hurt,
+  ember, kill, explode, waveclear, boss, boon, gameover) and fell
+  through silently for these two — so starting a run and every new wave
+  announced themselves only visually (no banner for `start`, banner
+  only for `wave`). Note: the loop prompt said "iteration 58", but the
+  changelog/git history was already at iteration 63, so this entry
+  continues the sequence as 64.
+- **Changes implemented:**
+  - `src/audio.js`: `start` plays a two-note rising triangle motif
+    (262 -> 392, second note delayed 0.09 s, matching the boon cue's
+    shape); `wave` plays a soft sine sweep (300 -> 420 Hz). No
+    simulation, tuning, or balance behaviour changed; muted and
+    unknown events remain silent, as before.
+  - New `tests/audio.test.mjs` (4 tests, 123 -> 127 total) with a
+    stubbed `AudioContext` recording oscillators: silent before
+    `unlock()`, the wave cue's frequency/type/start time, the start
+    motif's two notes and delay, and silence when muted or unknown.
+    Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/audio.js`, `tests/audio.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (123/123); the new tests before the fix by stashing `src/audio.js`
+  (wave and start tests fail, 0 oscillators) and after (4/4); full
+  `npm run verify` after. No balance probe: presentation/audio only,
+  the simulation is untouched.
+- **Verification results:** Pass, 127/127 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the cues were not heard in a real browser; the oscillators they
+  create are pinned headlessly. No audio quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

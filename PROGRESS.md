@@ -18,8 +18,8 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 123 automated tests (88 game + 8 input-queue + 14 render + 13 main/overlay
-  integration tests) including a 180-second
+- 127 automated tests (88 game + 8 input-queue + 14 render + 13 main/overlay
+  integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
 - The headless smoke test is a progression regression gate, not just a
@@ -154,6 +154,10 @@ score and settings.
   locked at wind-up expiry, so the old player-facing shape pointed the
   wrong way exactly when the player needed to read its path. Wind-up and
   rest still face the player, as the dart chases then.
+- Every emitted game event now has an audio cue: `start` (two-note rising
+  motif) and `wave` (soft rising sweep) previously fell through
+  `AudioEngine.play()`'s switch silently, the only two silent events; pinned
+  by the first audio tests (`tests/audio.test.mjs`, stubbed `AudioContext`).
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Blooms draw a faint ring at `BLOOM_BLAST_PLAYER_RADIUS` (72px, the
   strict player-blast radius in `explode()`), so killing a bloom next
