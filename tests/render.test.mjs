@@ -392,6 +392,32 @@ test('darkness overlay is drawn inside the shake transform', () => {
   assert.ok(!mainCtx.order.some((c) => c.startsWith('translate(')), 'no translate when shake is 0');
 });
 
+test('pulse flash is not drawn outside playing: it would freeze behind the boon overlay', () => {
+  // pulseFlash decays only in Game.update(), which runs only while
+  // 'playing'. A pulse killing the last enemy sets the flash and enters
+  // 'boon' in the same step, so without a state gate the ring would be
+  // drawn frozen behind the boon overlay until the next wave starts.
+  // The gate must not hide a live flash while playing.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.pulseFlash = 0.22;
+  g.state = 'boon';
+  renderer.draw(g);
+  assert.deepEqual(playerArcRadii(mainCtx, g), [14],
+    'no flash ring in boon state, only the player body arc');
+  mainCtx.arcs.length = 0;
+  g.state = 'paused';
+  renderer.draw(g);
+  assert.deepEqual(playerArcRadii(mainCtx, g), [14],
+    'no flash ring while paused either');
+  mainCtx.arcs.length = 0;
+  g.state = 'playing';
+  renderer.draw(g);
+  assert.ok(playerArcRadii(mainCtx, g).includes(130),
+    'flash ring still drawn while playing');
+});
+
 test('health bar stays on-canvas at the top edge, below instead of above', () => {
   // Enemies clamp to y >= radius, so the above-body bar (y - radius - 8)
   // landed at y = -8 for a damaged enemy at the top edge: entirely

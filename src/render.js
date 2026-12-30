@@ -43,7 +43,12 @@ export class Renderer {
     // the overlay after restore left the lantern hole fixed while the
     // player and enemies jittered around it on a hurt/explode hit.
     this.drawDarkness(game);
-    if (game.pulseFlash > 0) {
+    // Only while playing: pulseFlash decays only in Game.update(), which
+    // never runs in boon/paused/gameover/menu, so a pulse that clears the
+    // last enemy would otherwise leave a frozen ring drawn behind the
+    // boon overlay until the next wave. On resume the flash decays and
+    // draws normally again.
+    if (game.state === 'playing' && game.pulseFlash > 0) {
       // Draw the flash AFTER the darkness (still inside the shake
       // transform): the flash is the player's only visual of how far a
       // pulse reached, and at low charge the lantern hole (90px at 0

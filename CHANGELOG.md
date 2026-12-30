@@ -3539,3 +3539,42 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 78 - Pulse flash drawn only while playing - 2026-12-30
+- **Selected improvement:** `Renderer.draw()` now draws the pulse flash
+  ring only when `game.state === 'playing'`.
+- **Reason:** Baseline was green (142/142) with no recorded known bugs.
+  Auditing transient render effects found that `pulseFlash` decays only
+  in `Game.update()`, which runs only while playing. A pulse killing the
+  last enemy sets the flash and enters `boon` in the same step, so the
+  ring was drawn frozen behind the (semi-transparent) boon overlay until
+  the next wave started — the player's only visual of pulse range
+  lingering as a permanent artefact. No simulation, tuning, or balance
+  behaviour changed. Note: the loop prompt said "iteration 76", but the
+  changelog/git history was already at iteration 77, so this entry
+  continues the sequence as 78.
+- **Changes implemented:**
+  - `src/render.js`: flash condition gated on `game.state === 'playing'`
+    (on resume the flash decays and draws normally again).
+  - One new test in `tests/render.test.mjs` (142 -> 143 total): with
+    `pulseFlash = 0.22`, `boon` and `paused` states draw only the player
+    body arc, while `playing` still draws the 130px flash ring. Docs
+    updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (142/142); the new test before the fix (`node --test
+  tests/render.test.mjs`: 17 pass / 1 fail, flash ring drawn in `boon`
+  state) and after (18/18); full `npm run verify` after.
+- **Verification results:** Pass, 143/143 (syntax check + full suite
+  incl. the 180-second headless smoke test). Presentation only; the
+  simulation is untouched. No browser is available, so the overlay
+  artefact was not visually inspected in a real browser; the draw
+  decision is pinned headlessly. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
