@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
-import { rollBoons, BOONS } from '../src/game/boons.js';
+import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
 import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT } from '../src/game/constants.js';
 
@@ -2689,4 +2689,31 @@ test('world event effects: fog shrinks the lantern, restless dark speeds spawns 
   gg.rng = () => 0.99;
   gg.damageEnemy({ type: 'shade', x: gg.player.x + 200, y: gg.player.y, radius: 13, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, elite: false }, 1);
   assert.equal(gg.embers.length, 1, 'ember storm drops an ember despite a 0.99 drop roll');
+});
+
+test('Synergies (L-015): Sun Aura and Comet Dash bonuses via derivedStats', () => {
+  const g = new Game(1); g.startGame();
+  assert.equal(g.derivedStats().thornDps, 0, 'no thorn: no dps');
+  assert.equal(g.derivedStats().cometBonusDamage, 0, 'no comet: no bonus');
+  g.boonCounts['thorn-glow'] = 1;
+  assert.equal(g.derivedStats().thornDps, 3, 'thorn alone: base only');
+  g.boonCounts['wide-lantern'] = 1;
+  assert.equal(g.derivedStats().thornDps, 4, 'Sun Aura: +1 flat');
+  g.boonCounts['wide-lantern'] = 9;
+  assert.equal(g.derivedStats().thornDps, 4, 'extra stacks do not scale the synergy');
+  g.boonCounts['comet-heart'] = 1;
+  assert.equal(g.derivedStats().cometBonusDamage, 1, 'comet alone: base only');
+  g.boonCounts['swift-dash'] = 1;
+  assert.equal(g.derivedStats().cometBonusDamage, 1.5, 'Comet Dash: +0.5 flat');
+});
+
+test('Synergies (L-015): activeSynergies and synergyCompletes', () => {
+  assert.deepEqual(activeSynergies({}), []);
+  assert.deepEqual(activeSynergies({ 'thorn-glow': 1 }), []);
+  assert.deepEqual(activeSynergies({ 'thorn-glow': 1, 'wide-lantern': 2 }).map((s) => s.id), ['sun-aura']);
+  assert.equal(synergyCompletes({}, 'thorn-glow'), null, 'first pair member completes nothing');
+  assert.equal(synergyCompletes({ 'thorn-glow': 1 }, 'wide-lantern')?.id, 'sun-aura');
+  assert.equal(synergyCompletes({ 'thorn-glow': 1, 'wide-lantern': 1 }, 'thorn-glow'), null, 'already active');
+  assert.equal(synergyCompletes({ 'comet-heart': 1 }, 'swift-dash')?.id, 'comet-dash');
+  assert.equal(synergyCompletes({ 'swift-dash': 1 }, 'comet-heart')?.id, 'comet-dash');
 });

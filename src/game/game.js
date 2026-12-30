@@ -29,6 +29,7 @@ import {
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
   DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
+  SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -112,7 +113,9 @@ export class Game {
       pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
       pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse'))),
       magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * Math.sqrt(n('ember-magnet'))),
-      thornDps: 3 * Math.sqrt(n('thorn-glow')),
+      // Sun Aura synergy (L-015): Thorn Glow + Wide Lantern, flat bonus.
+      thornDps: 3 * Math.sqrt(n('thorn-glow'))
+        + (n('thorn-glow') > 0 && n('wide-lantern') > 0 ? SYNERGY_SUN_AURA_THORN_BONUS : 0),
       knockbackMult: 1 + 0.8 * Math.sqrt(n('heavy-lantern')),
       // Glass Lantern (L-011): pulse crit chance scales with sqrt(stacks)
       // and caps at GLASS_LANTERN_CRIT_MAX; no stack means no roll is
@@ -138,7 +141,9 @@ export class Game {
         ? GLASS_BLOOM_CHARM_TIME * Math.pow(GLASS_BLOOM_CHARM_PER_STACK, n('glass-bloom') - 1) : 0,
       // Comet Heart (L-014): 0 bonus / x1 knockback without a stack; bonus
       // damage scales with sqrt like other damage boons, knockback compounds.
-      cometBonusDamage: COMET_BONUS_DAMAGE * Math.sqrt(n('comet-heart')),
+      // Comet Dash synergy (L-015): Comet Heart + Swift Dash, flat bonus.
+      cometBonusDamage: COMET_BONUS_DAMAGE * Math.sqrt(n('comet-heart'))
+        + (n('comet-heart') > 0 && n('swift-dash') > 0 ? SYNERGY_COMET_DASH_BONUS : 0),
       cometKnockbackMult: n('comet-heart') > 0 ? Math.pow(COMET_KNOCKBACK_MULT, n('comet-heart')) : 1,
       // Deep Coat (L-014): 0 without a stack means dashes leave no puddle;
       // extra stacks lengthen the puddle compounding, like Glass Bloom.

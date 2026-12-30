@@ -151,6 +151,18 @@ test('boon cards show current stack counts so diminishing returns are visible', 
   assert.equal(game.state, 'playing', 'picking a card starts the next wave');
 });
 
+test('HUD synergy readout names active synergies only', () => {
+  game.boonCounts = { 'thorn-glow': 1 };
+  drive(1);
+  assert.equal(byId.get('synergy').textContent, '', 'one pair member is not a synergy');
+  game.boonCounts['wide-lantern'] = 1;
+  drive(1);
+  assert.equal(byId.get('synergy').textContent, '✦ Synergy: Sun Aura', 'pair active in HUD');
+  game.boonCounts = {};
+  drive(1);
+  assert.equal(byId.get('synergy').textContent, '', 'readout clears with the pair');
+});
+
 test('boss HUD shows live boss HP and clears when no boss is alive', () => {
   // The only boss HP feedback used to be the small bar above the boss,
   // drawn in the world pass and then dimmed to 12% by the darkness

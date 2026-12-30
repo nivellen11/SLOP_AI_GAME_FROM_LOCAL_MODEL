@@ -49,6 +49,13 @@ export const GLASS_BLOOM_CHARM_PER_STACK = 1.25;
 export const COMET_BONUS_DAMAGE = 1;
 export const COMET_KNOCKBACK_MULT = 1.3;
 
+// Synergies (roadmap L-015): pairs of boons held together grant a bonus
+// via derivedStats(). Sun Aura (Thorn Glow + Wide Lantern) adds flat
+// thorn damage; Comet Dash (Comet Heart + Swift Dash) adds flat dash-strike
+// bonus damage. One stack of each is enough; extra stacks do not scale it.
+export const SYNERGY_SUN_AURA_THORN_BONUS = 1;
+export const SYNERGY_COMET_DASH_BONUS = 0.5;
+
 // Deep Coat boon (roadmap L-014): a dash leaves one lingering light puddle
 // at its end, slowing enemies standing in it to DEEP_COAT_SLOW_MULT of
 // their speed (Pyre and bursting darts ignore it, like light-fear).

@@ -31,6 +31,26 @@ export function boonById(id) {
   return BOONS.find((b) => b.id === id) ?? null;
 }
 
+// Synergy pairs (roadmap L-015): holding every boon in a pair activates
+// the named synergy; the bonus itself lives in Game.derivedStats() via
+// the SYNERGY_* constants. One stack of each is enough.
+export const SYNERGIES = [
+  { id: 'sun-aura',   name: 'Sun Aura',   boons: ['thorn-glow', 'wide-lantern'],   desc: 'Thorn Glow burns +1 damage/sec.' },
+  { id: 'comet-dash', name: 'Comet Dash', boons: ['comet-heart', 'swift-dash'],    desc: 'Dash strikes deal +0.5 bonus damage.' },
+];
+
+export function activeSynergies(counts) {
+  return SYNERGIES.filter((s) => s.boons.every((id) => (counts[id] ?? 0) > 0));
+}
+
+// The synergy picking `id` would newly complete, or null: true when the
+// pick takes the last missing pair member from inactive to active.
+export function synergyCompletes(counts, id) {
+  return SYNERGIES.find((s) => s.boons.includes(id)
+    && (counts[id] ?? 0) === 0
+    && s.boons.every((other) => other === id || (counts[other] ?? 0) > 0)) ?? null;
+}
+
 // Only these two boons directly increase damage dealt. (Heavy Lantern
 // only adds knockback; Swift Dash only enables more dash strikes.)
 const DAMAGING_BOONS = ['bright-pulse', 'thorn-glow'];

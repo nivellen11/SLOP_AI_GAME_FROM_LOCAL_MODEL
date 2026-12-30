@@ -3,7 +3,7 @@ import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
 import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
-import { boonById } from './game/boons.js';
+import { activeSynergies, boonById, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
 import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, toggleVow, unlockedBoons } from './game/meta.js';
@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
@@ -415,10 +415,11 @@ function renderBoons() {
     // Show held stacks: most boons have diminishing returns, so picking
     // blind between a fresh boon and a 4th stack is a real decision.
     const stacks = game.boonCounts[id] ?? 0;
+    const synergy = synergyCompletes(game.boonCounts, id);
     // Class names only (boon-desc / boon-stacks / boon-key) so styles.css
     // can badge the icon, align card footers and lift hovered cards;
     // the text the main tests pin ("Already held ×N") is unchanged.
-    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><span class="boon-rarity">${boon.rarity ?? 'common'}</span><strong>${boon.name}</strong><span class="boon-desc">${boon.desc}</span>${stacks ? `<small class="boon-stacks">Already held ×${stacks}</small>` : ''}<small class="boon-key">Press ${i + 1}</small>`;
+    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><span class="boon-rarity">${boon.rarity ?? 'common'}</span><strong>${boon.name}</strong><span class="boon-desc">${boon.desc}</span>${stacks ? `<small class="boon-stacks">Already held ×${stacks}</small>` : ''}${synergy ? `<small class="boon-synergy">✦ Completes synergy: ${synergy.name}</small>` : ''}<small class="boon-key">Press ${i + 1}</small>`;
     card.addEventListener('click', () => {
       audio.unlock();
       // Only on a real transition: clearing unconditionally would drop a
@@ -594,6 +595,10 @@ function updateHUD() {
   // the whole wave: keep it visible in the HUD so the player can plan
   // around fog/restless dark after the banner fades.
   els.event.textContent = game.event ? WORLD_EVENT_LABELS[game.event] ?? '' : '';
+  // Synergies (L-015): name the active pairs so the derivedStats bonus
+  // is visible instead of a silent damage change.
+  const synergies = activeSynergies(game.boonCounts);
+  els.synergy.textContent = synergies.length ? `✦ Synergy: ${synergies.map((s) => s.name).join(' + ')}` : '';
   // Trials vows (L-012): show the active vows and their score multiplier
   // for the whole run, so the reward for the extra danger stays visible.
   els.vow.textContent = runVowNames.length

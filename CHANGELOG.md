@@ -6003,3 +6003,29 @@ Append-only history. Newest entries at the bottom.
   not damage, charm, or interact with Thorn Glow. Pre-existing
   uncommitted user changes were left untouched; only this iteration's
   files were staged.
+
+## Iteration 125 - Synergies v1 (L-015)
+- **Selected improvement:** Synergy pair system: Sun Aura (Thorn Glow +
+  Wide Lantern) and Comet Dash (Comet Heart + Swift Dash).
+- **Reason:** L-014 is complete; L-015 is next in the roadmap. Pairs give
+  build choices a readable payoff without new attacks or tuning churn.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SYNERGY_SUN_AURA_THORN_BONUS` (1),
+    `SYNERGY_COMET_DASH_BONUS` (0.5).
+  - `src/game/boons.js`: `SYNERGIES` data table plus `activeSynergies()`
+    and `synergyCompletes()` helpers (pure, no RNG).
+  - `src/game/game.js`: `derivedStats()` applies the flat bonuses when
+    both pair members are held; one stack each suffices.
+  - `src/main.js` + `index.html`: boon cards badge "Completes synergy:
+    <name>" and a new HUD `#synergy` readout names active synergies.
+  - Tests: game (derivedStats bonuses, stack-independence, helper pins),
+    main (HUD readout appears/clears with the pair).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+main (162/162); full
+  `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass — 283/283, `VERIFY OK` (incl. the
+  180-second headless smoke test).
+- **Remaining limitations:** Only two pairs; more pairs can join the
+  `SYNERGIES` table. No visual verification claimed (headless only).

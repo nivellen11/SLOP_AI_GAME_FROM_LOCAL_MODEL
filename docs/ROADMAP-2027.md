@@ -756,9 +756,12 @@ timing or area of attacks.
      🔥 30 Epic; a dash leaves one 55px light puddle for 3 s ×1.25/stack
      slowing enemies to 50% — Pyre/bursting darts exempt, no damage).
      L-014 complete.
-- **L-015 Synergy v1 (pair system).** Data table `SYNERGIES` in
-  `boons.js`; two pairs live (Sun Aura, Comet Dash); boon cards badge
-  "completes synergy"; HUD synergy readout. Effect via `derivedStats()`.
+- **L-015 Synergy v1 (pair system).** DONE iteration 125: data table
+  `SYNERGIES` in `boons.js` with `activeSynergies()`/`synergyCompletes()`;
+  two pairs live (Sun Aura: Thorn Glow + Wide Lantern, +1 thorn dps;
+  Comet Dash: Comet Heart + Swift Dash, +0.5 dash bonus damage); boon
+  cards badge "Completes synergy"; HUD synergy readout. Effect via
+  `derivedStats()`.
 - **L-016 Second active: Flare.** Aimed cone (mouse / right-stick /
   facing fallback), charge cost + cooldown constants, input queue parity
   with pulse/dash, gamepad mapping, HUD slot. Bot gate extended (bot may

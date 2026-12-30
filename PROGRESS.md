@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 280 automated tests (122 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 33 main/overlay
+- 283 automated tests (124 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -158,6 +158,13 @@ with no meta bonuses.
   dash itself is the heavier strike. No charge, cooldown, or RNG draw;
   no stack means ordinary dash strikes. One L-014 boon remained
   (Deep Coat).
+- Synergies v1 (iteration 125, roadmap L-015): `SYNERGIES` data table in
+  `src/game/boons.js` with `activeSynergies()`/`synergyCompletes()` helpers.
+  Two live pairs via `derivedStats()`: Sun Aura (Thorn Glow + Wide Lantern,
+  +1 flat thorn dps) and Comet Dash (Comet Heart + Swift Dash, +0.5 flat
+  comet bonus damage) — one stack of each is enough, extras do not scale
+  the bonus. Boon cards badge "Completes synergy: …" and the HUD shows
+  active synergies. No RNG draw, no charge/cooldown.
 - Deep Coat, the fourth and final L-014 build-defining epic (iteration 124):
   a Hearth-unlocked 🔥 30 boon (Epic). A dash leaves one light puddle
   (`DEEP_COAT_RADIUS` 55, 3 s ×1.25 compounding per stack) at its clamped
@@ -974,7 +981,8 @@ Hearth-unlocked boon) is done (iteration 118). P0b is complete.
 L-012 (Trials vows v1: Faster Dark + Fragile Flame) is done
 (iteration 119). L-013 (Boon rarity: weighted rolls, Epic every 5th
 draft, card badges) is done (iteration 120). L-014 New boons ×4 is done: Solar Crown (121), Glass Bloom (122),
-Comet Heart (123) and Deep Coat (124).
+Comet Heart (123) and Deep Coat (124). L-015 Synergies v1 is done
+(iteration 125): Sun Aura and Comet Dash pairs.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and
