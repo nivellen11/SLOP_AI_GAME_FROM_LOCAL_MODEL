@@ -18,6 +18,7 @@ export const BOONS = [
   { id: 'ember-greed',    icon: '✺', name: 'Ember Greed',     desc: 'At game over, earn bonus Ashes from your score: +1 per 100 score, scaled by stacks.', unlock: 'ember-greed' },
   { id: 'echo-pulse',   icon: '◎', name: 'Echo Pulse',       desc: 'Pulses fire a delayed second nova for half damage at the pulse radius. Extra stacks fire it sooner.', unlock: 'echo-pulse' },
   { id: 'arc-web',      icon: '⌁', name: 'Arc Web',          desc: 'Chain Sparks arc to one more enemy per stack.', unlock: 'arc-web' },
+  { id: 'ember-trail',  icon: '≋', name: 'Ember Trail',      desc: 'Dashes leave a lingering light trail that burns enemies crossing it. Extra stacks lengthen the trail.', unlock: 'ember-trail' },
 ];
 
 export function boonById(id) {

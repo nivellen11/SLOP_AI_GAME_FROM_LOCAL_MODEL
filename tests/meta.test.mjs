@@ -12,7 +12,7 @@ test('default save has no Ashes, no ranks, and version 1', () => {
   assert.equal(META_KEY, 'emberlight.meta.v1');
   assert.deepEqual(defaultMetaSave(), {
     version: META_VERSION, ashes: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
     runs: 0,
   });
   assert.deepEqual(metaBonuses(null), DEFAULT_META_BONUSES,
@@ -51,7 +51,7 @@ test('corrupt saves fall back and ranks clamp to maxRank', () => {
   });
   assert.deepEqual(clean, {
     version: META_VERSION, ashes: 12, runs: 3,
-    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0 },
+    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
   }, 'unknown ids dropped, ranks capped, counters floored');
 });
 
@@ -79,7 +79,7 @@ test('buyUpgrade deducts, raises rank, and rejects maxed, unknown and unaffordab
   const bought = buyUpgrade(rich, 'lantern-focus');
   assert.deepEqual(bought, {
     version: META_VERSION, ashes: 90, runs: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
   }, 'buy deducts the rank-1 cost and raises only that upgrade');
   assert.equal(rich.ashes, 100, 'input save is untouched');
   assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 9 }, 'hardy-heart'), null, 'insufficient Ashes');
@@ -98,7 +98,7 @@ test('nextUnlock picks the cheapest unmaxed rank, or null when all maxed', () =>
   assert.deepEqual(nextUnlock({ upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 1 } }),
     { id: 'warm-braziers', name: 'Warm Braziers', rank: 2, cost: 25 },
     'cheapest remaining rank wins over a pricier later rank of another upgrade');
-  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99, 'glass-lantern': 99, 'ember-greed': 99, 'echo-pulse': 99, 'arc-web': 99 } }), null,
+  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99, 'glass-lantern': 99, 'ember-greed': 99, 'echo-pulse': 99, 'arc-web': 99, 'ember-trail': 99 } }), null,
     'all maxed (ranks clamped) means no next unlock');
   assert.deepEqual(nextUnlock('corrupt'), nextUnlock(null), 'corrupt saves fall back like the other rules');
 });
@@ -112,8 +112,10 @@ test('Hearth boon unlocks are one-time buys that unlockedBoons() reports', () =>
   assert.equal(nextUpgradeCost(null, 'ember-greed'), 30);
   assert.equal(nextUpgradeCost(null, 'echo-pulse'), 30, 'Echo Pulse unlock (L-057) is a one-time 30-Ash buy');
   assert.equal(nextUpgradeCost(null, 'arc-web'), 30, 'Arc Web unlock (L-058) is a one-time 30-Ash buy');
+  assert.equal(nextUpgradeCost(null, 'ember-trail'), 30, 'Ember Trail unlock (L-059) is a one-time 30-Ash buy');
   assert.deepEqual(unlockedBoons({ upgrades: { 'echo-pulse': 1 } }), ['echo-pulse']);
   assert.deepEqual(unlockedBoons({ upgrades: { 'arc-web': 1 } }), ['arc-web']);
+  assert.deepEqual(unlockedBoons({ upgrades: { 'ember-trail': 1 } }), ['ember-trail']);
   const bought = buyUpgrade({ ...defaultMetaSave(), ashes: 30 }, 'glass-lantern');
   assert.equal(bought.ashes, 0, 'unlock deducts its single cost');
   assert.equal(bought.upgrades['glass-lantern'], 1);

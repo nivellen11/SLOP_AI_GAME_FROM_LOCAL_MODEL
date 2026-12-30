@@ -5731,3 +5731,39 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Chain Spark has no distinct audio cue or
   on-canvas effect (like Flare). Pre-existing uncommitted user changes
   were left untouched; only this iteration's files were staged.
+
+## Iteration 118 - Ember Trail dash-changing upgrade (roadmap L-059) - 2026-12-30
+- **Selected improvement:** Dash leaves a lingering damaging light trail
+  when the Hearth-unlocked Ember Trail boon is held.
+- **Reason:** P0b order: L-059 completes the attack build-out after
+  L-056 (Flare), L-057 (Echo Pulse) and L-058 (Chain Spark). It picks
+  the dash-trail example left open in L-057 — transforming an earlier
+  attack (dash) rather than adding another radial/cone/chain pattern.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DASH_TRAIL_DURATION` 1.6, per-stack ×1.25,
+    `DASH_TRAIL_RADIUS` 32, `DASH_TRAIL_DAMAGE` 1, `DASH_TRAIL_SPACING`
+    28; `META_UPGRADES` gains a one-time 🔥 30 `ember-trail` boon unlock.
+  - `src/game/boons.js`: `ember-trail` boon (`unlock: 'ember-trail'`).
+  - `src/game/game.js`: `derivedStats().dashTrailDuration` (0 without a
+    stack); `reset()` seeds `this.trail` and `player.trailDist`; dash
+    movement drops a segment every 28px travelled (marked `fresh` so it
+    waits one step); a post-separation trail pass burns enemies on a
+    segment once per enemy per segment, breaks on death-step, and emits
+    `trail {hit}`. No charge, cooldown, crit or RNG draw; fresh-save
+    behaviour unchanged.
+  - Tests: derivedStats scaling; dash drops ≥2 segments with a stack
+    and none without; a parked enemy placed on a segment burns once
+    and is not re-burned on further steps, segments expire; unlock-pool
+    and meta pins updated (now 5 gated boons / 8 Hearth cards).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test` game+meta+main (162/162); full
+  `npm run verify`.
+- **Verification results:** Pass (see verify output). No visual
+  verification claimed: no rendered output was inspected; the trail
+  has no on-canvas drawing yet (deferred, like Flare/Chain Spark).
+- **Remaining limitations:** Ember Trail has no on-canvas trail
+  drawing or distinct audio cue; it is a boon property shown on the
+  boon card and Hearth only. Pre-existing uncommitted user changes
+  were left untouched; only this iteration's files were staged.

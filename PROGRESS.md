@@ -123,6 +123,15 @@ with no meta bonuses.
   a cluster never takes both together; no manual key, no RNG draw. The
   HUD shows a Flare chip mirroring the gate ("Flare ready" / countdown /
   "Flare armed" while the pulse is ready / charge shortfall).
+- Ember Trail, a dash-changing upgrade (iteration 118, roadmap L-059):
+  a Hearth-unlocked 🔥 30 boon (like Echo Pulse / Arc Web) so the fresh
+  pool stays at eight. With ≥1 stack, a dash drops lingering light
+  segments every `DASH_TRAIL_SPACING` (28px) along its path; each
+  segment burns an enemy standing on it once (`DASH_TRAIL_DAMAGE` 1,
+  `DASH_TRAIL_RADIUS` 32, `DASH_TRAIL_DURATION` 1.6s, extra stacks
+  lengthen it ×1.25 compounding). A just-dropped segment waits one
+  step so the dash strike stays the only hit on its drop step. No
+  charge, cooldown, or RNG draw; no stack means no segments.
 - Chain Spark, the second new auto-ability (iteration 117, roadmap
   L-058): on a pulse-ready step where no pulse fired, the simulation
   strikes the nearest living enemy within `SPARK_RANGE` (170) for
@@ -909,8 +918,9 @@ L-056 (Flare cone into the densest pair, between pulses) is done
 (iteration 115). L-057 (Echo Pulse: pulse fires a delayed second nova,
 Hearth-unlocked boon) is done (iteration 116). L-058 (Chain Spark
 auto-ability plus its Arc Web evolution) is done (iteration 117).
-Next: L-059 (P0b attack build-out: one more attack or attack-changing
-upgrade).
+L-059 (Ember Trail: dashes leave a lingering damaging light trail,
+Hearth-unlocked boon) is done (iteration 118). P0b is complete; the
+next roadmap tier is P1 (L-012 Trials vows).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

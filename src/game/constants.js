@@ -60,6 +60,18 @@ export const DASH_SPEED = 620;
 export const DASH_DAMAGE = 1;
 export const DASH_KNOCKBACK = 30;
 
+// Ember Trail boon (roadmap L-059): a dash drops lingering light segments
+// along its path, each burning an enemy standing on it once for
+// DASH_TRAIL_DAMAGE. Segments are dropped every DASH_TRAIL_SPACING px and
+// last DASH_TRAIL_DURATION; extra stacks lengthen them by
+// DASH_TRAIL_DURATION_PER_STACK compounding. No stack means no segments,
+// so existing runs are unchanged.
+export const DASH_TRAIL_DURATION = 1.6;
+export const DASH_TRAIL_DURATION_PER_STACK = 1.25;
+export const DASH_TRAIL_RADIUS = 32;
+export const DASH_TRAIL_DAMAGE = 1;
+export const DASH_TRAIL_SPACING = 28;
+
 export const CONTACT_INVULN = 0.9;
 // Per-enemy contact cooldown, set only when a hit actually lands (see
 // hurtPlayer()'s return value): a hit blocked by invulnerability or a
@@ -320,6 +332,7 @@ export const META_UPGRADES = [
   { id: 'ember-greed', name: 'Ember Greed', maxRank: 1, costs: [30], boon: 'ember-greed', desc: 'Unlocks the Ember Greed boon: score converts to bonus Ashes at game over' },
   { id: 'echo-pulse', name: 'Echo Pulse', maxRank: 1, costs: [30], boon: 'echo-pulse', desc: 'Unlocks the Echo Pulse boon: pulses fire a delayed second nova for half damage' },
   { id: 'arc-web', name: 'Arc Web', maxRank: 1, costs: [30], boon: 'arc-web', desc: 'Unlocks the Arc Web boon: Chain Sparks arc to one more enemy per stack' },
+  { id: 'ember-trail', name: 'Ember Trail', maxRank: 1, costs: [30], boon: 'ember-trail', desc: 'Unlocks the Ember Trail boon: dashes leave a lingering light trail that burns enemies' },
 ];
 
 // Glass Lantern boon (L-011): each pulse hit independently crits for

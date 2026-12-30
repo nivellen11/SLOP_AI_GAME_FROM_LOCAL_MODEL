@@ -5,7 +5,9 @@ import {
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
-  DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
+  DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
+  DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
+  DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
   CONTACT_TOUCH_CD,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
@@ -72,11 +74,13 @@ export class Game {
     this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
+    this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
+      trailDist: 0, // distance travelled since the last Ember Trail segment
     };
   }
 
@@ -116,6 +120,10 @@ export class Game {
       echoDamageMult: ECHO_DAMAGE_MULT,
       // Arc Web (L-058): each stack adds one Chain Spark chain hop.
       sparkChains: SPARK_CHAINS + n('arc-web'),
+      // Ember Trail (L-059): 0 without a stack means dashes drop no
+      // segments; extra stacks lengthen them compounding.
+      dashTrailDuration: n('ember-trail') > 0
+        ? DASH_TRAIL_DURATION * Math.pow(DASH_TRAIL_DURATION_PER_STACK, n('ember-trail') - 1) : 0,
     };
   }
 
@@ -593,6 +601,7 @@ export class Game {
     p.dashTime = DASH_TIME;
     p.dashCd = this.derivedStats().dashCd;
     p.dashId += 1; // each dash may strike a given enemy at most once
+    p.trailDist = 0; // a new dash starts a fresh Ember Trail segment run
     this.emit('dash');
     return true;
   }
@@ -642,6 +651,18 @@ export class Game {
       // was missed). The clamp after this branch covers walking.
       p.x = clamp(p.x, p.radius, ARENA_W - p.radius);
       p.y = clamp(p.y, p.radius, ARENA_H - p.radius);
+      // Ember Trail (L-059): drop a lingering segment along the path
+      // every DASH_TRAIL_SPACING px travelled. The trail pass below
+      // burns enemies on a segment once per segment; `fresh` holds a
+      // just-dropped segment for one step so the dash strike above is
+      // the only hit a segment can deal on its drop step.
+      if (stats.dashTrailDuration > 0) {
+        p.trailDist += DASH_SPEED * dt;
+        if (p.trailDist >= DASH_TRAIL_SPACING) {
+          p.trailDist -= DASH_TRAIL_SPACING;
+          this.trail.push({ x: p.x, y: p.y, life: stats.dashTrailDuration, hit: new Set(), fresh: true });
+        }
+      }
       // Dashing through an enemy strikes it, once per dash. The dash's
       // invulnerability already shields the player from its contact hit.
       for (const e of this.enemies) {
@@ -942,6 +963,34 @@ export class Game {
         if (e.dead || e.spawnGrace > 0 || thornBurned.has(e)) continue;
         if (dist(e, p) < lightR) this.damageEnemy(e, stats.thornDps * dt);
       }
+    }
+    // Ember Trail (L-059): burn enemies standing on a dash-dropped
+    // segment, once per enemy per segment (the segment's `hit` set), at
+    // their post-separation positions like Thorn Glow above. A fresh
+    // segment is marked spent without aging or hitting for one step, so
+    // its drop step deals only the dash strike. Lethal bloom explosions
+    // break the pass and the contact pass below then stops the step.
+    if (this.trail.length > 0) {
+      for (const seg of this.trail) {
+        if (seg.fresh) { seg.fresh = false; continue; }
+        seg.life -= dt;
+      }
+      let hit = 0;
+      for (const seg of this.trail) {
+        if (seg.fresh || seg.life <= 0) continue;
+        for (const e of [...this.enemies]) {
+          if (this.state !== 'playing') break;
+          if (e.dead || seg.hit.has(e)) continue;
+          if (dist(e, seg) <= DASH_TRAIL_RADIUS + e.radius) {
+            seg.hit.add(e);
+            hit++;
+            this.damageEnemy(e, DASH_TRAIL_DAMAGE);
+          }
+        }
+        if (this.state !== 'playing') break;
+      }
+      this.trail = this.trail.filter((seg) => seg.life > 0);
+      if (hit > 0) this.emit('trail', { hit });
     }
     // Post-separation contact: separation (and the clamp above) is the
     // last movement of the step, after the enemy loop's contact check, so

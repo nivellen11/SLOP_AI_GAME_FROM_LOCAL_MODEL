@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail']]);
 });
 
 test('Glass Lantern: crit chance scales with sqrt(stacks) and caps', () => {
@@ -397,6 +397,51 @@ test('Echo Pulse: hits current positions, so knockback out of range protects (L-
   g.player.pulseCd = 99; g.player.flareCd = 99;
   step(g, 30);
   assert.equal(e.hp, 96, 'echo misses an enemy knocked out of range');
+});
+
+test('Ember Trail: duration scales with stacks, 0 without a stack (L-059)', () => {
+  const g = new Game(1); g.startGame();
+  assert.equal(g.derivedStats().dashTrailDuration, 0, 'no stack: no trail');
+  g.boonCounts['ember-trail'] = 1;
+  assert.equal(g.derivedStats().dashTrailDuration, DASH_TRAIL_DURATION, 'first stack: full duration');
+  g.boonCounts['ember-trail'] = 3;
+  assert.ok(Math.abs(g.derivedStats().dashTrailDuration - DASH_TRAIL_DURATION * Math.pow(DASH_TRAIL_DURATION_PER_STACK, 2)) < 1e-9,
+    'extra stacks lengthen the trail compounding');
+});
+
+test('Ember Trail: a dash drops segments that burn a standing enemy once each (L-059)', () => {
+  const setup = (stacks) => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    if (stacks > 0) g.boonCounts['ember-trail'] = stacks;
+    // Parked far off the dash path so the dash (and its strikes) never
+    // touch it; the test places it on a segment only after the dash.
+    const e = { type: 'shade', x: g.player.x + 400, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    return { g, e };
+  };
+  // No stack: the dash leaves nothing behind.
+  let { g } = setup(0);
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  step(g, 15);
+  assert.equal(g.trail.length, 0, 'no stack: dash drops no segments');
+  // One stack: segments appear along the dash path, then burn an enemy
+  // placed on one — once per segment, so further steps on it do nothing.
+  ({ g } = setup(1));
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  step(g, 15);
+  assert.ok(g.trail.length >= 2, `dash drops segments, got ${g.trail.length}`);
+  const e = g.enemies[0];
+  e.x = g.trail[0].x; e.y = g.trail[0].y; e.hp = 99;
+  const before = e.hp;
+  g.update(1 / 60, {});
+  assert.ok(e.hp < before, 'trail burns an enemy standing on a segment');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'trail' && ev.hit >= 1), 'trail emits its hit count');
+  const burned = e.hp;
+  step(g, 10);
+  assert.equal(e.hp, burned, 'once per segment: standing on the trail does not re-burn');
+  step(g, 120);
+  assert.equal(g.trail.length, 0, 'segments expire after their duration');
 });
 
 test('warden HP scales by +30 per boss wave after the first', () => {
