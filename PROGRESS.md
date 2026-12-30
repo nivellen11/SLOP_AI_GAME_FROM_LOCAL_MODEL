@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 357 automated tests (186 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 358 automated tests (187 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -242,6 +242,12 @@ with no meta bonuses.
   so acolyte-shielded enemies take it like Flare and Spark. No manual
   key, no RNG draw. HUD chip mirrors the gate; the annulus flash draws
   after the darkness while playing; a distinct `ring` audio cue.
+- Sunring, the Radiant Ring evolution (iteration 159): a Hearth 🔥 30
+  Epic boon. Each stack extends the Ring band's outer range by
+  `RING_RANGE_PER_STACK` (20px, `derivedStats().ringRange`), at the same
+  cost, cooldown, damage and knockback. No stack means the original
+  205px band; no RNG change; the annulus flash now draws at the widened
+  range.
 - Sunshot, a new auto-attack (iteration 154, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash, sunfall or tether fired this step), it snipes the farthest

@@ -274,6 +274,7 @@ export const JAVELIN_LIFE = 0.6;
 export const RING_COST = 7;
 export const RING_COOLDOWN = 4;
 export const RING_RANGE = 205;
+export const RING_RANGE_PER_STACK = 20; // Sunring: +range per stack
 export const RING_MIN = 2;
 export const RING_DAMAGE = 2;
 export const RING_KNOCKBACK = 24;
@@ -678,6 +679,7 @@ export const META_UPGRADES = [
   { id: 'suntether', name: 'Suntether', maxRank: 1, costs: [30], boon: 'suntether', desc: 'Unlocks the Suntether boon: Lantern Tether reaches further and pulls harder per stack' },
   { id: 'sunsnipe', name: 'Sunsnipe', maxRank: 1, costs: [30], boon: 'sunsnipe', desc: 'Unlocks the Sunsnipe boon: Sunshot snipes from further away per stack' },
   { id: 'sunjavelin', name: 'Sunjavelin', maxRank: 1, costs: [30], boon: 'sunjavelin', desc: 'Unlocks the Sunjavelin boon: Ember Javelin reaches further and flies faster per stack' },
+  { id: 'sunring', name: 'Sunring', maxRank: 1, costs: [30], boon: 'sunring', desc: 'Unlocks the Sunring boon: Radiant Ring reaches further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

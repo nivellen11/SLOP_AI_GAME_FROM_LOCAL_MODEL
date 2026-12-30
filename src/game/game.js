@@ -14,7 +14,7 @@ import {
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
-  RING_COST, RING_COOLDOWN, RING_RANGE, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
+  RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -235,6 +235,8 @@ export class Game {
       // Sunjavelin: each stack extends the Javelin range and speed.
       javelinRange: JAVELIN_RANGE + JAVELIN_RANGE_PER_STACK * n('sunjavelin'),
       javelinSpeed: JAVELIN_SPEED + JAVELIN_SPEED_PER_STACK * n('sunjavelin'),
+      // Sunring: each stack extends the Radiant Ring band's outer range.
+      ringRange: RING_RANGE + RING_RANGE_PER_STACK * n('sunring'),
     };
   }
 
@@ -1083,17 +1085,17 @@ export class Game {
   // Radiant Ring: an annulus auto-attack. The caller (update()) fires it
   // only between pulses — pulse on cooldown — and only when no earlier
   // auto-attack fired this step. It hits every living enemy in the band
-  // beyond the pulse radius out to RING_RANGE (body-touching, like the
-  // pulse), and only when at least RING_MIN enemies crowd that band.
-  // Returns false without consuming charge or cooldown when the gate
-  // fails or the band is too sparse.
+  // beyond the pulse radius out to the derived ringRange (body-touching,
+  // like the pulse), and only when at least RING_MIN enemies crowd that
+  // band. Returns false without consuming charge or cooldown when the
+  // gate fails or the band is too sparse.
   doRadiantRing() {
     const p = this.player;
     if (p.ringCd > 0 || p.pulseCd <= 0 || p.charge < RING_COST) return false;
-    const pulseR = this.derivedStats().pulseRadius;
+    const { pulseRadius: pulseR, ringRange } = this.derivedStats();
     const inBand = (e) => {
       const d = dist(e, p);
-      return d > pulseR + e.radius && d <= RING_RANGE + e.radius;
+      return d > pulseR + e.radius && d <= ringRange + e.radius;
     };
     if (this.enemies.filter((e) => !e.dead && inBand(e)).length < RING_MIN) return false;
     p.charge -= RING_COST;

@@ -7256,3 +7256,34 @@ Append-only history. Newest entries at the bottom.
   code inspection, not inspected in a browser.
 - **Remaining limitations:** Ring has no boon evolution yet; band
   width, cost and cooldown balance are unprobed by human playtest.
+
+## Iteration 159 - Sunring boon - Radiant Ring range grows per stack - 2026-12-30
+- **Selected improvement:** Sunring, the Radiant Ring evolution, the
+  last auto-attack without one after iteration 158 added the Ring.
+- **Reason:** Every other auto-attack has a per-stack Hearth evolution
+  widening one parameter; the Ring was the only one still missing its.
+- **Changes implemented:**
+  - `src/game/constants.js`: `RING_RANGE_PER_STACK` 20 and a `sunring`
+    one-time 🔥 30 `META_UPGRADES` entry.
+  - `src/game/boons.js`: `sunring` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().ringRange` (base + per-stack);
+    `doRadiantRing()` uses it for the band's outer edge, at the same
+    cost, cooldown, damage and knockback. No RNG draw.
+  - `src/render.js`: the annulus flash draws at the derived
+    `ringRange` instead of the base `RING_RANGE` (unused import dropped).
+  - Tests: a game test pins no-stack vs one-stack range (enemy at 220px
+    spared without, hit with one stack), pool/meta pins for the new
+    unlock, and Hearth card count 23 -> 24 with the vow card index
+    21 -> 22.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` on game + meta + main +
+  render (290/290); full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test).
+- **Verification results:** Pass - 358/358, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.
