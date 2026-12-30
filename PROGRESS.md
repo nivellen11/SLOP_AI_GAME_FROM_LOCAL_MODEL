@@ -161,6 +161,17 @@ with no meta bonuses.
   (0.12 rad, `derivedStats().flareHalfAngle`), at the same cost,
   cooldown, damage and knockback. No stack means the original cone;
   no RNG change.
+- Ember Reprisal, a reactive auto-attack (iteration 146): a landed,
+  survived hit (contact, projectile, bloom blast via `hurtPlayer()`)
+  fires a radial burst — `REPRISAL_DAMAGE` 2 to every living enemy
+  within `REPRISAL_RADIUS` 130, knockback 25 — for `REPRISAL_COST` 6
+  on a 5 s `reprisalCd`. The only attack triggered by being struck, so
+  it punishes the attacker rather than filling a gap between pulses;
+  the cooldown is set before the damage loop (a blast kill cannot
+  re-trigger it) and the burst ignores the acolyte shield like Flare
+  and Spark. No manual key, no RNG draw. HUD chip mirrors the
+  cooldown/charge gate; a distinct `reprisal` audio cue layers on the
+  hurt tone.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

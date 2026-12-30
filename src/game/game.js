@@ -8,6 +8,7 @@ import {
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
+  REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -111,7 +112,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -634,7 +635,38 @@ export class Game {
     if (this.player.hp <= 0) {
       this.state = 'gameover';
       this.emit('gameover', { score: this.score, wave: this.wave });
+    } else {
+      // Ember Reprisal: a landed, survived hit flares the lantern back
+      // at everything nearby. doReprisal() rechecks its own gates.
+      this.doReprisal();
     }
+    return true;
+  }
+
+  // Ember Reprisal: reactive radial burst fired from hurtPlayer() on a
+  // landed, survived hit. The cooldown is set before the damage loop, so
+  // a bloom blast from a reprisal kill cannot re-trigger it. Not
+  // pulse-family: acolyte-shielded enemies take the burst like Flare
+  // and Spark. Returns false without consuming charge or cooldown when
+  // the gate fails or nothing living is in range.
+  doReprisal() {
+    const p = this.player;
+    if (p.reprisalCd > 0 || p.charge < REPRISAL_COST) return false;
+    if (!this.enemies.some((e) => !e.dead && dist(e, p) <= REPRISAL_RADIUS + e.radius)) return false;
+    p.charge -= REPRISAL_COST;
+    p.reprisalCd = REPRISAL_COOLDOWN;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-burst
+      if (dist(e, p) <= REPRISAL_RADIUS + e.radius) {
+        hit++;
+        const knockDx = dist(e, p) > 0 ? e.x - p.x : p.facing;
+        const knockDy = dist(e, p) > 0 ? e.y - p.y : 0;
+        this.damageEnemy(e, REPRISAL_DAMAGE, knockDx, knockDy, REPRISAL_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('reprisal', { hit });
     return true;
   }
 
@@ -891,6 +923,7 @@ export class Game {
     p.flareCd = Math.max(0, p.flareCd - dt);
     p.sparkCd = Math.max(0, p.sparkCd - dt);
     p.lashCd = Math.max(0, p.lashCd - dt);
+    p.reprisalCd = Math.max(0, p.reprisalCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.

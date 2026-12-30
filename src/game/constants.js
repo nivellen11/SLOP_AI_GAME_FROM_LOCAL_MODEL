@@ -167,6 +167,18 @@ export const LASH_KNOCKBACK = 10;
 // target (next weakest). No stack means the single-target finisher.
 export const LASH_TARGETS = 1;
 
+// Ember Reprisal: a reactive auto-attack fired from hurtPlayer() on a
+// landed hit (contact, projectile, bloom blast) — the only attack whose
+// trigger is being struck, so it punishes the attacker instead of filling
+// a gap between pulses. A radial burst around the player; requires at
+// least one living enemy in range so a hit taken with nothing nearby
+// wastes no charge. No RNG draw.
+export const REPRISAL_COST = 6;
+export const REPRISAL_COOLDOWN = 5;
+export const REPRISAL_RADIUS = 130;
+export const REPRISAL_DAMAGE = 2;
+export const REPRISAL_KNOCKBACK = 25;
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

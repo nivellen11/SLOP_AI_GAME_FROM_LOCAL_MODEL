@@ -6751,3 +6751,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Sunburst has no audio distinction (the
   `flare` event, like `spark`/`lash`, has no AudioEngine case yet);
   late-game cone coverage is unprobed by playtest.
+
+## Iteration 146 - Ember Reprisal, reactive auto-attack - 2026-12-30
+- **Selected improvement:** Ember Reprisal, a new auto-attack whose
+  trigger is being struck, continuing the P0b attack-expansion
+  direction past the L-056–L-059 set.
+- **Reason:** Every other auto-attack fires on cooldown/charge/target
+  criteria between pulses; none punished the attacker. A radial burst
+  on a landed hit is a distinct timing pattern, needs no manual key,
+  and reuses the existing `hurtPlayer()`/`damageEnemy()` paths.
+- **Changes implemented:**
+  - `src/game/constants.js`: `REPRISAL_COST` 6, `REPRISAL_COOLDOWN` 5,
+    `REPRISAL_RADIUS` 130, `REPRISAL_DAMAGE` 2, `REPRISAL_KNOCKBACK` 25.
+  - `src/game/game.js`: `reprisalCd` on the player, decremented in
+    `update()`; `hurtPlayer()` calls `doReprisal()` only on a landed,
+    survived hit; `doReprisal()` gates on cooldown/charge and ≥1 living
+    enemy in range, sets the cooldown before the damage loop (a bloom
+    blast kill cannot re-trigger it), breaks on a lethal blast, and
+    ignores the acolyte shield like Flare/Spark. No RNG draw.
+  - `src/main.js` + `index.html`: `reprisal-cd` HUD chip mirroring the
+    cooldown/charge gate. `src/audio.js`: distinct `reprisal` cue
+    layered on the hurt tone.
+  - Tests: one game test pins the burst (attacker + neighbour hit,
+    far enemy untouched, charge = hurt drain + cost, cooldown, event
+    hit count) and the gates (cooldown, below cost, nothing in range,
+    lethal hit). Three existing tests hold `reprisalCd = 99` to
+    isolate their subject (leech drain, separation-contact position,
+    bloom-chain damage), following the flare/lash hold pattern.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/audio.js`, `index.html`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/main.test.mjs tests/audio.test.mjs` (216/216); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 336/336, `VERIFY OK`. No visual
+  verification claimed: headless only; the burst has no dedicated
+  render effect (it reuses damage/knockback only).
+- **Remaining limitations:** Reprisal has no evolution/boon yet and
+  no dedicated visual flash; balance (cost vs. hit frequency) is
+  unprobed by human playtest.

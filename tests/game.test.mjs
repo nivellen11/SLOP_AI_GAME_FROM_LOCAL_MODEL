@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_DAMAGE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -413,6 +413,44 @@ test('Sunpiercer: each stack adds one more weakened Lash target, weakest first',
   g.update(1 / 60, {});
   assert.equal(b.hp, 0, 'second stack reaches the third weakened enemy');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'lash' && ev.hit === 3), 'lash emits hit 3');
+});
+
+test('Ember Reprisal bursts on a landed hit and gates on cooldown, charge, range, survival', () => {
+  const mk = (g, dx, hp = 99) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.enemies = []; g.player.charge = 100; g.player.invuln = 0; g.player.dashTime = 0; return g; };
+  // Landed hit: attacker and neighbour in range take REPRISAL_DAMAGE,
+  // a far enemy does not; charge and cooldown are consumed.
+  let g = fresh();
+  const attacker = mk(g, 60), neighbour = mk(g, 100), far = mk(g, REPRISAL_RADIUS + 40);
+  g.enemies.push(attacker, neighbour, far);
+  assert.equal(g.hurtPlayer(1, attacker.x, attacker.y), true);
+  assert.equal(attacker.hp, 99 - REPRISAL_DAMAGE, 'attacker takes the burst');
+  assert.equal(neighbour.hp, 99 - REPRISAL_DAMAGE, 'neighbour in radius takes the burst');
+  assert.equal(far.hp, 99, 'enemy beyond REPRISAL_RADIUS is untouched');
+  assert.equal(g.player.reprisalCd, REPRISAL_COOLDOWN, 'reprisal sets its cooldown');
+  assert.equal(g.player.charge, 100 - 8 - REPRISAL_COST, 'hurt drain plus reprisal cost');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'reprisal' && ev.hit === 2), 'reprisal emits hit count');
+  // On cooldown: a second landed hit bursts nothing.
+  g.player.invuln = 0;
+  assert.equal(g.hurtPlayer(1, attacker.x, attacker.y), true);
+  assert.equal(attacker.hp, 99 - REPRISAL_DAMAGE, 'no second burst on cooldown');
+  assert.equal(g.player.reprisalCd, REPRISAL_COOLDOWN, 'cooldown not reset by a blocked burst');
+  // Below cost: no burst, no cooldown.
+  g = fresh(); g.player.charge = 8 + REPRISAL_COST - 1; // hurt drain leaves < REPRISAL_COST
+  const near = mk(g, 60); g.enemies.push(near);
+  g.hurtPlayer(1, near.x, near.y);
+  assert.equal(near.hp, 99, 'no burst below REPRISAL_COST');
+  assert.equal(g.player.reprisalCd, 0, 'no cooldown when the gate fails');
+  // Nothing in range: a hit with no enemy nearby wastes no charge.
+  g = fresh(); g.hurtPlayer(1, g.player.x + 200, g.player.y);
+  assert.equal(g.player.charge, 92, 'no burst cost when nothing is in range');
+  assert.equal(g.player.reprisalCd, 0, 'no cooldown when nothing is in range');
+  // Lethal hit: the run ends, no burst.
+  g = fresh(); g.player.hp = 1;
+  const killer = mk(g, 60); g.enemies.push(killer);
+  g.hurtPlayer(1, killer.x, killer.y);
+  assert.equal(g.state, 'gameover', 'lethal hit ends the run');
+  assert.equal(killer.hp, 99, 'no burst on a lethal hit');
 });
 
 test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {
@@ -1300,7 +1338,7 @@ test('leech HP follows the non-boss tier rule', () => {
 test('leech contact drains extra charge beyond the flat hit cost', () => {
   const contact = (type) => {
     const g = new Game(32); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.reprisalCd = 99; // hold Reprisal: isolate the leech drain
     g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0;
     g.enemies = [{ type, x: g.player.x, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
     step(g, 1);
@@ -2647,6 +2685,7 @@ test('contact lands on the step separation pushes an enemy into touch range', ()
   const g = new Game(98); g.startGame(); g.spawnQueue = [];
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation/contact act
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.reprisalCd = 99; // hold Ember Reprisal: a burst would knock A off its separation position
   g.player.x = 480; g.player.y = 300; g.player.hp = 6; g.player.invuln = 0;
   const a = { type: 'shade', x: 508, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 514, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -2913,6 +2952,7 @@ test('bloom chains still propagate while the run is playing', () => {
   // guard stops only post-death chains, not chaining itself.
   const mk = (type, x, y, hp) => ({ type, x, y, radius: type === 'bloom' ? 14 : 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.reprisalCd = 99; // hold Ember Reprisal: a burst on the blast hit would damage C directly
   const a = mk('bloom', g.player.x + 10, g.player.y, 1);
   const b = mk('bloom', g.player.x + 40, g.player.y, 3);
   const c = mk('shade', g.player.x + 100, g.player.y, 99);
