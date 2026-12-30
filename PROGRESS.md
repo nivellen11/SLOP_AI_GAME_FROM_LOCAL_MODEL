@@ -409,9 +409,14 @@ with no meta bonuses.
   cone nor Backdraft's rear cone alone would; ignores the acolyte
   shield like Flare and Spark. No manual key, no RNG draw. HUD chip
   mirrors the gate; two wedges draw after the darkness while playing;
-  a distinct `pincer` audio cue. `PINCER_HALF_ANGLE_PER_STACK` and
-  `derivedStats().pincerHalfAngle` are pre-wired for a Sunpincer
-  evolution.
+  a distinct `pincer` audio cue. Evolution: Sunpincer
+  (iteration 183, below).
+- Sunpincer, the Ember Pincer evolution (iteration 183): a Hearth 🔥 30
+  Epic boon. Each stack widens both Pincer cones by
+  `PINCER_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().pincerHalfAngle`,
+  pre-wired in iteration 182), at the same cost, cooldown, damage,
+  knockback and range. No stack means the original 0.5 rad half-angle;
+  no RNG change; the twin-wedge flash still draws at the widened angle.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

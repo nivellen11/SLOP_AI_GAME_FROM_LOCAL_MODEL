@@ -8152,3 +8152,37 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Twin-cone balance is unprobed by human
   playtest; no Sunpincer evolution yet
   (`PINCER_HALF_ANGLE_PER_STACK` is reserved for it).
+
+## Iteration 183 - Sunpincer boon - Ember Pincer evolution - 2026-12-30
+- **Selected improvement:** Sunpincer, the Ember Pincer evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks widen both
+  Pincer cones by `PINCER_HALF_ANGLE_PER_STACK` (0.12 rad) via
+  `derivedStats().pincerHalfAngle`.
+- **Reason:** Iteration 182 reserved `PINCER_HALF_ANGLE_PER_STACK` for
+  exactly this evolution and pre-wired `doPincer()` to the derived
+  half-angle; completing it finishes the attack/evolution pair
+  started last iteration with the smallest possible slice, on the
+  Sunwake precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunpincer` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunpincer` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the angle constant and the
+    `derivedStats()` wiring already existed from iteration 182.
+  - Tests: one Sunpincer scaling case (0/1/2 stacks; a front/rear
+    pair at ~0.564 rad off each axis fires only with a stack), fresh-pool
+    and unlock-map pins, meta unlock pins; sanitized-save fixtures
+    gained `'sunpincer': 0` (and the all-maxed fixture
+    `'sunpincer': 99`); Hearth card count 35 -> 36 and the vow-card
+    index 33 -> 34.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunpincer|Ember Pincer|Sunwake|unlock-gated|Hearth|default save|corrupt saves"`
+  (12/12), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 394/394, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Twin-cone widening balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.

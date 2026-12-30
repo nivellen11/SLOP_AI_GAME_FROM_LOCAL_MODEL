@@ -904,6 +904,7 @@ export const META_UPGRADES = [
   { id: 'sunscour', name: 'Sunscour', maxRank: 1, costs: [30], boon: 'sunscour', desc: 'Unlocks the Sunscour boon: Ember Scour reaches further per stack' },
   { id: 'suntail', name: 'Suntail', maxRank: 1, costs: [30], boon: 'suntail', desc: 'Unlocks the Suntail boon: Ember Tail corridor widens per stack' },
   { id: 'sunwake', name: 'Sunwake', maxRank: 1, costs: [30], boon: 'sunwake', desc: 'Unlocks the Sunwake boon: Ember Wake sector widens per stack' },
+  { id: 'sunpincer', name: 'Sunpincer', maxRank: 1, costs: [30], boon: 'sunpincer', desc: 'Unlocks the Sunpincer boon: Ember Pincer cones widen per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
