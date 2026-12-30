@@ -5,6 +5,8 @@
 Start at the first unchecked Q item. All older "next iteration" notes,
 including Sunhexadecagon, are historical. P0b is closed. No new attacks
 or evolutions. The checklist is the single source of task status.
+After Q30 read the autonomous rules at the end of the same file. Q31–Q100
+are evidence-driven follow-ups, with one open lead at a time.
 
 ## Następna praca graficzna zlecona przez właściciela
 

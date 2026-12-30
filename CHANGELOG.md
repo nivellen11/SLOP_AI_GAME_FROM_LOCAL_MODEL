@@ -8862,3 +8862,10 @@ Append-only history. Newest entries at the bottom.
   Q01 addresses HUD overflow. Q10/Q20/Q30 audit the whole loop.
 - Verification: npm run verify passed (447 passed, 0 skipped). No game or
   runner changes. Queue selection and creating STOP depend on agent compliance.
+
+## 2026-12-30 23:40 +01:00 — Autonomous follow-up queue
+
+- Extended docs/QUALITY-30.md and its PROGRESS.md pointer. Q30 hands off to
+  Q31. Each verified follow-up opens one next lead through Q100 at most.
+- Keep the attack freeze, audit every ten tasks and pause without filler if
+  evidence runs out. Runner time and attempt limits remain unchanged.

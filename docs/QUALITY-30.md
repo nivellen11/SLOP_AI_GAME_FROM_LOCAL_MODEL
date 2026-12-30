@@ -1,4 +1,4 @@
-# Emberlight | Quality 30
+# Emberlight | Quality 30 and autonomous follow-up
 
 Make the first 15 minutes legible. Players should understand where their
 light went, when to risk a trip to a brazier and how a boon changes play.
@@ -21,8 +21,9 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 4. If a push fails, pause before picking another task until delivery is
    confirmed. For an unresolved blocker, missing queue or no safe useful
    step, report the reason and leave pending work unchecked. For admin-only
-   issues follow ADMIN_SUGGESTIONS.md. After delivering Q30 or finding every
-   row checked, stop permanently until the owner sets a new direction.
+   issues follow ADMIN_SUGGESTIONS.md. Q30 is a checkpoint. Continue with
+   Q31 in the next session. Pause at Q100, when all rows are checked or
+   when no useful safe work remains. Respect the runner deadline and limits.
    **To pause the runner**, create the ignored root file `STOP` if absent
    and end the session. Never remove it or resume the old backlog.
 
@@ -146,4 +147,58 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [ ] Q30 **Close the highest-impact issue.** Fix the top reproducible Q29
   problem and replay its case. If none exists, verify the release candidate
   without filler. Run the final audit, compare with Q10/Q20, list unresolved
-  risks and human checks still needed. Deliver the result and create STOP.
+  risks and human checks still needed. Carry the findings into Q31.
+
+## 31–100 | Autonomous quality work
+
+Start with the Q30 findings. Keep a single open follow-up row at the end
+of this file. The same evidence gates, one-task rule and feature freeze
+apply. The goal is a better first run and a fair reason to play again.
+
+1. Read the last audit, recent changelog and outstanding bugs. Identify up
+   to three concrete player problems. Reproduce the strongest one before
+   editing. Use a seed, input sequence, browser measurement or failing test.
+2. Prioritize progress loss and crashes, then unfair deaths, confusing
+   decisions, accessibility, build variety and measured performance.
+   Break ties by frequency, then smallest safe change. State what the player
+   can do or understand afterwards and how to measure it.
+3. If the first idea is already solved or needs human feedback, check another
+   independent candidate. Never bypass a failed verification, unresolved
+   regression or failed push. If none qualifies, report the evidence and
+   pause using STOP. No placeholder commits or speculative rewrites.
+4. Fix one cause, replay the original case and test a neighboring case.
+   Compare the result with baseline. A change that moves the problem to
+   another resolution, build or enemy type is incomplete.
+5. On success, replace the open row's generic text with a short outcome,
+   check it and append exactly one unchecked row with the next sequential
+   Q number and the strongest remaining lead, or "Review fresh evidence".
+   Do both in the same commit. Never append beyond Q100. Do not advance on
+   partial work. At Q40, Q50 and each subsequent multiple of ten repeat
+   the whole-loop audit and rank the three most important remaining risks.
+   After delivering Q100 create STOP. Never restart numbering.
+
+### Places to look when the audit has no clear winner
+
+Treat these as probes. Only implement changes supported by a finding.
+
+- **First minute:** Can a new player identify the nearest usable brazier,
+  understand automatic pulse and recover from low light without guessing?
+- **Fair damage:** Replay deaths near spawn, offscreen projectiles, chained
+  explosions and boss transitions. Check warning time and viable escape.
+- **Choices:** Compare offered upgrades with their actual marginal effect.
+  Look for misleading descriptions, dead picks and dominant combinations.
+- **Controls:** Test focus loss while moving, stuck dash, key repeats across
+  boon selection, pause on tab switch and keyboard-only restart.
+- **Accessibility:** Inspect reduced motion, muted play, low contrast and
+  color-only warnings. Preserve timing and difficulty across settings.
+- **Persistence:** Use isolated test storage for damaged saves, older IDs,
+  daily rollover and best scores. Never modify real player data.
+- **Run stability:** Replay repeated restarts and crowded late waves. Measure
+  frame-time percentiles or retained entities under identical conditions.
+  Optimize only a demonstrated bottleneck and preserve simulation traces.
+
+Avoid consecutive cosmetic variants. After two improvements to one area,
+probe another area unless a blocking defect remains. Record a short handoff
+in PROGRESS.md with the last result, next lead and any human review needed.
+
+- [ ] Q31 Reproduce and address the highest remaining player issue from Q30.
