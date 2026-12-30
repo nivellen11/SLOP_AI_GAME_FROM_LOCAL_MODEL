@@ -8942,3 +8942,45 @@ Append-only history. Newest entries at the bottom.
   boons, not per-attack cooldowns (by design: passive attacks stay
   frozen in pause and the live strip keeps pulse/dash only). No human
   visual inspection claimed; browser checks are automated measurements.
+
+## 2026-12-30 - Q03 Protect the viewport
+- **Selected improvement (Q03):** Prove the arena stays readable and
+  clickable through window resize, fullscreen exit, a boss banner and
+  the longest boon cards — or fix what breaks.
+- **Reason:** Q01/Q02 pinned HUD and pause layout at fixed viewports, but
+  nothing exercised transitions between sizes, fullscreen exit, the boss
+  banner, or the tallest boon cards. Baseline probing (headless Chrome)
+  showed resize, programmatic fullscreen exit and the Warden banner
+  already behaved; the missing piece was regression coverage.
+- **Changes implemented:**
+  - `src/main.js`: export the `input` instance so the browser suite can
+    observe `input.mouse` after real `pointermove` events (one line,
+    no behaviour change).
+  - `tests/browser.test.mjs`: new Q03 browser test. Fullscreen enter
+    (stage fills the window, label offers exit, backing store follows
+    the fullscreen canvas) and exit via the real `document.exitFullscreen()`
+    API (label resets, backing store re-sizes to the windowed canvas);
+    resizes 1920×1080 → 1366×768 → 1280×720 asserting document width
+    ≤ viewport, HUD/pause inside the stage and backing store == client
+    size; pointer mapping after each resize (canvas centre → arena
+    480,300; left letterbox edge → x=0, expected values computed from
+    the live rect via `computeViewport`); longest-description boon cards
+    (`echo-pulse`, `thorn-glow`, `bright-pulse` at ×9 stacks) asserted
+    fully inside the stage at all three viewports with a last-card click
+    after each resize; Warden boss banner asserted inside the stage with
+    the pause control visible and no horizontal overflow.
+- **Files affected:** `src/main.js`, `tests/browser.test.mjs`,
+  `docs/QUALITY-30.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern "Q03"
+  tests/browser.test.mjs` (1/1, incl. three-viewport bounds); then full
+  `npm run verify` — see verification result.
+- **Verification results:** Pass - 455/455, 0 skipped, `VERIFY OK`
+  (syntax check + full suite incl. the 180-second headless smoke test
+  and browser tests). Automated measurements only; no human visual
+  inspection claimed. Headless Esc did not reliably exit fullscreen in
+  probing, so exit is exercised through the real exit API (and the
+  fullscreenchange handler), not the keyboard.
+- **Remaining limitations:** Pointer mapping is asserted at centre and
+  left-edge only; boss banner coverage uses the Warden text, not the
+  longer event-suffixed variants (their prefix shares the same layout).
+  No human visual inspection claimed.

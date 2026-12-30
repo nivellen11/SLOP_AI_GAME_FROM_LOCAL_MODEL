@@ -44,7 +44,7 @@ const settings = {
 export const game = new Game(20261229);
 const renderer = new Renderer(canvas);
 const audio = new AudioEngine();
-const input = new Input(canvas);
+export const input = new Input(canvas);
 audio.setMuted(settings.muted);
 
 // Full-window canvas (roadmap L-007): the backing store follows the

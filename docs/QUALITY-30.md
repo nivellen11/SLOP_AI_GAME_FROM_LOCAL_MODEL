@@ -54,7 +54,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   width ≤ viewport, HUD inside stage and arena unobstructed during combat.
 - [x] Q02 **Move detail to pause.** Group relevant abilities and boons by
   purpose. Verify keyboard access, long lists, frozen timers and clean resume.
-- [ ] Q03 **Protect the viewport.** Exercise resize, fullscreen exit, boss
+- [x] Q03 **Protect the viewport.** Exercise resize, fullscreen exit, boss
   banner and longest boon cards. Assert visible controls and correct pointer
   mapping after each transition. Keep these checks in the browser suite.
 

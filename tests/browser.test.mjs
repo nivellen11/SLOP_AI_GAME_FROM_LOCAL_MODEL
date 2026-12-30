@@ -414,3 +414,147 @@ test('browser: Q01 live HUD fits at 1280x720, 1366x768 and 1920x1080', { skip: C
     await page.close();
   }
 });
+
+test('browser: Q03 viewport survives resize, fullscreen exit, boss banner and longest boon cards',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 120_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+    const shotDir = path.join(os.tmpdir(), 'emberlight-browser-test');
+    mkdirSync(shotDir, { recursive: true });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+
+    // Fullscreen enter then exit (real API exit: headless Esc is unreliable).
+    await page.locator('#fullscreen-btn').click();
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'stage'
+      && document.getElementById('fullscreen-btn').textContent.includes('Exit fullscreen'));
+    const fsIn = await page.evaluate(() => {
+      const c = document.getElementById('game');
+      return { label: document.getElementById('fullscreen-btn').textContent,
+        stage: [innerWidth, innerHeight], canvas: [c.width, c.clientWidth, c.height, c.clientHeight] };
+    });
+    assert.ok(fsIn.label.includes('Exit fullscreen'), 'label offers exit while fullscreen');
+    assert.deepEqual([fsIn.stage, fsIn.canvas], [[1280, 720], [1280, 1280, 720, 720]],
+      'stage fills the window and the backing store follows the fullscreen canvas');
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => document.fullscreenElement === null
+      && document.getElementById('fullscreen-btn').textContent.includes('Fullscreen (F)')
+      && !document.getElementById('fullscreen-btn').textContent.includes('Exit'));
+    const fsOut = await page.evaluate(() => {
+      const c = document.getElementById('game');
+      return { label: document.getElementById('fullscreen-btn').textContent, canvas: [c.width, c.clientWidth, c.height, c.clientHeight] };
+    });
+    assert.ok(fsOut.label.includes('Fullscreen (F)') && !fsOut.label.includes('Exit'),
+      'label resets after fullscreen exit');
+    assert.deepEqual([fsOut.canvas[0], fsOut.canvas[2]], [fsOut.canvas[1], fsOut.canvas[3]],
+      'backing store re-sizes to the windowed canvas on exit');
+
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+
+    const assertPlayViewport = async (w, h) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(() => {
+        const c = document.getElementById('game');
+        return c.width === c.clientWidth && c.height === c.clientHeight && c.clientHeight > 0;
+      }, null, { timeout: 5_000 });
+      const m = await page.evaluate(() => {
+        const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; };
+        return { doc: document.documentElement.scrollWidth, inner: innerWidth, hud: r('hud'), pause: r('pause-btn'), stage: r('stage') };
+      });
+      assert.ok(m.doc <= m.inner, `${w}x${h}: document width ${m.doc} fits viewport ${m.inner}`);
+      assert.ok(m.hud.left >= m.stage.left - 0.5 && m.hud.right <= m.stage.right + 0.5
+        && m.pause.bottom <= m.stage.bottom + 0.5 && m.pause.top >= m.stage.top - 0.5,
+        `${w}x${h}: HUD and pause control inside the stage`);
+    };
+
+    // Pointer mapping after each resize: the centre of the letterboxed
+    // canvas must map to the arena centre, and the arena's left edge must
+    // map to x=0 — computed from the live rect, not a cached size.
+    const assertPointer = async (w, h) => {
+      await assertPlayViewport(w, h);
+      const expect = await page.evaluate(async () => {
+        const { computeViewport } = await import('/src/render.js');
+        const r = document.getElementById('game').getBoundingClientRect();
+        const v = computeViewport(r.width, r.height);
+        return { centre: [r.left + r.width / 2, r.top + r.height / 2],
+          leftEdge: [r.left + v.offsetX, r.top + r.height / 2] };
+      });
+      await page.mouse.move(expect.centre[0], expect.centre[1]);
+      await page.waitForFunction(async () => {
+        const { input } = await import('/src/main.js');
+        return Math.abs(input.mouse.x - 480) < 1 && Math.abs(input.mouse.y - 300) < 1;
+      }, null, { timeout: 5_000 });
+      await page.mouse.move(expect.leftEdge[0], expect.leftEdge[1]);
+      await page.waitForFunction(async () => {
+        const { input } = await import('/src/main.js');
+        return Math.abs(input.mouse.x) < 1 && Math.abs(input.mouse.y - 300) < 1;
+      }, null, { timeout: 5_000 });
+    };
+    await assertPointer(1920, 1080);
+    await assertPointer(1366, 768);
+    await assertPointer(1280, 720);
+
+    // Longest-description boon cards at each viewport, with held stacks so
+    // every card carries its tallest footer lines; click the last card
+    // after each resize to prove the controls still work there.
+    for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate(async () => {
+        const { game } = await import('/src/main.js');
+        game.offeredBoons = ['echo-pulse', 'thorn-glow', 'bright-pulse'];
+        for (const id of game.offeredBoons) game.boonCounts[id] = 9;
+        game.enemies.length = 0; game.spawnQueue.length = 0;
+      });
+      await page.locator('#boon').waitFor({ state: 'visible', timeout: 5_000 });
+      const cards = await page.evaluate(() => {
+        const s = document.getElementById('stage').getBoundingClientRect();
+        return [...document.querySelectorAll('.boon-card')].map((c) => {
+          const r = c.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.right, s.top, s.bottom] };
+        });
+      });
+      assert.equal(cards.length, 3, `${w}x${h}: three longest cards offered`);
+      for (const c of cards) assert.ok(
+        c.left >= c.stage[0] - 0.5 && c.right <= c.stage[1] + 0.5 && c.top >= c.stage[2] - 0.5 && c.bottom <= c.stage[3] + 0.5,
+        `${w}x${h}: boon card fully inside the stage`);
+      await page.screenshot({ path: path.join(shotDir, `q03-boon-${w}x${h}.png`) });
+      await page.locator('.boon-card').last().click();
+      await page.locator('#boon').waitFor({ state: 'hidden', timeout: 5_000 });
+    }
+
+    // Boss banner: jump to wave 4, clear, pick a boon, wave 5 raises the
+    // Warden. The banner must stay inside the stage and leave the HUD
+    // pause control visible while it shows.
+    await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.wave = 4; game.enemies.length = 0; game.spawnQueue.length = 0;
+    });
+    await page.locator('#boon').waitFor({ state: 'visible', timeout: 5_000 });
+    await page.locator('.boon-card').first().click();
+    await page.waitForFunction(() => {
+      const b = document.getElementById('wave-banner');
+      return !b.classList.contains('hidden') && b.textContent.includes('The Warden rises');
+    }, null, { timeout: 5_000 });
+    const banner = await page.evaluate(() => {
+      const b = document.getElementById('wave-banner').getBoundingClientRect();
+      const s = document.getElementById('stage').getBoundingClientRect();
+      const p = document.getElementById('pause-btn').getBoundingClientRect();
+      return { banner: [b.left, b.right, b.top, b.bottom], stage: [s.left, s.right, s.top, s.bottom], pause: [p.top, p.bottom], doc: document.documentElement.scrollWidth, inner: innerWidth };
+    });
+    assert.ok(banner.banner[0] >= banner.stage[0] - 0.5 && banner.banner[1] <= banner.stage[1] + 0.5
+      && banner.banner[2] >= banner.stage[2] - 0.5 && banner.banner[3] <= banner.stage[3] + 0.5,
+      'boss banner inside the stage');
+    assert.ok(banner.pause[1] <= banner.stage[3] + 0.5, 'pause control visible during the boss banner');
+    assert.ok(banner.doc <= banner.inner, 'no horizontal overflow during the boss banner');
+    await page.screenshot({ path: path.join(shotDir, 'q03-boss-banner.png') });
+    assert.deepEqual(pageErrors, [], 'no page errors across the viewport transitions');
+  });

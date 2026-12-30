@@ -18,7 +18,18 @@ focus for Enter/Space resume; the detail panel scrolls internally
 (max-height 52vh) so Resume/Restart stay visible on long lists.
 Browser-measured at 1280×720, 1366×768 and 1920×1080: document width
 equals viewport, detail and Resume inside the stage, Enter resumes.
-Next: Q03.
+
+Q03 done (2026-12-30): viewport protection verified, no game fix needed.
+A new browser test drives fullscreen enter/exit (label + backing-store
+re-size), resizes through 1920×1080 → 1366×768 → 1280×720 asserting
+document width, HUD/pause bounds and backing-store size, checks pointer
+mapping (canvas centre → arena 480,300; left letterbox edge → x=0) after
+each resize, forces the longest-description boon cards (echo-pulse,
+thorn-glow, bright-pulse at ×9 stacks) at all three viewports and clicks
+the last card after each resize, and checks the Warden boss banner stays
+inside the stage with the pause control visible. `input` is now exported
+from `src/main.js` so the browser suite can observe pointer mapping.
+Next: Q04.
 
 Start at the first unchecked Q item. All older "next iteration" notes,
 including Sunhexadecagon, are historical. P0b is closed. No new attacks
