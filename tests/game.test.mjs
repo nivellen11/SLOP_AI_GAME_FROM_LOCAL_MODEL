@@ -911,6 +911,34 @@ test('boss summons first act on the next step, not their spawn step', () => {
   }
 });
 
+test('boss summons are not separation-shoved on their spawn step', () => {
+  // Summons are pushed onto this.enemies during the enemy loop, so the
+  // post-loop separation pass used to include them: a summon landing
+  // within a radius sum of a pre-existing enemy (or of the other
+  // summon) was pushed off the 60px ring on its spawn step, and the
+  // neighbour was shoved too — the same "spawns act on their spawn
+  // step" hole iteration 37 closed for queued spawns. Separation must
+  // only move enemies that were on the field when the step began.
+  const g = new Game(4); g.startGame(); g.spawnQueue = [];
+  g.player.invuln = 10; // isolate separation: no contact knockback
+  const boss = { type: 'warden', x: 480, y: 300, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  // 50px east of the boss: clear of the boss (30+13 < 50) but within
+  // reach of a summon on the 60px ring (13+13 = 26).
+  const filler = { type: 'shade', x: 530, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [boss, filler];
+  g.player.x = 480; g.player.y = 300; // every ring point is <80px away, so all 8 re-rolls fail deterministically
+  g.update(1 / 60, {});
+  const summons = g.enemies.filter((e) => e !== boss && e !== filler);
+  assert.equal(summons.length, 2, 'warden summoned two shades');
+  for (const s of summons) {
+    assert.ok(Math.abs(Math.hypot(s.x - boss.x, s.y - boss.y) - 60) < 1e-9,
+      `summon stays on the 60px ring until next step (got ${Math.hypot(s.x - boss.x, s.y - boss.y)})`);
+    assert.equal(s.spawnGrace, 0.35, 'summon keeps its full spawnGrace');
+  }
+  assert.equal(filler.x, 530, 'pre-existing enemy is not shoved by a fresh summon');
+  assert.equal(filler.y, 300);
+});
+
 test('enemies after a lethal contact do not move on the death step', () => {
   // Regression pin: iteration 26 recorded that the enemy loop kept
   // processing remaining enemies on the one step the player dies — a far

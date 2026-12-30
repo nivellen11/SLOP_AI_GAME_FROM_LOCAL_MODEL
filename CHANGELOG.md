@@ -1643,3 +1643,58 @@ Append-only history. Newest entries at the bottom.
   The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 39 — Boss summons are not separation-shoved on their spawn step — 2026-12-30
+- **Selected improvement:** The separation pass in `update()` now
+  iterates the same pre-loop snapshot as the enemy loop, instead of
+  the live `enemies` array, so boss summons spawned mid-step are not
+  pushed off their 60px summon ring (and do not shove a neighbour) on
+  their spawn step.
+- **Reason:** Baseline was green (87/87) with no recorded known bugs.
+  Iterations 25 and 37 pinned that spawns first *act* on the next
+  step (full `spawnGrace`, no movement), but a probe found the one
+  remaining spawn-step action: a summon pushed onto `this.enemies`
+  during the enemy loop was included in the post-loop separation pass,
+  landing up to ~4.4px off the ring (57.06px in the probe scenario)
+  when it overlapped a pre-existing enemy or the other summon, and
+  shoving that neighbour too. A 12-seed × 600 s invariant fuzz found
+  no other violations, and the recorded opportunity 9 (pulse/dash
+  loops completing hits after a lethal bloom explosion) was left
+  alone again: stopping them would make which enemies are hit depend
+  on array order, whereas the pulse/dash action resolving atomically
+  is the defensible simultaneous-action semantics accepted in
+  iterations 28–29. No tuning numbers, speeds, HP, or cadences
+  changed — only which enemies separation may move on the spawn step.
+- **Changes implemented:**
+  - `src/game/game.js`: the enemy loop now iterates a named
+    `stepEnemies` snapshot; the separation pass iterates that same
+    snapshot. Summons spawned during the loop join separation from
+    the next step, like movement and `spawnGrace`. The trailing
+    `clampEnemy()` pass still covers the live array (spawn-clamped,
+    no-op for fresh summons).
+  - One new test in `tests/game.test.mjs` (87 → 88 total): a seed-4
+    Warden with an expired `summonTimer` and a speed-0 shade 50px
+    east summons exactly two shades on the 60px ring with full
+    `spawnGrace`, and the filler is unmoved. Verified to fail before
+    the fix (summon at 57.0555px) and pass after; the probe re-run
+    after the fix shows 0 ring deviations over 200 seeds.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (87/87); the new test before the fix (1 fail) and after (1/1);
+  temporary probes before/after (ring deviations in 5 of the first
+  14 seeds before, 0 of 200 after; 12-seed × 600 s invariant fuzz
+  clean before and after); `node --test` on all four test files
+  (88/88); full `npm run verify` after. No balance probe: separation
+  for enemies already on the field is byte-identical, only fresh
+  summons wait one step. The temporary probe scripts were deleted
+  before commit.
+- **Verification results:** Pass, 88/88. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

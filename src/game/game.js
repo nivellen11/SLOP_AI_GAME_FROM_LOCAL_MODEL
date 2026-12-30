@@ -403,7 +403,10 @@ export class Game {
     // dash strike or bloom explosion earlier this step must not move or
     // (for a boss) summon, and summons spawned this step first act on
     // the next one (keeping their full spawnGrace and summon ring).
-    for (const e of [...this.enemies]) {
+    // The separation pass below uses the same snapshot, so a summon
+    // spawned this step is not shoved off its ring by it either.
+    const stepEnemies = [...this.enemies];
+    for (const e of stepEnemies) {
       // hurtPlayer() may have ended the run on an earlier iteration this
       // step (contact, or a bloom explosion via Thorn Glow): remaining
       // enemies must not move, burn, or summon on the death step.
@@ -506,9 +509,13 @@ export class Game {
     // enemies: they are filtered out below, so a corpse must not shove a
     // living enemy on its way out (the enemy loop above already skips
     // them; this pass used to iterate the live array and push them).
-    for (let i = 0; i < this.enemies.length; i++) {
-      for (let j = i + 1; j < this.enemies.length; j++) {
-        const a = this.enemies[i], b = this.enemies[j];
+    // Iterate the pre-loop snapshot, not the live array: boss summons
+    // pushed during the enemy loop must not be shoved off their summon
+    // ring (or shove a neighbour) on their spawn step — separation
+    // applies to them from the next step, like movement and grace.
+    for (let i = 0; i < stepEnemies.length; i++) {
+      for (let j = i + 1; j < stepEnemies.length; j++) {
+        const a = stepEnemies[i], b = stepEnemies[j];
         if (a.dead || b.dead) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const min = a.radius + b.radius;

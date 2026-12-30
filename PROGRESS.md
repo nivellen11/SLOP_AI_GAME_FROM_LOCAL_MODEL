@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 87 automated tests (71 game + 6 input-queue + 6 render + 4 main/overlay
+- 88 automated tests (72 game + 6 input-queue + 6 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -128,6 +128,11 @@ score and settings.
   `spawnGrace` and spawn position (no movement or separation shove on
   its spawn step, as boss summons already had), and no queued spawn is
   consumed on the step the player dies in the enemy loop.
+- Boss summons are also not separation-shoved on their spawn step: the
+  separation pass now iterates the same pre-loop snapshot as the enemy
+  loop instead of the live array, so a summon spawned mid-step keeps
+  its exact 60px ring position (and does not shove a neighbour) until
+  the next step — previously it could be pushed up to ~4px off the ring.
 - Queued spawns respect `MAX_ENEMIES` (30) like boss summons do: at the
   cap the queued spawn waits with its timer kept expired (reset only on
   an actual spawn) instead of flooding the field past the cap — a
