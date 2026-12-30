@@ -609,9 +609,12 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   full-suite green unchanged. *Unlocks saves, dailies integrity, H3.*~~ —
   done iteration 103 (plus `Game.getRngState()`/`setRngState()` delegation;
   200/200 tests).
-- **L-002 Perf baseline probe.** Headless-Chrome frame-time measurement at
+- ~~**L-002 Perf baseline probe.** Headless-Chrome frame-time measurement at
   `MAX_ENEMIES` + max particles + pulse flashes, recorded in `PROGRESS.md`
-  (actual ms/fps on this machine). No behavior change. *Gates C3/T2.*
+  (actual ms/fps on this machine). No behavior change. *Gates C3/T2.*~~ —
+  done iteration 104 (`scripts/perf-baseline.mjs`: worst-case draw median
+  0.6 ms / p95 0.9 ms, sim step p95 0.2 ms, ~15.8 ms headroom vs a 60 Hz
+  frame; live headless rAF uncapped at 240 fps, so CPU timings are the gate).
 - **L-003 Daily Lantern.** UTC-date seed → `startGame(seed)` from a menu
   "Daily Lantern" button; daily best + streak in `localStorage`
   (`emberlight.daily.v1`); HUD/menu shows today's seed + streak. Meta

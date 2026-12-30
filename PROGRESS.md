@@ -621,10 +621,41 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.
 
+## Perf baseline (roadmap L-002, iteration 104)
+
+`node scripts/perf-baseline.mjs [out.json]` measures the shipped game in
+headless Chrome (playwright-core, no browser download) at the worst case:
+30 enemies (6 each of shade/skitter/brute/bloom/dart), 300 particles,
+12 embers, full pulse flash, charge 100. Measured 2026-12-30 on this
+machine (Chrome 159.0.8154.113, Node v22.18.0, viewport 1000×760,
+canvas 960×600), run twice with near-identical medians/p95:
+
+| Cost | n | mean | median | p95 | max |
+|---|---|---|---|---|---|
+| Empty-field draw | 100 | 0.146 ms | 0.1 ms | 0.3 ms | 0.5 ms |
+| Worst-case draw | 300 | 3.196 ms | 0.6 ms | 0.9 ms | 770.2 ms |
+| Worst-case sim step | 300 | 0.061 ms | 0.1 ms | 0.2 ms | 0.8 ms |
+| Draw + sim step | 200 | 0.643 ms | 0.6 ms | 0.9 ms | 1.2 ms |
+| Live rAF deltas | 180 | 4.166 ms | 4.2 ms | 4.3 ms | 4.3 ms |
+
+The 770 ms draw max is a single first-call outlier (JIT warm-up of the
+enemy/particle draw paths, never compiled by the empty-field draws);
+median/p95 are the usable figures. CPU cost is ~0.9 ms at p95, leaving
+~15.8 ms headroom against a 16.67 ms frame, so the current render/sim
+cost is not the perf wall — future work (camera/world growth, shadows)
+is gated on re-measuring against this baseline, not on these numbers
+alone. Live headless rAF is uncapped (240 fps here), so live deltas
+measure the compositor, not the 60 Hz game loop; the CPU timings are
+the comparable gate. The probe found and fixed its own hang: the live
+sampler gated recording on `deltas.length > 0`, which can never become
+true, and an unfinished `${HELPERS}` injection template. No game
+behaviour, tuning, or test was changed.
+
 ## Technical debt
 - `src/main.js` handles HUD, input edges, and overlays in one file; split
   only if it grows substantially.
-- No performance profiling in a real browser.
+- No performance profiling in a real browser (headless-CPU baseline now
+  recorded above; real-browser frame pacing still unprofiled).
 
 ## Recent important decisions
 - Zero-dependency vanilla JS + Canvas 2D for offline, install-free verification.

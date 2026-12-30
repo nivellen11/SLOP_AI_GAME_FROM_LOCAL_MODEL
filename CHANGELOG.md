@@ -4951,3 +4951,58 @@ Append-only history. Newest entries at the bottom.
   L-029. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 104 - Perf baseline probe (roadmap L-002) - 2026-12-30
+- **Selected improvement:** Complete the L-002 perf baseline: finish
+  `scripts/perf-baseline.mjs` (left in the working tree as an unfinished
+  `${HELPERS}` injection template that did not parse, with an orphaned
+  hung process from a previous attempt) and record measured numbers.
+  The loop prompt said "iteration 1", but the changelog/git history was
+  already at iteration 103, so this entry continues the sequence as 104,
+  as iterations 102-103 did.
+- **Reason:** Baseline was green (200/200) with no recorded known bugs.
+  L-002 is the next P0 foundation in `docs/ROADMAP-2027.md` and gates
+  later world/perf work (C3/T2); it needs no behaviour, tuning, or test
+  change. A pre-existing probe draft existed, so finishing it was more
+  honest progress than starting L-003 on top of an uncommitted broken
+  script.
+- **Changes implemented:**
+  - `scripts/perf-baseline.mjs` rewritten to inline the stats/timing/
+    particle-snapshot helpers inside each `page.evaluate` callback
+    (Playwright serializes callbacks, so a Node-side `${HELPERS}`
+    template cannot inject `const`s). Phase 1 times empty-field draw,
+    worst-case draw, sim step, and draw+sim; phase 2 samples live
+    `requestAnimationFrame` deltas under the real loop with a 10 s
+    wall-clock fallback and an empty-sample guard.
+  - Fixed the live sampler's self-defeating `deltas.length > 0` gate,
+    which could never record the first delta (diagnosed with a
+    temporary rAF probe: 715 sampler calls, 0 recorded deltas, raw
+    deltas healthy at ~4.2 ms). No game code, tuning, or tests changed.
+  - `PROGRESS.md`: new "Perf baseline" section with the measured table
+    (2026-12-30, Chrome 159 / Node v22.18.0: worst-case draw median
+    0.6 ms, p95 0.9 ms; sim step p95 0.2 ms; draw+sim p95 0.9 ms, i.e.
+    ~15.8 ms headroom vs a 16.67 ms frame; live headless rAF uncapped
+    at 240 fps, so CPU timings are the comparable gate). The ~770 ms
+    draw max is documented as a single first-call JIT warm-up outlier.
+    `docs/ROADMAP-2027.md`: L-002 marked done.
+- **Files affected:** `scripts/perf-baseline.mjs` (new, completed),
+  `PROGRESS.md`, `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (200/200); `node --check scripts/perf-baseline.mjs`; the probe run
+  twice end-to-end (JSON report written to
+  `C:\Temp\opencode\emberlight-perf-baseline.json`, near-identical
+  medians/p95 both runs); temporary rAF diagnostics (deleted before
+  commit). Final `npm run verify` after documentation.
+- **Verification results:** Probe completes and reports (see PROGRESS
+  table). Headless only: these are CPU timings on this machine, not a
+  real-browser frame-pacing measurement, and no visual quality is
+  claimed. No game behaviour changed, so the 200-test suite is the
+  regression gate.
+- **Remaining limitations:** Live headless rAF is uncapped, so "live
+  fps" here measures the compositor, not the 60 Hz fixed-step loop;
+  real-browser pacing on a 60 Hz display is still unmeasured. The probe
+  is not wired into `npm run verify` (it needs Chrome and takes ~1 min);
+  run it manually when re-measuring. The pre-existing uncommitted
+  changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
