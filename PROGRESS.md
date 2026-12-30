@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sundodecagon, the Ember Dodecagon evolution (iteration 215): a Hearth 🔥 30
+  Epic boon. Each stack extends the Dodecagon outer edge by
+  `DODECAGON_OUTER_PER_STACK` 15px (`derivedStats().dodecagonOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack means
+  the original 190px outer edge; no RNG change; the dodecagon outlines
+  already draw at the derived outer range.
 - Ember Dodecagon, a new auto-attack (iteration 214, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Decagon, between pulses (pulse on cooldown, no earlier

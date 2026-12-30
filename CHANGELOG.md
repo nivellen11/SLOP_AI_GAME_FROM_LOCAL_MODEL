@@ -8800,3 +8800,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Dodecagon|Decagon" tests/game.test.mjs` (5/5), then `node --test tests/game.test.mjs tests/main.test.mjs tests/render.test.mjs tests/audio.test.mjs` (373/373), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 441/441, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Dodecagon balance is unprobed by human playtest; Sundodecagon evolution not yet implemented (pre-wired only).
+
+## Iteration 215 - Sundodecagon boon - Ember Dodecagon evolution - 2026-12-30
+- **Selected improvement:** Sundodecagon, the Ember Dodecagon evolution: a Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the Dodecagon outer edge by `DODECAGON_OUTER_PER_STACK` (15px) via `derivedStats().dodecagonOuter`, which iteration 214 had already pre-wired into `doEmberDodecagon()` and the render outlines.
+- **Reason:** Iteration 214 reserved `DODECAGON_OUTER_PER_STACK` for exactly this evolution; completing it finishes the attack/evolution pair started last iteration with the smallest possible slice, on the Sundecagon (iteration 213) precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sundodecagon` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sundodecagon` `META_UPGRADES` unlock (maxRank 1, costs [30]); the outer-edge constant and the `derivedStats()` wiring already existed from iteration 214.
+  - Tests: one Sundodecagon scaling case (0/1/2 stacks; a dodec-distance 212 pair fires only with a stack), fresh-pool and unlock-map pins, meta unlock pins; sanitized-save fixtures gained `'sundodecagon': 0` (and the all-maxed fixture `'sundodecagon': 99`); Hearth card count 51 -> 52 and the vow-card index 49 -> 50.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Sundodecagon|Sundecagon|unlock-gated" tests/game.test.mjs tests/meta.test.mjs` (4/4) and Hearth-pattern `tests/main.test.mjs` (4/4), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 442/442, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
