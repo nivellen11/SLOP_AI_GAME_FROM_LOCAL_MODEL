@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunframe, the Ember Frame evolution (iteration 207): a Hearth 🔥 30
+  Epic boon. Each stack extends the Frame outer edge by
+  `FRAME_OUTER_PER_STACK` 15px (`derivedStats().frameOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack
+  means the original 190px outer edge; no RNG change; the square
+  outlines already draw at the derived outer range.
 - Ember Frame, a new auto-attack (iteration 206, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Broadside, between pulses (pulse on cooldown, no earlier
