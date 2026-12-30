@@ -6718,3 +6718,36 @@ Append-only history. Newest entries at the bottom.
   `lash` event, like `flare`/`spark`, has no AudioEngine case yet);
   multi-target lash against acolyte-shielded enemies and late-game
   balance are unprobed by playtest.
+
+## Iteration 145 - Sunburst, the Flare evolution - 2026-12-30
+- **Selected improvement:** Sunburst, a Hearth-unlocked boon that evolves
+  Flare (iteration 115) by widening its cone, continuing the P0b
+  attack-changing direction.
+- **Reason:** Flare was the only auto-attack without a boon evolution
+  (Pulse/Echo, Spark/Arc Web, Dash/Ember Trail, Lash/Sunpiercer all had
+  one); a wider cone changes which clusters a flare catches without
+  touching damage or pacing.
+- **Changes implemented:**
+  - `src/game/constants.js`: `FLARE_HALF_ANGLE_PER_STACK` 0.12 and a
+    `sunburst` one-time 🔥 30 Hearth unlock (maxRank 1, `boon` field).
+  - `src/game/boons.js`: Sunburst Epic boon, gated on that unlock.
+  - `src/game/game.js`: `derivedStats().flareHalfAngle` (base + 0.12 per
+    stack); `doFlare()` uses it instead of the raw constant. Same cost,
+    cooldown, damage, knockback and no RNG draw.
+  - Tests: one game test pins no-stack vs one-stack cone inclusion at
+    0.633 rad off-axis and the hit counts; unlock pins added to the
+    boon-pool, meta and main Hearth tests (card count 16 -> 17,
+    vow-card index 14 -> 15).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (215/215); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - `npm run verify` green (see commit).
+  No visual verification claimed: headless only; no render or balance
+  change (same damage/cost/cooldown, cone angle only).
+- **Remaining limitations:** Sunburst has no audio distinction (the
+  `flare` event, like `spark`/`lash`, has no AudioEngine case yet);
+  late-game cone coverage is unprobed by playtest.

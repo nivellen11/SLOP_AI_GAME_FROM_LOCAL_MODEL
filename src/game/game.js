@@ -4,6 +4,7 @@ import {
   FLICKER_AMPLITUDE, FLICKER_SPEED, FLICKER_BURST_PERIOD, FLICKER_BURST_DURATION, FLICKER_BURST_BONUS,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
+  FLARE_HALF_ANGLE_PER_STACK,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
@@ -203,6 +204,8 @@ export class Game {
       thornHaloRadius: n('thorn-glow') >= SOLAR_HALO_MIN_STACKS ? SOLAR_HALO_RADIUS : 0,
       // Sunpiercer: each stack adds one more weakened Lash target.
       lashTargets: LASH_TARGETS + n('sunpiercer'),
+      // Sunburst: each stack widens the Flare cone by a fixed angle.
+      flareHalfAngle: FLARE_HALF_ANGLE + FLARE_HALF_ANGLE_PER_STACK * n('sunburst'),
     };
   }
 
@@ -768,7 +771,7 @@ export class Game {
       const d = dist(e, p);
       if (d > FLARE_RANGE + e.radius) continue;
       const cos = d > 0 ? ((e.x - p.x) * aimX + (e.y - p.y) * aimY) / (d * aimLen) : 1;
-      if (Math.acos(clamp(cos, -1, 1)) > FLARE_HALF_ANGLE) continue;
+      if (Math.acos(clamp(cos, -1, 1)) > this.derivedStats().flareHalfAngle) continue;
       hit++;
       this.damageEnemy(e, FLARE_DAMAGE, e.x - p.x, e.y - p.y, FLARE_KNOCKBACK * this.derivedStats().knockbackMult);
     }

@@ -156,6 +156,11 @@ with no meta bonuses.
   weakest-first at the same cost/cooldown and stopping mid-lash if a
   lethal bloom blast ends the run. No stack means the original
   single-target finisher; no charge, cooldown, or RNG change.
+- Sunburst, the Flare evolution (iteration 145): a Hearth 🔥 30 Epic
+  boon. Each stack widens the Flare cone by `FLARE_HALF_ANGLE_PER_STACK`
+  (0.12 rad, `derivedStats().flareHalfAngle`), at the same cost,
+  cooldown, damage and knockback. No stack means the original cone;
+  no RNG change.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

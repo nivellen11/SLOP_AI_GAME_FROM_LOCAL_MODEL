@@ -26,6 +26,7 @@ export const BOONS = [
   { id: 'comet-heart',  icon: '☄', name: 'Comet Heart',      desc: 'Dash strikes deal bonus damage and knock enemies back further. Stacks have diminishing returns.', rarity: 'epic', unlock: 'comet-heart' },
   { id: 'deep-coat',    icon: '◍', name: 'Deep Coat',        desc: 'Dashes leave a light puddle at their end that slows enemies standing in it. Extra stacks lengthen the puddle.', rarity: 'epic', unlock: 'deep-coat' },
   { id: 'sunpiercer',   icon: '☀', name: 'Sunpiercer',       desc: 'Solar Lash strikes one more weakened enemy per stack, weakest first.', rarity: 'epic', unlock: 'sunpiercer' },
+  { id: 'sunburst',     icon: '✴', name: 'Sunburst',         desc: 'Flare cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunburst' },
 ];
 
 export function boonById(id) {

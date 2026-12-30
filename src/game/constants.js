@@ -133,6 +133,7 @@ export const FLARE_RANGE = 190;
 export const FLARE_DAMAGE = 2;
 export const FLARE_KNOCKBACK = 20;
 export const FLARE_HALF_ANGLE = 0.52; // radians either side of the cone axis
+export const FLARE_HALF_ANGLE_PER_STACK = 0.12; // Sunburst: +cone width per stack
 
 // Chain Spark (roadmap L-058): a single-target auto-attack that arcs to
 // neighbouring enemies. The primary target is the nearest living enemy
@@ -558,6 +559,7 @@ export const META_UPGRADES = [
   { id: 'comet-heart', name: 'Comet Heart', maxRank: 1, costs: [30], boon: 'comet-heart', desc: 'Unlocks the Comet Heart boon: dash strikes deal bonus damage and knockback' },
   { id: 'deep-coat', name: 'Deep Coat', maxRank: 1, costs: [30], boon: 'deep-coat', desc: 'Unlocks the Deep Coat boon: dashes leave a light puddle that slows enemies' },
   { id: 'sunpiercer', name: 'Sunpiercer', maxRank: 1, costs: [30], boon: 'sunpiercer', desc: 'Unlocks the Sunpiercer boon: Solar Lash strikes one more weakened enemy per stack' },
+  { id: 'sunburst', name: 'Sunburst', maxRank: 1, costs: [30], boon: 'sunburst', desc: 'Unlocks the Sunburst boon: Flare cones widen per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
