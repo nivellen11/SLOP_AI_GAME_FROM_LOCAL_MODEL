@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -346,6 +346,24 @@ test('boss draws a summon-warning ring only in the last BOSS_SUMMON_WARNING seco
   renderer.draw(g);
   assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r > 13 && a.r <= 22),
     'non-boss draws no summon-warning ring');
+});
+
+test('elite draws a gold ring just outside its body; non-elite draws none', () => {
+  // Elites carry triple HP and a multiplied score, so they must read as
+  // different before contact — the pulsing ring at radius + ELITE_RING_OFFSET
+  // (time 0 here, so the pulse term is exactly 0).
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  renderer.time = 0;
+  const ringArcs = () => mainCtx.arcs.filter(
+    (a) => a.x === 300 && a.y === 300 && a.r === 13 + ELITE_RING_OFFSET);
+  renderer.drawEnemy(mainCtx, makeEnemy('shade', { elite: true }), g);
+  assert.equal(ringArcs().length, 1, 'elite draws one gold ring at radius + ELITE_RING_OFFSET');
+  mainCtx.arcs.length = 0;
+  renderer.drawEnemy(mainCtx, makeEnemy('shade', { elite: false }), g);
+  assert.deepEqual(ringArcs(), [], 'non-elite draws no gold ring');
+  renderer.drawEnemy(mainCtx, makeEnemy('shade'), g); // elite undefined, as hand-built enemies
+  assert.deepEqual(ringArcs(), [], 'enemy without an elite flag draws no gold ring');
 });
 
 test('animation clock advances by real frame dt, defaulting to 1/60', () => {

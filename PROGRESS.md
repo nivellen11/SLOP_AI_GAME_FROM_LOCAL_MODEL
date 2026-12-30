@@ -2,7 +2,7 @@
 
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
-(plus a boss every 5th wave — Warden, replaced by a Husk on waves
+(with elite variants from wave 4, plus a boss every 5th wave — Warden, replaced by a Husk on waves
 divisible by 10 and by a Pyre on waves divisible by 15) → 1-of-3 boon
 choice between waves → game over with score/best
 stats. Lantern charge drains constantly; braziers in the corners and
@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 182 automated tests (99 game + 11 input-queue + 35 render + 20 main/overlay
+- 185 automated tests (101 game + 11 input-queue + 36 render + 20 main/overlay
   integration tests + 10 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -475,6 +475,10 @@ score, best wave, and settings.
   every start/restart. Previously one fixed `Game(20261229)` was never
   reseeded, so every page load replayed the identical spawn positions,
   speeds, ember drops and boon rolls.
+- Elite variants (waves 4+): a seeded 8% roll on non-boss, non-summon
+  spawns makes a larger variant of any normal enemy — 3× HP, +5 radius,
+  5× score, guaranteed 2 ember drops on kill — marked by a pulsing gold
+  ring in render. Bosses, boss summons and waves 1–3 are never elite.
 - Hardened Ralph runner: native commands judged by exit code with
   stdout/stderr captured separately (git LF/CRLF warnings no longer abort
   the loop under PowerShell 5.1), bounded start-failure retries,
@@ -699,9 +703,10 @@ priority, not a commitment.
    (lantern radius shrinks), ember storm (extra drops), restless dark
    (enemies faster, charge drains slower). One active event at a time,
    announced by the wave banner, never stacked unfairly.
-8. **Elite enemies.** Rare, larger, glowing variants of existing types
+8. ~~**Elite enemies.** Rare, larger, glowing variants of existing types
    with more HP and a guaranteed ember/relic drop — reuses enemy code,
-   adds target variety to kiting.
+   adds target variety to kiting.~~ — done iteration 99 (seeded 8% roll
+   from wave 4, 3× HP, +5 radius, 5× score, guaranteed 2 embers, gold ring).
 9. **Meta-progression (small, opt-in).** Persistent unlocks between
    runs (e.g. start with +1 HP or a wider lantern after certain
    achievements) so runs compound without breaking the fresh-seed

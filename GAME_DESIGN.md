@@ -49,6 +49,10 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
   (slow, pulsing-ring telegraph) then bursts in a locked direction at 2.6×
   speed, ignoring light-fear, so stepping aside during the wind-up is the
   counter-play.
+- **Elite** (waves 4+) — a seeded 8% roll on non-boss, non-summon spawns
+  makes a larger variant of any normal enemy: 3× HP, +5 radius, 5× score,
+  and a guaranteed 2 ember drops on kill, marked by a pulsing gold ring.
+  Bosses and boss summons are never elite.
   **Warden** (boss, waves 5/25/35…) — large (60 HP on wave 5, 20 base
   pulses; +30 HP per later Warden wave: 180 on wave 25), periodic shade
   summons (near the boss, not on the arena edge; pulsing warning ring in

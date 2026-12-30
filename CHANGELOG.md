@@ -4675,3 +4675,58 @@ Append-only history. Newest entries at the bottom.
   still a static two-tone bed. The pre-existing uncommitted changes
   to `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 99 - Elite enemies (larger, tougher, guaranteed ember drops) - 2026-12-30
+- **Selected improvement:** Elite variants of every normal enemy type,
+  from wave 4: a seeded 8% roll on non-boss, non-summon spawns makes a
+  larger, tougher enemy worth targeting. (The loop prompt said
+  "iteration 19", but the changelog/git history was already at
+  iteration 98, so this entry continues the sequence as 99.)
+- **Reason:** Baseline was green (182/182) with no recorded known bugs,
+  and the visual programme backlog is complete. Roguelike depth idea 8
+  (elites) was the most achievable next depth step: it reuses the
+  existing enemy spawn/damage/render paths, adds target variety to
+  pulse-and-kite play, and is fully headless-testable, unlike touch
+  controls or a second ability. Waves 1–3 stay at their validated
+  difficulty.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ELITE_MIN_WAVE` (4), `ELITE_CHANCE` (0.08),
+    `ELITE_HP_MULT` (3), `ELITE_RADIUS_BONUS` (5), `ELITE_SCORE_MULT` (5),
+    `ELITE_EMBER_DROPS` (2) and render-only `ELITE_RING_OFFSET` (4).
+  - `src/game/game.js`: `spawnEnemy(type, near, eliteOverride)` rolls for
+    elite before any position draw, only for non-boss, non-summon spawns
+    at/above the min wave (boss summons keep their previous RNG sequence);
+    elites get triple tier-scaled HP and the enlarged radius used for all
+    spawn clamping. `damageEnemy()` scores elites at 5× and always drops
+    2 embers (second offset 10px), instead of the 55% single-drop roll;
+    `kill` events now carry `elite`.
+  - `src/render.js`: elites draw a pulsing gold ring at
+    `radius + ELITE_RING_OFFSET`, render-only.
+  - Tests (182 → 185): elite flag/HP/radius pins for forced elite and
+    non-elite, boss exemption, seeded-roll stub (below/above chance,
+    pre-min-wave, summon guard) and elite spawn bounds; elite kill score
+    and guaranteed double-ember drop vs. a plain-kill control; elite gold
+    ring vs. non-elite/hand-built controls. The three existing HP-pin
+    tests now pass `eliteOverride = false` explicitly so the tier rule
+    they pin is not masked by the seeded roll — assertions unchanged.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `tests/render.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (182/182); targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` after (137/137, incl. the 180-second smoke
+  test and invariant fuzz); temporary probe (deleted before commit):
+  368/5000 = 7.4% elites over waves 4–8 across 50 seeds (target 8%).
+  Full `npm run verify` after the change: see verification below.
+- **Verification results:** Pass, 185/185 (syntax check + full suite,
+  incl. the 180-second headless smoke test, invariant fuzz and real-
+  headless-Chrome browser tests). Headless only: the elite gold ring is
+  pinned by stubbed-canvas render tests; no browser screenshot or human
+  play-test, so no visual quality is claimed. No balance probe beyond
+  the smoke/fuzz gates — elites are a seeded rarity, not a scalar.
+- **Remaining limitations:** Elites share their base type's speed and
+  damage; the reward is HP/score/embers only. Elite pressure (especially
+  elite brutes/blooms) is unvalidated by human feel. The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

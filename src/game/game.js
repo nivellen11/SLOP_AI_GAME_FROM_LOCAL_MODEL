@@ -9,6 +9,8 @@ import {
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
   BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES,
+  ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS,
+  ELITE_SCORE_MULT,
   SPAWN_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
@@ -175,8 +177,17 @@ export class Game {
     }
   }
 
-  spawnEnemy(type, near = null) {
+  spawnEnemy(type, near = null, eliteOverride = undefined) {
     const def = ENEMY_TYPES[type];
+    // Elite roll, before any position draw: a seeded chance on non-boss,
+    // non-summon spawns from ELITE_MIN_WAVE. Bosses are never elite, and
+    // boss summons (near != null) keep their previous RNG sequence.
+    // eliteOverride forces the outcome (tests pin both branches without
+    // hunting for a lucky seed); undefined takes the seeded roll.
+    const elite = !def.boss && (eliteOverride !== undefined
+      ? eliteOverride
+      : !near && this.wave >= ELITE_MIN_WAVE && this.rng() < ELITE_CHANCE);
+    const radius = def.radius + (elite ? ELITE_RADIUS_BONUS : 0);
     let x = 0, y = 0;
     if (near) {
       // Boss summon: appear on a ring around the boss (see
@@ -192,8 +203,8 @@ export class Game {
       let bestX = 0, bestY = 0, bestDist = -1;
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
-        x = clamp(near.x + Math.cos(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_W - def.radius);
-        y = clamp(near.y + Math.sin(a) * BOSS_SUMMON_RADIUS, def.radius, ARENA_H - def.radius);
+        x = clamp(near.x + Math.cos(a) * BOSS_SUMMON_RADIUS, radius, ARENA_W - radius);
+        y = clamp(near.y + Math.sin(a) * BOSS_SUMMON_RADIUS, radius, ARENA_H - radius);
         const d = Math.hypot(x - this.player.x, y - this.player.y);
         if (d >= BOSS_SUMMON_MIN_PLAYER_DIST) break;
         if (d > bestDist) { bestDist = d; bestX = x; bestY = y; }
@@ -226,21 +237,23 @@ export class Game {
     }
     // Edge spawn coordinates (24px) sit inside large enemy radii (bosses
     // are 28-30px), so clamp into the arena the same as knockback.
-    x = clamp(x, def.radius, ARENA_W - def.radius);
-    y = clamp(y, def.radius, ARENA_H - def.radius);
+    x = clamp(x, radius, ARENA_W - radius);
+    y = clamp(y, radius, ARENA_H - radius);
     // Bosses grow tougher on later boss waves (Wardens per 5 waves, Husks
     // per 10, Pyres per 15); other types gain +1 HP per 5-wave tier
     // instead, so stacked damage boons stay relevant without making early
     // waves harder than the base HP values.
-    const hp = type === 'warden'
+    const baseHp = type === 'warden'
       ? def.hp + Math.max(0, Math.floor(this.wave / 5) - 1) * WARDEN_HP_PER_EXTRA_BOSS_WAVE
       : type === 'husk'
         ? def.hp + Math.max(0, Math.floor(this.wave / 10) - 1) * HUSK_HP_PER_EXTRA_BOSS_WAVE
         : type === 'pyre'
           ? def.hp + Math.max(0, Math.floor(this.wave / 15) - 1) * PYRE_HP_PER_EXTRA_BOSS_WAVE
           : def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
+    // Elites carry triple the tier-scaled HP of their base type.
+    const hp = elite ? baseHp * ELITE_HP_MULT : baseHp;
     this.enemies.push({
-      type, x, y, radius: def.radius, hp, maxHp: hp,
+      type, x, y, radius, hp, maxHp: hp, elite,
       speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
       // Dart burst cycle (0 = resting, 1 = winding up, 2 = bursting).
@@ -267,7 +280,7 @@ export class Game {
     if (enemy.hp <= 0 && !enemy.dead) {
       enemy.dead = true;
       this.kills += 1;
-      this.score += ENEMY_TYPES[enemy.type].score;
+      this.score += ENEMY_TYPES[enemy.type].score * (enemy.elite ? ELITE_SCORE_MULT : 1);
       this.burst(enemy.x, enemy.y, enemy.type === 'warden' ? 40 : 10, '#ffb347');
       // A bloom killed by a blast after a lethal explosion must not chain
       // another explosion after gameover: the killing bloom's own blast
@@ -275,10 +288,23 @@ export class Game {
       // explosion would keep damaging and scoring after the run ended.
       // While the run is playing, chains propagate as before.
       if (enemy.type === 'bloom' && this.state === 'playing') this.explode(enemy);
-      if (this.rng() < 0.55) {
+      if (enemy.elite) {
+        // Elites always drop ELITE_EMBER_DROPS embers (the second offset
+        // so the two do not sit on top of each other), instead of the
+        // usual 55% single-drop roll.
+        this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
+        for (let i = 1; i < ELITE_EMBER_DROPS; i++) {
+          const a = this.rng() * Math.PI * 2;
+          this.embers.push({
+            x: clamp(enemy.x + Math.cos(a) * 10, 6, ARENA_W - 6),
+            y: clamp(enemy.y + Math.sin(a) * 10, 6, ARENA_H - 6),
+            radius: 6, value: EMBER_CHARGE_VALUE,
+          });
+        }
+      } else if (this.rng() < 0.55) {
         this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
       }
-      this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y });
+      this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y, elite: !!enemy.elite });
     }
   }
 

@@ -180,6 +180,21 @@ export const BOSS_SUMMON_WARNING = 0.5;
 // field past the cap when the player is not killing fast enough.
 export const MAX_ENEMIES = 30;
 
+// Elite variants: from ELITE_MIN_WAVE, a seeded ELITE_CHANCE roll on each
+// non-boss, non-summon spawn makes a larger, tougher variant of any normal
+// enemy (x ELITE_HP_MULT HP, +ELITE_RADIUS_BONUS radius, x ELITE_SCORE_MULT
+// score, guaranteed ELITE_EMBER_DROPS embers on kill). Bosses and boss
+// summons are never elite, and waves 1-3 stay at their validated difficulty.
+// Render-only: ELITE_RING_OFFSET sizes the pulsing gold ring drawEnemy()
+// draws around an elite; the simulation is otherwise unchanged.
+export const ELITE_MIN_WAVE = 4;
+export const ELITE_CHANCE = 0.08;
+export const ELITE_HP_MULT = 3;
+export const ELITE_RADIUS_BONUS = 5;
+export const ELITE_SCORE_MULT = 5;
+export const ELITE_EMBER_DROPS = 2;
+export const ELITE_RING_OFFSET = 4;
+
 // Bloom death blast (explode()): hurts the player within
 // BLOOM_BLAST_PLAYER_RADIUS and damages neighbouring enemies within
 // BLOOM_BLAST_ENEMY_RADIUS (strict <). render.js draws a ring at the

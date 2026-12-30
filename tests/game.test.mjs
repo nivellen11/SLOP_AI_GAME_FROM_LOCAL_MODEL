@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -131,9 +131,10 @@ test('warden HP scales by +30 per boss wave after the first', () => {
     assert.equal(w.maxHp, hp, `wave ${wave} warden maxHp`);
   }
   // Non-warden types scale only by the 5-wave tier rule (wave 10: +1),
-  // not by the Warden's +30 per boss wave.
+  // not by the Warden's +30 per boss wave. Explicitly non-elite: from
+  // wave 4 a seeded roll may make a spawn elite (see the elite tests).
   g.startWave(10);
-  g.spawnEnemy('shade');
+  g.spawnEnemy('shade', null, false);
   assert.equal(g.enemies.at(-1).hp, 4, 'wave 10 shade is base 3 + 1 tier HP');
 });
 
@@ -411,7 +412,9 @@ test('non-warden enemy HP grows +1 per 5-wave tier', () => {
   ];
   for (const [wave, type, hp] of cases) {
     g.startWave(wave);
-    g.spawnEnemy(type);
+    // Explicitly non-elite: from wave 4 a seeded roll may make a spawn
+    // elite (triple HP), which would mask the tier rule pinned here.
+    g.spawnEnemy(type, null, false);
     const e = g.enemies.at(-1);
     assert.equal(e.hp, hp, `${type} hp on wave ${wave}`);
     assert.equal(e.maxHp, hp, `${type} maxHp on wave ${wave}`);
@@ -431,11 +434,83 @@ test('darts appear from wave 6, not before', () => {
 test('dart HP follows the non-boss tier rule', () => {
   const g = new Game(30);
   g.startWave(1);
-  g.spawnEnemy('dart');
+  g.spawnEnemy('dart', null, false);
   assert.equal(g.enemies.at(-1).hp, 3, 'wave 1 dart is base 3 HP');
   g.startWave(6);
-  g.spawnEnemy('dart');
+  // Explicitly non-elite, as in the tier test above.
+  g.spawnEnemy('dart', null, false);
   assert.equal(g.enemies.at(-1).hp, 4, 'wave 6 dart is base 3 + 1 tier HP');
+});
+
+test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {
+  const g = new Game(31);
+  g.startWave(ELITE_MIN_WAVE);
+  g.spawnEnemy('shade', null, true);
+  const elite = g.enemies.at(-1);
+  assert.equal(elite.elite, true, 'forced elite is flagged');
+  assert.equal(elite.hp, 3 * ELITE_HP_MULT, 'elite shade carries triple base HP');
+  assert.equal(elite.maxHp, elite.hp, 'elite maxHp follows hp');
+  assert.equal(elite.radius, ENEMY_TYPES.shade.radius + ELITE_RADIUS_BONUS, 'elite is larger');
+  g.spawnEnemy('shade', null, false);
+  assert.equal(g.enemies.at(-1).elite, false, 'forced non-elite is flagged');
+  assert.equal(g.enemies.at(-1).hp, 3, 'non-elite keeps base HP');
+  assert.equal(g.enemies.at(-1).radius, ENEMY_TYPES.shade.radius, 'non-elite keeps base radius');
+  // Bosses are never elite, even when forced.
+  g.spawnEnemy('warden', null, true);
+  assert.equal(g.enemies.at(-1).elite, false, 'boss ignores the elite override');
+  assert.equal(g.enemies.at(-1).hp, 60, 'boss HP unchanged by elite flag');
+  // The seeded roll: a stubbed rng below ELITE_CHANCE makes an elite,
+  // one above it does not — and neither applies before ELITE_MIN_WAVE
+  // or to boss summons.
+  g.rng = () => 0;
+  g.startWave(ELITE_MIN_WAVE);
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).elite, true, 'rng below chance rolls elite from the min wave');
+  g.rng = () => 0.5;
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).elite, false, 'rng above chance stays normal');
+  g.rng = () => 0;
+  g.startWave(ELITE_MIN_WAVE - 1);
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).elite, false, 'no elites before the min wave');
+  g.startWave(ELITE_MIN_WAVE);
+  g.spawnEnemy('shade', { x: 300, y: 300 });
+  assert.equal(g.enemies.at(-1).elite, false, 'boss summons are never elite');
+  // Elite spawns still land inside the arena (radius-aware clamp).
+  const g2 = new Game(32); g2.startWave(6);
+  for (const type of ['shade', 'skitter', 'brute', 'bloom', 'dart']) {
+    g2.spawnEnemy(type, null, true);
+    const e = g2.enemies.at(-1);
+    assert.ok(e.x >= e.radius && e.x <= ARENA_W - e.radius, `elite ${type} spawn x in bounds`);
+    assert.ok(e.y >= e.radius && e.y <= ARENA_H - e.radius, `elite ${type} spawn y in bounds`);
+  }
+});
+
+test('elite kill scores ELITE_SCORE_MULT x and always drops ELITE_EMBER_DROPS embers', () => {
+  const kill = (elite) => {
+    const g = new Game(33); g.startGame(); g.embers = [];
+    const e = {
+      type: 'shade', x: g.player.x + 200, y: g.player.y, radius: elite ? 18 : 13,
+      hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0,
+      dashHitId: 0, elite,
+    };
+    g.rng = () => 0.99; // burst rolls; above the 55% drop roll, so a plain kill drops nothing
+    const score0 = g.score;
+    g.damageEnemy(e, 1);
+    return { g, e, gained: g.score - score0 };
+  };
+  const eliteKill = kill(true);
+  assert.ok(eliteKill.e.dead, 'elite dies to the hit');
+  assert.equal(eliteKill.gained, ENEMY_TYPES.shade.score * ELITE_SCORE_MULT, 'elite score is multiplied');
+  assert.equal(eliteKill.g.embers.length, ELITE_EMBER_DROPS, 'elite always drops its embers');
+  assert.ok(eliteKill.g.embers.every((m) => m.value === EMBER_CHARGE_VALUE), 'elite embers carry charge');
+  const kills = eliteKill.g.drainEvents().filter((ev) => ev.type === 'kill');
+  assert.equal(kills.length, 1, 'one kill event');
+  assert.equal(kills[0].elite, true, 'kill event reports the elite flag');
+  const plainKill = kill(false);
+  assert.equal(plainKill.gained, ENEMY_TYPES.shade.score, 'plain kill scores base value');
+  assert.equal(plainKill.g.embers.length, 0, 'plain kill with rng 0.99 drops no ember (55% roll)');
+  assert.equal(plainKill.g.drainEvents().find((ev) => ev.type === 'kill').elite, false, 'plain kill reports non-elite');
 });
 
 test('dart cycles rest -> wind-up -> burst -> rest, locking burst direction', () => {
