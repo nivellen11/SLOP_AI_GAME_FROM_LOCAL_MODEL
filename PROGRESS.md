@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 211 automated tests (103 game + 7 RNG + 8 daily + 11 input-queue + 36 render + 25 main/overlay
-  integration tests + 12 audio tests + 6 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 219 automated tests (103 game + 7 RNG + 8 daily + 5 seed + 11 input-queue + 36 render + 27 main/overlay
+  integration tests + 12 audio tests + 7 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -145,6 +145,16 @@ with no meta bonuses.
   to 1, corrupt saves fall back). The menu button starts that seed
   through the plain `startGame(seed)` path (no meta bonuses), with
   today's seed/streak shown on the menu and in the HUD during the run.
+- Seed display + share/import (iteration 106, roadmap L-004): pure
+  `src/game/seed.js` (`parseSeed` accepts a bare decimal seed
+  0–2147483647 or a pasted share line; `formatShareText` renders
+  seed/wave/score/banishes/build in canonical boon order). The menu has
+  a "Play a seed" form (Enter submits it; keyboard Enter no longer
+  starts a random run while it is focused, and bad input is rejected
+  with a message), and game over shows the seed in the final stats plus
+  a share line with a Copy button (clipboard write, with a
+  select-the-text fallback). A parsed share seed replays the identical
+  wave-1 run (pinned).
 - The HUD shows enemies remaining ("Remaining 5") counting both enemies
   on the field and those still in the spawn queue, so clearing the
   visible field no longer leaves the player guessing whether more enemies

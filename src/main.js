@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
+import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
 
 const canvas = document.getElementById('game');
 canvas.width = ARENA_W;
@@ -21,6 +22,8 @@ const els = {
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'),
+  seedForm: $('seed-form'), seedInput: $('seed-input'), seedMessage: $('seed-message'),
+  shareText: $('share-text'), shareFeedback: $('share-feedback'),
 };
 
 const store = {
@@ -122,6 +125,9 @@ function unlockAchievement(id) {
 // go through the plain startGame(seed) path, so no meta bonuses (none
 // exist yet) can leak into a shared daily challenge.
 let dailyDate = null;
+// Share line for the most recent game over (roadmap L-004): built in the
+// gameover handler and copied by the share button. Empty until a run ends.
+let lastShareText = '';
 
 function renderDailyInfo() {
   const now = new Date();
@@ -263,7 +269,17 @@ function handleEvents() {
         dailySuffix = ` · Daily ${dailyDate} best ${record.bestScore} · streak ${record.streak}`;
       }
       els.finalStats.textContent =
-        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}${dailySuffix}`;
+        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}${dailySuffix} · Seed ${game.seed}`;
+      // The seed is what makes this run replayable: show the share line
+      // (seed/wave/score/build) and keep it for the copy button. Seed
+      // runs go through the plain startGame(seed) path, so the imported
+      // seed replays this exact run.
+      lastShareText = formatShareText({
+        seed: game.seed, wave: game.wave, score: game.score,
+        kills: game.kills, boonCounts: game.boonCounts,
+      });
+      els.shareText.textContent = lastShareText;
+      els.shareFeedback.textContent = '';
       renderAchievements();
       renderDailyInfo();
       showOverlay('gameover');
@@ -362,7 +378,11 @@ export function frame(now) {
   // e.code distinguishes the numpad Enter from the top row, so both must
   // be matched — the Enter-only check left NumpadEnter silently doing
   // nothing on the menu/game-over screen (same gap as numpad boon keys).
-  if (input.wasPressed('Enter', 'NumpadEnter') && (game.state === 'menu' || game.state === 'gameover')) startGame();
+  // Enter in the seed input submits the seed form instead of starting a
+  // random run: only the keyboard Enter (not the form submit) reaches
+  // here, and the focused input is the tell.
+  if (input.wasPressed('Enter', 'NumpadEnter') && (game.state === 'menu' || game.state === 'gameover')
+    && document.activeElement !== els.seedInput) startGame();
   if (game.state === 'boon') {
     // e.code distinguishes the top row from the numpad (Digit1 vs
     // Numpad1), so both must be matched — the top-row-only check left
@@ -432,6 +452,32 @@ document.addEventListener('visibilitychange', () => {
 
 $('start-btn').addEventListener('click', startGame);
 $('daily-btn').addEventListener('click', () => { audio.unlock(); startDaily(); });
+// Play a seed (roadmap L-004): a bare seed or a pasted share line. Invalid
+// input is rejected with a message and no run starts — silently falling
+// back to a random seed would make the typed seed meaningless.
+els.seedForm.addEventListener('submit', (e) => {
+  e.preventDefault?.();
+  const seed = parseSeed(els.seedInput.value);
+  if (seed === null) {
+    els.seedMessage.textContent = `Enter a seed from 0 to ${MAX_SEED}, or paste a share line.`;
+    return;
+  }
+  els.seedMessage.textContent = '';
+  startGame(seed);
+});
+$('share-btn').addEventListener('click', () => {
+  if (!lastShareText) return;
+  const clipboard = globalThis.navigator?.clipboard;
+  if (!clipboard?.writeText) {
+    els.shareFeedback.textContent = 'Copy is unavailable — select the share text above to copy it.';
+    return;
+  }
+  els.shareFeedback.textContent = 'Copying…';
+  Promise.resolve(clipboard.writeText(lastShareText)).then(
+    () => { els.shareFeedback.textContent = 'Share text copied.'; },
+    () => { els.shareFeedback.textContent = 'Copy failed — select the share text above to copy it.'; },
+  );
+});
 $('resume-btn').addEventListener('click', () => {
   audio.unlock();
   // A Space queued while paused must not fire on resume (see startGame):

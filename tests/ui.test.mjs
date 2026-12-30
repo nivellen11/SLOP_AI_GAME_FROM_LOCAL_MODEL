@@ -80,6 +80,27 @@ test('Daily Lantern button, menu readout and HUD readout are wired', () => {
   assert.match(css, /\.daily-info\s*\{/, 'daily readout is styled');
 });
 
+test('seed import and game-over share line are wired', () => {
+  // L-004: the menu seed form and the game-over share line are
+  // presentation over src/game/seed.js — both need real ids, main.js
+  // must parse the input and format/copy the share line, and the CSS
+  // must style them like the daily readout.
+  for (const id of ['seed-form', 'seed-input', 'seed-btn', 'seed-message', 'share-text', 'share-btn', 'share-feedback']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html has #${id}`);
+  }
+  assert.ok(main.includes("from './game/seed.js'"), 'main.js imports the pure seed module');
+  assert.ok(main.includes('MAX_SEED, formatShareText, parseSeed'), 'main.js uses the seed parse/format rules');
+  assert.ok(main.includes("els.seedForm.addEventListener('submit'"), 'seed form has a submit handler');
+  assert.ok(main.includes("document.activeElement !== els.seedInput"),
+    'keyboard Enter does not start a random run while the seed input is focused');
+  assert.ok(main.includes("$('share-btn').addEventListener('click'"), 'share button has a click handler');
+  assert.ok(main.includes('clipboard.writeText(lastShareText)'), 'share button copies the share line');
+  assert.match(css, /\.seed-form\s*\{/, 'seed form is styled');
+  assert.match(css, /\.share-text\s*\{/, 'share line is styled');
+  assert.match(css, /\.overlay\s*\{[^}]*justify-content: safe center/, 'overlays use safe centering');
+  assert.match(css, /\.overlay\s*\{[^}]*overflow-y: auto/, 'tall overlay content scrolls instead of clipping');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

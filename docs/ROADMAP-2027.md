@@ -623,9 +623,13 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   done iteration 105 (pure `src/game/daily.js`: pinned FNV-1a UTC seed,
   per-day best + once-per-day streak with corrupt-save fallback; menu
   button + menu/HUD readouts; 211/211 tests).
-- **L-004 Seed display + share/import.** Game-over/victory shows seed;
+- ~~**L-004 Seed display + share/import.** Game-over/victory shows seed;
   copy-share text (seed/wave/score/build); menu "Play a seed" input.
-  Tests: exported seed reproduces identical wave-1 composition.
+  Tests: exported seed reproduces identical wave-1 composition.~~ —
+  done iteration 106 (pure `src/game/seed.js`: `parseSeed` bare/share-line
+  parsing, `formatShareText` canonical build; menu seed form with
+  invalid-input rejection and Enter-submit guard; game-over seed +
+  share line + clipboard copy; 219/219 tests).
 - **L-005 Meta skeleton (Epic A core, no UI yet).** New pure
   `src/game/meta.js`: Ashes earn/bank rules, save-shape defaults +
   versioning, `metaBonuses(save)` derivation; `main.js` persists

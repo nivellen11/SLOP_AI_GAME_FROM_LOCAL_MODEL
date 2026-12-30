@@ -70,6 +70,23 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 }
 .achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
 .daily-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
+/* Seed import (menu) and share line (game over): same gold-on-deep-blue
+   treatment as the daily readout, with the error/feedback lines in the
+   warning tone used for boss HP. */
+.seed-form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; margin: 0; }
+.seed-form label { color: var(--gold); }
+#seed-input {
+  font: inherit; color: var(--text); background: #0b0f1e; border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; min-width: min(280px, 80vw);
+}
+#seed-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.seed-message, .share-feedback { color: #ff9d7a; font-size: 13px; margin: 0; min-height: 1em; }
+.seed-message:empty, .share-feedback:empty { display: none; }
+.share-text {
+  background: rgba(255, 207, 107, .07); border: 1px solid rgba(255, 207, 107, .25);
+  border-radius: 10px; padding: 12px 18px; color: var(--gold); line-height: 1.6; margin: 0;
+}
+.share-text:empty { display: none; }
 
 @keyframes banner-life {
   0% { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); }
@@ -81,7 +98,10 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 /* Overlays share one panel treatment: gold-rimmed deep-blue gradient,
    consistent spacing and hierarchy for menu, pause, boon and game over. */
 .overlay {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  /* safe center + scroll: content taller than the stage (the menu with
+     the seed form) must scroll instead of flex-centering itself out of
+     the top and bottom of the overlay. */
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto;
   gap: 14px; padding: clamp(20px, 4vw, 44px);
   background: linear-gradient(180deg, rgba(26, 35, 64, .94), rgba(8, 10, 24, .96));
   border: 1px solid var(--gold-dim); border-top: 3px solid rgba(255, 207, 107, .55);

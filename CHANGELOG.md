@@ -5068,3 +5068,68 @@ Append-only history. Newest entries at the bottom.
   The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 106 - Seed display + share/import (roadmap L-004) - 2026-12-30
+- **Selected improvement:** Show the run seed on game over, add a
+  copyable share line (seed/wave/score/build), and a menu "Play a seed"
+  input that starts that exact run. (The loop prompt said "iteration 3",
+  but the changelog/git history was already at iteration 105, so this
+  entry continues the sequence as 106, as iterations 102-105 did.)
+- **Reason:** Baseline was green (211/211) with no recorded known bugs,
+  and L-004 is the next P0 foundation in `docs/ROADMAP-2027.md` after
+  L-001/L-002/L-003. A run's seed already existed (`game.seed`,
+  `startGame(seed)` reseeds), but it was never shown or enterable, so
+  no run could be replayed or shared. No simulation, tuning, or
+  balance surface.
+- **Changes implemented:**
+  - New pure, DOM-free `src/game/seed.js` (new-file reason: seed parsing
+    and share-text formatting are shared by the menu form and the
+    game-over handler and must be testable without the DOM harness,
+    like `daily.js`/`rng.js`): `MAX_SEED` (0x7fffffff, the range both
+    random starts and daily seeds stay in), `parseSeed` (bare decimal
+    integers or a share line's `seed N`, range-checked, else `null`),
+    and `formatShareText` (canonical `BOONS` order, `×N` stacks,
+    unknown/non-positive counts dropped).
+  - `src/main.js`: menu seed form submit starts `startGame(seed)` and
+    rejects bad input with a range message (no silent random fallback);
+    keyboard Enter no longer starts a random run while the seed input
+    is focused (the form submit handles Enter there). The `gameover`
+    handler appends `Seed <n>` to the final stats, renders the share
+    line, and the share button copies it via `navigator.clipboard`
+    with a select-the-text fallback when clipboard access is missing
+    or denied.
+  - `index.html` / `styles.css`: `#seed-form`/`#seed-input`/`#seed-btn`/
+    `#seed-message` on the menu, `#share-text`/`#share-btn`/
+    `#share-feedback` on game over, styled in the gold-on-deep-blue
+    panel treatment. The added form pushed the menu past the 600px
+    stage, so `.overlay` now uses `justify-content: safe center` +
+    `overflow-y: auto`: tall content scrolls instead of flex-centering
+    itself out of the top and bottom of the panel.
+- **Files affected:** `src/game/seed.js` (new), `src/main.js`,
+  `index.html`, `styles.css`, `tests/seed.test.mjs` (new),
+  `tests/main.test.mjs`, `tests/ui.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (211/211); `node --test tests/seed.test.mjs` (5/5); targeted
+  `node --test tests/seed.test.mjs tests/main.test.mjs tests/ui.test.mjs`
+  (39/39); `node scripts/capture-shots.mjs` (menu/play PNGs, no page
+  errors), and the menu screenshot was inspected after copying it
+  into the workspace — the seed form renders and, after the overlay
+  fix, the top of the menu is no longer clipped (the menu now scrolls
+  inside the panel); full `npm run verify` after documentation.
+- **Verification results:** Pass, 219/219 (syntax check + full suite,
+  incl. the 180-second headless smoke test). The reproducibility pin
+  is headless: `parseSeed` of a `formatShareText` line, and of a bare
+  string, start two `Game`s with identical wave-1 composition and
+  identical first spawns, and a different seed diverges. The game-over
+  share line and copy click are pinned through the real
+  `frame()`/`handleEvents()` loop with a stubbed clipboard; the
+  clipboard path and game-over layout were not exercised in a real
+  browser, so no visual claim is made for them.
+- **Remaining limitations:** Seed import lives only on the menu (pause
+  and game-over restarts stay random, as with the daily). The menu
+  scrolls inside the 600px stage at the captured viewport — all
+  content stays reachable, but it no longer fits without scrolling.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.

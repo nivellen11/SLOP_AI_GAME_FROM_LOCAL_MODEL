@@ -74,6 +74,7 @@ let rafCallback;
 globalThis.requestAnimationFrame = (fn) => { rafCallback = fn; return 1; };
 
 import { dailyDateKey, dailySeed } from '../src/game/daily.js';
+import { formatShareText } from '../src/game/seed.js';
 
 const { game, frame } = await import('../src/main.js');
 assert.equal(typeof rafCallback, 'function', 'main.js schedules its frame loop');
@@ -753,4 +754,70 @@ test('daily game over records daily best and streak once per day', () => {
   assert.equal(second.streak, 1, 'a second same-day run does not extend the streak');
   assert.equal(second.bestWave, 3, 'daily best wave is a per-day maximum');
   assert.equal(second.bestScore, Math.max(firstScore, secondScore), 'daily best score is a per-day maximum');
+});
+
+test('seed form starts the typed seed, accepts a share line, rejects bad input', () => {
+  // L-004: "Play a seed" must start Game with exactly the parsed seed —
+  // not a random one, and not a run at all for garbage input. The form
+  // submits on Enter, and the keyboard Enter path must not double-start.
+  const stateBefore = game.state;
+  byId.get('seed-input').value = 'not-a-seed';
+  byId.get('seed-form')._handlers.submit({ preventDefault() {} });
+  assert.equal(game.state, stateBefore, 'invalid seed starts no run');
+  assert.ok(byId.get('seed-message').textContent.includes('0 to 2147483647'),
+    `invalid seed explains the range, got: ${byId.get('seed-message').textContent}`);
+
+  byId.get('seed-input').value = ' 424242 ';
+  byId.get('seed-form')._handlers.submit({ preventDefault() {} });
+  assert.equal(game.state, 'playing', 'valid seed starts a run');
+  assert.equal(game.seed, 424242, 'run uses the typed seed');
+  assert.equal(game.wave, 1, 'seed run starts at wave 1');
+  assert.equal(byId.get('seed-message').textContent, '', 'valid seed clears the message');
+
+  const shareLine = formatShareText({ seed: 777, wave: 5, score: 900, kills: 30, boonCounts: {} });
+  byId.get('seed-input').value = shareLine;
+  byId.get('seed-form')._handlers.submit({ preventDefault() {} });
+  assert.equal(game.state, 'playing');
+  assert.equal(game.seed, 777, 'a pasted share line starts its seed');
+});
+
+test('game over shows the seed and share text; the share button copies it', () => {
+  // The seed is only replayable if it is shown: final stats carry it and
+  // the share line (seed/wave/score/build) is what the button copies.
+  const killRun = () => {
+    byId.get('start-btn')._handlers.click();
+    assert.equal(game.state, 'playing', 'fresh run starts');
+    game.wave = 3;
+    game.player.hp = 1;
+    game.player.invuln = 0;
+    game.player.dashTime = 0;
+    game.spawnQueue = ['shade'];
+    game.enemies = [{
+      type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
+      maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    }];
+    for (let i = 0; i < 10 && game.state !== 'gameover'; i++) drive(1);
+    assert.equal(game.state, 'gameover', 'contact ends the run');
+  };
+  killRun();
+  assert.ok(byId.get('final-stats').textContent.includes(`Seed ${game.seed}`),
+    `final stats show the run seed, got: ${byId.get('final-stats').textContent}`);
+  const expected = formatShareText({
+    seed: game.seed, wave: game.wave, score: game.score, kills: game.kills, boonCounts: game.boonCounts,
+  });
+  assert.equal(byId.get('share-text').textContent, expected, 'share line shows seed/wave/score/build');
+
+  const savedNavigator = globalThis.navigator;
+  const copied = [];
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, writable: true,
+    value: { clipboard: { writeText: (text) => { copied.push(text); return Promise.resolve(); } } },
+  });
+  try {
+    byId.get('share-btn')._handlers.click();
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: savedNavigator });
+  }
+  assert.deepEqual(copied, [expected], 'share button copies the share line');
+  assert.equal(byId.get('share-feedback').textContent, 'Copying…', 'copy is acknowledged');
 });
