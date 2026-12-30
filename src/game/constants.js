@@ -314,6 +314,23 @@ export const BACKDRAFT_DAMAGE = 2;
 export const BACKDRAFT_KNOCKBACK = 24;
 export const BACKDRAFT_FLASH_DURATION = 0.22; // render.js backdraft flash value
 
+// Ember Flank: a two-cone auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Unlike the forward
+// Flare cone and the rear Backdraft cone it fires both lateral cones
+// perpendicular to the last movement direction, so enemies closing
+// from the sides take it while the player advances; it hits only
+// beyond the pulse radius out to FLANK_RANGE and only when at least
+// FLANK_MIN living enemies crowd either side cone. Not pulse-family:
+// acolyte-shielded enemies take it like Flare and Spark. No RNG draw.
+export const FLANK_COST = 7;
+export const FLANK_COOLDOWN = 4;
+export const FLANK_RANGE = 180;
+export const FLANK_HALF_ANGLE = 0.55;
+export const FLANK_MIN = 2;
+export const FLANK_DAMAGE = 2;
+export const FLANK_KNOCKBACK = 24;
+export const FLANK_FLASH_DURATION = 0.22; // render.js flank flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

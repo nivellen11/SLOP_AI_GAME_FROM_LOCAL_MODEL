@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 364 automated tests (193 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 366 automated tests (195 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -242,6 +242,18 @@ with no meta bonuses.
   so acolyte-shielded enemies take it like Flare and Spark. No manual
   key, no RNG draw. HUD chip mirrors the gate; the annulus flash draws
   after the darkness while playing; a distinct `ring` audio cue.
+- Ember Flank, a new auto-attack (iteration 164, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it fires two lateral cones perpendicular
+  to the last movement direction (`lastDx`/`lastDy`, initially
+  north/south) beyond the pulse radius out to `FLANK_RANGE` (180) within
+  `FLANK_HALF_ANGLE` (0.55 rad) when at least `FLANK_MIN` (2) living
+  enemies crowd the two cones combined — `FLANK_DAMAGE` 2 with knockback
+  24, cost 7, 4 s `flankCd`. A side-cone shape none of the forward/rear
+  cones, line, cross or annulus attacks have; ignores the acolyte
+  shield like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; two wedge flashes draw after the darkness while
+  playing; a distinct `flank` audio cue. Evolution: Sunflank (next).
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

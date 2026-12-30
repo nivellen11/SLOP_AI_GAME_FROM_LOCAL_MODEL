@@ -7433,3 +7433,45 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Half-angle balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 164 - Ember Flank side-cone auto-attack - 2026-12-30
+- **Selected improvement:** Ember Flank, a new auto-attack continuing
+  the P0b direction past L-059, the first new attack since iteration
+  163 completed every existing auto-attack's evolution.
+- **Reason:** Every cone faced forward (Flare) or rearward
+  (Backdraft); enemies closing from the sides were only caught by
+  the pulse, cross or annulus shapes. Two lateral cones perpendicular
+  to the last movement direction fill that flank gap.
+- **Changes implemented:**
+  - `src/game/constants.js`: `FLANK_COST` 7, `FLANK_COOLDOWN` 4,
+    `FLANK_RANGE` 180, `FLANK_HALF_ANGLE` 0.55, `FLANK_MIN` 2,
+    `FLANK_DAMAGE` 2, `FLANK_KNOCKBACK` 24, `FLANK_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `flankCd` on the player and `flankFlash` /
+    `flankDx` / `flankDy` fields; `doEmberFlank()` fires only on a
+    pulse-on-cooldown step where no earlier auto-attack fired, hitting
+    every living enemy beyond the pulse radius inside either side cone
+    when at least FLANK_MIN crowd the two cones combined, knocking
+    each radially outward. Not pulse-family (acolyte shield ignored);
+    death-step guard shared with the Cross/Backdraft phase, and the
+    Cross/Backdraft calls now capture their returns so Flank cannot
+    double-fire after them. No manual key, no RNG draw.
+  - Presentation: `flank-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), two wedge flashes at the recorded
+    movement axis after the darkness while playing (`src/render.js`),
+    and a distinct `flank` audio cue (`src/audio.js`).
+  - Tests: two game tests pin side-cone hits (front, rear, wide, close
+    and out-of-range spared, cost/cooldown/flash/event) and the
+    pulse-ready/cooldown/charge/sparse-cone gates.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run check`, targeted `node --test` on game
+  (195/195) and main/render/audio/ui (115/115), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 366/366, `VERIFY OK`. No visual
+  verification claimed: headless only; the wedge flashes are pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Flank has no boon evolution yet; range,
+  half-angle, cost and cooldown balance are unprobed by human
+  playtest.
