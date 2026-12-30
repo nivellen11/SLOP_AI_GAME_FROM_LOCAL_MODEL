@@ -535,6 +535,7 @@ function handleEvents() {
     }
     if (ev.type === 'boon') showOverlay(null);
     if (ev.type === 'evolution' && ev.id === 'nova-heart') showWaveBanner('☀ Nova Heart awakens!', 1400);
+    if (ev.type === 'evolution' && ev.id === 'solar-halo') showWaveBanner('✧ Solar Halo awakens!', 1400);
   }
 }
 

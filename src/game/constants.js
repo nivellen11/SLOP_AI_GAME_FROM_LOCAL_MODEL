@@ -61,6 +61,15 @@ export const NOVA_RING_DPS = 2;
 export const NOVA_RING_DURATION = 1.2;
 export const NOVA_RING_WIDTH = 18; // render-only annulus band width
 
+// Solar Halo evolution (roadmap L-017, second evolution): Thorn Glow
+// evolves at SOLAR_HALO_MIN_STACKS stacks - the passive burn reaches
+// SOLAR_HALO_RADIUS beyond the lantern radius at the normal thorn dps.
+// Only the burn extends: light-fear still follows the lantern radius,
+// and the halo burns only enemies (never the player). No charge,
+// cooldown, or RNG draw; below the threshold Thorn Glow is unchanged.
+export const SOLAR_HALO_MIN_STACKS = 3;
+export const SOLAR_HALO_RADIUS = 50;
+
 // Synergies (roadmap L-015): pairs of boons held together grant a bonus
 // via derivedStats(). Sun Aura (Thorn Glow + Wide Lantern) adds flat
 // thorn damage; Comet Dash (Comet Heart + Swift Dash) adds flat dash-strike

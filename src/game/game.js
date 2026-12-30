@@ -31,6 +31,7 @@ import {
   DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
   SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS,
   NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION,
+  SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -154,6 +155,9 @@ export class Game {
       // Nova Heart (L-017): 0 below NOVA_MIN_STACKS Bright Pulse stacks;
       // at/above it every pulse leaves a burning ring.
       novaRingDps: n('bright-pulse') >= NOVA_MIN_STACKS ? NOVA_RING_DPS : 0,
+      // Solar Halo (L-017): 0 below SOLAR_HALO_MIN_STACKS Thorn Glow
+      // stacks; at/above it the Thorn Glow burn extends past the lantern.
+      thornHaloRadius: n('thorn-glow') >= SOLAR_HALO_MIN_STACKS ? SOLAR_HALO_RADIUS : 0,
     };
   }
 
@@ -251,6 +255,11 @@ export class Game {
     // Bright Pulse exactly once (later stacks only grow pulse stats).
     if (id === 'bright-pulse' && this.boonCounts[id] === NOVA_MIN_STACKS) {
       this.emit('evolution', { id: 'nova-heart', from: 'bright-pulse' });
+    }
+    // Solar Halo (L-017): the pick that reaches the threshold evolves
+    // Thorn Glow exactly once (later stacks only grow thorn dps).
+    if (id === 'thorn-glow' && this.boonCounts[id] === SOLAR_HALO_MIN_STACKS) {
+      this.emit('evolution', { id: 'solar-halo', from: 'thorn-glow' });
     }
   }
 
@@ -939,7 +948,9 @@ export class Game {
       // at 4+ stacks die, or explode as a bloom — before its grace beat
       // expired. Auto-pulses and dash strikes still hit grace enemies;
       // only the automatic burn waits for grace to end.
-      if (e.spawnGrace <= 0 && dNow < lightR && stats.thornDps > 0) {
+      // Solar Halo (L-017): the burn (only) extends thornHaloRadius past
+      // the lantern; light-fear above still follows lightR alone.
+      if (e.spawnGrace <= 0 && dNow < lightR + stats.thornHaloRadius && stats.thornDps > 0) {
         this.damageEnemy(e, stats.thornDps * dt);
         thornBurned.add(e);
       }
@@ -1044,7 +1055,8 @@ export class Game {
       for (const e of stepEnemies) {
         if (this.state !== 'playing') break;
         if (e.dead || e.spawnGrace > 0 || thornBurned.has(e)) continue;
-        if (dist(e, p) < lightR) this.damageEnemy(e, stats.thornDps * dt);
+        // Solar Halo (L-017): same burn-reach extension as the loop above.
+        if (dist(e, p) < lightR + stats.thornHaloRadius) this.damageEnemy(e, stats.thornDps * dt);
       }
     }
     // Ember Trail (L-059): burn enemies standing on a dash-dropped

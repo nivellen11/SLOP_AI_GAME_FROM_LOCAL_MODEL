@@ -8,7 +8,7 @@ export const BOONS = [
   { id: 'swift-dash',     icon: '➤', name: 'Swift Dash',      desc: '-35% dash cooldown. Slip through the dark faster.', rarity: 'common' },
   { id: 'bright-pulse',   icon: '✦', name: 'Bright Pulse',    desc: '+40% pulse damage and +20% pulse radius. At 3 stacks evolves into Nova Heart: pulses leave a burning ring.', rarity: 'rare' },
   { id: 'ember-magnet',   icon: '☘', name: 'Ember Magnet',    desc: '+60% ember pickup radius. Stacks have diminishing returns.', rarity: 'common' },
-  { id: 'thorn-glow',     icon: '✧', name: 'Thorn Glow',      desc: 'Enemies touching your light take 3 damage/sec. Stacks have diminishing returns.', rarity: 'epic' },
+  { id: 'thorn-glow',     icon: '✧', name: 'Thorn Glow',      desc: 'Enemies touching your light take 3 damage/sec. At 3 stacks evolves into Solar Halo: the burn reaches 50px beyond your lantern.', rarity: 'epic' },
   { id: 'vital-ember',    icon: '♥', name: 'Vital Ember',     desc: '+1 max health and heal 2 now.', rarity: 'common' },
   { id: 'heavy-lantern',  icon: '⬢', name: 'Heavy Lantern',   desc: 'Pulse knocks enemies much further back. Stacks have diminishing returns.', rarity: 'rare' },
   // Hearth unlocks (roadmap L-011): `unlock` names the META_UPGRADES entry

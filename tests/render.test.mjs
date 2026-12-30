@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -890,6 +890,17 @@ test('Nova Heart rings draw an annulus at the ring radius', () => {
   renderer.draw(g);
   assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 175),
     `burning ring drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+});
+
+test('Solar Halo ring draws at the lantern radius plus the halo reach', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.boonCounts['thorn-glow'] = 3;
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === g.player.x && a.y === g.player.y
+    && a.r === g.lanternRadius() + SOLAR_HALO_RADIUS),
+    `halo ring drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
 });
 
 test('darkness holes use a softer multi-stop falloff than a single linear ramp', () => {

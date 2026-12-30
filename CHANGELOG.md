@@ -6067,3 +6067,45 @@ Append-only history. Newest entries at the bottom.
   origin even as the player moves away, and echo novas do not spawn
   rings. Pre-existing uncommitted user changes were left untouched;
   only this iteration's files were staged.
+
+## Iteration 127 - Solar Halo, second L-017 evolution - 2026-12-30
+- **Selected improvement:** Thorn Glow evolves into Solar Halo at 3
+  stacks: the passive burn reaches 50px beyond the lantern radius.
+- **Reason:** L-017 (evolutions v1) proved the stack-threshold pattern
+  with Nova Heart (iteration 126); a second evolution keeps the
+  standing auto-trigger direction and gives the classic Epic Thorn
+  Glow a build-defining payoff, distinct from Nova Heart's lingering
+  ring (Solar Halo is a burn-reach extension, not a new damage source).
+- **Changes implemented:**
+  - `src/game/constants.js`: `SOLAR_HALO_MIN_STACKS` (3),
+    `SOLAR_HALO_RADIUS` (50).
+  - `src/game/boons.js`: Thorn Glow desc notes the 3-stack evolution.
+  - `src/game/game.js`: `derivedStats().thornHaloRadius`; both Thorn
+    Glow burn passes (enemy loop and post-separation) use
+    `lightR + stats.thornHaloRadius`, while light-fear still uses
+    `lightR` alone; `applyBoon()` emits one `evolution` event
+    (`solar-halo`) on the threshold pick. No charge, cooldown, or RNG
+    draw.
+  - `src/render.js`: dashed gold ring at `lanternRadius() +
+    thornHaloRadius` before the darkness (guarded for stub contexts
+    without `setLineDash`).
+  - `src/main.js`: `solar-halo` evolution shows a "Solar Halo
+    awakens!" banner.
+  - Tests: game (threshold, single evolution event, no burn beyond
+    the lantern at 2 stacks, burn at 3 stacks); render (halo ring at
+    the extended radius).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `src/main.js`,
+  `tests/game.test.mjs`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+render (171/171);
+  full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 287/287, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only; the halo reuses existing ring-draw paths.
+- **Remaining limitations:** Stack-threshold form only, like Nova
+  Heart: no draft override and no Sunstone gate until L-018 relics
+  land; the halo is a flat reach extension at unchanged dps, so its
+  strength is bounded by the sqrt-scaled thorn dps. Pre-existing
+  uncommitted user changes were left untouched; only this iteration's
+  files were staged.

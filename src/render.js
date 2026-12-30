@@ -130,6 +130,18 @@ export class Renderer {
       ctx.lineWidth = NOVA_RING_WIDTH * fade + 1;
       ctx.stroke();
     }
+    // Solar Halo (L-017): faint gold ring marking the Thorn Glow burn
+    // reach beyond the lantern hole, drawn before the darkness.
+    const haloRadius = game.derivedStats ? game.derivedStats().thornHaloRadius : 0;
+    if (haloRadius > 0) {
+      ctx.beginPath();
+      ctx.arc(game.player.x, game.player.y, game.lanternRadius() + haloRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 207, 107, 0.45)';
+      if (ctx.setLineDash) ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+    }
     for (const e of game.embers) this.drawEmber(ctx, e);
     for (const e of game.enemies) this.drawEnemy(ctx, e, game);
     this.drawPlayer(ctx, game);
