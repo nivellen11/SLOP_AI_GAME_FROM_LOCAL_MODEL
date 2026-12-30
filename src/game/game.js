@@ -21,7 +21,7 @@ import {
   ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
   X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
-  BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
+  BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -269,6 +269,8 @@ export class Game {
       xHalfWidth: X_HALF_WIDTH + X_HALF_WIDTH_PER_STACK * n('sunx'),
       // Sunenvelop: each stack extends the Envelop band's outer range.
       envelopRange: ENVELOP_RANGE + ENVELOP_RANGE_PER_STACK * n('sunenvelop'),
+      // Sunbreaker: each stack adds damage to the Lantern Breaker strike.
+      breakerDamage: BREAKER_DAMAGE + BREAKER_DAMAGE_PER_STACK * n('sunbreaker'),
     };
   }
 
@@ -1432,7 +1434,7 @@ export class Game {
     p.breakerCd = BREAKER_COOLDOWN;
     this.breakerX = target.x; this.breakerY = target.y;
     this.breakerFlash = BREAKER_FLASH_DURATION;
-    this.damageEnemy(target, BREAKER_DAMAGE, target.x - p.x, target.y - p.y, BREAKER_KNOCKBACK * this.derivedStats().knockbackMult);
+    this.damageEnemy(target, this.derivedStats().breakerDamage, target.x - p.x, target.y - p.y, BREAKER_KNOCKBACK * this.derivedStats().knockbackMult);
     this.emit('breaker', { hit: 1 });
     return true;
   }

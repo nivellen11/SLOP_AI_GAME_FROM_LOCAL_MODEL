@@ -324,11 +324,15 @@ with no meta bonuses.
   take it like Flare and Spark. No manual key, no RNG draw. HUD chip
   mirrors the gate; a ring at the struck enemy draws after the darkness
   while playing; a distinct `breaker` audio cue. `BREAKER_DAMAGE_PER_STACK`
-  is reserved for a future Sunbreaker evolution. Also fixed a latent
+  Evolution: Sunbreaker (iteration 173). Also fixed a latent
   leak the new attack's fuzz run exposed: a spitter projectile hit
   triggering Ember Reprisal after the dead-filter could leave a corpse
   observable at a step's end — the projectile pass now re-filters, as
   the javelin pass does.
+- Sunbreaker, the Lantern Breaker evolution (iteration 173): a Hearth 🔥 30
+  Epic boon. Each stack adds `BREAKER_DAMAGE_PER_STACK` (1, `derivedStats().breakerDamage`)
+  to the Breaker strike, at the same cost, cooldown, range, knockback and
+  toughness targeting. No stack means the original 4 damage; no RNG change.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

@@ -7762,3 +7762,35 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Damage/range/cost balance is unprobed by
   human playtest; no Sunbreaker evolution yet
   (`BREAKER_DAMAGE_PER_STACK` is reserved for it).
+
+## Iteration 173 - Sunbreaker boon - Lantern Breaker evolution - 2026-12-30
+- **Selected improvement:** Sunbreaker, the Lantern Breaker evolution:
+  a Hearth 🔥 30 Epic boon (one-time unlock) whose stacks add
+  `BREAKER_DAMAGE_PER_STACK` (1) to the Breaker strike via
+  `derivedStats().breakerDamage`.
+- **Reason:** Iteration 172 reserved `BREAKER_DAMAGE_PER_STACK` for
+  exactly this evolution; completing it finishes the attack/evolution
+  pair started last iteration with the smallest possible slice.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunbreaker` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunbreaker` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the damage constant itself was already
+    reserved in iteration 172.
+  - `src/game/game.js`: `derivedStats().breakerDamage`; `doLanternBreaker()`
+    now strikes with it instead of the base `BREAKER_DAMAGE`. Cost,
+    cooldown, range, knockback and targeting unchanged; no RNG draw.
+  - Tests: one Sunbreaker scaling case (0/1/2 stacks), fresh-pool and
+    unlock-map pins, meta unlock pins; sanitized-save fixtures gained
+    `'sunbreaker': 0` (and the all-maxed fixture `'sunbreaker': 99`);
+    Hearth card count 30 -> 31 with the vow card index 28 -> 29.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Sunbreaker|Lantern Breaker|unlock-gated|Sunenvelop"`
+  (6/6) plus Hearth main tests (4/4), then full `npm run verify`
+  (syntax check + full suite incl. the 180-second headless smoke test).
+- **Verification results:** Pass - 379/379, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Damage scaling balance is unprobed by
+  human playtest; every auto-attack now has an evolution, so the next
+  P0b step is a new attack rather than another evolution.
