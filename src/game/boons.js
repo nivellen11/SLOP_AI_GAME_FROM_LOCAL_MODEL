@@ -17,6 +17,7 @@ export const BOONS = [
   { id: 'glass-lantern',  icon: '◆', name: 'Glass Lantern',   desc: 'Pulses have a 25% chance to critically strike for double damage. Stacks have diminishing returns.', unlock: 'glass-lantern' },
   { id: 'ember-greed',    icon: '✺', name: 'Ember Greed',     desc: 'At game over, earn bonus Ashes from your score: +1 per 100 score, scaled by stacks.', unlock: 'ember-greed' },
   { id: 'echo-pulse',   icon: '◎', name: 'Echo Pulse',       desc: 'Pulses fire a delayed second nova for half damage at the pulse radius. Extra stacks fire it sooner.', unlock: 'echo-pulse' },
+  { id: 'arc-web',      icon: '⌁', name: 'Arc Web',          desc: 'Chain Sparks arc to one more enemy per stack.', unlock: 'arc-web' },
 ];
 
 export function boonById(id) {

@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
@@ -537,6 +537,14 @@ function updateHUD() {
       : p.charge < FLARE_COST
         ? `Flare needs ${Math.ceil(FLARE_COST - p.charge)}% more light`
         : 'Flare ready';
+  // Mirror the auto-spark gate (roadmap L-058): spark needs its own
+  // cooldown and SPARK_COST charge, and fires on its own into the
+  // nearest enemy just outside pulse range — no key to press.
+  els.sparkCd.textContent = p.sparkCd > 0
+    ? `Spark ${p.sparkCd.toFixed(1)}s`
+    : p.charge < SPARK_COST
+      ? `Spark needs ${Math.ceil(SPARK_COST - p.charge)}% more light`
+      : 'Spark ready';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
   // boss is outside the lantern, leaving no always-visible progress

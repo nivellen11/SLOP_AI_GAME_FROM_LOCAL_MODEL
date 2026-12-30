@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web']]);
 });
 
 test('Glass Lantern: crit chance scales with sqrt(stacks) and caps', () => {
@@ -296,6 +296,55 @@ test('flare does not fire for a lone enemy, while the pulse is ready, on cooldow
   g.enemies.push(mk(g.player.x + 60, g.player.y - 10), mk(g.player.x + 60, g.player.y + 10));
   g.update(1 / 60, {});
   assert.ok(g.enemies.every((e) => e.hp === 99), 'no flare below FLARE_COST');
+});
+
+test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {
+  const setup = (arcWeb) => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 0;
+    if (arcWeb) g.boonCounts['arc-web'] = arcWeb;
+    const mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    const a = mk(150), b = mk(200), c = mk(250);
+    g.enemies.push(a, b, c);
+    return { g, a, b, c };
+  };
+  let { g, a, b, c } = setup(0);
+  assert.equal(g.derivedStats().sparkChains, SPARK_CHAINS, 'no stack: base chain count');
+  g.update(1 / 60, {});
+  assert.equal(a.hp, 99 - SPARK_DAMAGE, 'nearest enemy takes full spark damage');
+  assert.equal(b.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'chain takes decayed damage');
+  assert.equal(c.hp, 99, 'one chain hop only without Arc Web');
+  assert.ok(g.player.sparkCd > 0 && g.player.charge < 100, 'spark sets cooldown and spends charge');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 2), 'spark emits hit count');
+  // Arc Web: +1 hop per stack, so all three are hit.
+  ({ g, a, b, c } = setup(1));
+  assert.equal(g.derivedStats().sparkChains, SPARK_CHAINS + 1, 'one Arc Web stack adds a hop');
+  g.update(1 / 60, {});
+  assert.equal(c.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT ** 2, 'second chain decays twice');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 3), 'two hops hit three enemies');
+});
+
+test('Chain Spark does not fire on cooldown, below SPARK_COST, out of range, or on a pulse step', () => {
+  const fresh = () => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.pulseCd = 0;
+    g.mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    return g;
+  };
+  const mk = (g, dx) => g.mk(dx);
+  let g = fresh(); g.player.sparkCd = 1; g.enemies.push(mk(g, 150));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no spark on cooldown');
+  g = fresh(); g.player.charge = 5; g.enemies.push(mk(g, 150));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no spark below SPARK_COST');
+  assert.equal(g.player.sparkCd, 0, 'no cooldown spent below cost');
+  g = fresh(); g.enemies.push(mk(g, 500));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no spark out of range');
+  g = fresh(); g.enemies.push(mk(g, 50));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 96, 'pulse fires instead on a pulse-ready in-range step');
+  assert.equal(g.player.sparkCd, 0, 'spark does not fire on the pulse step');
 });
 
 test('Echo Pulse: delay scales with stacks, 0 without a stack (L-057)', () => {
@@ -805,6 +854,7 @@ test('dart wind-up crawls in light but its burst ignores light-fear', () => {
       hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0,
       touchCd: 0, dashHitId: 0, dartPhase, dartTimer: 10, dartDx: -1, dartDy: 0,
     };
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // hold auto-attacks so only the dart moves
     g.enemies.push(e);
     step(g, 12);
     return 200 - (e.x - g.player.x);

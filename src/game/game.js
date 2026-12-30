@@ -3,6 +3,8 @@ import {
   LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
+  SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
+  SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   CONTACT_TOUCH_CD,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
@@ -73,7 +75,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
     };
   }
@@ -112,6 +114,8 @@ export class Game {
       // delay compounding, but never below one stack's full effect.
       echoDelay: n('echo-pulse') > 0 ? ECHO_DELAY * Math.pow(ECHO_DELAY_PER_STACK, n('echo-pulse') - 1) : 0,
       echoDamageMult: ECHO_DAMAGE_MULT,
+      // Arc Web (L-058): each stack adds one Chain Spark chain hop.
+      sparkChains: SPARK_CHAINS + n('arc-web'),
     };
   }
 
@@ -523,6 +527,50 @@ export class Game {
     return true;
   }
 
+  // Chain Spark (roadmap L-058): auto-fired single-target attack that
+  // arcs to neighbours. The primary is the nearest living enemy within
+  // SPARK_RANGE; each hop then hits the nearest unhit living enemy within
+  // SPARK_CHAIN_RANGE of the previous target (ties keep the first scanned
+  // — deterministic, no RNG), for derivedStats().sparkChains hops, with
+  // damage decaying by SPARK_CHAIN_DAMAGE_MULT per hop. The caller
+  // (update()) fires it only on a pulse-ready step where no pulse fired,
+  // so it fills the just-outside-pulse-radius gap like Flare but by
+  // chain targeting. Returns false without consuming charge or cooldown
+  // when the gate fails or no enemy is in range.
+  doSpark() {
+    const p = this.player;
+    if (p.sparkCd > 0 || p.charge < SPARK_COST) return false;
+    const alive = () => this.enemies.filter((e) => !e.dead);
+    const nearest = (from, range, exclude) => {
+      let best = null, bestD = Infinity;
+      for (const e of alive()) {
+        if (exclude.has(e)) continue;
+        const d = dist(e, from);
+        if (d <= range + e.radius && d < bestD) { best = e; bestD = d; }
+      }
+      return best;
+    };
+    const primary = nearest(p, SPARK_RANGE, new Set());
+    if (!primary) return false;
+    p.charge -= SPARK_COST;
+    p.sparkCd = SPARK_COOLDOWN;
+    const hitSet = new Set();
+    let from = p, target = primary, hop = 0;
+    let hit = 0;
+    while (target) {
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-chain
+      hit++;
+      const damage = SPARK_DAMAGE * Math.pow(SPARK_CHAIN_DAMAGE_MULT, hop);
+      this.damageEnemy(target, damage, target.x - from.x, target.y - from.y, SPARK_KNOCKBACK * this.derivedStats().knockbackMult);
+      hitSet.add(target);
+      from = target;
+      target = hop < this.derivedStats().sparkChains ? nearest(from, SPARK_CHAIN_RANGE, hitSet) : null;
+      hop++;
+    }
+    this.emit('spark', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -559,6 +607,7 @@ export class Game {
     p.pulseCd = Math.max(0, p.pulseCd - dt);
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.flareCd = Math.max(0, p.flareCd - dt);
+    p.sparkCd = Math.max(0, p.sparkCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
@@ -659,6 +708,19 @@ export class Game {
 
     if (this.state !== 'playing') {
       // A flare killed a bloom whose explosion ended the run: same
+      // stop-the-step rule as after the auto-pulse above.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
+
+    // Chain Spark fills the just-outside-pulse-radius gap (roadmap
+    // L-058): it fires only on a pulse-ready step where no pulse fired
+    // (an enemy within SPARK_RANGE but beyond pulseRadius), so it never
+    // competes with a pulse. doSpark() rechecks cooldown/charge/range.
+    if (!pulsed && p.pulseCd <= 0) this.doSpark();
+
+    if (this.state !== 'playing') {
+      // A spark killed a bloom whose explosion ended the run: same
       // stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;

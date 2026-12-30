@@ -37,6 +37,23 @@ export const FLARE_DAMAGE = 2;
 export const FLARE_KNOCKBACK = 20;
 export const FLARE_HALF_ANGLE = 0.52; // radians either side of the cone axis
 
+// Chain Spark (roadmap L-058): a single-target auto-attack that arcs to
+// neighbouring enemies. The primary target is the nearest living enemy
+// within SPARK_RANGE; each chain hop hits the nearest unhit living enemy
+// within SPARK_CHAIN_RANGE of the previous target, for SPARK_CHAINS hops
+// (plus one per Arc Web stack). Chain damage decays by
+// SPARK_CHAIN_DAMAGE_MULT per hop. Fires on a pulse-ready step when no
+// pulse fired (enemy just outside pulse radius), so it fills the gap
+// between pulses like Flare but by chain targeting, not a cone.
+export const SPARK_COST = 6;
+export const SPARK_COOLDOWN = 2.4;
+export const SPARK_RANGE = 170;
+export const SPARK_DAMAGE = 2;
+export const SPARK_CHAINS = 1;
+export const SPARK_CHAIN_RANGE = 90;
+export const SPARK_CHAIN_DAMAGE_MULT = 0.75;
+export const SPARK_KNOCKBACK = 12;
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
@@ -302,6 +319,7 @@ export const META_UPGRADES = [
   { id: 'glass-lantern', name: 'Glass Lantern', maxRank: 1, costs: [30], boon: 'glass-lantern', desc: 'Unlocks the Glass Lantern boon: pulses can critically strike for double damage' },
   { id: 'ember-greed', name: 'Ember Greed', maxRank: 1, costs: [30], boon: 'ember-greed', desc: 'Unlocks the Ember Greed boon: score converts to bonus Ashes at game over' },
   { id: 'echo-pulse', name: 'Echo Pulse', maxRank: 1, costs: [30], boon: 'echo-pulse', desc: 'Unlocks the Echo Pulse boon: pulses fire a delayed second nova for half damage' },
+  { id: 'arc-web', name: 'Arc Web', maxRank: 1, costs: [30], boon: 'arc-web', desc: 'Unlocks the Arc Web boon: Chain Sparks arc to one more enemy per stack' },
 ];
 
 // Glass Lantern boon (L-011): each pulse hit independently crits for

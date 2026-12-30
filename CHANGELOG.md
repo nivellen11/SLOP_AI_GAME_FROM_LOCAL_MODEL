@@ -5688,6 +5688,46 @@ Append-only history. Newest entries at the bottom.
   reuses the existing pulse-flash ring and no rendered output was
   inspected.
 - **Remaining limitations:** Echo has no distinct audio cue (like
-  Flare) and no HUD readout — it is a pulse property shown on the boon
+  Flare) and no HUD readout - it is a pulse property shown on the boon
   card only. Pre-existing uncommitted user changes were left untouched;
   only this iteration's files were staged.
+
+## Iteration 117 - Chain Spark auto-ability + Arc Web evolution (roadmap L-058) - 2026-12-30
+- **Selected improvement:** Second new auto-ability, Chain Spark, with
+  its Arc Web evolution.
+- **Reason:** P0b order: L-058 follows L-056 (Flare) and L-057 (Echo
+  Pulse). Chain targeting is a distinct pattern from pulse's radial
+  nova and Flare's cluster cone, and the pulse-ready/no-pulse gate
+  keeps it from competing with the pulse on the same step.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SPARK_COST` 6, `SPARK_COOLDOWN` 2.4,
+    `SPARK_RANGE` 170, `SPARK_DAMAGE` 2, `SPARK_CHAINS` 1,
+    `SPARK_CHAIN_RANGE` 90, `SPARK_CHAIN_DAMAGE_MULT` 0.75,
+    `SPARK_KNOCKBACK` 12; `META_UPGRADES` gains a one-time 🔥 30
+    `arc-web` boon unlock.
+  - `src/game/boons.js`: `arc-web` boon (`unlock: 'arc-web'`).
+  - `src/game/game.js`: `player.sparkCd` (reset, decremented in
+    `update()`); `derivedStats().sparkChains` (base + one per Arc Web
+    stack); `doSpark()` strikes the nearest living enemy in range and
+    arcs to the nearest unhit enemy within chain range of the previous
+    target, damage decaying per hop, no RNG, death-step guard;
+    `update()` fires it only on a pulse-ready step where no pulse
+    fired.
+  - `src/main.js` + `index.html`: Spark HUD chip mirroring the gate.
+  - Tests: chain decay / one-hop limit, Arc Web +1 hop, no-fire cases
+    (cooldown, below cost, out of range, pulse step), unlock-pool and
+    meta pins (now 4 gated boons / 7 Hearth cards); isolation holds
+    (`sparkCd = 99`) in the dart-burst and boss-HUD tests.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test` game+meta (127/127), main (33/33),
+  full `npm run verify`.
+- **Verification results:** Pass, 267/267 (incl. the 180-second headless
+  smoke test / bot gate). No visual verification claimed: no rendered
+  output was inspected for this change; Chain Spark has no on-canvas
+  arc/flash yet.
+- **Remaining limitations:** Chain Spark has no distinct audio cue or
+  on-canvas effect (like Flare). Pre-existing uncommitted user changes
+  were left untouched; only this iteration's files were staged.

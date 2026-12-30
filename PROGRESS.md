@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 265 automated tests (115 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 267 automated tests (117 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -123,6 +123,15 @@ with no meta bonuses.
   a cluster never takes both together; no manual key, no RNG draw. The
   HUD shows a Flare chip mirroring the gate ("Flare ready" / countdown /
   "Flare armed" while the pulse is ready / charge shortfall).
+- Chain Spark, the second new auto-ability (iteration 117, roadmap
+  L-058): on a pulse-ready step where no pulse fired, the simulation
+  strikes the nearest living enemy within `SPARK_RANGE` (170) for
+  `SPARK_DAMAGE` (2, cost 6, 2.4 s cooldown) and arcs to one neighbour
+  within `SPARK_CHAIN_RANGE` (90) of the previous target for 75% damage
+  (decaying per hop, no RNG, death-step guards like flare). Its
+  evolution is the Hearth-unlocked 🔥 30 boon Arc Web: each stack adds
+  one chain hop (`derivedStats().sparkChains`). The HUD shows a Spark
+  chip mirroring the gate. No manual key.
 - Echo Pulse, the first attack-changing upgrade (iteration 116, roadmap
   L-057): a Hearth-unlocked boon (🔥 30, like Glass Lantern) so the
   classic pool stays at eight. A pulse with ≥1 stack schedules a delayed
@@ -898,8 +907,10 @@ the HUD bottom sits at/above the canvas top.
 L-009 (auto-trigger pulse, no Space activation) is done (iteration 114).
 L-056 (Flare cone into the densest pair, between pulses) is done
 (iteration 115). L-057 (Echo Pulse: pulse fires a delayed second nova,
-Hearth-unlocked boon) is done (iteration 116). Next: L-058–L-059
-(P0b attack build-out: second auto-ability plus evolution, then one more).
+Hearth-unlocked boon) is done (iteration 116). L-058 (Chain Spark
+auto-ability plus its Arc Web evolution) is done (iteration 117).
+Next: L-059 (P0b attack build-out: one more attack or attack-changing
+upgrade).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and
