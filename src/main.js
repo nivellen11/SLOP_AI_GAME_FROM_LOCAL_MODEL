@@ -263,12 +263,20 @@ $('resume-btn').addEventListener('click', () => {
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
 $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
 els.muteBtn.addEventListener('click', () => {
+  // Unlike Start/Restart, this button stays visible and focused after a
+  // click, so Enter (keydown activation) or Space (keyup activation)
+  // would re-fire the toggle instead of starting a run or queuing a
+  // pulse — drop the focus, as startGame() does.
+  document.activeElement?.blur?.();
   settings.muted = !settings.muted;
   store.set('emberlight.muted', settings.muted);
   audio.setMuted(settings.muted);
   updateSettingsUI();
 });
 els.shakeBtn.addEventListener('click', () => {
+  // Same focus trap as the mute button above: drop focus on click so
+  // Enter/Space cannot re-fire the toggle.
+  document.activeElement?.blur?.();
   settings.shake = !settings.shake;
   store.set('emberlight.shake', settings.shake);
   updateSettingsUI();

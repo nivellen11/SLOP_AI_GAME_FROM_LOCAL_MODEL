@@ -356,6 +356,31 @@ test('a wave clear mid-frame does not burst steps on the next frame into play', 
     'next 1/60 frame runs exactly one step, not the stale accumulator burst');
 });
 
+test('settings buttons blur the active button so Enter/Space cannot re-trigger them', () => {
+  // The menu settings buttons stay visible and focused after a click
+  // (unlike Start/Restart, whose overlay hides and whose handler blurs),
+  // so Enter (keydown activation) or Space (keyup activation) would
+  // re-fire the click instead of starting a run or queuing a pulse.
+  // Clicking either setting must drop the focus, as startGame() does.
+  const fakeBtn = { blurred: false, blur() { this.blurred = true; } };
+  globalThis.document.activeElement = fakeBtn;
+  const muteTextBefore = byId.get('mute-btn').textContent;
+  byId.get('mute-btn')._handlers.click();
+  assert.equal(fakeBtn.blurred, true, 'mute click blurs the focused button');
+  assert.notEqual(byId.get('mute-btn').textContent, muteTextBefore, 'mute still toggles');
+  fakeBtn.blurred = false;
+  byId.get('mute-btn')._handlers.click(); // restore the original setting
+  assert.equal(fakeBtn.blurred, true, 'second mute click also blurs');
+  assert.equal(byId.get('mute-btn').textContent, muteTextBefore, 'mute restored');
+  const shakeTextBefore = byId.get('shake-btn').textContent;
+  byId.get('shake-btn')._handlers.click();
+  assert.equal(fakeBtn.blurred, true, 'shake click blurs the focused button');
+  assert.notEqual(byId.get('shake-btn').textContent, shakeTextBefore, 'shake still toggles');
+  byId.get('shake-btn')._handlers.click(); // restore the original setting
+  assert.equal(byId.get('shake-btn').textContent, shakeTextBefore, 'shake restored');
+  globalThis.document.activeElement = undefined;
+});
+
 test('a pulse queued while choosing a boon does not fire when a card is clicked', () => {
   // Same between-frame hole via the boon-card click: a Space queued while
   // state is 'boon', then a card click, used to fire on the first step of

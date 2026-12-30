@@ -3006,3 +3006,47 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 67 - Menu settings buttons blur on click - 2026-12-30
+- **Selected improvement:** The menu mute and shake buttons now blur
+  the active element on click, matching the existing `startGame()`
+  blur.
+- **Reason:** Baseline was green (129/129) with no recorded known
+  bugs. The iteration-39 blur covers Start/Restart, whose overlay
+  hides after the click, but the mute/shake buttons stay visible and
+  focused after a click — so pressing Enter (button activation on
+  keydown) or Space (keyup activation) would re-fire the toggle
+  instead of starting a run or queueing a pulse. No simulation,
+  tuning, or balance behaviour changed. Note: the loop prompt said
+  "iteration 61", but the changelog/git history was already at
+  iteration 66, so this entry continues the sequence as 67.
+- **Changes implemented:**
+  - `src/main.js`: `document.activeElement?.blur?.()` at the top of
+    both the mute-button and shake-button click handlers.
+  - One new test in `tests/main.test.mjs` (129 → 130 total): clicking
+    either button blurs the active element and still toggles its
+    setting (clicked twice to restore the original setting). Docs
+    updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (129/129); the new test before the fix (13 pass / 1 fail in
+  `tests/main.test.mjs`) and after (14/14); full `npm run verify`
+  after. No balance probe: presentation/input only, the simulation
+  is untouched. A temporary invariant probe over 7 seeds × 300 s
+  (run before this change, deleted) found no simulation violations,
+  and the dart diamond's save/restore-before-fill was checked
+  against the Canvas spec (the transformation matrix applies when
+  the path is constructed), so neither was changed.
+- **Verification results:** Pass, 130/130 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so real keyboard/click focus behaviour was not
+  exercised in a browser; the blur is pinned headlessly through the
+  real click handlers. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

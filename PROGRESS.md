@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 129 automated tests (90 game + 8 input-queue + 14 render + 13 main/overlay
+- 130 automated tests (90 game + 8 input-queue + 14 render + 14 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -279,7 +279,10 @@ score and settings.
 - Starting a run blurs the active element (`document.activeElement?.blur?.()`
   in `startGame()`), so a clicked Start/Restart button does not stay
   focused and re-fire its click on Enter (button activation on keydown)
-  or Space mid-run, restarting the game.
+  or Space mid-run, restarting the game. The menu mute/shake buttons
+  blur the same way on click: unlike Start/Restart they stay visible
+  and focused, so Enter/Space would otherwise re-fire the toggle
+  instead of starting a run or queuing a pulse.
 - Losing window focus clears all input state and pauses a run in play:
   `Input` drops held keys and queued/frame-level presses on `blur`
   (alt-tabbing while holding a key sends the `keyup` to the other
