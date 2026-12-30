@@ -4730,3 +4730,62 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 100 — World events: fog surge, ember storm, restless dark — 2026-12-30
+- **Selected improvement:** Seeded, wave-long world events from wave 4
+  (depth idea 7): each wave rolls once for a 35% chance of one modifier,
+  replaced on the next wave so events never stack. (The loop prompt said
+  "iteration 20", but the changelog/git history was already at iteration
+  99, so this entry continues the sequence as 100.)
+- **Reason:** Baseline was green (185/185) with no recorded known bugs
+  and the visual programme and elite work were done. A per-wave weather
+  modifier adds run variety without touching waves 1–3 (validated
+  difficulty) and reuses existing machinery: `lanternRadius()` is the
+  single source for the light hole, light-fear and Thorn Glow, spawn
+  speed is stored per enemy, and the wave/boss banner already announces
+  wave-level conditions.
+- **Changes implemented:**
+  - `src/game/constants.js`: `WORLD_EVENT_MIN_WAVE` (4),
+    `WORLD_EVENT_CHANCE` (0.35), `WORLD_EVENT_IDS`, `FOG_RADIUS_MULT`
+    (0.8), `RESTLESS_SPEED_MULT` (1.15), `RESTLESS_DRAIN_MULT` (0.85).
+  - `src/game/game.js`: `reset()` seeds `event = null`; `startWave()`
+    calls `rollWorldEvent()` (emits `event` *before* the wave/boss event)
+    before the banner event. Fog surge scales `lanternRadius()`; restless
+    dark scales spawn speed and slows the drain; ember storm drops an
+    ember on every non-elite kill (skipping the 55% roll).
+  - `src/main.js` / `index.html` / `styles.css`: the event label is
+    appended to the wave/boss banner (not a second banner in the same
+    frame), kept in a new HUD `#event` readout for the whole wave, and
+    styled like the boss readout.
+  - `src/audio.js`: an `event` cue (low falling sawtooth sweep,
+    distinct from the wave rise and boss roar); every emitted event now
+    still has a cue.
+  - Tests (185 → 189): seeded roll branches (pre-min-wave, below/at
+    chance, pick index, event-before-wave order), each effect (fog
+    radius, restless spawn speed/drain, ember-storm drop vs a 0.99
+    roll), the banner suffix + HUD readout, and the audio cue. The
+    pre-existing banner-timer test now forces `rng = () => 0.99` before
+    its `startWave(5)` so its plain-text assertion stays isolated from
+    the new roll; its timer-cancellation assertions are unchanged.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/audio.js`, `index.html`, `styles.css`,
+  `tests/game.test.mjs`, `tests/main.test.mjs`, `tests/audio.test.mjs`,
+  `GAME_DESIGN.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (185/185); targeted `node --test tests/game.test.mjs
+  tests/audio.test.mjs tests/main.test.mjs` after (134/135, the one
+  failure being the pre-existing banner test hitting a real fog-surge
+  roll, fixed by the rng isolation above; then 135/135); full
+  `npm run verify` after — see verification below.
+- **Verification results:** Pass (full verify re-run after the
+  banner-test isolation). Headless only: event effects are pinned via
+  stubbed RNG and the real `frame()` loop; the fog's visual shrink
+  follows automatically from `lanternRadius()` in render, but no
+  browser screenshot or human play-test, so no visual quality is
+  claimed.
+- **Remaining limitations:** Event pressure (especially fog surge on
+  boss waves) is unvalidated by human feel; events are wave-long only
+  and do not persist into a boon pause. The pre-existing uncommitted
+  changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

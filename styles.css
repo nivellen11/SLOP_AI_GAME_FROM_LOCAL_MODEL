@@ -41,6 +41,8 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 .hud-group--field #boss { color: #ff9d7a; font-weight: bold; }
 .hud-group--field #boss:empty { display: none; }
 .hud-group--field #remaining { color: var(--dim); }
+.hud-group--field #event { color: var(--gold); }
+.hud-group--field #event:empty { display: none; }
 #hp { color: #ff7b6b; font-size: 16px; letter-spacing: 2px; text-shadow: 0 0 10px rgba(255, 90, 70, .45); }
 .charge-wrap {
   position: relative; width: 120px; height: 22px; background: rgba(0, 0, 0, .55);

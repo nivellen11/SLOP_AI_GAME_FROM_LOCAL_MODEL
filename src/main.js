@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
@@ -45,6 +45,15 @@ const STEP = 1 / 60;
 // previous hide instead of letting it fire (e.g. on a restart within the
 // banner window) and hide the fresh banner early.
 let bannerTimeout = null;
+// World-event label pending for the next wave/boss banner: startWave()
+// emits 'event' before 'wave'/'boss', so handleEvents() appends this to
+// that banner instead of overwriting it with a second banner.
+let pendingEvent = '';
+const WORLD_EVENT_LABELS = {
+  'fog-surge': '🌫 Fog surge: lantern shrunk',
+  'ember-storm': '🔥 Ember storm: every banish drops an ember',
+  'restless-dark': '👁 Restless dark: enemies faster, drain slower',
+};
 
 function showWaveBanner(text, duration) {
   if (bannerTimeout !== null) clearTimeout(bannerTimeout);
@@ -157,13 +166,15 @@ function handleEvents() {
     // overlay stayed hidden and mouse players could not pick a boon (only
     // the 1/2/3 keys, handled in frame(), worked).
     if (ev.type === 'waveclear') { renderBoons(); showOverlay('boon'); }
-    if (ev.type === 'wave') showWaveBanner(`Wave ${ev.wave}`, 1400);
+    if (ev.type === 'event') pendingEvent = WORLD_EVENT_LABELS[ev.id] ? ` · ${WORLD_EVENT_LABELS[ev.id]}` : '';
+    if (ev.type === 'wave') { showWaveBanner(`Wave ${ev.wave}${pendingEvent}`, 1400); pendingEvent = ''; }
     if (ev.type === 'boss') {
       showWaveBanner(ev.bossType === 'husk'
-        ? `⚠ The Husk stirs — Wave ${ev.wave} ⚠`
+        ? `⚠ The Husk stirs — Wave ${ev.wave} ⚠${pendingEvent}`
         : ev.bossType === 'pyre'
-          ? `⚠ The Pyre burns — Wave ${ev.wave} ⚠`
-          : `⚠ The Warden rises — Wave ${ev.wave} ⚠`, 1800);
+          ? `⚠ The Pyre burns — Wave ${ev.wave} ⚠${pendingEvent}`
+          : `⚠ The Warden rises — Wave ${ev.wave} ⚠${pendingEvent}`, 1800);
+      pendingEvent = '';
     }
     if (ev.type === 'boon') showOverlay(null);
   }
@@ -203,6 +214,10 @@ function updateHUD() {
   // field ends the wave or more enemies are still coming. updateHUD runs
   // in 'boon' state too, so it reads 0 on wave clear.
   els.remaining.textContent = `Remaining ${game.enemies.length + game.spawnQueue.length}`;
+  // The wave banner announces a world event once, but the modifier lasts
+  // the whole wave: keep it visible in the HUD so the player can plan
+  // around fog/restless dark after the banner fades.
+  els.event.textContent = game.event ? WORLD_EVENT_LABELS[game.event] ?? '' : '';
 }
 
 export function frame(now) {

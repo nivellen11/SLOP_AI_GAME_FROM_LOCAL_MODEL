@@ -501,6 +501,10 @@ test('a new wave banner cancels the previous banner hide timer', () => {
       'banner animation is re-applied so it (re)starts on show');
     assert.ok(!byId.get('wave-banner').classList.contains('hidden'), 'first banner shown');
 
+    // Force no world-event roll (rng >= WORLD_EVENT_CHANCE) so the boss
+    // banner text below stays the plain form; world-event banner suffixes
+    // are pinned by their own test.
+    game.rng = () => 0.99;
     game.startWave(5); // a boss banner appears before the first hide fires
     drive(1);
     assert.equal(scheduled.length, 2, 'boss banner schedules its own hide');
@@ -581,4 +585,35 @@ test('gamepad stick moves the player through the real frame loop', () => {
     Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: savedNavigator });
   }
   assert.ok(game.player.x > startX, `stick east moved the player (${startX} -> ${game.player.x})`);
+});
+
+test('a world event is appended to the wave/boss banner and shown in the HUD', () => {
+  // startWave() emits 'event' before 'wave'/'boss'; handleEvents() must put
+  // the event on that same banner (not overwrite it with a second banner),
+  // and updateHUD() must keep it visible for the whole wave.
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'fresh run starts');
+  const rolls = (values) => { let i = 0; return () => values[i++ % values.length]; };
+
+  game.rng = rolls([0, 0.5]); // below chance, second pick: ember-storm
+  game.startWave(4);
+  drive(1);
+  assert.equal(game.event, 'ember-storm', 'stubbed roll picks ember-storm');
+  assert.equal(byId.get('wave-banner').textContent,
+    'Wave 4 · 🔥 Ember storm: every banish drops an ember',
+    'event is appended to the wave banner');
+  assert.equal(byId.get('event').textContent,
+    '🔥 Ember storm: every banish drops an ember', 'HUD keeps the event visible');
+
+  game.rng = rolls([0, 0]); // below chance, first pick: fog-surge
+  game.startWave(5);
+  drive(1);
+  assert.equal(byId.get('wave-banner').textContent,
+    '⚠ The Warden rises — Wave 5 ⚠ · 🌫 Fog surge: lantern shrunk',
+    'event is appended to the boss banner too');
+  assert.equal(byId.get('event').textContent, '🌫 Fog surge: lantern shrunk');
+
+  game.event = null;
+  drive(1);
+  assert.equal(byId.get('event').textContent, '', 'HUD readout clears when the event ends');
 });

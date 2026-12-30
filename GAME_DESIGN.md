@@ -40,6 +40,7 @@ and dashes. Every wave cleared offers a boon; every fifth wave a Warden rises.
 | Contact | Damage + 8 charge loss, 0.9 s invulnerability |
 | Boons | 8 stackable upgrades, 3 offered between waves (top-row or numpad 1/2/3, or click); at least one damaging boon (Bright Pulse / Thorn Glow) is always offered; Bright Pulse, Thorn Glow, Wide Lantern, Ember Magnet and Heavy Lantern scale with sqrt(stacks) (Steady Flame / Swift Dash exponentially; Vital Ember linear), so the first stack is full value and further stacks diminish |
 | Waves | Seeded composition; Skitters ≥2, Brutes ≥3, Blooms ≥4, Darts from wave 6 (1 + ⌊wave/4⌋), boss every 5 (Warden, Husk on %10, Pyre on %15; boss waves keep ~55% of a shuffled add pool, so all types appear); non-boss enemies gain +1 HP per 5-wave tier (waves 1–5 base, 6–10 +1, 11–15 +2, …) |
+| World events | From wave 4, a seeded 35% roll gives one wave-long modifier (never stacked; next wave re-rolls): fog surge (lantern radius ×0.8), ember storm (every banish drops an ember), or restless dark (spawns ×1.15 speed, drain ×0.85). Announced on the wave/boss banner and kept in the HUD for the wave |
 
 ## Enemy roster
 - **Shade** — basic chaser. **Skitter** — fast, zigzagging. **Brute** — slow,

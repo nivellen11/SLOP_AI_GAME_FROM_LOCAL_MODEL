@@ -225,6 +225,20 @@ export const SKITTER_WOBBLE = 0.45;
 export const SKITTER_WOBBLE_FREQ = 7;
 export const SKITTER_SPEED_PULSE = 0.35;
 
+// World events: from WORLD_EVENT_MIN_WAVE, each wave rolls once (seeded)
+// for a chance of one modifier for that wave only — never stacked, and the
+// next wave re-rolls, so an event is a wave-long condition, not a buff that
+// accumulates. Fog surge shrinks the lantern radius (lanternRadius(), so the
+// light hole, light-fear and Thorn Glow all follow), ember storm makes every
+// non-elite kill drop an ember, and restless dark speeds spawns up while
+// slowing the lantern drain. Waves 1-3 stay at their validated behaviour.
+export const WORLD_EVENT_MIN_WAVE = 4;
+export const WORLD_EVENT_CHANCE = 0.35;
+export const WORLD_EVENT_IDS = ['fog-surge', 'ember-storm', 'restless-dark'];
+export const FOG_RADIUS_MULT = 0.8;
+export const RESTLESS_SPEED_MULT = 1.15;
+export const RESTLESS_DRAIN_MULT = 0.85;
+
 // Gamepad input (src/input.js): left-stick axes below this magnitude count
 // as centred, so stick drift does not walk the player. Standard button
 // mapping: 0 (A) pulse, 1 (B) dash, 9 (Start) pause/start, 12-15 D-pad.

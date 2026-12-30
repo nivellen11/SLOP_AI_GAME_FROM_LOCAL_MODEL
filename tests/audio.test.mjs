@@ -204,6 +204,20 @@ test('unlock() applies a mute set before the context exists', () => {
   assert.equal(gains[0].gain.value, 0.25, 'unmuting restores the master gain');
 });
 
+test('a world event plays a low falling sweep, distinct from wave and boss', () => {
+  // startWave() emits 'event' for a rolled world event; without a case the
+  // wave's rules would change silently behind the banner.
+  const engine = makeEngine();
+  engine.play('event', { id: 'fog-surge', wave: 4 });
+  assert.equal(oscillators.length, 1, 'one oscillator for an event cue');
+  assert.equal(oscillators[0].frequency.start, 180);
+  assert.equal(oscillators[0].frequency.end, 90);
+  assert.equal(oscillators[0].type, 'sawtooth');
+  engine.setMuted(true);
+  engine.play('event', { id: 'ember-storm', wave: 5 });
+  assert.equal(oscillators.length, 1, 'muted event stays silent');
+});
+
 test('muted and unknown events produce no sound', () => {
   const engine = makeEngine();
   engine.setMuted(true);

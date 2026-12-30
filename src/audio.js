@@ -106,6 +106,9 @@ export class AudioEngine {
         [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.16, 'sine', 0.35, i * 0.1));
         break;
       case 'boss': this.tone(110, 55, 0.7, 'sawtooth', 0.5); break;
+      // A world event changes the whole wave's rules, so it gets its own
+      // cue — a low falling sweep distinct from the wave rise and boss roar.
+      case 'event': this.tone(180, 90, 0.4, 'sawtooth', 0.35); break;
       case 'boon': [440, 554, 659].forEach((f, i) => this.tone(f, f, 0.14, 'triangle', 0.35, i * 0.08)); break;
       case 'gameover': [392, 330, 262, 196].forEach((f, i) => this.tone(f, f, 0.28, 'triangle', 0.35, i * 0.18)); break;
       default: break;

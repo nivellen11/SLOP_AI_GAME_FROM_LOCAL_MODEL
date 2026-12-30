@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 185 automated tests (101 game + 11 input-queue + 36 render + 20 main/overlay
-  integration tests + 10 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 189 automated tests (103 game + 11 input-queue + 36 render + 21 main/overlay
+  integration tests + 11 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -479,6 +479,13 @@ score, best wave, and settings.
   spawns makes a larger variant of any normal enemy — 3× HP, +5 radius,
   5× score, guaranteed 2 ember drops on kill — marked by a pulsing gold
   ring in render. Bosses, boss summons and waves 1–3 are never elite.
+- World events (from wave 4): a seeded 35% roll per wave gives one
+  wave-long modifier, never stacked — fog surge (lantern radius ×0.8,
+  via `lanternRadius()` so light-fear/Thorn Glow follow), ember storm
+  (every non-elite banish drops an ember), or restless dark (spawn speed
+  ×1.15, lantern drain ×0.85). Announced appended to the wave/boss
+  banner and kept in a HUD readout for the wave, with a distinct
+  falling-sweep audio cue; waves 1–3 are unchanged.
 - Hardened Ralph runner: native commands judged by exit code with
   stdout/stderr captured separately (git LF/CRLF warnings no longer abort
   the loop under PowerShell 5.1), bounded start-failure retries,
@@ -699,10 +706,12 @@ priority, not a commitment.
    no-damage wave, dash-only kill streak, first 100 kills, clear a
    puzzle flawlessly. No gameplay effect by default; a small
    "achievement" toast in the banner style is enough.
-7. **World events / weather.** Seeded mid-run modifiers: fog surge
+7. ~~**World events / weather.** Seeded mid-run modifiers: fog surge
    (lantern radius shrinks), ember storm (extra drops), restless dark
    (enemies faster, charge drains slower). One active event at a time,
-   announced by the wave banner, never stacked unfairly.
+   announced by the wave banner, never stacked unfairly.~~ — done
+   iteration 100 (seeded 35% roll from wave 4, one wave-long modifier,
+   banner suffix + HUD readout + audio cue).
 8. ~~**Elite enemies.** Rare, larger, glowing variants of existing types
    with more HP and a guaranteed ember/relic drop — reuses enemy code,
    adds target variety to kiting.~~ — done iteration 99 (seeded 8% roll

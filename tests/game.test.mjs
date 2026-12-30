@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1979,4 +1979,74 @@ test('invariant fuzz: bounds, cap, dead-filter and monotonic counters hold under
       }
     }
   }
+});
+
+test('world events roll only from the min wave, one per wave, and emit before the wave banner', () => {
+  // Stubbed rng sequences pin each branch without hunting for a lucky seed:
+  // below WORLD_EVENT_CHANCE rolls, at/above it does not, and the pick draw
+  // selects WORLD_EVENT_IDS[floor(r * 3)].
+  const rolls = (values) => { let i = 0; return () => values[i++ % values.length]; };
+  const g = new Game(41);
+  g.rng = () => 0; // below chance, first pick
+  g.startWave(WORLD_EVENT_MIN_WAVE - 1);
+  assert.equal(g.event, null, 'no world event before the min wave');
+  assert.ok(!g.drainEvents().some((ev) => ev.type === 'event'), 'no event emitted before the min wave');
+
+  g.rng = rolls([0, 0.5]); // below chance, second pick
+  g.startWave(WORLD_EVENT_MIN_WAVE);
+  assert.equal(g.event, 'ember-storm', 'pick draw selects the second event id');
+  const evs = g.drainEvents();
+  assert.deepEqual(evs[0], { id: 'ember-storm', wave: WORLD_EVENT_MIN_WAVE, type: 'event' },
+    'event event is emitted first, with id and wave');
+  assert.equal(evs[1].type, 'wave', 'wave event follows the event event');
+
+  g.rng = () => WORLD_EVENT_CHANCE; // not below chance
+  g.startWave(WORLD_EVENT_MIN_WAVE + 1);
+  assert.equal(g.event, null, 'a roll at the chance threshold clears the previous event');
+  assert.ok(!g.drainEvents().some((ev) => ev.type === 'event'), 'no event emitted at the threshold');
+
+  g.rng = rolls([0, 0.99]); // below chance, last pick
+  g.startWave(10);
+  assert.equal(g.event, 'restless-dark', 'pick draw selects the last event id');
+});
+
+test('world event effects: fog shrinks the lantern, restless dark speeds spawns and slows drain, ember storm always drops', () => {
+  const g = new Game(42);
+  g.startGame();
+  const clear = g.lanternRadius();
+  g.event = 'fog-surge';
+  assert.ok(Math.abs(g.lanternRadius() - clear * FOG_RADIUS_MULT) < 1e-9,
+    'fog surge scales lanternRadius() by FOG_RADIUS_MULT');
+  g.event = null;
+  assert.equal(g.lanternRadius(), clear, 'clearing the event restores the lantern radius');
+
+  // rng 0.5 makes randRange(0.9, 1.1) exactly 1.0, so spawn speed is the
+  // base speed times only the restless-dark multiplier.
+  g.rng = () => 0.5;
+  g.event = 'restless-dark';
+  g.spawnEnemy('shade', null, false);
+  assert.ok(Math.abs(g.enemies.at(-1).speed - ENEMY_TYPES.shade.speed * RESTLESS_SPEED_MULT) < 1e-9,
+    'restless-dark spawn speed is scaled');
+  g.event = null;
+  g.spawnEnemy('shade', null, false);
+  assert.ok(Math.abs(g.enemies.at(-1).speed - ENEMY_TYPES.shade.speed) < 1e-9,
+    'clearing the event restores spawn speed');
+
+  // Drain: one step with no enemies/queue still drains (and then clears the
+  // wave, which is fine — the drain already happened).
+  const drained = (event) => {
+    const gg = new Game(43); gg.startGame(); gg.spawnQueue = []; gg.enemies = [];
+    gg.player.charge = 100; gg.event = event; gg.update(1 / 60);
+    return gg.player.charge;
+  };
+  assert.ok(Math.abs(drained('restless-dark') - (100 - LANTERN_DRAIN_PER_SEC * RESTLESS_DRAIN_MULT / 60)) < 1e-9,
+    'restless-dark slows the lantern drain');
+  assert.ok(Math.abs(drained(null) - (100 - LANTERN_DRAIN_PER_SEC / 60)) < 1e-9,
+    'no event drains at the base rate');
+
+  // Ember storm: a plain kill drops even when the drop roll would miss.
+  const gg = new Game(44); gg.startGame(); gg.embers = []; gg.event = 'ember-storm';
+  gg.rng = () => 0.99;
+  gg.damageEnemy({ type: 'shade', x: gg.player.x + 200, y: gg.player.y, radius: 13, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, elite: false }, 1);
+  assert.equal(gg.embers.length, 1, 'ember storm drops an ember despite a 0.99 drop roll');
 });

@@ -16,6 +16,8 @@ import {
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
+  WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
+  FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -54,6 +56,7 @@ export class Game {
     this.events = [];
     this.offeredBoons = [];
     this.boonCounts = {};
+    this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
@@ -90,7 +93,11 @@ export class Game {
   }
 
   lanternRadius() {
-    return LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+    const radius = LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+    // Fog surge shrinks the whole lantern (boon bonus included): the light
+    // hole, light-fear slow and Thorn Glow all read this radius, so they
+    // all follow the fog instead of drifting out of sync.
+    return this.event === 'fog-surge' ? radius * FOG_RADIUS_MULT : radius;
   }
 
   // Keep every enemy inside the arena: knockback, separation pushes, and
@@ -122,10 +129,22 @@ export class Game {
     this.emit('start');
   }
 
+  // Roll this wave's world event (see constants.js): at most one, replaced
+  // on every startWave, so events never stack. Emitted before the wave/boss
+  // event so main.js can append the event to the wave banner instead of
+  // overwriting it with a second banner in the same frame.
+  rollWorldEvent(n) {
+    this.event = null;
+    if (n < WORLD_EVENT_MIN_WAVE || this.rng() >= WORLD_EVENT_CHANCE) return;
+    this.event = WORLD_EVENT_IDS[Math.floor(this.rng() * WORLD_EVENT_IDS.length)];
+    this.emit('event', { id: this.event, wave: n });
+  }
+
   startWave(n) {
     this.wave = n;
     this.spawnQueue = buildWave(n);
     this.spawnTimer = 0.5;
+    this.rollWorldEvent(n);
     this.emit(isBossWave(n) ? 'boss' : 'wave', { wave: n, bossType: bossTypeForWave(n) });
   }
 
@@ -254,7 +273,10 @@ export class Game {
     const hp = elite ? baseHp * ELITE_HP_MULT : baseHp;
     this.enemies.push({
       type, x, y, radius, hp, maxHp: hp, elite,
-      speed: def.speed * randRange(this.rng, 0.9, 1.1), damage: def.damage,
+      // Restless dark: spawns during the wave move faster. Applied at
+      // spawn (all of a wave's enemies spawn during that wave, so the
+      // stored speed carries the event without a per-step check).
+      speed: def.speed * randRange(this.rng, 0.9, 1.1) * (this.event === 'restless-dark' ? RESTLESS_SPEED_MULT : 1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
       // Dart burst cycle (0 = resting, 1 = winding up, 2 = bursting).
       // Initialised for every enemy so the update loop needs no branching
@@ -301,7 +323,9 @@ export class Game {
             radius: 6, value: EMBER_CHARGE_VALUE,
           });
         }
-      } else if (this.rng() < 0.55) {
+      } else if (this.event === 'ember-storm' || this.rng() < 0.55) {
+        // Ember storm: every non-elite kill drops an ember (skipping the
+        // drop roll entirely), instead of the usual 55% chance.
         this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
       }
       this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y, elite: !!enemy.elite });
@@ -419,7 +443,9 @@ export class Game {
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
 
     // Lantern always drains; a dark lantern (charge 0) is a real threat.
-    p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * dt);
+    // Restless dark slows the drain (its enemies are faster, above) so the
+    // event trades pressure for time, not both at once.
+    p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * (this.event === 'restless-dark' ? RESTLESS_DRAIN_MULT : 1) * dt);
 
     // Movement (dash overrides walk movement).
     let dx = input.dx ?? 0, dy = input.dy ?? 0;
