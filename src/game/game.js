@@ -29,6 +29,7 @@ import {
   PINCER_COST, PINCER_COOLDOWN, PINCER_RANGE, PINCER_HALF_ANGLE, PINCER_HALF_ANGLE_PER_STACK, PINCER_MIN, PINCER_DAMAGE, PINCER_KNOCKBACK, PINCER_FLASH_DURATION,
   DIAMOND_COST, DIAMOND_COOLDOWN, DIAMOND_RANGE, DIAMOND_RANGE_PER_STACK, DIAMOND_MIN, DIAMOND_DAMAGE, DIAMOND_KNOCKBACK, DIAMOND_FLASH_DURATION,
   SQUARE_COST, SQUARE_COOLDOWN, SQUARE_RANGE, SQUARE_RANGE_PER_STACK, SQUARE_MIN, SQUARE_DAMAGE, SQUARE_KNOCKBACK, SQUARE_FLASH_DURATION,
+  HEX_COST, HEX_COOLDOWN, HEX_RANGE, HEX_RANGE_PER_STACK, HEX_MIN, HEX_DAMAGE, HEX_KNOCKBACK, HEX_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -149,6 +150,7 @@ export class Game {
     this.pincerDx = 1; this.pincerDy = 0; // forward axis of the last Ember Pincer (render only)
     this.diamondFlash = 0; // Ember Diamond band flash (render only, decays in update())
     this.squareFlash = 0; // Ember Square band flash (render only, decays in update())
+    this.hexFlash = 0; // Ember Hex band flash (render only, decays in update())
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -163,7 +165,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -302,6 +304,8 @@ export class Game {
       diamondRange: DIAMOND_RANGE + DIAMOND_RANGE_PER_STACK * n('sundiamond'),
       // Sunsquare: each stack extends the Ember Square band's outer range.
       squareRange: SQUARE_RANGE + SQUARE_RANGE_PER_STACK * n('sunsquare'),
+      // Sunhex: each stack extends the Ember Hex band's outer range.
+      hexRange: HEX_RANGE + HEX_RANGE_PER_STACK * n('sunhex'),
     };
   }
 
@@ -1737,6 +1741,46 @@ export class Game {
     return true;
   }
 
+  // Ember Hex: a hexagon (three-strip) band beyond the pulse radius. The
+  // caller (update()) fires it only between pulses — pulse on cooldown —
+  // and only when no earlier auto-attack fired this step. The inner edge
+  // is the usual Euclidean pulse-radius exclusion; the outer edge is the
+  // three strips |dx|, |dy| and |dx + dy|, so the band reaches HEX_RANGE
+  // on the cardinal and anti-diagonal axes but cuts off the diagonal
+  // corners the Square covers. It fires only when at least HEX_MIN living
+  // enemies fall inside it. Not pulse-family: acolyte-shielded enemies
+  // take it. Returns false without consuming charge or cooldown when the
+  // gate fails.
+  doHex() {
+    const p = this.player;
+    if (p.hexCd > 0 || p.pulseCd <= 0 || p.charge < HEX_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    const range = this.derivedStats().hexRange;
+    const inHex = (e) => {
+      const d = dist(e, p);
+      // Outer Euclidean bound is range * sqrt(2): an anti-diagonal
+      // vertex reaches it.
+      if (d <= pulseR + e.radius || d > range * Math.SQRT2 + e.radius) return false;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      return Math.abs(dx) <= range + e.radius && Math.abs(dy) <= range + e.radius && Math.abs(dx + dy) <= range + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inHex(e)).length < HEX_MIN) return false;
+    p.charge -= HEX_COST;
+    p.hexCd = HEX_COOLDOWN;
+    this.hexFlash = HEX_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-hex
+      if (inHex(e)) {
+        hit++;
+        this.damageEnemy(e, HEX_DAMAGE, e.x - p.x, e.y - p.y, HEX_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('hex', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1797,6 +1841,7 @@ export class Game {
     p.pincerCd = Math.max(0, p.pincerCd - dt);
     p.diamondCd = Math.max(0, p.diamondCd - dt);
     p.squareCd = Math.max(0, p.squareCd - dt);
+    p.hexCd = Math.max(0, p.hexCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1818,6 +1863,7 @@ export class Game {
     this.pincerFlash = Math.max(0, this.pincerFlash - dt);
     this.diamondFlash = Math.max(0, this.diamondFlash - dt);
     this.squareFlash = Math.max(0, this.squareFlash - dt);
+    this.hexFlash = Math.max(0, this.hexFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2068,7 +2114,12 @@ export class Game {
     // Ember Square fills the corner-crowd gap between pulses: only while
     // the pulse is on cooldown and no earlier auto-attack fired this
     // step. doSquare() rechecks cooldown/charge and the band count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && p.pulseCd > 0) this.doSquare();
+    const squared = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && p.pulseCd > 0 && this.doSquare();
+
+    // Ember Hex fills the cut-corner gap between pulses: only while the
+    // pulse is on cooldown and no earlier auto-attack fired this step.
+    // doHex() rechecks cooldown/charge and the band count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && p.pulseCd > 0) this.doHex();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

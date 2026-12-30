@@ -456,6 +456,18 @@ with no meta bonuses.
   same cost, cooldown, damage and knockback. No stack means the original
   195px band; no RNG change; the square flash already drew at the derived
   range.
+- Ember Hex, a new auto-attack (iteration 188, continuing the P0b
+  direction): dispatched last, after Square, between pulses (pulse on
+  cooldown, no earlier auto-attack fired this step), it hits every living
+  enemy beyond the pulse radius whose |dx|, |dy| and |dx + dy| all fall
+  within `HEX_RANGE` (190) — a hexagon, the Square with its diagonal
+  corners cut off — when at least `HEX_MIN` (2) fall inside it.
+  `HEX_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `hexCd`. Not
+  pulse-family, so acolyte-shielded enemies take it like Flare and Spark.
+  No manual key, no RNG draw. HUD chip mirrors the gate; a hexagon flash
+  draws after the darkness while playing; a distinct `hex` audio cue.
+  `HEX_RANGE_PER_STACK` and `derivedStats().hexRange` are pre-wired for a
+  Sunhex evolution (next iteration).
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

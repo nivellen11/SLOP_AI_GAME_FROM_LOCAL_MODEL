@@ -525,6 +525,23 @@ export const SQUARE_DAMAGE = 2;
 export const SQUARE_KNOCKBACK = 24;
 export const SQUARE_FLASH_DURATION = 0.22; // render.js square flash value
 
+// Ember Hex: a hexagon (three-strip) band beyond the pulse radius out to
+// HEX_RANGE. An enemy is inside when |dx|, |dy| and |dx + dy| all fall
+// within HEX_RANGE: the Square with its corners cut off, so it reaches
+// full range on the cardinal and anti-diagonal axes but misses the
+// diagonal corners the Square covers. It fires only when at least HEX_MIN
+// living enemies fall inside it. Not pulse-family: acolyte-shielded
+// enemies take it like Flare and Spark. No RNG draw. Evolution: Sunhex
+// (HEX_RANGE_PER_STACK pre-wired, like Sunsquare was).
+export const HEX_COST = 7;
+export const HEX_COOLDOWN = 4.5;
+export const HEX_RANGE = 190;
+export const HEX_RANGE_PER_STACK = 20; // Sunhex: +band range per stack
+export const HEX_MIN = 2;
+export const HEX_DAMAGE = 2;
+export const HEX_KNOCKBACK = 24;
+export const HEX_FLASH_DURATION = 0.22; // render.js hex flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

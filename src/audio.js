@@ -151,6 +151,8 @@ export class AudioEngine {
       case 'diamond': this.tone(660, 990, 0.14, 'triangle', 0.28); break;
       // Ember Square: a square-set chime, lower than the diamond chime.
       case 'square': this.tone(520, 780, 0.14, 'triangle', 0.28); break;
+      // Ember Hex: a six-sided chime, a step below the square's.
+      case 'hex': this.tone(440, 660, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

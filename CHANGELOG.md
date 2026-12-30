@@ -8345,3 +8345,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Band-extension balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 188 - Ember Hex auto-attack - 2026-12-30
+- **Selected improvement:** Ember Hex, a new auto-attack: a hexagon
+  (three-strip) band beyond the pulse radius out to `HEX_RANGE` (190),
+  dispatched last after Square. An enemy is inside when `|dx|`, `|dy|`
+  and `|dx + dy|` all fall within the range — the Square with its
+  diagonal corners cut off, reaching full range on the cardinal and
+  anti-diagonal axes. `HEX_DAMAGE` 2, knockback 24, cost 7, 4.5 s
+  `hexCd`, fires only with at least `HEX_MIN` (2) living enemies
+  inside. `HEX_RANGE_PER_STACK` (20px) and `derivedStats().hexRange`
+  are pre-wired for a Sunhex evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack
+  per iteration now that every previous attack has an evolution; a
+  hexagon band is a genuinely new outer-edge shape (neither the
+  Square's Chebyshev nor the Diamond's Manhattan band), on the
+  Diamond/Square precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `HEX_*` tuning constants.
+  - `src/game/game.js`: `hexCd`/`hexFlash` state, `derivedStats().hexRange`,
+    `doHex()` with pulse-cooldown/no-earlier-attack dispatch last,
+    cooldown and flash decay.
+  - `src/render.js`: hexagon outline flash after the darkness at the
+    derived range, playing only.
+  - `src/audio.js`: distinct `hex` cue; `src/main.js` + `index.html`:
+    Hex HUD chip mirroring the gate.
+  - Tests: two Ember Hex cases (anti-diagonal hits vs diagonal-corner/
+    close/out-of-range sparing, and all gate waits); `hexCd = 99` added
+    to the Suntail and Sunwake isolating setups whose enemies fall in
+    the Hex band (assertions unchanged).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (231 tests; 2 isolation failures fixed as above, then green), then
+  full `npm run verify` (syntax check + full suite) - see verification
+  result.
+- **Verification results:** Pass - 402/402, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Band balance is unprobed by human
+  playtest; Sunhex evolution not yet implemented (pre-wired only).
