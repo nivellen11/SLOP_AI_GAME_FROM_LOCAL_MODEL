@@ -8,7 +8,7 @@ choice between waves → game over with score/best
 stats. Lantern charge drains constantly; braziers in the corners and
 embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
 enemies it passes through. Pause (P/Esc), mute (M), persistent best
-score and settings.
+score, best wave, and settings.
 
 ## Implemented
 - Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 133 automated tests (93 game + 8 input-queue + 14 render + 14 main/overlay
+- 134 automated tests (93 game + 8 input-queue + 14 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -77,6 +77,10 @@ score and settings.
 - The HUD shows live boss HP ("Boss · Warden 33/60") while a boss is
   alive, so boss-fight progress is always visible — the in-world health
   bar alone dims to 12% under the darkness overlay outside the lantern.
+- Game over persists the best wave reached (`emberlight.bestWave`, kept as
+  a maximum across runs), shown in the final stats and a "Best wave N" HUD
+  readout — the design doc promised best score/wave persistence, but only
+  the score was ever stored.
 - The HUD shows enemies remaining ("Remaining 5") counting both enemies
   on the field and those still in the spawn queue, so clearing the
   visible field no longer leaves the player guessing whether more enemies

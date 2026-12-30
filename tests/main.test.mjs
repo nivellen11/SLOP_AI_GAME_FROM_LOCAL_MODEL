@@ -401,3 +401,44 @@ test('a pulse queued while choosing a boon does not fire when a card is clicked'
   assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step');
   assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
 });
+
+test('game over persists the best wave, and a shorter run does not lower it', () => {
+  // GAME_DESIGN.md promises "Best score/wave persist in localStorage", but
+  // the gameover handler only ever stored the best score. The best wave
+  // must be persisted on death, shown in the final stats and in the HUD,
+  // and kept as a maximum across runs.
+  const killPlayerAtWave = (wave) => {
+    byId.get('start-btn')._handlers.click();
+    assert.equal(game.state, 'playing', 'fresh run starts');
+    game.wave = wave;
+    game.player.hp = 1;
+    game.player.invuln = 0;
+    game.player.dashTime = 0;
+    game.spawnQueue = ['shade'];
+    game.enemies = [{
+      type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
+      maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    }];
+    for (let i = 0; i < 10 && game.state !== 'gameover'; i++) drive(1);
+    assert.equal(game.state, 'gameover', `contact ends the run on wave ${wave}`);
+  };
+
+  killPlayerAtWave(7);
+  assert.equal(JSON.parse(localStorage.getItem('emberlight.bestWave')), 7,
+    'best wave stored on game over');
+  assert.ok(byId.get('final-stats').textContent.includes('Best wave 7'),
+    `final stats show the best wave, got: ${byId.get('final-stats').textContent}`);
+
+  // A shorter run leaves the stored best wave untouched...
+  killPlayerAtWave(3);
+  assert.equal(JSON.parse(localStorage.getItem('emberlight.bestWave')), 7,
+    'a shorter run does not lower the stored best wave');
+  assert.ok(byId.get('final-stats').textContent.includes('Best wave 7'),
+    'final stats still show the stored best wave');
+
+  // ...and the next run's HUD shows it.
+  byId.get('restart-btn-2')._handlers.click();
+  assert.equal(game.state, 'playing', 'restart from game over starts a new run');
+  drive(1);
+  assert.equal(byId.get('best-wave').textContent, 'Best wave 7', 'HUD shows the stored best wave');
+});

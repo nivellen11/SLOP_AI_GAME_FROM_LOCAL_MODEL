@@ -12,7 +12,7 @@ canvas.height = ARENA_H;
 const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
-  wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'),
+  wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
@@ -115,8 +115,13 @@ function handleEvents() {
     if (ev.type === 'gameover') {
       const best = Math.max(store.get('emberlight.best', 0), game.score);
       store.set('emberlight.best', best);
+      // Persist the best wave reached as well as the best score (the design
+      // doc promises both), so a run that scores poorly but survives long
+      // still leaves a record the HUD and next game-over screen can show.
+      const bestWave = Math.max(store.get('emberlight.bestWave', 0), game.wave);
+      store.set('emberlight.bestWave', bestWave);
       els.finalStats.textContent =
-        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best ${best}`;
+        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}`;
       showOverlay('gameover');
     }
     // renderBoons() only fills the cards; without showOverlay('boon') the
@@ -151,6 +156,7 @@ function updateHUD() {
   els.score.textContent = `Score ${game.score}`;
   els.kills.textContent = `Banished ${game.kills}`;
   els.best.textContent = `Best ${store.get('emberlight.best', 0)}`;
+  els.bestWave.textContent = `Best wave ${store.get('emberlight.bestWave', 0)}`;
   // Mirror doPulse()'s gate: a pulse with charge below PULSE_COST is not
   // usable even when the cooldown has expired, so do not call it ready.
   els.pulseCd.textContent = p.pulseCd > 0

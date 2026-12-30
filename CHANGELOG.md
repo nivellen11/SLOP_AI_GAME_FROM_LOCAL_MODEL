@@ -3151,3 +3151,51 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 70 — Best wave persists like the best score — 2026-12-30
+- **Selected improvement:** Game over now persists the best wave reached
+  (`emberlight.bestWave`, kept as a maximum across runs), shown in the
+  final stats and a new "Best wave N" HUD readout.
+- **Reason:** Baseline was green (133/133) with no recorded known bugs,
+  and an invariant fuzz (6 seeds × 600 s) plus targeted probes of the
+  remaining zero-vector/final-position sites (coincident contact,
+  mid-dash re-aim, nested bloom-chain blasts — all already correct or
+  pinned as simultaneous-blast behaviour) found no simulation defect.
+  Auditing `GAME_DESIGN.md` against the code found a documented-but-
+  missing behaviour instead: Progression promised "Best score/wave
+  persist in `localStorage`", but `handleEvents()` only ever stored the
+  best score. A run that survives deep but scores poorly left no record.
+  Note: the loop prompt said "iteration 64", but the changelog/git
+  history was already at iteration 69, so this entry continues the
+  sequence as 70.
+- **Changes implemented:**
+  - `src/main.js`: the `gameover` handler stores
+    `max(stored bestWave, game.wave)` under `emberlight.bestWave` and
+    the final stats now read "Best score N · Best wave M"; `updateHUD()`
+    reports `els.bestWave` from the store, like the best-score readout.
+  - `index.html`: `<span id="best-wave"></span>` in the HUD so the new
+    `els.bestWave` lookup resolves in production.
+  - One new test in `tests/main.test.mjs` (133 → 134 total) driving the
+    real `frame()` loop: dying on wave 7 stores 7 and shows it in the
+    final stats, dying on wave 3 does not lower it, and the next run's
+    HUD shows "Best wave 7". Verified fail-before (stashing
+    `src/main.js`/`index.html`: 1 fail) / pass-after.
+- **Files affected:** `src/main.js`, `index.html`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (133/133); the new test before the fix (1 fail) and after
+  (`node --test tests/main.test.mjs`, 15/15); full `npm run verify`
+  after. No balance probe: presentation/save only, the simulation is
+  untouched. The temporary probe scripts were deleted before commit.
+- **Verification results:** Pass, 134/134 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the HUD readout was not visually inspected in a real browser; its
+  text is pinned headlessly through the real `frame()` path. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
