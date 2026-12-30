@@ -8496,3 +8496,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunshell|Ember Shell|unlock-gated|Hearth|default save|corrupt saves"` (11/11), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 409/409, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge extension balance is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 194 - Ember Star auto-attack - 2026-12-30
+- **Selected improvement:** Ember Star, a new auto-attack: six spokes on three axes 60 degrees apart, relative to the last movement direction, beyond the pulse radius out to `STAR_RANGE` (190) within `STAR_HALF_WIDTH` (16), dispatched last after Shell between pulses. `STAR_DAMAGE` 2, knockback 24, cost 7, 4.5 s `starCd`, fires only with at least `STAR_MIN` (2) living enemies touching a spoke. `STAR_HALF_WIDTH_PER_STACK` (4px) and `derivedStats().starHalfWidth` are pre-wired for a Sunstar evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; three axes is a genuinely distinct geometry from Cross's two perpendicular axes, X's two diagonals, and the cones/lines, on the Shell precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `STAR_*` tuning constants.
+  - `src/game/game.js`: `starCd`/`starFlash`/`starDx`/`starDy` state, `derivedStats().starHalfWidth`, `doStar()` with pulse-cooldown/no-earlier-attack dispatch last (the Shell result is now captured as `shelled`), cooldown and flash decay.
+  - `src/render.js`: three spoke-line flash after the darkness, playing only.
+  - `src/audio.js`: distinct `star` cue; `src/main.js` + `index.html`: Star HUD chip mirroring the gate.
+  - Tests: two Ember Star cases (east and 60-degree spoke hits vs off-spoke / too-close / out-of-range sparing, and all gate waits). No pre-existing test needed `starCd` held out; full `tests/game.test.mjs` passed unchanged.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Star" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (240/240), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 411/411, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Spoke balance is unprobed by human playtest; Sunstar evolution not yet implemented (pre-wired only).

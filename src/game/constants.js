@@ -576,6 +576,23 @@ export const SHELL_DAMAGE = 2;
 export const SHELL_KNOCKBACK = 24;
 export const SHELL_FLASH_DURATION = 0.22; // render.js shell flash value
 
+// Ember Star: six spokes on three axes 60 degrees apart, relative to
+// the last movement direction, beyond the pulse radius out to
+// STAR_RANGE. An enemy is hit when its body touches any spoke (within
+// derivedStats().starHalfWidth). It fires only when at least STAR_MIN
+// living enemies touch a spoke. Not pulse-family: acolyte-shielded
+// enemies take it like Flare and Spark. No RNG draw. Evolution:
+// Sunstar (STAR_HALF_WIDTH_PER_STACK pre-wired, like Sunshell was).
+export const STAR_COST = 7;
+export const STAR_COOLDOWN = 4.5;
+export const STAR_RANGE = 190;
+export const STAR_HALF_WIDTH = 16;
+export const STAR_HALF_WIDTH_PER_STACK = 4; // Sunstar: +spoke half-width per stack
+export const STAR_MIN = 2;
+export const STAR_DAMAGE = 2;
+export const STAR_KNOCKBACK = 24;
+export const STAR_FLASH_DURATION = 0.22; // render.js star flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

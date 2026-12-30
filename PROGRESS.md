@@ -19,6 +19,21 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Star, a new auto-attack (iteration 194, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Shell, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it sweeps six spokes on three axes
+  60 degrees apart relative to the last movement direction, beyond
+  the pulse radius out to `STAR_RANGE` (190) within
+  `STAR_HALF_WIDTH` (16) — three axes, where Cross has two
+  perpendicular axes and X has two diagonals — when at least
+  `STAR_MIN` (2) living enemies touch a spoke. `STAR_DAMAGE` 2 with
+  knockback 24, cost 7, 4.5 s `starCd`. Not pulse-family, so
+  acolyte-shielded enemies take it like Flare and Spark. No manual
+  key, no RNG draw. HUD chip mirrors the gate; three spoke lines
+  draw after the darkness while playing; a distinct `star` audio
+  cue. `STAR_HALF_WIDTH_PER_STACK` and `derivedStats().starHalfWidth`
+  are pre-wired for a Sunstar evolution (next iteration).
 - Sunshell, the Ember Shell evolution (iteration 193): a Hearth 🔥 30
   Epic boon. Each stack extends the Shell outer edge by
   `SHELL_OUTER_PER_STACK` 15px (`derivedStats().shellOuter`), at the
