@@ -381,6 +381,13 @@ export class Game {
       p.dashTime -= dt;
       p.x += p.dashDx * DASH_SPEED * dt;
       p.y += p.dashDy * DASH_SPEED * dt;
+      // Clamp before the strike check: the strike must use the step's
+      // final position, not the pre-clamp overshoot past an arena edge
+      // (dashing west from x = PLAYER_RADIUS overshot to x ≈ 3.67, so a
+      // shade 24px east — inside strike range from the clamped position —
+      // was missed). The clamp after this branch covers walking.
+      p.x = clamp(p.x, p.radius, ARENA_W - p.radius);
+      p.y = clamp(p.y, p.radius, ARENA_H - p.radius);
       // Dashing through an enemy strikes it, once per dash. The dash's
       // invulnerability already shields the player from its contact hit.
       for (const e of this.enemies) {

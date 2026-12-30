@@ -3050,3 +3050,49 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 68 - Dash strike uses the clamped (final) player position - 2026-12-30
+- **Selected improvement:** Clamp the player to the arena immediately
+  after dash movement, before the dash-strike loop, instead of after it.
+- **Reason:** Baseline was green (130/130) with no recorded known bugs.
+  Auditing the remaining movement phases for the final-position rule
+  applied in iterations 17/59/61 found one unguarded check: the
+  dash-strike loop ran at the pre-clamp position. A probe confirmed
+  it — dashing west from x = 14 (PLAYER_RADIUS) overshoots to
+  x ≈ 3.67 for the strike check, so a shade at x = 38 (24px east,
+  inside the 14 + 13 = 27 strike range from the clamped position) was
+  missed (hp stayed 99). No simulation, tuning, or balance numbers
+  changed beyond which position the strike distance is measured from.
+  Note: the loop prompt said "iteration 62", but the changelog/git
+  history was already at iteration 67, so this entry continues the
+  sequence as 68.
+- **Changes implemented:**
+  - `src/game/game.js`: `update()` now clamps `p.x`/`p.y` right after
+    the dash movement, before the dash-strike loop; the existing clamp
+    after the movement branch is retained (it covers walking and is
+    idempotent for dashes).
+  - One new test in `tests/game.test.mjs` (130 -> 131 total) pinning
+    the edge dash: the near shade (24px east) takes 1 damage and a far
+    shade (46px east) does not, with the player clamped at x = 14.
+    Verified fail-before (hp 99) / pass-after. Docs updated
+    (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (130/130); temporary probe before the fix (hp 99) and after; the new
+  test before the fix (1 fail) and after (`node --test
+  --test-name-pattern="dash strike uses the clamped|dash strikes|dash
+  does not strike|second dash" tests/game.test.mjs`, 4/4); full
+  `npm run verify` after. No balance probe: only the strike distance's
+  measurement position changes at arena edges, and the 180-second
+  progression-gate smoke test still passes.
+- **Verification results:** Pass, 131/131 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

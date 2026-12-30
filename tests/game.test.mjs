@@ -719,6 +719,25 @@ test('dash does not strike enemies behind it', () => {
   assert.equal(e.hp, 3, 'enemy behind the dash is untouched');
 });
 
+test('dash strike uses the clamped (final) player position at an arena edge', () => {
+  // Regression pin: the dash-strike check ran at the pre-clamp position.
+  // Dashing west from x = PLAYER_RADIUS (14) overshoots to x ≈ 3.67 for
+  // the strike check, so a shade 24px east — inside the 14+13 = 27
+  // strike range from the clamped position — was missed. The strike
+  // must use the step's final (clamped) position, like contact and
+  // Thorn Glow use the post-move position.
+  const g = new Game(4); g.startGame(); g.spawnQueue = [];
+  g.player.x = PLAYER_RADIUS; g.player.y = 300;
+  const near = { type: 'shade', x: 38, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const far = { type: 'shade', x: 60, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(near, far);
+  assert.equal(g.doDash(-1, 0), true);
+  g.update(1 / 60, {});
+  assert.equal(g.player.x, PLAYER_RADIUS, 'player stays clamped at the edge');
+  assert.equal(near.hp, 98, 'enemy in range of the clamped position is struck');
+  assert.equal(far.hp, 99, 'enemy outside strike range of the clamped position is not');
+});
+
 test('a second dash strikes again and can kill', () => {
   const g = new Game(4); g.startGame();
   const e = { type: 'skitter', x: g.player.x + 5, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };

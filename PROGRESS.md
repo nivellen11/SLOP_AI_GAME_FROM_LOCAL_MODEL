@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 130 automated tests (90 game + 8 input-queue + 14 render + 14 main/overlay
+- 131 automated tests (91 game + 8 input-queue + 14 render + 14 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -52,6 +52,11 @@ score and settings.
 - `doDash()` updates `facing` from the resolved dash direction (horizontal
   only, as walking does), so the lantern is drawn on the dash side instead
   of staying on the previous walk side for the dash duration.
+- The dash-strike check uses the clamped (final) player position: the
+  player is clamped to the arena immediately after dash movement, before
+  the strike loop, instead of after it. Dashing west from the west edge
+  overshot to x ≈ 3.67 for the strike check, so a shade 24px east (inside
+  the 27px strike range from the clamped position) was missed.
 - Movement input is normalised for any non-zero vector, not just
   diagonals: a fractional input such as `{ dx: 0.5 }` walks at full
   speed and records a unit `lastDx/lastDy`, so the next stationary dash
