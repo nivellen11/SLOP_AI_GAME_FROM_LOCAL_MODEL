@@ -1886,3 +1886,53 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 44 - Render animation clock follows real frame time - 2026-12-30
+- **Selected improvement:** `Renderer.draw()` now advances its
+  animation clock by the real frame `dt` (passed from `main.js`), not
+  a fixed 1/60 per draw.
+- **Reason:** Baseline was green (95/95) with no recorded known bugs.
+  Auditing the presentation layer found the same frame-rate class of
+  defect fixed for input in iteration 14: `this.time += 1 / 60` per
+  `draw()` call assumes 60 fps, so on a 120 Hz display every animation
+  driven by `this.time` — brazier flicker, the dart wind-up and boss
+  summon-warning telegraph pulses, bloom petal rotation, and the
+  invulnerability blink — ran twice as fast (half as fast at 30 Hz).
+  The telegraphs are the danger-readability feedback (design
+  principle 3), so their pulse rate should be in seconds, not frames.
+  A probe also confirmed the other hypotheses left alone: enemy eye
+  separation along the facing axis still puts both eyes in front of
+  the body (direction reads), and chained bloom explosions hurt the
+  player only once via `hurtPlayer()`'s invulnerability.
+- **Changes implemented:**
+  - `src/render.js`: `draw(game, shake = 0, dt = 1 / 60)` advances
+    `this.time` by `dt` when it is a finite non-negative number, else
+    falls back to 1/60; the 1/60 default keeps headless draws at the
+    simulation step.
+  - `src/main.js`: `frame()` passes its already-capped frame `dt`
+    (max 0.05 s) to `renderer.draw()`.
+  - Two new tests in `tests/render.test.mjs` (95 → 97 total): the
+    clock accumulates supplied frame times, defaults to 1/60, and
+    falls back on invalid `dt`; and a dart wind-up ring peaks at
+    radius + 7 after a `dt = pi/24` draw (time·12 = pi/2) while a
+    default draw gives the sin(0.2) radius. No simulation, tuning or
+    balance behaviour changed.
+- **Files affected:** `src/render.js`, `src/main.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (95/95); temporary probe in the workspace, deleted before commit;
+  `node --test tests/render.test.mjs` after (11/11); the two new tests
+  against `src/render.js` temporarily stashed (9 pass / 2 fail) then
+  restored; full `npm run verify` after.
+- **Verification results:** Pass, 97/97 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so animation speed on a real 120 Hz display was not inspected; the
+  clock advance and a telegraph radius it drives are pinned headlessly.
+  No visual quality is claimed. No balance probe: rendering only.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

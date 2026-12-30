@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 95 automated tests (76 game + 6 input-queue + 9 render + 4 main/overlay
+- 97 automated tests (76 game + 6 input-queue + 11 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -153,6 +153,11 @@ score and settings.
   summon pair is visible before it appears on the 60px ring — like the
   dart wind-up telegraph, but render-only: the simulation's summon
   schedule is unchanged (a cap-blocked summon keeps warning).
+- The render animation clock advances by the real frame `dt` (passed
+  from `main.js`'s capped frame time), not a fixed 1/60 per `draw()`,
+  so brazier flicker, dart/boss telegraph pulses, bloom petals and the
+  invulnerability blink run at the same speed on 30 Hz and 120+ Hz
+  displays instead of half/double speed.
 - Queued spawns respect `MAX_ENEMIES` (30) like boss summons do: at the
   cap the queued spawn waits with its timer kept expired (reset only on
   an actual spawn) instead of flooding the field past the cap — a

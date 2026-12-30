@@ -192,7 +192,7 @@ export function frame(now) {
   handleEvents();
   if (game.state === 'playing' || game.state === 'paused' || game.state === 'boon') updateHUD();
   shake = Math.max(0, shake - dt * 30);
-  renderer.draw(game, shake);
+  renderer.draw(game, shake, dt);
   requestAnimationFrame(frame);
 }
 

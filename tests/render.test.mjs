@@ -191,6 +191,47 @@ test('boss draws a summon-warning ring only in the last BOSS_SUMMON_WARNING seco
     'non-boss draws no summon-warning ring');
 });
 
+test('animation clock advances by real frame dt, defaulting to 1/60', () => {
+  // Regression pin: draw() advanced this.time by a fixed 1/60 per call,
+  // so on a 120 Hz display flicker, telegraph pulses and the invuln
+  // blink ran twice as fast as at 60 Hz. The clock must follow the
+  // caller's frame dt (main.js passes its capped dt).
+  const { renderer } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.time = 0;
+  renderer.draw(g, 0, 0.5);
+  assert.equal(renderer.time, 0.5, 'one 0.5s frame advances the clock by 0.5s');
+  renderer.draw(g, 0, 0.25);
+  assert.equal(renderer.time, 0.75, 'clock accumulates real frame times');
+  renderer.draw(g);
+  assert.ok(Math.abs(renderer.time - (0.75 + 1 / 60)) < 1e-12, 'omitted dt defaults to 1/60');
+  renderer.draw(g, 0, -1);
+  assert.ok(Math.abs(renderer.time - (0.75 + 2 / 60)) < 1e-12, 'invalid dt falls back to 1/60');
+});
+
+test('dart wind-up ring radius follows accumulated real time, not draw count', () => {
+  // The wind-up ring is radius + 5 + 2*sin(time * 12); a single draw
+  // with dt = pi/24 must peak it at radius + 7, while a default draw
+  // (time 1/60) must give the smaller radius for sin(0.2) - the ring
+  // tracks elapsed seconds, not how many frames happened to run.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = [makeDart(1, 1, 0)]; g.embers = []; g.particles = [];
+  const ringRadius = () => {
+    const arc = mainCtx.arcs.find((a) => a.x === 300 && a.y === 300 && a.r > 11 && a.r <= 18);
+    assert.ok(arc, `wind-up ring drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+    return arc.r;
+  };
+  renderer.time = 0;
+  renderer.draw(g, 0, Math.PI / 24); // time*12 = pi/2 -> sin = 1
+  assert.ok(Math.abs(ringRadius() - 18) < 1e-9, 'ring peaks at radius + 7 when time*12 reaches pi/2');
+  renderer.time = 0;
+  mainCtx.arcs.length = 0;
+  renderer.draw(g); // default dt: time = 1/60
+  assert.ok(Math.abs(ringRadius() - (16 + 2 * Math.sin(0.2))) < 1e-9, 'default draw uses 1/60 of elapsed time');
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

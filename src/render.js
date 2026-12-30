@@ -19,9 +19,15 @@ export class Renderer {
     this.time = 0;
   }
 
-  draw(game, shake = 0) {
+  draw(game, shake = 0, dt = 1 / 60) {
     const ctx = this.ctx;
-    this.time += 1 / 60;
+    // Advance the animation clock by the real frame time, not a fixed
+    // 1/60 per draw: on a 120 Hz display every draw() is ~1/120 s, so a
+    // fixed step made flicker, telegraph pulses and the invulnerability
+    // blink run twice as fast (and half as fast at 30 Hz). main.js passes
+    // its capped frame dt; the 1/60 default keeps headless draws at the
+    // simulation step.
+    this.time += Number.isFinite(dt) && dt >= 0 ? dt : 1 / 60;
     ctx.save();
     if (shake > 0) {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
