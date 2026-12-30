@@ -10,6 +10,7 @@ function makeCtx() {
     save() {}, restore() {}, translate() {}, beginPath() {}, moveTo() {},
     lineTo() {}, closePath() {}, stroke() {}, fill() {}, fillRect() {},
     strokeRect() {}, clearRect() {}, drawImage() {}, arc() {},
+    ellipse() {}, quadraticCurveTo() {}, rotate() {},
     createRadialGradient: () => ({ addColorStop() {} }),
   };
 }

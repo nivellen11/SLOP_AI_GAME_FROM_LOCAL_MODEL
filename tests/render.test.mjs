@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BOSS_SUMMON_WARNING } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_GLOW_RADIUS, BOSS_SUMMON_WARNING } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -12,12 +12,16 @@ function makeCtx() {
   const arcs = [];
   const rotates = [];
   const fillRects = [];
+  const ellipses = [];
+  const quads = [];
   const order = [];
   const gradient = { addColorStop() {} };
   const ctx = {
     arcs,
     rotates,
     fillRects,
+    ellipses,
+    quads,
     order,
     save() { order.push('save'); },
     restore() { order.push('restore'); },
@@ -28,6 +32,8 @@ function makeCtx() {
     strokeRect() {}, clearRect() {},
     drawImage() { order.push('drawImage'); },
     rotate(a) { rotates.push(a); },
+    ellipse(x, y, rx, ry) { ellipses.push({ x, y, rx, ry }); },
+    quadraticCurveTo(cx, cy, x, y) { quads.push({ cx, cy, x, y }); },
     createRadialGradient: () => gradient,
     arc(x, y, r) { arcs.push({ x, y, r }); order.push(`arc:${r}`); },
   };
@@ -233,6 +239,58 @@ test('braziers draw a refuel ring at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
   mainCtx.arcs.length = 0;
   renderer.draw(g);
   assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 86), 'shade draws no refuel ring');
+});
+
+test('braziers draw as stone bowls: tripod legs, coal bed, glow pool, two flame tongues', () => {
+  // Braziers used to be a single 16px disc plus a glowing circle, so the
+  // four refuel points read as dots. The dressing must show a bowl
+  // (outer + coal arcs), three legs and a ground shadow per brazier, a
+  // flickering glow pool, and two teardrop flame tongues (two quadratic
+  // curves each) — while the 86px refuel ring stays untouched.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const centres = ['110,110', '110,490', '850,110', '850,490'];
+  for (const key of centres) {
+    const [x, y] = key.split(',').map(Number);
+    const at = mainCtx.arcs.filter((a) => a.x === x && a.y === y);
+    assert.ok(at.some((a) => a.r === BRAZIER_BOWL_RADIUS), `bowl arc at ${key}`);
+    assert.ok(at.some((a) => a.r === BRAZIER_COAL_RADIUS), `coal-bed arc at ${key}`);
+    assert.ok(at.some((a) => a.r > BRAZIER_GLOW_RADIUS * 0.8 && a.r < BRAZIER_GLOW_RADIUS * 1.2),
+      `glow-pool arc at ${key}, got ${JSON.stringify(at)}`);
+  }
+  assert.equal(mainCtx.ellipses.length, 4, 'one ground shadow per brazier');
+  assert.ok(mainCtx.arcs.filter((a) => a.r === 5).length >= 12,
+    'three tripod legs per brazier');
+  assert.equal(mainCtx.quads.length, 16,
+    'two flame tongues (two quadratic curves each) per brazier');
+  // Tongue tips (the end of each tongue's first curve) rise well above
+  // the bowl, not a flat disc centred on it.
+  const tips = mainCtx.quads.filter((_, i) => i % 2 === 0);
+  assert.ok(tips.every((t) => t.y < (t.y < 300 ? 110 : 490) - 12),
+    `flame tips rise above the bowl, got ${JSON.stringify(tips)}`);
+});
+
+test('brazier flames flicker with the animation clock, not with draw count', () => {
+  // Flame height/sway are functions of renderer.time (real frame dt), so
+  // advancing time must move the tongue tips; redrawing at the same time
+  // must not. A fixed per-draw flicker would run at display refresh rate.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const tipsAt = (t) => {
+    renderer.time = t;
+    mainCtx.quads.length = 0;
+    renderer.draw(g, 0, 0); // dt 0: clock stays exactly at t
+    return mainCtx.quads.filter((_, i) => i % 2 === 0).map((q) => [q.x, q.y]);
+  };
+  const atZero = tipsAt(0);
+  assert.deepEqual(tipsAt(0), atZero, 'same time draws the same flame tips');
+  const later = tipsAt(0.5);
+  assert.notDeepEqual(later, atZero, 'flame tips move as the clock advances');
+  assert.ok(later.some(([x, y], i) => Math.abs(y - atZero[i][1]) > 0.01 || Math.abs(x - atZero[i][0]) > 0.01),
+    'at least one flame tip changed height or sway');
 });
 
 test('boss draws a summon-warning ring only in the last BOSS_SUMMON_WARNING seconds', () => {

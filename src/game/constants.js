@@ -30,6 +30,16 @@ export const CONTACT_TOUCH_CD = 0.6;
 export const EMBER_CHARGE_VALUE = 6;
 export const BRAZIER_RADIUS = 72;
 export const BRAZIER_REGEN = 30; // charge per second inside a brazier
+
+// Render-only brazier dressing (render.js): a stone tripod bowl with a
+// flickering two-tongue flame and a warm glow pool, instead of a flat
+// glowing dot. The refuel boundary stays BRAZIER_RADIUS + PLAYER_RADIUS;
+// these numbers only size the drawing.
+export const BRAZIER_BOWL_RADIUS = 18;
+export const BRAZIER_COAL_RADIUS = 13;
+export const BRAZIER_GLOW_RADIUS = 36;
+export const BRAZIER_FLAME_HEIGHT = 24;
+export const BRAZIER_FLAME_INNER_HEIGHT = 14;
 export const MAGNET_BASE_RADIUS = 56;
 
 export const ENEMY_TYPES = {

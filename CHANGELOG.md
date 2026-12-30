@@ -3862,7 +3862,64 @@ Append-only history. Newest entries at the bottom.
   darkness still hides most detail by design (readability first).
   Simulation untouched; no balance or mechanic changes.
 - **Remaining limitations:** Braziers, player, enemies, particles and
-  UI are still flat/primitive — see the visual programme backlog in
+  UI are still flat/primitive - see the visual programme backlog in
   `PROGRESS.md`. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 85 - Braziers as objects, not dots - 2026-12-30
+- **Selected improvement:** The next visual-programme backlog item:
+  braziers are drawn as stone tripod bowls with an animated two-tongue
+  flame, an ember glow pool and rising sparks, instead of a 16px disc
+  plus a glowing circle.
+- **Reason:** Baseline before-screenshots (iteration 84) showed the
+  four refuel points as bare glowing dots inside the darkness glow.
+  They are the player's lifeline and the most-visited landmarks, so
+  making them read as physical objects is the highest-impact remaining
+  visual item that touches no gameplay. Purely render-side: the
+  refuel boundary, darkness hole and simulation are unchanged.
+- **Changes implemented:**
+  - `src/render.js`: `drawBraziers()` now draws a flickering warm glow
+    pool, a ground shadow, a stone bowl (body, lit top rim, dark coal
+    bed, three glowing coals), tripod legs over the rim, and two flame
+    tongues via a new `drawFlameTongue()` helper (tall outer + smaller
+    brighter inner, different sway phases), plus three rising fading
+    ember sparks per brazier. Flicker uses two harmonics of the real
+    animation clock with per-brazier phases, so flames neither run in
+    lockstep nor at refresh rate; the 86px refuel ring is drawn last,
+    as before.
+  - `src/game/constants.js`: render-only `BRAZIER_BOWL_RADIUS` (18),
+    `BRAZIER_COAL_RADIUS` (13), `BRAZIER_GLOW_RADIUS` (36),
+    `BRAZIER_FLAME_HEIGHT` (24) and `BRAZIER_FLAME_INNER_HEIGHT` (14).
+  - `tests/render.test.mjs`: stub records `ellipse()` and
+    `quadraticCurveTo()`; two new tests pin bowl/coal/glow arcs, the
+    ground shadow, legs and tongue count/tips, and that flame tips are
+    a function of the animation clock (identical at the same time,
+    moved after 0.5 s). Coals use radius 3, not the eye radius 2.5,
+    after the first run showed 14 false "eye" arcs.
+  - `tests/main.test.mjs`: its canvas stub gains `ellipse()`,
+    `quadraticCurveTo()` and `rotate()` no-ops for the new calls.
+  - `PROGRESS.md`: visual programme marks braziers done and renumbers
+    the backlog; test count 149 -> 151.
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `tests/render.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/render.test.mjs` (22/22 after
+  the stub fix; first run 17/22 - main-suite stub gaps and the coal/eye
+  radius collision, both fixed at the cause); `npm run verify` after
+  the `tests/main.test.mjs` stub fix.
+- **Verification results:** Pass, 151/151 (syntax check + full suite
+  incl. the headless gameplay smoke test and browser test). Visually
+  verified: before/after screenshots via
+  `node scripts/capture-shots.mjs` (headless Chrome, viewed) - the
+  braziers now show a stone bowl rim, coals and a two-tone flame with
+  feet around the rim, where the before shot showed only a glow dot.
+  Honest limit: the legs and glow pool are subtle at game scale under
+  the darkness overlay, and the flame was only inspected as a static
+  screenshot, not as live animation.
+- **Remaining limitations:** Player, enemies, particles and UI are
+  still flat/primitive - see the visual programme backlog in
+  `PROGRESS.md` (next: cloaked-keeper player). Simulation untouched;
+  no balance or mechanic changes. The pre-existing uncommitted changes
+  to `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

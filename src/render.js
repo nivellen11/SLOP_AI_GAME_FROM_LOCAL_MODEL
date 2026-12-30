@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_RADIUS, ENEMY_TYPES, PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_TYPES, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -192,19 +192,91 @@ export class Renderer {
 
   drawBraziers(ctx, game) {
     for (const b of BRAZIERS) {
-      const flicker = 1 + 0.12 * Math.sin(this.time * 9 + b.x);
+      // Per-brazier phase so the four flames do not flicker in lockstep.
+      const phase = (b.x + b.y * 2) * 0.021;
+      // Two harmonics: the slow sway reads as heat shimmer, the fast one
+      // as flame flicker. Both are functions of the real animation clock.
+      const flicker = 1 + 0.12 * Math.sin(this.time * 9 + phase)
+        + 0.05 * Math.sin(this.time * 17.3 + phase * 1.7);
+      // Ember glow pool on the ground around the bowl.
+      const pool = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, BRAZIER_GLOW_RADIUS * flicker);
+      pool.addColorStop(0, 'rgba(255, 179, 71, 0.28)');
+      pool.addColorStop(0.55, 'rgba(255, 140, 46, 0.12)');
+      pool.addColorStop(1, 'rgba(255, 120, 40, 0)');
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 16, 0, Math.PI * 2);
-      ctx.fillStyle = '#2e2a4a';
+      ctx.arc(b.x, b.y, BRAZIER_GLOW_RADIUS * flicker, 0, Math.PI * 2);
+      ctx.fillStyle = pool;
       ctx.fill();
+      // Ground shadow, offset so the bowl reads as raised above the floor.
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 10 * flicker, 0, Math.PI * 2);
-      const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 12);
-      grad.addColorStop(0, '#fff3b0');
-      grad.addColorStop(0.5, '#ffb347');
-      grad.addColorStop(1, 'rgba(255,120,40,0)');
-      ctx.fillStyle = grad;
+      ctx.ellipse(b.x + 3, b.y + 5, BRAZIER_BOWL_RADIUS + 1, 9, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.fill();
+      // Stone bowl: outer body, lit top rim, dark coal bed.
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BRAZIER_BOWL_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = '#2e3352';
+      ctx.fill();
+      ctx.strokeStyle = '#5a6a9e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BRAZIER_BOWL_RADIUS, Math.PI * 1.05, Math.PI * 1.85);
+      ctx.strokeStyle = 'rgba(180, 200, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Tripod legs drawn over the rim (not under it, where the bowl
+      // body would cover them entirely): feet at south and the two
+      // upper sides, straddling the bowl edge.
+      for (const a of [Math.PI / 2, -Math.PI / 6, -5 * Math.PI / 6]) {
+        ctx.beginPath();
+        ctx.arc(b.x + Math.cos(a) * (BRAZIER_BOWL_RADIUS - 2),
+          b.y + Math.sin(a) * (BRAZIER_BOWL_RADIUS - 2), 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#46527a';
+        ctx.fill();
+        ctx.strokeStyle = '#1c2038';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BRAZIER_COAL_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = '#14101e';
+      ctx.fill();
+      // Glowing coals in the bed, brightening with the flicker.
+      const coalAlpha = 0.75 + 0.25 * flicker;
+      for (const [ox, oy, coalColor] of [[-4, 2, '#ff7a2e'], [4, 1, '#ffb347'], [0, -4, '#ff9a3d']]) {
+        ctx.beginPath();
+        ctx.arc(b.x + ox, b.y + oy, 3, 0, Math.PI * 2);
+        ctx.globalAlpha = coalAlpha;
+        ctx.fillStyle = coalColor;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Two flame tongues: a tall outer flame and a smaller, brighter
+      // inner one swaying on a different phase, so the fire reads as
+      // layered rather than a single pulsing disc.
+      this.drawFlameTongue(ctx, b.x, b.y - 2,
+        BRAZIER_FLAME_HEIGHT * flicker, 10,
+        2.5 * Math.sin(this.time * 6.3 + phase),
+        ['#ff8c2e', '#ffb347', 'rgba(255, 120, 40, 0)']);
+      const innerFlicker = 1 + 0.1 * Math.sin(this.time * 11 + phase * 2);
+      this.drawFlameTongue(ctx, b.x, b.y - 2,
+        BRAZIER_FLAME_INNER_HEIGHT * innerFlicker, 6,
+        1.8 * Math.sin(this.time * 7.9 + phase + 1.3),
+        ['#fff3b0', '#ffd76a', 'rgba(255, 179, 71, 0)']);
+      // Ember sparks rising off the flame, fading as they climb. Their
+      // positions are a pure function of the animation clock (no RNG),
+      // so a paused frame freezes them instead of popping.
+      for (let i = 0; i < 3; i++) {
+        const progress = (this.time * 0.55 + i * 0.37 + phase * 0.11) % 1;
+        ctx.beginPath();
+        ctx.arc(b.x + (i - 1) * 4 + Math.sin(this.time * 5 + phase + i * 2) * 2,
+          b.y - 2 - progress * 16, 1.6, 0, Math.PI * 2);
+        ctx.globalAlpha = (1 - progress) * 0.9;
+        ctx.fillStyle = '#ffcf6b';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       // Refuel-radius telegraph: game.js refuels only within
       // BRAZIER_RADIUS + PLAYER_RADIUS (strict <), but the flame above
       // and the 125px darkness glow say nothing about that boundary —
@@ -217,6 +289,22 @@ export class Renderer {
       ctx.lineWidth = 1;
       ctx.stroke();
     }
+  }
+
+  // One flame tongue: a teardrop from (x, y) rising `height` with a
+  // horizontal sway at the tip, filled with a warm radial gradient.
+  drawFlameTongue(ctx, x, y, height, width, sway, stops) {
+    ctx.beginPath();
+    ctx.moveTo(x - width * 0.55, y);
+    ctx.quadraticCurveTo(x - width * 0.75, y - height * 0.55, x + sway, y - height);
+    ctx.quadraticCurveTo(x + width * 0.75, y - height * 0.55, x + width * 0.55, y);
+    ctx.closePath();
+    const grad = ctx.createRadialGradient(x, y - height * 0.25, 0, x, y - height * 0.25, height);
+    grad.addColorStop(0, stops[0]);
+    grad.addColorStop(0.55, stops[1]);
+    grad.addColorStop(1, stops[2]);
+    ctx.fillStyle = grad;
+    ctx.fill();
   }
 
   drawEmber(ctx, e) {
