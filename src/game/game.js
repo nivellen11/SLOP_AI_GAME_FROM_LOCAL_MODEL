@@ -34,6 +34,7 @@ import {
   SHELL_COST, SHELL_COOLDOWN, SHELL_INNER, SHELL_OUTER, SHELL_OUTER_PER_STACK, SHELL_MIN, SHELL_DAMAGE, SHELL_KNOCKBACK, SHELL_FLASH_DURATION,
   STAR_COST, STAR_COOLDOWN, STAR_RANGE, STAR_HALF_WIDTH, STAR_HALF_WIDTH_PER_STACK, STAR_MIN, STAR_DAMAGE, STAR_KNOCKBACK, STAR_FLASH_DURATION,
   RHOMBUS_COST, RHOMBUS_COOLDOWN, RHOMBUS_INNER, RHOMBUS_OUTER, RHOMBUS_OUTER_PER_STACK, RHOMBUS_MIN, RHOMBUS_DAMAGE, RHOMBUS_KNOCKBACK, RHOMBUS_FLASH_DURATION,
+  CRESCENT_COST, CRESCENT_COOLDOWN, CRESCENT_INNER, CRESCENT_OUTER, CRESCENT_OUTER_PER_STACK, CRESCENT_HALF_ANGLE, CRESCENT_MIN, CRESCENT_DAMAGE, CRESCENT_KNOCKBACK, CRESCENT_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -159,6 +160,8 @@ export class Game {
     this.shellFlash = 0; // Ember Shell annulus flash (render only, decays in update())
     this.starFlash = 0; // Ember Star spoke flash (render only, decays in update())
     this.rhombusFlash = 0; // Ember Rhombus ring flash (render only, decays in update())
+    this.crescentFlash = 0; // Ember Crescent sector flash (render only, decays in update())
+    this.crescentDx = 1; this.crescentDy = 0; // facing axis of the last Ember Crescent (render only)
     this.starDx = 1; this.starDy = 0; // movement axis of the last Ember Star (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
@@ -174,7 +177,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -323,6 +326,8 @@ export class Game {
       starHalfWidth: STAR_HALF_WIDTH + STAR_HALF_WIDTH_PER_STACK * n('sunstar'),
       // Sunrhombus: each stack extends the Ember Rhombus ring's outer range.
       rhombusOuter: RHOMBUS_OUTER + RHOMBUS_OUTER_PER_STACK * n('sunrhombus'),
+      // Suncrescent: each stack extends the Ember Crescent sector's outer range.
+      crescentOuter: CRESCENT_OUTER + CRESCENT_OUTER_PER_STACK * n('suncrescent'),
     };
   }
 
@@ -1954,6 +1959,49 @@ export class Game {
     return true;
   }
 
+  // Ember Crescent: a forward thin Euclidean annulus sector along
+  // lastDx/lastDy (initially east). An enemy is hit when its Euclidean
+  // distance falls between CRESCENT_INNER and the derived crescentOuter
+  // and its projection on the facing axis reaches at least
+  // cos(CRESCENT_HALF_ANGLE) of that distance. The inner edge spares
+  // what the pulse covers; the facing spares the rear and sides that
+  // Shell's full annulus hits. The caller (update()) fires it only
+  // between pulses — pulse on cooldown — and only when no earlier
+  // auto-attack fired this step. It fires only when at least
+  // CRESCENT_MIN living enemies crowd the crescent. Not pulse-family:
+  // acolyte-shielded enemies take it. Returns false without consuming
+  // charge or cooldown when the gate fails or too few enemies crowd
+  // the crescent.
+  doEmberCrescent() {
+    const p = this.player;
+    if (p.crescentCd > 0 || p.pulseCd <= 0 || p.charge < CRESCENT_COST) return false;
+    const outer = this.derivedStats().crescentOuter;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    const cosLimit = Math.cos(CRESCENT_HALF_ANGLE);
+    const inCrescent = (e) => {
+      const d = dist(e, p);
+      if (d <= CRESCENT_INNER || d > outer + e.radius) return false;
+      return ((e.x - p.x) * ux + (e.y - p.y) * uy) / d >= cosLimit;
+    };
+    if (this.enemies.filter((e) => !e.dead && inCrescent(e)).length < CRESCENT_MIN) return false;
+    p.charge -= CRESCENT_COST;
+    p.crescentCd = CRESCENT_COOLDOWN;
+    this.crescentFlash = CRESCENT_FLASH_DURATION;
+    this.crescentDx = ux; this.crescentDy = uy;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-crescent
+      if (inCrescent(e)) {
+        hit++;
+        this.damageEnemy(e, CRESCENT_DAMAGE, e.x - p.x, e.y - p.y, CRESCENT_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('crescent', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -2019,6 +2067,7 @@ export class Game {
     p.shellCd = Math.max(0, p.shellCd - dt);
     p.starCd = Math.max(0, p.starCd - dt);
     p.rhombusCd = Math.max(0, p.rhombusCd - dt);
+    p.crescentCd = Math.max(0, p.crescentCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -2045,6 +2094,7 @@ export class Game {
     this.shellFlash = Math.max(0, this.shellFlash - dt);
     this.starFlash = Math.max(0, this.starFlash - dt);
     this.rhombusFlash = Math.max(0, this.rhombusFlash - dt);
+    this.crescentFlash = Math.max(0, this.crescentFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2320,7 +2370,13 @@ export class Game {
     // Ember Rhombus fills the Manhattan-annulus gap between pulses: only
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doRhombus() rechecks cooldown/charge and the ring count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && p.pulseCd > 0) this.doRhombus();
+    const rhombused = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && p.pulseCd > 0 && this.doRhombus();
+
+    // Ember Crescent fills the forward thin-annulus gap between pulses:
+    // only while the pulse is on cooldown and no earlier auto-attack
+    // fired this step. doEmberCrescent() rechecks cooldown/charge and
+    // the crescent count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && p.pulseCd > 0) this.doEmberCrescent();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

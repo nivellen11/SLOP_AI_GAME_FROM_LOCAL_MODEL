@@ -610,6 +610,27 @@ export const RHOMBUS_DAMAGE = 2;
 export const RHOMBUS_KNOCKBACK = 24;
 export const RHOMBUS_FLASH_DURATION = 0.22; // render.js rhombus flash value
 
+// Ember Crescent: a forward thin Euclidean annulus sector — an enemy is
+// hit when its Euclidean distance falls between CRESCENT_INNER and the
+// derived CRESCENT_OUTER and it lies within CRESCENT_HALF_ANGLE of the
+// last movement direction. Unlike Ember Shell's full thin annulus it
+// covers only the front, and unlike Ember Arc's sector it spares the
+// inner band the pulse already covers. It fires only when at least
+// CRESCENT_MIN living enemies crowd the crescent. Not pulse-family:
+// hits acolyte-shielded enemies like Flare and Spark. No RNG draw.
+// Evolution: Suncrescent (CRESCENT_OUTER_PER_STACK pre-wired, like
+// Sunrhombus was).
+export const CRESCENT_COST = 7;
+export const CRESCENT_COOLDOWN = 4.5;
+export const CRESCENT_INNER = 140;
+export const CRESCENT_OUTER = 190;
+export const CRESCENT_OUTER_PER_STACK = 15; // Suncrescent: +crescent outer range per stack
+export const CRESCENT_HALF_ANGLE = 0.85;
+export const CRESCENT_MIN = 2;
+export const CRESCENT_DAMAGE = 2;
+export const CRESCENT_KNOCKBACK = 24;
+export const CRESCENT_FLASH_DURATION = 0.22; // render.js crescent flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

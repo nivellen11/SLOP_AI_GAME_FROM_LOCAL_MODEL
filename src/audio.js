@@ -161,6 +161,8 @@ export class AudioEngine {
       case 'star': this.tone(311, 466, 0.14, 'triangle', 0.28); break;
       // Ember Rhombus: a Manhattan-ring chime, a step below the star's.
       case 'rhombus': this.tone(277, 415, 0.14, 'triangle', 0.28); break;
+      // Ember Crescent: a forward-sector chime, a step below the rhombus's.
+      case 'crescent': this.tone(247, 370, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

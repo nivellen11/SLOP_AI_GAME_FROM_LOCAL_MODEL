@@ -8578,3 +8578,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunrhombus|Ember Rhombus|unlock-gated|Sunstar"` (6/6) and `node --test --test-name-pattern="Hearth" tests/main.test.mjs` (4/4), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 415/415, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 198 - Ember Crescent auto-attack - 2026-12-30
+- **Selected improvement:** Ember Crescent, a new auto-attack: a forward thin Euclidean annulus sector between `CRESCENT_INNER` (140) and the derived `CRESCENT_OUTER` (190, body-touching outer edge) within `CRESCENT_HALF_ANGLE` (0.85 rad) of the last movement direction, dispatched last after Rhombus between pulses. `CRESCENT_DAMAGE` 2, knockback 24, cost 7, 4.5 s `crescentCd`, fires only with at least `CRESCENT_MIN` (2) living enemies in the crescent. `CRESCENT_OUTER_PER_STACK` (15px) and `derivedStats().crescentOuter` are pre-wired for a Suncrescent evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; a forward thin annulus sector combines Shell's inner cutoff with Arc's facing in a geometry neither has, on the Rhombus precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `CRESCENT_*` tuning constants.
+  - `src/game/game.js`: `crescentCd`/`crescentFlash`/`crescentDx`/`crescentDy` state, `derivedStats().crescentOuter`, `doEmberCrescent()` with pulse-cooldown/no-earlier-attack dispatch last (the Rhombus result is now captured as `rhombused` so Crescent never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two forward sector-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `crescent` cue; `src/main.js` + `index.html`: Crescent HUD chip mirroring the gate.
+  - Tests: two Ember Crescent cases (forward-annulus hits vs inner/rear/side/out-of-range sparing, and all gate waits). One pre-existing setup (Ember Envelop waits) now also holds `crescentCd = 99` — Crescent legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Crescent" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (246/246), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 417/417, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Crescent balance is unprobed by human playtest; Suncrescent evolution not yet implemented (pre-wired only).
