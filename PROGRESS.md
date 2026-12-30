@@ -449,7 +449,13 @@ with no meta bonuses.
   no RNG draw. HUD chip mirrors the gate; a square flash draws after the
   darkness while playing; a distinct `square` audio cue.
   `SQUARE_RANGE_PER_STACK` and `derivedStats().squareRange` are
-  pre-wired for a Sunsquare evolution (next iteration).
+  pre-wired for a Sunsquare evolution (iteration 187).
+- Sunsquare, the Ember Square evolution (iteration 187): a Hearth 🔥 30
+  Epic boon. Each stack extends the Square band by
+  `SQUARE_RANGE_PER_STACK` (20px, `derivedStats().squareRange`), at the
+  same cost, cooldown, damage and knockback. No stack means the original
+  195px band; no RNG change; the square flash already drew at the derived
+  range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

@@ -8312,3 +8312,36 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Square-band balance is unprobed by human
   playtest; no Sunsquare evolution yet (`SQUARE_RANGE_PER_STACK` is
   reserved for it).
+
+## Iteration 187 - Sunsquare boon - Ember Square evolution - 2026-12-30
+- **Selected improvement:** Sunsquare, the Ember Square evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the
+  Square band by `SQUARE_RANGE_PER_STACK` (20px) via
+  `derivedStats().squareRange`.
+- **Reason:** Iteration 186 reserved `SQUARE_RANGE_PER_STACK` for
+  exactly this evolution and pre-wired `doSquare()` (and the render
+  flash) to the derived range; completing it finishes the attack/
+  evolution pair started last iteration with the smallest possible
+  slice, on the Sundiamond precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunsquare` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunsquare` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the range constant and the
+    `derivedStats()` wiring already existed from iteration 186.
+  - Tests: one Sunsquare scaling case (0/1/2 stacks; a cardinal pair
+    at Chebyshev distance 210 fires only with a stack), fresh-pool and
+    unlock-map pins, meta unlock pins; sanitized-save fixtures gained
+    `'sunsquare': 0` (and the all-maxed fixture `'sunsquare': 99`);
+    Hearth card count 37 -> 38 and the vow-card index 35 -> 36.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunsquare|Ember Square|Sundiamond|unlock-gated|Hearth|default save|corrupt saves"`
+  (12/12), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 400/400, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Band-extension balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.
