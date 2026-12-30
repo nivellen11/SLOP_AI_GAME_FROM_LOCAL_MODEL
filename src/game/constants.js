@@ -25,6 +25,14 @@ export const ECHO_DELAY_PER_STACK = 0.85;
 export const ECHO_DAMAGE_MULT = 0.5;
 export const ECHO_KNOCKBACK = 23;
 
+// Solar Crown boon (roadmap L-014): a pulse that hits at least
+// SOLAR_CROWD_MIN enemies deals SOLAR_BONUS_DAMAGE extra damage to each
+// enemy it hit (sqrt-scaled per stack in derivedStats). The bonus pass
+// runs after the main pulse loop, so it only lands while still playing
+// and skips enemies the main pass already killed.
+export const SOLAR_CROWD_MIN = 3;
+export const SOLAR_BONUS_DAMAGE = 1;
+
 // Flare (roadmap L-056): a cone auto-fired into the densest pair of
 // enemies within range, only while the pulse is on cooldown, so it fills
 // the gap between pulses instead of competing with them. Requires at
@@ -338,6 +346,7 @@ export const META_UPGRADES = [
   { id: 'echo-pulse', name: 'Echo Pulse', maxRank: 1, costs: [30], boon: 'echo-pulse', desc: 'Unlocks the Echo Pulse boon: pulses fire a delayed second nova for half damage' },
   { id: 'arc-web', name: 'Arc Web', maxRank: 1, costs: [30], boon: 'arc-web', desc: 'Unlocks the Arc Web boon: Chain Sparks arc to one more enemy per stack' },
   { id: 'ember-trail', name: 'Ember Trail', maxRank: 1, costs: [30], boon: 'ember-trail', desc: 'Unlocks the Ember Trail boon: dashes leave a lingering light trail that burns enemies' },
+  { id: 'solar-crown', name: 'Solar Crown', maxRank: 1, costs: [30], boon: 'solar-crown', desc: 'Unlocks the Solar Crown boon: pulses hitting 3+ enemies deal bonus damage to each' },
 ];
 
 // Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at

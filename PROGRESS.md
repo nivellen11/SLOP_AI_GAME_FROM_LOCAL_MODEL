@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 275 automated tests (118 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 276 automated tests (119 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -132,6 +132,14 @@ with no meta bonuses.
   lengthen it ×1.25 compounding). A just-dropped segment waits one
   step so the dash strike stays the only hit on its drop step. No
   charge, cooldown, or RNG draw; no stack means no segments.
+- Solar Crown, the first L-014 build-defining epic (iteration 121): a
+  Hearth-unlocked 🔥 30 boon (Epic, like the other unlocks). A pulse
+  hitting at least `SOLAR_CROWD_MIN` (3) enemies deals
+  `SOLAR_BONUS_DAMAGE` (1, sqrt-scaled per stack) extra damage to each
+  enemy it hit, in a bonus pass after the main pulse loop — only while
+  still playing and skipping enemies the main pass already killed. No
+  charge, cooldown, or RNG draw; no stack means ordinary pulses. Three
+  more L-014 boons remain.
 - Trials vows (iteration 119, roadmap L-012): two free, toggleable
   Hearth modifiers — Faster Dark (lantern drain ×1.25) and Fragile
   Flame (−2 starting HP, floored at 2) — each multiplying score and

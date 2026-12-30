@@ -5839,7 +5839,44 @@ Append-only history. Newest entries at the bottom.
 - **Verification results:** Pass — 275/275, `VERIFY OK` (incl. the
   180-second headless smoke test). No visual verification claimed:
   no rendered output was inspected for the rarity styling.
-- **Remaining limitations:** Rarity is descriptive only — weights
+- **Remaining limitations:** Rarity is descriptive only - weights
   change draft odds but no boon effect, value, or price changes.
+  Pre-existing uncommitted user changes were left untouched; only
+  this iteration's files were staged.
+
+## Iteration 121 - Solar Crown, first L-014 build-defining epic - 2026-12-30
+- **Selected improvement:** Solar Crown, a Hearth-unlocked Epic boon
+  that changes how pulses work: a pulse hitting 3+ enemies deals bonus
+  damage to each of them.
+- **Reason:** L-014 is next after L-012/L-013; standing direction is
+  one new attack-changing upgrade per iteration. Crowd-bonus pulses
+  reward dense-field positioning without touching charge/cooldown.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SOLAR_CROWD_MIN` (3), `SOLAR_BONUS_DAMAGE`
+    (1); `solar-crown` `META_UPGRADES` unlock (🔥 30, maxRank 1).
+  - `src/game/boons.js`: `solar-crown` Epic boon entry, unlock-gated
+    like the other Hearth boons (fresh pool unchanged).
+  - `src/game/game.js`: `derivedStats().solarBonusDamage` (sqrt-scaled
+    per stack, 0 without a stack); `doPulse()` records hit enemies and
+    runs a bonus-damage pass after the main loop, only while still
+    playing and skipping enemies already killed. No RNG draw.
+  - Tests: game (no-stack / below-threshold / at-threshold / sqrt
+    scaling / fresh-game zero; unlock-pool pin), meta (30-Ash buy,
+    `unlockedBoons`), main (Hearth card count 11, vow card index
+    shifted by the new upgrade card). Save-shape fixtures gained
+    `'solar-crown': 0`.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `docs/ROADMAP-2027.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+meta+main (169/169);
+  full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 276/276, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  no rendered output was inspected; the boon uses existing card/Hearth
+  UI and the pulse flash.
+- **Remaining limitations:** Solar Crown is one of four L-014 boons;
+  Comet Heart, Glass Bloom and Deep Coat remain. The bonus pass adds
+  no knockback and does not apply to echoes, flare or sparks.
   Pre-existing uncommitted user changes were left untouched; only
   this iteration's files were staged.

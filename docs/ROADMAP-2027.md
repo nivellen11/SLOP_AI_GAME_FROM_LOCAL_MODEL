@@ -745,6 +745,9 @@ timing or area of attacks.
   Heart, Glass Bloom (pulse charms blooms friendly 4 s), Deep Coat
   (dash leaves light puddle). Each with derivedStats constant, tests,
   bot-gate recheck (no auto-pick trivialization).
+  - First of four done iteration 121: Solar Crown (Hearth 🔥 30 Epic;
+    crowd pulses hitting ≥3 enemies deal sqrt-scaled bonus damage to
+    each hit). Comet Heart / Glass Bloom / Deep Coat remain.
 - **L-015 Synergy v1 (pair system).** Data table `SYNERGIES` in
   `boons.js`; two pairs live (Sun Aura, Comet Dash); boon cards badge
   "completes synergy"; HUD synergy readout. Effect via `derivedStats()`.

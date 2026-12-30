@@ -25,6 +25,7 @@ import {
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
   ECHO_DELAY, ECHO_DELAY_PER_STACK, ECHO_DAMAGE_MULT, ECHO_KNOCKBACK,
+  SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -124,6 +125,9 @@ export class Game {
       // segments; extra stacks lengthen them compounding.
       dashTrailDuration: n('ember-trail') > 0
         ? DASH_TRAIL_DURATION * Math.pow(DASH_TRAIL_DURATION_PER_STACK, n('ember-trail') - 1) : 0,
+      // Solar Crown (L-014): 0 without a stack means crowd pulses deal
+      // only their normal damage; stacks scale with sqrt like damage boons.
+      solarBonusDamage: SOLAR_BONUS_DAMAGE * Math.sqrt(n('solar-crown')),
     };
   }
 
@@ -446,6 +450,7 @@ export class Game {
     this.pulseFlash = PULSE_FLASH_DURATION;
     let hit = 0;
     let crit = 0;
+    const hitEnemies = [];
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       // A bloom killed here explodes, and a lethal explosion ends the run:
@@ -457,6 +462,7 @@ export class Game {
       const d = dist(e, p);
       if (d <= stats.pulseRadius + e.radius) {
         hit++;
+        hitEnemies.push(e);
         // Glass Lantern (L-011): roll per hit only when a stack is held,
         // so unstacked runs draw no extra RNG. A crit doubles the damage
         // and leaves a gold flash particle (no RNG, like the hit itself).
@@ -471,6 +477,14 @@ export class Game {
         const knockDx = d > 0 ? e.x - p.x : p.facing;
         const knockDy = d > 0 ? e.y - p.y : 0;
         this.damageEnemy(e, stats.pulseDamage * (isCrit ? stats.pulseCritMult : 1), knockDx, knockDy, 46 * stats.knockbackMult);
+      }
+    }
+    // Solar Crown (L-014): a crowd pulse deals bonus damage to each
+    // enemy it hit. Only while still playing (a lethal bloom explosion
+    // mid-pulse ends the step) and skipping enemies already killed.
+    if (this.state === 'playing' && hit >= SOLAR_CROWD_MIN && stats.solarBonusDamage > 0) {
+      for (const e of hitEnemies) {
+        if (!e.dead && this.state === 'playing') this.damageEnemy(e, stats.solarBonusDamage);
       }
     }
     this.emit('pulse', { hit, crit });
