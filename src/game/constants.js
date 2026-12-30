@@ -542,6 +542,23 @@ export const HEX_DAMAGE = 2;
 export const HEX_KNOCKBACK = 24;
 export const HEX_FLASH_DURATION = 0.22; // render.js hex flash value
 
+// Ember Octagon: an octagon (four-strip) band beyond the pulse radius out
+// to OCTAGON_RANGE. An enemy is inside when |dx|, |dy|, |dx + dy| and
+// |dx - dy| all fall within OCTAGON_RANGE: the Hex with its remaining
+// anti-diagonal corners cut off, so it reaches full range only on the
+// cardinal axes. It fires only when at least OCTAGON_MIN living enemies
+// fall inside it. Not pulse-family: acolyte-shielded enemies take it like
+// Flare and Spark. No RNG draw. Evolution: Sunoctagon
+// (OCTAGON_RANGE_PER_STACK pre-wired, like Sunhex was).
+export const OCTAGON_COST = 7;
+export const OCTAGON_COOLDOWN = 4.5;
+export const OCTAGON_RANGE = 185;
+export const OCTAGON_RANGE_PER_STACK = 20; // Sunoctagon: +band range per stack
+export const OCTAGON_MIN = 2;
+export const OCTAGON_DAMAGE = 2;
+export const OCTAGON_KNOCKBACK = 24;
+export const OCTAGON_FLASH_DURATION = 0.22; // render.js octagon flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

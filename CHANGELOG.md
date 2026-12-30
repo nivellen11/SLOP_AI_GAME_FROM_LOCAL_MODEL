@@ -8417,3 +8417,44 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Band-extension balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 190 - Ember Octagon auto-attack - 2026-12-30
+- **Selected improvement:** Ember Octagon, a new auto-attack: an
+  octagon (four-strip) band beyond the pulse radius out to
+  `OCTAGON_RANGE` (185), dispatched last after Hex. An enemy is inside
+  when `|dx|`, `|dy|`, `|dx + dy|` and `|dx - dy|` all fall within the
+  range - the Hex with its remaining anti-diagonal corners cut off, so
+  it reaches full range only on the cardinal axes. `OCTAGON_DAMAGE` 2,
+  knockback 24, cost 7, 4.5 s `octagonCd`, fires only with at least
+  `OCTAGON_MIN` (2) living enemies inside. `OCTAGON_RANGE_PER_STACK`
+  (20px) and `derivedStats().octagonRange` are pre-wired for a
+  Sunoctagon evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack
+  per iteration now that every previous attack has an evolution; an
+  octagon band completes the Square -> Hex shape progression (each
+  step cuts another diagonal corner), on the Diamond/Square precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `OCTAGON_*` tuning constants.
+  - `src/game/game.js`: `octagonCd`/`octagonFlash` state,
+    `derivedStats().octagonRange`, `doOctagon()` with pulse-cooldown/
+    no-earlier-attack dispatch last (the Hex result is now captured as
+    `hexed` so Octagon never double-fires with it), cooldown and flash
+    decay.
+  - `src/render.js`: octagon outline flash after the darkness at the
+    derived range, playing only.
+  - `src/audio.js`: distinct `octagon` cue; `src/main.js` +
+    `index.html`: Octagon HUD chip mirroring the gate.
+  - Tests: two Ember Octagon cases (cardinal hits vs diagonal /
+    anti-diagonal / close / out-of-range sparing, and all gate waits).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Octagon|Ember Hex|Sunhex"`
+  (5/5), full `node --test tests/game.test.mjs` (234/234), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 405/405, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Band balance is unprobed by human
+  playtest; Sunoctagon evolution not yet implemented (pre-wired only).

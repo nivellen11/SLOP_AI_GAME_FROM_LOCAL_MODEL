@@ -473,6 +473,21 @@ with no meta bonuses.
   `derivedStats().hexRange`), at the same cost, cooldown, damage and
   knockback. No stack means the original 190px band; no RNG change; the
   hexagon flash already draws at the derived range.
+- Ember Octagon, a new auto-attack (iteration 190, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Hex, between pulses (pulse on cooldown, no earlier auto-attack
+  fired this step — the Hex result is now captured so Octagon never
+  double-fires with it), it hits every living enemy beyond the pulse
+  radius whose |dx|, |dy|, |dx + dy| and |dx - dy| all fall within
+  `OCTAGON_RANGE` (185) — an octagon, the Hex with its remaining
+  anti-diagonal corners cut off, reaching full range only on the
+  cardinal axes — when at least `OCTAGON_MIN` (2) fall inside it.
+  `OCTAGON_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `octagonCd`. Not
+  pulse-family, so acolyte-shielded enemies take it like Flare and Spark.
+  No manual key, no RNG draw. HUD chip mirrors the gate; an octagon flash
+  draws after the darkness while playing; a distinct `octagon` audio cue.
+  `OCTAGON_RANGE_PER_STACK` and `derivedStats().octagonRange` are
+  pre-wired for a Sunoctagon evolution (next iteration).
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the
