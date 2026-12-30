@@ -2669,3 +2669,53 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 60 - Darkness overlay shakes with the world - 2026-12-30
+- **Selected improvement:** `Renderer.draw()` now calls
+  `drawDarkness()` inside the `ctx.save()`/shake-translate block,
+  before `ctx.restore()`, instead of after it.
+- **Reason:** Baseline was green (117/117) with no recorded known
+  bugs. A render-order probe confirmed the defect: `drawImage`
+  (darkness) ran after `restore()`, so the light holes were punched
+  at the player's unshaken position while the player and enemies
+  jittered under the shake translate — the lantern hole visibly
+  lagged the player on every hurt/explode hit. A 40-run invariant
+  fuzz (legal injections only) and a 600-second × 10-seed competent
+  bot fuzz found no simulation invariant violations, so no
+  simulation defect was available; this is a presentation-truth fix
+  of the same class as iterations 15/19/23. Note: the loop prompt
+  said "iteration 53", but the changelog/git history was already at
+  iteration 59, so this entry continues the sequence as 60.
+- **Changes implemented:**
+  - `src/render.js`: moved `this.drawDarkness(game)` above
+    `ctx.restore()` in `draw()`, with a comment recording why. No
+    simulation, tuning, or draw-order-of-entities behaviour changed;
+    the offscreen darkness canvas itself is unaffected (only the
+    main-canvas `drawImage` placement now follows the translate).
+  - One new test in `tests/render.test.mjs` (117 -> 118 total): the
+    canvas stub now records `save`/`restore`/`translate`/`drawImage`
+    order; a draw with `shake = 10` must draw the darkness after the
+    translate and before the restore, and a `shake = 0` control
+    records no translate. Verified fail-before/pass-after by
+    stashing the `render.js` change (13 pass / 1 fail before).
+  - Docs updated (`PROGRESS.md` implemented list, test count).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (117/117); temporary probes (invariant fuzz, competent-bot fuzz,
+  render-order probe) deleted before commit; `node --test
+  tests/render.test.mjs` before the fix (13 pass / 1 fail) and
+  after (14/14); full `npm run verify` after. No balance probe:
+  rendering only, the simulation is untouched.
+- **Verification results:** Pass, 118/118 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so the shake alignment was not visually inspected in a
+  real browser; the draw order it depends on is pinned headlessly.
+  No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

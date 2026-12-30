@@ -12,15 +12,21 @@ function makeCtx() {
   const arcs = [];
   const rotates = [];
   const fillRects = [];
+  const order = [];
   const gradient = { addColorStop() {} };
   const ctx = {
     arcs,
     rotates,
     fillRects,
-    save() {}, restore() {}, translate() {}, beginPath() {},
+    order,
+    save() { order.push('save'); },
+    restore() { order.push('restore'); },
+    translate(x, y) { order.push(`translate(${x},${y})`); },
+    beginPath() {},
     moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
     fillRect(x, y, w, h) { fillRects.push({ x, y, w, h }); },
-    strokeRect() {}, clearRect() {}, drawImage() {},
+    strokeRect() {}, clearRect() {},
+    drawImage() { order.push('drawImage'); },
     rotate(a) { rotates.push(a); },
     createRadialGradient: () => gradient,
     arc(x, y, r) { arcs.push({ x, y, r }); },
@@ -279,6 +285,30 @@ test('dart still faces the player during wind-up, before the burst locks', () =>
   assert.ok(mainCtx.rotates.includes(0), `wind-up diamond points at the player (east), got rotates ${mainCtx.rotates}`);
   const eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
   assert.ok(eyes.every((a) => a.x > 300), `wind-up eyes face the player east, got ${JSON.stringify(eyes)}`);
+});
+
+test('darkness overlay is drawn inside the shake transform', () => {
+  // Regression pin: drawDarkness() ran after ctx.restore(), so the light
+  // holes (punched at the player's unshaken position) stayed fixed while
+  // the player and enemies jittered under the shake translate — the
+  // lantern hole visibly lagged the player on every hurt/explode hit.
+  // The darkness drawImage must come after the translate and before the
+  // matching restore.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g, 10, 1 / 60);
+  const order = mainCtx.order;
+  const translateIdx = order.findIndex((c) => c.startsWith('translate('));
+  const drawImageIdx = order.indexOf('drawImage');
+  const restoreIdx = order.lastIndexOf('restore');
+  assert.ok(translateIdx >= 0, `shake translate recorded, got ${order}`);
+  assert.ok(drawImageIdx > translateIdx, `darkness drawn after the shake translate, got ${order}`);
+  assert.ok(drawImageIdx < restoreIdx, `darkness drawn before restore, got ${order}`);
+  // Control: with no shake there is no translate at all.
+  mainCtx.order.length = 0;
+  renderer.draw(g, 0, 1 / 60);
+  assert.ok(!mainCtx.order.some((c) => c.startsWith('translate(')), 'no translate when shake is 0');
 });
 
 test('health bar stays on-canvas at the top edge, below instead of above', () => {

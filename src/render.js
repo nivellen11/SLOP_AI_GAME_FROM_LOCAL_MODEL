@@ -48,8 +48,12 @@ export class Renderer {
       ctx.lineWidth = 3;
       ctx.stroke();
     }
-    ctx.restore();
+    // Draw the darkness inside the shake transform, before restore: the
+    // light holes are punched at the world's (shaken) positions, so drawing
+    // the overlay after restore left the lantern hole fixed while the
+    // player and enemies jittered around it on a hurt/explode hit.
     this.drawDarkness(game);
+    ctx.restore();
   }
 
   drawFloor(ctx) {

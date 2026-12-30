@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 117 automated tests (87 game + 8 input-queue + 13 render + 9 main/overlay
+- 118 automated tests (87 game + 8 input-queue + 14 render + 9 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -204,6 +204,10 @@ score and settings.
   so brazier flicker, dart/boss telegraph pulses, bloom petals and the
   invulnerability blink run at the same speed on 30 Hz and 120+ Hz
   displays instead of half/double speed.
+- The darkness/light-hole overlay is drawn inside the screen-shake
+  transform (before `ctx.restore()`), so the lantern hole shakes with
+  the player and enemies instead of staying fixed while they jitter on
+  a hurt/explode hit.
 - Enemy eyes are separated perpendicular to the facing vector (both still
   offset forward of the body), so an east/west-facing enemy draws a
   side-by-side pair in front like a north/south one, instead of one eye
