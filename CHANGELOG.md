@@ -9194,3 +9194,42 @@ Append-only history. Newest entries at the bottom.
   no longer buyable; buying Sunpolygon is the only route now.
   Other families keep their own evolution offers (Q09/Q10 lock
   dispatch priority next).
+
+## 2026-12-31 - Q09 Lock priority rules
+- **Selected improvement (Q09):** Test simultaneous targets,
+  insufficient charge, cooldown expiry and lethal reactions; assert
+  exact firing order, skipped costs and at most one winner per
+  exclusive dispatch.
+- **Reason:** Dispatch was ~45 hand-written boolean chains in
+  `update()` with no regression net for priority; a future edit
+  could silently let a lower-priority attack stack or spend charge
+  after death.
+- **Changes implemented:**
+  - `tests/priority.test.mjs` (new, 10 tests): helpers hold every
+    auto-attack cooldown at 99 except those under test, so a stray
+    later attack cannot mask an assertion. Pulse > flare > lash on
+    simultaneous targets; flare > lash > sunfall; insufficient
+    charge (6) falls through flare (8) to lash (4) with no flare
+    debit/cooldown; charge just above/below flare cost flips the
+    winner; cooldown == dt fires, dt + 0.01 falls through (flare
+    and pulse); spark > lance, with lance winning on spark cooldown
+    or out-of-range targets. Lethal reactions: a sunfall killing an
+    inner bloom blocks tether, a lethal pulse blocks flare/lash and
+    later pulse hits (only the blast's own damage lands). Tether
+    co-firing with sunfall is pinned as the one non-exclusive pair.
+  - No simulation, balance or rendering change: the guards and
+    fallthroughs already behaved as specified, so the work is the
+    regression net only.
+- **Files affected:** `tests/priority.test.mjs`, `docs/QUALITY-30.md`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/priority.test.mjs` (10/10);
+  `npm run verify` (syntax + full suite).
+- **Verification results:** Pass - 478/478, 0 skipped, `VERIFY OK`
+  (468 prior + 10 new). No browser check needed (no UI/render
+  change); no human playtest claimed. No `attack-redundancy`
+  rerun needed: no `src/` file changed, so traces are identical by
+  construction.
+- **Remaining limitations:** Tests pin the first/last winners of
+  each group, not every adjacent pair in the 40-attack chain;
+  Q10 replaces the boolean chain with ordered short-circuit dispatch
+  and must preserve these traces.

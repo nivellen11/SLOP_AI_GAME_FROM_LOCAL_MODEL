@@ -77,7 +77,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 09–12 | Make automatic combat predictable
 
-- [ ] Q09 **Lock priority rules.** Test simultaneous targets, insufficient
+- [x] Q09 **Lock priority rules.** Test simultaneous targets, insufficient
   charge, cooldown expiry and lethal reactions. Assert exact firing order,
   skipped costs and at most one winner per exclusive dispatch.
 - [ ] Q10 **Replace the boolean chain.** Use ordered short-circuit dispatch

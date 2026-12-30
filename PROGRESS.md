@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q09 done (2026-12-31): priority locked by 10 tests in
+`tests/priority.test.mjs` (test-only, no simulation change). Pulse >
+flare > lash > sunfall on pulse-cooldown steps and spark > lance on
+pulse-ready steps: simultaneous targets produce exactly one winner,
+losers spend no charge and set no cooldown; insufficient charge falls
+through to a cheaper later attack (flare at 8 -> lash at 4) and charge
+just above/below cost flips the winner; a cooldown reaching 0 this
+step fires, one still above 0 falls through; lethal bloom blasts stop
+the step (sunfall death blocks tether, pulse death blocks flare/lash
+and later pulse hits — only the blast lands). Tether's documented
+co-fire with sunfall is pinned as the one exception. `npm run verify`
+478/478. Next: Q10.
 Q08 done (2026-12-31): the nine per-shape polygon evolution offers
 (Sunsquare/Sunhex/Sunoctagon and the six Frame→Tetradecagon thin-annulus
 evolutions) are one draft offer — `sunpolygon` (Epic, unlock
