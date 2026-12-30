@@ -1078,6 +1078,27 @@ test('coincident enemies separate instead of stacking forever', () => {
   assert.ok(Math.abs(d2.x - 414.8) < 1e-6, `second enemy moves away east (got ${d2.x})`);
 });
 
+test('contact lands on the step separation pushes an enemy into touch range', () => {
+  // Separation is the last movement of a step but ran after the enemy
+  // loop's contact check, so an enemy pushed into touch range by
+  // separation hit a full step late (the same final-position issue
+  // iteration 17 fixed for movement). A at 28px from the player is
+  // outside the strict <27 contact range and B at 34px is harmless, but
+  // their 6px overlap pushes A west by ((26 - 6) / 2) * 0.6 = 6px, to
+  // 22px — the hit must land on this step, not the next.
+  const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  g.player.x = 480; g.player.y = 300; g.player.hp = 6; g.player.invuln = 0;
+  const a = { type: 'shade', x: 508, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const b = { type: 'shade', x: 514, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [a, b];
+  g.update(1 / 60, {});
+  assert.ok(Math.abs(a.x - 502) < 1e-6, `separation pushes A into touch range (got ${a.x})`);
+  assert.ok(Math.abs(b.x - 520) < 1e-6, `separation pushes B east (got ${b.x})`);
+  assert.equal(g.player.hp, 5, 'contact lands on the separation step');
+  g.update(1 / 60, {});
+  assert.equal(g.player.hp, 5, 'no second hit during invulnerability');
+});
+
 test('boss summons first act on the next step, not their spawn step', () => {
   // The enemy loop used to iterate the live array, so summons pushed by
   // a boss were visited in the same step: they moved off the summon

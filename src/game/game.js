@@ -585,6 +585,28 @@ export class Game {
       }
     }
     for (const e of this.enemies) this.clampEnemy(e);
+    // Post-separation contact: separation (and the clamp above) is the
+    // last movement of the step, after the enemy loop's contact check, so
+    // an enemy pushed into touch range by separation must hit this step,
+    // not next — the same final-position rule iteration 17 applied to
+    // movement. Re-checking is safe: hurtPlayer() is discrete and guarded
+    // by invulnerability, and a landed hit sets touchCd, so an enemy
+    // already hit this step cannot hit twice. The pre-loop snapshot
+    // keeps boss summons (and their spawnGrace) from acting on their
+    // spawn step, like separation itself.
+    for (const e of stepEnemies) {
+      if (this.state !== 'playing') break;
+      if (e.dead || e.spawnGrace > 0 || e.touchCd > 0) continue;
+      if (dist(e, p) < e.radius + p.radius && this.hurtPlayer(e.damage, e.x, e.y)) {
+        e.touchCd = CONTACT_TOUCH_CD;
+      }
+    }
+    if (this.state !== 'playing') {
+      // A post-separation contact ended the run: the step is over, as
+      // after the enemy loop — no spawn or ember pickup after death.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
     this.enemies = this.enemies.filter((e) => !e.dead);
 
     // Spawning, after the enemy loop and separation: a queued enemy first

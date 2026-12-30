@@ -2615,3 +2615,57 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 59 - Contact lands on the step separation pushes an enemy into touch range - 2026-12-30
+- **Selected improvement:** Add a post-separation contact pass: an enemy
+  pushed into touch range by the separation pass (the step's last
+  movement, after the enemy loop's contact check) now hits that step,
+  not the next.
+- **Reason:** Baseline was green (116/116) with no recorded known
+  bugs. A probe confirmed the defect in the same final-position class
+  as iteration 17: two speed-0 shades at 28px and 34px from the player
+  (both outside the strict <27px contact range) were separated by 6px,
+  putting the first at 22px, yet the player kept 6 HP until the next
+  step. Movement, dart bursts and knockback were all checked at their
+  final position; separation was the one remaining movement source
+  whose crossing was delayed.
+- **Changes implemented:**
+  - `src/game/game.js`: after the separation pass and `clampEnemy()`,
+    re-check touch range over the pre-loop `stepEnemies` snapshot
+    (so boss summons keep their spawn-step immunity, like separation
+    itself), skipping dead enemies, `spawnGrace > 0`, and
+    `touchCd > 0`; a landed `hurtPlayer()` hit sets `touchCd`, as in
+    the enemy loop. A lethal post-separation hit ends the step before
+    spawning or ember pickup, mirroring the enemy-loop death guard.
+    Thorn Glow is deliberately not re-checked here: it is continuous
+    per-step damage, so re-checking would double-burn enemies already
+    in the light.
+  - One new test in `tests/game.test.mjs` (116 -> 117 total) pinning
+    the 28px/34px pair: the first shade lands at 502px and the hit
+    lands on the separation step (hp 6 -> 5), with no second hit the
+    next step. Verified fail-before (hp stayed 6) / pass-after; a
+    separate probe confirmed a lethal post-separation hit ends the run
+    with the spawn queue and an ember at the player's feet untouched.
+  - Docs updated (`PROGRESS.md` implemented list, test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (116/116); temporary probes in `C:\Temp\opencode` before (hp 6
+  after the separation step, 5 after the next) and after (hp 5 on the
+  separation step, still 5 next step; lethal case: `gameover`, queue
+  left at 2, ember not taken, score 0); the new test before the fix
+  (fails) and after; `node --test tests/game.test.mjs` (87/87); full
+  `npm run verify` after. No balance probe: contact timing only moves
+  a hit by at most one step, and the 180-second progression-gate smoke
+  test still passes. The temporary probe scripts were left outside
+  the repo and unstaged.
+- **Verification results:** Pass, 117/117 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

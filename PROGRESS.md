@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 116 automated tests (86 game + 8 input-queue + 13 render + 9 main/overlay
+- 117 automated tests (87 game + 8 input-queue + 13 render + 9 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -73,7 +73,12 @@ score and settings.
 - Contact and Thorn Glow now use the enemy's post-move position: the
   pre-move distance (which correctly sets this step's light-fear speed)
   used to delay a hit by a full step whenever an enemy crossed into
-  range during its move.
+  range during its move. The same final-position rule now covers
+  separation: a post-separation contact pass re-checks touch range
+  after the separation/clamp passes (the step's last movement), so an
+  enemy pushed into touch range by separation hits that step, not the
+  next; a lethal post-separation hit ends the step before any spawn or
+  ember pickup, like the enemy-loop death guard.
 - The pulse flash ring is drawn at the real `derivedStats().pulseRadius`,
   so it grows with Bright Pulse stacks (182px at 4 stacks) instead of
   always showing the base 130px; pinned by stubbed-canvas render tests.
