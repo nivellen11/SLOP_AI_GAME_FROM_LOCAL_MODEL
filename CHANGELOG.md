@@ -8644,3 +8644,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Ember Diagonal" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (252/252), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 423/423, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Diagonal balance is unprobed by human playtest; Sundiagonal evolution not yet implemented (pre-wired only).
+
+## Iteration 203 - Sundiagonal boon - Ember Diagonal evolution - 2026-12-30
+- **Selected improvement:** Sundiagonal, the Ember Diagonal evolution: a Hearth 🔥 30 Epic boon. Each stack extends the Diagonal outer edge by `DIAGONAL_OUTER_PER_STACK` 15px (`derivedStats().diagonalOuter`), at the same cost, cooldown, damage, knockback, inner edge and half-angle. No stack means the original 190px outer edge; no RNG change; the diagonal sector outlines already draw at the derived outer range.
+- **Reason:** Ember Diagonal (iteration 202) was pre-wired for exactly this evolution, following the Suneclipse/Suncrescent precedent; every auto-attack now has an evolution again, so the next P0b step is a new attack.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sundiagonal` Epic boon (`unlock: 'sundiagonal'`).
+  - `src/game/constants.js`: `sundiagonal` META_UPGRADES entry (maxRank 1, cost [30]). `game.js` needed no change: `derivedStats().diagonalOuter` already read `n('sundiagonal')`.
+  - Tests: `Sundiagonal` case (pair on the diagonal axes at Euclidean ~212 - outside the base 190+13 edge, inside one stack's 205+13 - waits at 0 stacks, fires at 1, outer edge extends per stack); unlock-gated roll lists and fresh-save exclusion now include `sundiagonal`; meta unlock cost/`unlockedBoons` assertions; Hearth card count 45→46 and vow-card index 43→44; `sundiagonal` added to upgrade fixtures.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (302/302), then full `npm run verify` (syntax check + full suite incl. the headless smoke test) - see verification result.
+- **Verification results:** Pass - 424/424, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.

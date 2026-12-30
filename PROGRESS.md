@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sundiagonal, the Ember Diagonal evolution (iteration 203): a Hearth 🔥 30
+  Epic boon. Each stack extends the Diagonal outer edge by
+  `DIAGONAL_OUTER_PER_STACK` 15px (`derivedStats().diagonalOuter`), at the
+  same cost, cooldown, damage, knockback, inner edge and half-angle. No
+  stack means the original 190px outer edge; no RNG change; the sector
+  outlines already draw at the derived outer range.
 - Ember Diagonal, a new auto-attack (iteration 202, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Eclipse, between pulses (pulse on cooldown, no earlier
@@ -37,7 +43,7 @@ with no meta bonuses.
   four diagonal sector outlines draw after the darkness while
   playing; a distinct `diagonal` audio cue. `DIAGONAL_OUTER_PER_STACK`
   and `derivedStats().diagonalOuter` are pre-wired for a Sundiagonal
-  evolution (next iteration).
+  evolution (iteration 203).
 - Suneclipse, the Ember Eclipse evolution (iteration 201): a Hearth 🔥 30
   Epic boon. Each stack extends the Eclipse outer edge by
   `ECLIPSE_OUTER_PER_STACK` 15px (`derivedStats().eclipseOuter`), at the
