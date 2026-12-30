@@ -10,7 +10,7 @@ import {
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
-  SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
+  SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -216,6 +216,8 @@ export class Game {
       reprisalRadius: REPRISAL_RADIUS + REPRISAL_RADIUS_PER_STACK * n('counterflare'),
       // Sunlance: each stack widens the Radiant Lance corridor by a fixed half-width.
       lanceHalfWidth: LANCE_HALF_WIDTH + LANCE_HALF_WIDTH_PER_STACK * n('sunlance'),
+      // Sunshower: each stack widens the Sunfall splash by a fixed radius.
+      sunfallRadius: SUNFALL_RADIUS + SUNFALL_RADIUS_PER_STACK * n('sunshower'),
     };
   }
 
@@ -951,7 +953,8 @@ export class Game {
       if (d > pulseR + e.radius && d <= SUNFALL_RANGE + e.radius && d < centreD) { centre = e; centreD = d; }
     }
     if (!centre) return false;
-    const crowded = this.enemies.filter((e) => !e.dead && dist(e, centre) <= SUNFALL_RADIUS + e.radius).length >= 2;
+    const splashR = this.derivedStats().sunfallRadius;
+    const crowded = this.enemies.filter((e) => !e.dead && dist(e, centre) <= splashR + e.radius).length >= 2;
     if (!crowded) return false;
     p.charge -= SUNFALL_COST;
     p.sunfallCd = SUNFALL_COOLDOWN;
@@ -961,7 +964,7 @@ export class Game {
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       if (this.state !== 'playing') break; // lethal bloom explosion mid-splash
-      if (dist(e, centre) > SUNFALL_RADIUS + e.radius) continue;
+      if (dist(e, centre) > splashR + e.radius) continue;
       hit++;
       this.damageEnemy(e, SUNFALL_DAMAGE, e.x - centre.x, e.y - centre.y, SUNFALL_KNOCKBACK * this.derivedStats().knockbackMult);
     }

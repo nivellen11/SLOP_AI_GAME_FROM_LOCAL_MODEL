@@ -203,7 +203,13 @@ with no meta bonuses.
   radial attacks; ignores the acolyte shield like Flare and Spark.
   No manual key, no RNG draw. HUD chip mirrors the gate; a splash
   ring draws after the darkness while playing; a distinct `sunfall`
-  audio cue. No boon evolution yet.
+  audio cue. Evolution: Sunshower (iteration 151).
+- Sunshower, the Sunfall evolution (iteration 151): a Hearth 🔥 30
+  Epic boon. Each stack widens the Sunfall splash by
+  `SUNFALL_RADIUS_PER_STACK` (15px, `derivedStats().sunfallRadius`), at
+  the same cost, cooldown, damage and knockback. No stack means the
+  original 70px splash; no RNG change; the splash flash still draws at
+  the base radius.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

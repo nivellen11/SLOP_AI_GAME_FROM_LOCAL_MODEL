@@ -210,6 +210,7 @@ export const SUNFALL_COST = 7;
 export const SUNFALL_COOLDOWN = 3.5;
 export const SUNFALL_RANGE = 210;
 export const SUNFALL_RADIUS = 70;
+export const SUNFALL_RADIUS_PER_STACK = 15; // Sunshower: +splash radius per stack
 export const SUNFALL_DAMAGE = 2;
 export const SUNFALL_KNOCKBACK = 22;
 export const SUNFALL_FLASH_DURATION = 0.22; // render.js splash flash value
@@ -609,6 +610,7 @@ export const META_UPGRADES = [
   { id: 'sunburst', name: 'Sunburst', maxRank: 1, costs: [30], boon: 'sunburst', desc: 'Unlocks the Sunburst boon: Flare cones widen per stack' },
   { id: 'counterflare', name: 'Counterflare', maxRank: 1, costs: [30], boon: 'counterflare', desc: 'Unlocks the Counterflare boon: Ember Reprisal bursts reach further per stack' },
   { id: 'sunlance', name: 'Sunlance', maxRank: 1, costs: [30], boon: 'sunlance', desc: 'Unlocks the Sunlance boon: Radiant Lance corridors widen per stack' },
+  { id: 'sunshower', name: 'Sunshower', maxRank: 1, costs: [30], boon: 'sunshower', desc: 'Unlocks the Sunshower boon: Sunfall splashes reach further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

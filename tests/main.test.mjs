@@ -866,7 +866,7 @@ test('game over banks Ashes under emberlight.meta.v1 and shows the banked count'
   // 10 kills * 1 + 2 cleared waves * 5 = 20 Ashes, first finished run.
   assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
     version: 1, ashes: 20,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'flicker-lantern': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'flicker-lantern': 0 },
     vows: { 'faster-dark': false, 'fragile-flame': false }, runs: 1,
   }, 'game over banks the earn math under META_KEY');
   assert.ok(byId.get('final-stats').textContent.includes('+20 Ashes (banked 20)'),
@@ -959,7 +959,7 @@ test('Hearth buys upgrades with banked Ashes and explains a failed buy', () => {
   assert.ok(byId.get('hearth-next').textContent.includes('Hardy Heart rank 1 for 🔥 10'),
     `next-unlock hint names the cheapest rank, got: ${byId.get('hearth-next').textContent}`);
   const cards = byId.get('hearth-list').children;
-  assert.equal(cards.length, 19, '17 META_UPGRADES cards + 2 Trial vow toggles');
+  assert.equal(cards.length, 20, '18 META_UPGRADES cards + 2 Trial vow toggles');
   assert.ok(cards[0].textContent.includes('Hardy Heart') && cards[0].textContent.includes('🔥 10'),
     `first card shows the name and rank-1 cost, got: ${cards[0].textContent}`);
   assert.ok(cards[3].textContent.includes('Glass Lantern') && cards[3].textContent.includes('🔥 30'),
@@ -969,7 +969,7 @@ test('Hearth buys upgrades with banked Ashes and explains a failed buy', () => {
   cards[0]._handlers.click();
   assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
     version: 1, ashes: 5, runs: 2,
-    upgrades: { 'hardy-heart': 1, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'flicker-lantern': 0 },
+    upgrades: { 'hardy-heart': 1, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'flicker-lantern': 0 },
     vows: { 'faster-dark': false, 'fragile-flame': false },
   }, 'buy deducts 10 Ashes and raises Hardy Heart to rank 1');
   assert.ok(byId.get('hearth-message').textContent.includes('rank 1'),
@@ -999,9 +999,9 @@ test('Hearth Trial vows toggle free and show in the HUD during a run', () => {
   localStorage.setItem('emberlight.meta.v1', JSON.stringify({ version: 1, ashes: 0, upgrades: {}, vows: {}, runs: 0 }));
   byId.get('hearth-btn')._handlers.click();
   const cards = byId.get('hearth-list').children;
-  assert.ok(cards[17].textContent.includes('Trial: Faster Dark') && cards[17].textContent.includes('not vowed'),
-    `vow card follows the upgrades, got: ${cards[17].textContent}`);
-  cards[17]._handlers.click();
+  assert.ok(cards[18].textContent.includes('Trial: Faster Dark') && cards[18].textContent.includes('not vowed'),
+    `vow card follows the upgrades, got: ${cards[18].textContent}`);
+  cards[18]._handlers.click();
   assert.equal(JSON.parse(localStorage.getItem('emberlight.meta.v1')).vows['faster-dark'], true, 'vow persists');
   assert.ok(byId.get('hearth-message').textContent.includes('Faster Dark vowed'));
   byId.get('hearth-back-btn')._handlers.click();

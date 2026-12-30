@@ -6953,3 +6953,33 @@ Append-only history. Newest entries at the bottom.
   range/splash balance is unprobed by human playtest. The narrowed
   trigger (beyond pulse radius, crowded splash) was chosen after an
   unrestricted version fired in 24 close-range isolation tests.
+
+## Iteration 151 - Sunshower boon - Sunfall splash widens per stack - 2026-12-30
+- **Selected improvement:** Sunshower, the Sunfall evolution, completing
+  the attack-expansion pattern after Sunfall landed in iteration 150
+  with no boon evolution.
+- **Reason:** Every other auto-attack (Lash, Flare, Reprisal, Lance)
+  has a Hearth evolution; Sunfall was the last without one, so its
+  splash was the only auto-attack size a build could not grow.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SUNFALL_RADIUS_PER_STACK` 15 and a
+    one-time 🔥 30 `sunshower` `META_UPGRADES` entry.
+  - `src/game/boons.js`: Epic, Hearth-unlocked `sunshower` boon.
+  - `src/game/game.js`: `derivedStats().sunfallRadius` (base + 15/stack);
+    `doSunfall()` uses it for both the crowded-splash gate and the
+    damage loop, at the same cost, cooldown, damage and knockback.
+    No RNG draw. The splash flash still draws at the base radius.
+  - Tests: one game test pins no-stack vs one-stack splash (95px from
+    the centre: outside 70+13, inside 85+13), pool/meta pins, and the
+    Hearth card count 19 -> 20 with the vow card index 17 -> 18.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (223/223); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 345/345, `VERIFY OK`. No visual
+  verification claimed: headless only; no render change.
+- **Remaining limitations:** Splash-radius balance is unprobed by
+  human playtest; widened splashes still draw the base-radius flash.
