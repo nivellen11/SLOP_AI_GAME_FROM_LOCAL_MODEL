@@ -25,6 +25,7 @@ import {
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
   ECHO_DELAY, ECHO_DELAY_PER_STACK, ECHO_DAMAGE_MULT, ECHO_KNOCKBACK,
+  REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES,
   SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE,
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
@@ -83,6 +84,7 @@ export class Game {
     this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
+    this.pendingEchoCount = 0; // novas still to fire for the current pulse
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
@@ -150,6 +152,10 @@ export class Game {
       // delay compounding, but never below one stack's full effect.
       echoDelay: n('echo-pulse') > 0 ? ECHO_DELAY * Math.pow(ECHO_DELAY_PER_STACK, n('echo-pulse') - 1) : 0,
       echoDamageMult: ECHO_DAMAGE_MULT,
+      // Reverberation (L-017): 0 without a stack; 1 below the threshold;
+      // REVERBERATION_ECHOES at/above it.
+      echoCount: n('echo-pulse') === 0 ? 0
+        : n('echo-pulse') >= REVERBERATION_MIN_STACKS ? REVERBERATION_ECHOES : 1,
       // Arc Web (L-058): each stack adds one Chain Spark chain hop.
       sparkChains: SPARK_CHAINS + n('arc-web'),
       // Ember Trail (L-059): 0 without a stack means dashes drop no
@@ -281,6 +287,11 @@ export class Game {
     // Thorn Glow exactly once (later stacks only grow thorn dps).
     if (id === 'thorn-glow' && this.boonCounts[id] === SOLAR_HALO_MIN_STACKS) {
       this.emit('evolution', { id: 'solar-halo', from: 'thorn-glow' });
+    }
+    // Reverberation (L-017): the pick that reaches the threshold evolves
+    // Echo Pulse exactly once (later stacks only shorten the echo delay).
+    if (id === 'echo-pulse' && this.boonCounts[id] === REVERBERATION_MIN_STACKS) {
+      this.emit('evolution', { id: 'reverberation', from: 'echo-pulse' });
     }
   }
 
@@ -563,9 +574,13 @@ export class Game {
       this.rings.push({ x: p.x, y: p.y, radius: stats.pulseRadius, life: NOVA_RING_DURATION, maxLife: NOVA_RING_DURATION });
     }
     this.emit('pulse', { hit, crit });
-    // Echo Pulse (L-057): schedule the delayed second nova. Only while
-    // still playing — a pulse that ended the run schedules nothing.
-    if (this.state === 'playing' && stats.echoDelay > 0) this.pendingEcho = stats.echoDelay;
+    // Echo Pulse (L-057): schedule the delayed nova(s). Only while still
+    // playing — a pulse that ended the run schedules nothing. At
+    // REVERBERATION_MIN_STACKS+ stacks stats.echoCount is 2 (Reverberation).
+    if (this.state === 'playing' && stats.echoDelay > 0) {
+      this.pendingEcho = stats.echoDelay;
+      this.pendingEchoCount = stats.echoCount;
+    }
     return true;
   }
 
@@ -857,6 +872,14 @@ export class Game {
         // pulse/flare phases above.
         this.enemies = this.enemies.filter((e) => !e.dead);
         return;
+      }
+      // Reverberation (L-017): schedule the second nova one echo delay
+      // after the first; the last echo clears the count.
+      if (this.pendingEchoCount > 1) {
+        this.pendingEchoCount -= 1;
+        this.pendingEcho = stats.echoDelay;
+      } else {
+        this.pendingEchoCount = 0;
       }
     }
 

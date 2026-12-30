@@ -536,6 +536,7 @@ function handleEvents() {
     if (ev.type === 'boon') showOverlay(null);
     if (ev.type === 'evolution' && ev.id === 'nova-heart') showWaveBanner('☀ Nova Heart awakens!', 1400);
     if (ev.type === 'evolution' && ev.id === 'solar-halo') showWaveBanner('✧ Solar Halo awakens!', 1400);
+    if (ev.type === 'evolution' && ev.id === 'reverberation') showWaveBanner('◎ Reverberation awakens!', 1400);
     if (ev.type === 'relic' && ev.id === 'sunstone') showWaveBanner('☀ Sunstone claimed! Wider pulse.', 1400);
     if (ev.type === 'relic' && ev.id === 'warding-bell') showWaveBanner('🔔 Warding Bell claimed! Longer guard.', 1400);
   }

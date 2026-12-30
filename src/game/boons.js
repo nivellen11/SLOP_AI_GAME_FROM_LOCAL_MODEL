@@ -18,7 +18,7 @@ export const BOONS = [
   // Thorn Glow, so every pool has at least one Epic to guarantee.
   { id: 'glass-lantern',  icon: '◆', name: 'Glass Lantern',   desc: 'Pulses have a 25% chance to critically strike for double damage. Stacks have diminishing returns.', rarity: 'epic', unlock: 'glass-lantern' },
   { id: 'ember-greed',    icon: '✺', name: 'Ember Greed',     desc: 'At game over, earn bonus Ashes from your score: +1 per 100 score, scaled by stacks.', rarity: 'epic', unlock: 'ember-greed' },
-  { id: 'echo-pulse',   icon: '◎', name: 'Echo Pulse',       desc: 'Pulses fire a delayed second nova for half damage at the pulse radius. Extra stacks fire it sooner.', rarity: 'epic', unlock: 'echo-pulse' },
+  { id: 'echo-pulse',   icon: '◎', name: 'Echo Pulse',       desc: 'Pulses fire a delayed second nova for half damage at the pulse radius. Extra stacks fire it sooner. At 3 stacks evolves into Reverberation: pulses fire two echoes.', rarity: 'epic', unlock: 'echo-pulse' },
   { id: 'arc-web',      icon: '⌁', name: 'Arc Web',          desc: 'Chain Sparks arc to one more enemy per stack.', rarity: 'epic', unlock: 'arc-web' },
   { id: 'ember-trail',  icon: '≋', name: 'Ember Trail',      desc: 'Dashes leave a lingering light trail that burns enemies crossing it. Extra stacks lengthen the trail.', rarity: 'epic', unlock: 'ember-trail' },
   { id: 'solar-crown',  icon: '♛', name: 'Solar Crown',      desc: 'Pulses hitting 3 or more enemies deal bonus damage to each of them. Stacks have diminishing returns.', rarity: 'epic', unlock: 'solar-crown' },

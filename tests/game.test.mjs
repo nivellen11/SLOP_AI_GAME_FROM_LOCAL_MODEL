@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -386,6 +386,34 @@ test('Echo Pulse: delay scales with stacks, 0 without a stack (L-057)', () => {
   g.boonCounts['echo-pulse'] = 4;
   assert.ok(Math.abs(g.derivedStats().echoDelay - ECHO_DELAY * Math.pow(ECHO_DELAY_PER_STACK, 3)) < 1e-9,
     'extra stacks shorten the delay compounding');
+});
+
+test('Reverberation: Echo Pulse evolves at 3 stacks into two echoes (L-017)', () => {
+  assert.equal(new Game(1).derivedStats().echoCount, 0, 'fresh game: no echo');
+  const g2 = new Game(1); g2.boonCounts['echo-pulse'] = 2;
+  assert.equal(g2.derivedStats().echoCount, 1, 'below threshold: one echo');
+  const g3 = new Game(1); g3.boonCounts['echo-pulse'] = 3;
+  assert.equal(g3.derivedStats().echoCount, REVERBERATION_ECHOES, 'at threshold: two echoes');
+  // Evolution event fires exactly once, on the threshold pick.
+  const ge = new Game(5); ge.startGame();
+  for (let i = 0; i < 4; i++) {
+    ge.applyBoon('echo-pulse');
+    const evos = ge.drainEvents().filter((e) => e.type === 'evolution');
+    assert.equal(evos.length, i === REVERBERATION_MIN_STACKS - 1 ? 1 : 0, `pick ${i + 1}: evolution event`);
+    if (evos.length) assert.equal(evos[0].id, 'reverberation');
+  }
+  // Behavioural: pulse + two echoes deal 3 + 1.5 + 1.5.
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 0;
+  g.boonCounts['echo-pulse'] = 3;
+  const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  assert.equal(g.doPulse(), true);
+  g.player.pulseCd = 99; g.player.flareCd = 99; // isolate the echoes
+  step(g, 50); // 0.83 s > two echo delays at 3 stacks (2 * 0.35 * 0.85^2)
+  assert.equal(e.hp, 93, 'pulse plus two echoes deal 3 + 1.5 + 1.5');
+  assert.equal(g.drainEvents().filter((ev) => ev.type === 'echo').length, 2, 'two echo novas fired');
+  assert.equal(g.pendingEcho, 0, 'echo schedule exhausted');
 });
 
 test('Echo Pulse: a pulse fires a delayed half-damage nova; no stack, no echo (L-057)', () => {

@@ -6147,3 +6147,38 @@ Append-only history. Newest entries at the bottom.
   placed once per run and do not respawn. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 129 - Reverberation evolution: Echo Pulse at 3 stacks fires two echoes (L-017) - 2026-12-30
+- **Selected improvement:** Third L-017 stack-form evolution, continuing
+  the standing auto-ability/attack-evolution direction after Nova Heart
+  and Solar Halo.
+- **Reason:** Echo Pulse already had a delayed-nova timer; evolving it
+  changes attack timing without a new trigger, key, charge, cooldown,
+  or RNG draw, and reuses the existing echo path.
+- **Changes implemented:**
+  - `src/game/constants.js`: `REVERBERATION_MIN_STACKS` (3),
+    `REVERBERATION_ECHOES` (2).
+  - `src/game/game.js`: `derivedStats().echoCount` (0 / 1 / 2); reset
+    tracks `pendingEchoCount`; `doPulse()` schedules that many novas;
+    the update echo phase fires one and reschedules the second one echo
+    delay later only while still playing. `applyBoon()` emits one
+    `evolution` event (`reverberation`, from `echo-pulse`) on the
+    threshold pick.
+  - `src/game/boons.js`: Echo Pulse card desc mentions the evolution.
+    `src/main.js`: "◎ Reverberation awakens!" banner.
+  - Tests: `tests/game.test.mjs` pins echoCount below/at threshold,
+    the single evolution event, and behaviourally pulse + two echoes
+    dealing 3 + 1.5 + 1.5 with two `echo` events.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/game/boons.js`, `src/main.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (131/131); full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 290/290, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only; the second echo reuses the existing pulse-flash ring.
+- **Remaining limitations:** Stack-threshold form only, like Nova Heart
+  and Solar Halo: no draft override and no Sunstone gate. Both echoes
+  deal the same half pulse damage (no decay). Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.

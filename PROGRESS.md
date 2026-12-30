@@ -173,6 +173,13 @@ with no meta bonuses.
   a dashed gold halo ring in render, and a "Solar Halo awakens!"
   banner. No charge, cooldown, or RNG draw; below 3 stacks Thorn Glow
   is unchanged. (The roadmap brief called this evolution "Sunfire Halo".)
+- Reverberation, the third L-017 evolution (iteration 129): Echo Pulse at
+  3 stacks schedules two delayed novas per pulse, spaced by the
+  stack-shortened echo delay, each at half pulse damage (tracked by
+  `pendingEchoCount`; the second is scheduled only if the run is still
+  playing after the first). One `evolution` event on the threshold pick
+  and a "Reverberation awakens!" banner. No charge, cooldown, or RNG
+  draw; below 3 stacks Echo Pulse is unchanged.
 - Relics v1 (roadmap L-018): Sunstone and Warding Bell as one-time
   pickups on seeded edge midpoints (placement hashed from the run seed,
   never drawing from the run RNG, so pinned streams are unchanged).
@@ -1009,7 +1016,9 @@ Comet Heart (123) and Deep Coat (124). L-015 Synergies v1 is done
 done in stack form: Bright Pulse → Nova Heart at 3 stacks (burning
 ring per pulse, iteration 126) and Thorn Glow → Solar Halo at 3 stacks
 (burn reaches past the lantern, iteration 127); the Sunstone-relic
-gate was not retroactively applied, so both evolutions stay reachable
+and Echo Pulse -> Reverberation at 3 stacks (two echoes per pulse,
+iteration 129); the Sunstone-relic gate was not retroactively applied,
+so all evolutions stay reachable
 in every run. L-018 Relics v1 is done: Sunstone and Warding Bell as
 seeded dark-corner pickups with HUD chip (this iteration).
 

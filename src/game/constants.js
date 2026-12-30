@@ -25,6 +25,15 @@ export const ECHO_DELAY_PER_STACK = 0.85;
 export const ECHO_DAMAGE_MULT = 0.5;
 export const ECHO_KNOCKBACK = 23;
 
+// Reverberation evolution (roadmap L-017, third evolution): Echo Pulse
+// evolves at REVERBERATION_MIN_STACKS stacks — a pulse schedules
+// REVERBERATION_ECHOES delayed novas instead of one, spaced by the
+// (stack-shortened) echo delay. Each echo still deals ECHO_DAMAGE_MULT
+// of pulse damage. No charge, cooldown, or RNG draw; below the
+// threshold Echo Pulse is unchanged.
+export const REVERBERATION_MIN_STACKS = 3;
+export const REVERBERATION_ECHOES = 2;
+
 // Solar Crown boon (roadmap L-014): a pulse that hits at least
 // SOLAR_CROWD_MIN enemies deals SOLAR_BONUS_DAMAGE extra damage to each
 // enemy it hit (sqrt-scaled per stack in derivedStats). The bonus pass
