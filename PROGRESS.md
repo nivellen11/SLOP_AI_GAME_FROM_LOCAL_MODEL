@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 178 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
+- 182 automated tests (99 game + 11 input-queue + 35 render + 20 main/overlay
   integration tests + 10 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -62,6 +62,14 @@ score, best wave, and settings.
   leftover fixed-step `accumulator` instead of carrying it into the next
   state: a 50 ms frame clearing the wave used to leave `accumulator >= STEP`,
   bursting up to 3 steps on the first frame back in play.
+- Gamepad support (standard mapping, polled once per frame in
+  `frame()`): left stick / D-pad move (stick axes below
+  `GAMEPAD_DEADZONE` 0.25 count as centred, D-pad overrides the stick
+  axis it belongs to), A queues a pulse and B a dash through the same
+  action queue as Space/Shift, and Start maps to KeyP + Enter so it
+  pauses/resumes or starts a run. Keyboard wins per axis, so a stick
+  fills in only where no key is held. Buttons act on rising edges only,
+  and a held Start does not re-fire after a blur/hide pause.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.
@@ -578,7 +586,8 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
   Screenshots are captured but not diffed or visually inspected by a human;
   human play-testing and real-browser feel checks are still outstanding.
 - Mouse aim is tracked but unused; all combat is radial.
-- No gamepad support; no touch controls.
+- No touch controls. Gamepad support is standard-mapping only (first
+  connected pad; no vibration or per-pad remapping).
 - Focus-loss handling covers `window` `blur` and tab hiding via
   `visibilitychange` (input clear + auto-pause in both cases).
 - Three bosses (Warden/Husk/Pyre) but no endgame.
@@ -622,7 +631,7 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
    never takes a second contact inside that window — so it was reverted;
    contact pressure would need a range/damage change, not invuln duration.
 3. Use mouse aim for a directed pulse variant, or add a second active ability.
-4. Touch controls and gamepad support.
+4. Touch controls (gamepad support landed in iteration 98).
 5. Richer boon interactions (three bosses and a Dart now exist); Dart
    burst pressure is unvalidated by human feel.
 6. Music ambience and richer SFX.

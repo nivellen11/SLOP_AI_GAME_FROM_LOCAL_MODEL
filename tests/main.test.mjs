@@ -564,3 +564,21 @@ test('HUD pause button pauses a run in play, and only pauses', () => {
   byId.get('resume-btn')._handlers.click();
   assert.equal(game.state, 'playing', 'Resume button still restores play');
 });
+
+test('gamepad stick moves the player through the real frame loop', () => {
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing');
+  const startX = game.player.x;
+  const savedNavigator = globalThis.navigator;
+  // Node's global navigator is getter-only, so define it instead of assigning.
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, writable: true,
+    value: { getGamepads: () => [{ connected: true, axes: [1, 0], buttons: [] }] },
+  });
+  try {
+    drive(10);
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: savedNavigator });
+  }
+  assert.ok(game.player.x > startX, `stick east moved the player (${startX} -> ${game.player.x})`);
+});

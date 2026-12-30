@@ -4616,3 +4616,62 @@ Append-only history. Newest entries at the bottom.
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted, as they predate this iteration and
   `ralph.ps1`/`opencode.json` must not be modified here.
+
+## Iteration 98 — Gamepad support (standard mapping) — 2026-12-30
+- **Selected improvement:** The first connected standard gamepad now
+  drives movement and actions: left stick / D-pad move, A queues a
+  pulse, B a dash, Start pauses/resumes or starts a run. (The loop
+  prompt said "iteration 18", but the changelog/git history was already
+  at iteration 97, so this entry continues the sequence as 98.)
+- **Reason:** Baseline was green (178/178) with no recorded known bugs;
+  a probe of the post-separation Thorn Glow, dash-bloom death, pulse
+  and dash boundary cases found no defect (the two apparent hits were
+  flawed setups — dash invulnerability blocks the blast, and a
+  surviving enemy correctly prevented wave clear). PROGRESS.md
+  opportunity 4 / limitations then named gamepad support explicitly,
+  and the mouse-aim variant in opportunity 3 would change combat
+  semantics unvalidated by human feel. Gamepad polling reuses the
+  existing action queue and frame-level press paths, so no simulation,
+  tuning, or balance behaviour changed.
+- **Changes implemented:**
+  - `src/input.js`: `pollGamepad()` (called once per frame at the top
+    of `frame()`, before press handling and stepping) reads the first
+    connected pad; stick axes below the new `GAMEPAD_DEADZONE` (0.25,
+    `src/game/constants.js`) count as centred and the D-pad overrides
+    the stick axis it belongs to. Buttons act on rising edges only:
+    A -> queued `Space`, B -> queued `ShiftLeft`, Start -> frame-level
+    `KeyP` + `Enter` (frame()'s state checks make them exclusive).
+    `clearInput()` zeroes `padDx`/`padDy` but keeps the previous-button
+    set, so a held Start does not re-fire after a blur/hide pause.
+    Missing `navigator`/`getGamepads` is a no-op.
+  - `src/main.js`: step input takes the keyboard axis where a key is
+    held and falls back to the gamepad axis per axis, so both can be
+    combined diagonally.
+  - `index.html`: menu controls list the gamepad mapping.
+  - Four new tests (178 -> 182 total): deadzone/D-pad/no-pad/missing
+    `getGamepads` in `tests/input.test.mjs`; rising-edge pulse/dash/
+    Start queueing (held buttons do not re-queue); blur resetting pad
+    movement without re-firing a held Start; and a `tests/main.test.mjs`
+    test driving the real `frame()` loop with a stubbed stick moving
+    the player east. Node's `navigator` is getter-only, so the stubs
+    define it via `Object.defineProperty`.
+- **Files affected:** `src/input.js`, `src/main.js`,
+  `src/game/constants.js`, `index.html`, `tests/input.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (178/178); temporary probe (deleted via `git clean`); targeted
+  `node --test tests/input.test.mjs tests/main.test.mjs` after the
+  stub fix (31/31; first run failed 12/31 on the getter-only
+  `navigator` assignment, not on gamepad behaviour); full
+  `npm run verify` after (182/182, incl. the 180-second headless smoke
+  test and browser tests). No balance probe: the simulation is
+  untouched, only input translation.
+- **Verification results:** Pass, 182/182 (syntax check + full suite).
+  Headless only: gamepad behaviour is pinned through stubbed
+  `navigator.getGamepads()` and the real `frame()` loop; no physical
+  gamepad was available, so real hardware feel is not claimed.
+- **Remaining limitations:** Standard mapping only (first connected
+  pad; no vibration or remapping); no touch controls. The drone is
+  still a static two-tone bed. The pre-existing uncommitted changes
+  to `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

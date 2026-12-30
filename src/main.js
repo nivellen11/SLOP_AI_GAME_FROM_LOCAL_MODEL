@@ -208,6 +208,9 @@ function updateHUD() {
 export function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
+  // Poll before press handling and stepping so gamepad edges land in
+  // the same frame as keyboard presses.
+  input.pollGamepad();
   const wasPlaying = game.state === 'playing';
 
   if (input.wasPressed('KeyM')) {
@@ -247,7 +250,10 @@ export function frame(now) {
     accumulator += dt;
     while (accumulator >= STEP) {
       game.update(STEP, {
-        dx: input.dx, dy: input.dy,
+        // Keyboard wins per axis; a gamepad stick/D-pad fills in only
+        // where no key is held, so both can be combined diagonally.
+        dx: input.dx !== 0 ? input.dx : input.padDx,
+        dy: input.dy !== 0 ? input.dy : input.padDy,
         // takeAction (not wasPressed): a press survives sub-step frames
         // until a step consumes it, and fires in exactly one step.
         pulse: input.takeAction('Space'),

@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H } from './game/constants.js';
+import { ARENA_W, ARENA_H, GAMEPAD_DEADZONE } from './game/constants.js';
 
 // Tracks held keys and pointer position. Frame-level actions (pause, mute,
 // boon choice, start) are edge-triggered and consumed by main.js each frame
@@ -16,6 +16,9 @@ export class Input {
     this.mouse = { x: ARENA_W / 2, y: ARENA_H / 2 };
     this.pressed = new Set(); // frame-level keys pressed since last consume()
     this.actionPressed = new Set(); // pulse/dash presses awaiting a sim step
+    this.padDx = 0; // gamepad movement, refreshed by pollGamepad()
+    this.padDy = 0;
+    this._padPrevButtons = new Set(); // button indices held on the last poll
     canvas.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
       this.mouse.x = ((e.clientX - r.left) / r.width) * ARENA_W;
@@ -39,6 +42,11 @@ export class Input {
       this.keys.clear();
       this.pressed.clear();
       this.actionPressed.clear();
+      this.padDx = 0;
+      this.padDy = 0;
+      // _padPrevButtons is deliberately kept: a button still held after a
+      // blur/hide must not re-fire on the next poll (e.g. Start re-pausing
+      // a run main.js just paused); buttons re-arm only on release+press.
     };
     window.addEventListener('blur', clearInput);
     // A hidden tab stops requestAnimationFrame but does not guarantee a
@@ -81,5 +89,34 @@ export class Input {
   // so a press made while paused or choosing a boon never fires on resume.
   consumeActions() {
     this.actionPressed.clear();
+  }
+
+  // Poll the first connected standard gamepad (called once per frame by
+  // main.js, before frame-level handling and stepping). Stick axes below
+  // GAMEPAD_DEADZONE count as centred; D-pad buttons override the stick
+  // axis they belong to. Buttons act on rising edges only, like keydown
+  // without auto-repeat: A queues a pulse, B a dash, and Start adds both
+  // KeyP (pause/resume) and Enter (start) — frame()'s state checks make
+  // the two mutually exclusive, so Start does exactly one of them.
+  pollGamepad() {
+    const pad = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
+      ? navigator.getGamepads()?.find((p) => p && p.connected !== false) ?? null
+      : null;
+    if (!pad) { this.padDx = 0; this.padDy = 0; return; }
+    const axes = pad.axes ?? [];
+    const buttons = pad.buttons ?? [];
+    const pressed = (i) => Boolean(buttons[i]?.pressed);
+    const axis = (i) => (Math.abs(axes[i] ?? 0) > GAMEPAD_DEADZONE ? axes[i] : 0);
+    this.padDx = pressed(14) || pressed(15) ? (pressed(15) ? 1 : 0) - (pressed(14) ? 1 : 0) : axis(0);
+    this.padDy = pressed(12) || pressed(13) ? (pressed(13) ? 1 : 0) - (pressed(12) ? 1 : 0) : axis(1);
+    const now = new Set();
+    buttons.forEach((b, i) => { if (b?.pressed) now.add(i); });
+    if (now.has(0) && !this._padPrevButtons.has(0)) this.actionPressed.add('Space');
+    if (now.has(1) && !this._padPrevButtons.has(1)) this.actionPressed.add('ShiftLeft');
+    if (now.has(9) && !this._padPrevButtons.has(9)) {
+      this.pressed.add('KeyP');
+      this.pressed.add('Enter');
+    }
+    this._padPrevButtons = now;
   }
 }

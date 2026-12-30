@@ -14,7 +14,18 @@ function makeInput() {
     visibilityState: 'visible',
     addEventListener: (type, fn) => { docHandlers[type] = fn; },
   };
+  let pad = null; // { axes, pressedButtons } or null for no gamepad
+  // Node's global navigator is getter-only, so define it instead of assigning.
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, writable: true,
+    value: {
+      getGamepads: () => (pad
+        ? [{ connected: true, axes: pad.axes, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pad.pressedButtons.includes(i) })) }]
+        : [null]),
+    },
+  });
   const input = new Input({ addEventListener: () => {} });
+  const setPad = (next) => { pad = next; };
   const keydown = (code) => handlers.keydown({ code, preventDefault() {} });
   const keyup = (code) => handlers.keyup({ code });
   const blur = () => handlers.blur();
@@ -22,7 +33,7 @@ function makeInput() {
     globalThis.document.visibilityState = state;
     docHandlers.visibilitychange?.();
   };
-  return { input, keydown, keyup, blur, setVisibility };
+  return { input, keydown, keyup, blur, setVisibility, setPad };
 }
 
 test('frame-level presses are edge-triggered and cleared by consume()', () => {
@@ -121,4 +132,65 @@ test('hiding the tab clears held keys and queued presses, like blur', () => {
   keydown('KeyD');
   setVisibility('visible');
   assert.equal(input.dx, 1, 'visibility return does not clear fresh presses');
+});
+
+test('gamepad stick respects the deadzone and D-pad overrides the stick', () => {
+  const { input, setPad } = makeInput();
+  setPad({ axes: [0.1, -0.1], pressedButtons: [] });
+  input.pollGamepad();
+  assert.equal(input.padDx, 0, 'stick below the deadzone counts as centred');
+  assert.equal(input.padDy, 0);
+  setPad({ axes: [0.5, -0.8], pressedButtons: [] });
+  input.pollGamepad();
+  assert.equal(input.padDx, 0.5);
+  assert.equal(input.padDy, -0.8);
+  setPad({ axes: [0, 0], pressedButtons: [14, 12] });
+  input.pollGamepad();
+  assert.equal(input.padDx, -1, 'D-pad left');
+  assert.equal(input.padDy, -1, 'D-pad up');
+  setPad(null);
+  input.pollGamepad();
+  assert.equal(input.padDx, 0, 'no gamepad zeroes movement');
+  assert.equal(input.padDy, 0);
+  const saved = globalThis.navigator;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {} });
+  assert.doesNotThrow(() => input.pollGamepad(), 'missing getGamepads is a no-op');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: saved });
+});
+
+test('gamepad buttons queue pulse/dash once per press; Start is a frame-level press', () => {
+  const { input, setPad } = makeInput();
+  setPad({ axes: [0, 0], pressedButtons: [0] });
+  input.pollGamepad();
+  assert.equal(input.takeAction('Space'), true, 'A queues a pulse');
+  input.pollGamepad(); // still held
+  assert.equal(input.takeAction('Space'), false, 'held A does not re-queue');
+  setPad({ axes: [0, 0], pressedButtons: [] });
+  input.pollGamepad();
+  setPad({ axes: [0, 0], pressedButtons: [0] });
+  input.pollGamepad();
+  assert.equal(input.takeAction('Space'), true, 're-press after release queues again');
+  setPad({ axes: [0, 0], pressedButtons: [1] });
+  input.pollGamepad();
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true, 'B queues a dash');
+  setPad({ axes: [0, 0], pressedButtons: [9] });
+  input.pollGamepad();
+  assert.equal(input.wasPressed('KeyP'), true, 'Start maps to pause');
+  assert.equal(input.wasPressed('Enter'), true, 'Start maps to start');
+  input.consume();
+  input.pollGamepad(); // still held
+  assert.equal(input.wasPressed('KeyP'), false, 'held Start does not re-fire');
+});
+
+test('blur resets gamepad movement but a held Start does not re-fire', () => {
+  const { input, setPad, blur } = makeInput();
+  setPad({ axes: [1, 0], pressedButtons: [9] });
+  input.pollGamepad();
+  assert.equal(input.padDx, 1);
+  assert.equal(input.wasPressed('KeyP'), true);
+  blur();
+  assert.equal(input.padDx, 0, 'blur stops gamepad movement');
+  assert.equal(input.wasPressed('KeyP'), false, 'blur drops the Start press');
+  input.pollGamepad(); // Start still physically held
+  assert.equal(input.wasPressed('KeyP'), false, 'held Start does not re-fire after blur');
 });

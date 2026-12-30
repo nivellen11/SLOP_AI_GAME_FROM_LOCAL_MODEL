@@ -209,3 +209,10 @@ export const DART_BURST_FACTOR = 2.6;
 export const SKITTER_WOBBLE = 0.45;
 export const SKITTER_WOBBLE_FREQ = 7;
 export const SKITTER_SPEED_PULSE = 0.35;
+
+// Gamepad input (src/input.js): left-stick axes below this magnitude count
+// as centred, so stick drift does not walk the player. Standard button
+// mapping: 0 (A) pulse, 1 (B) dash, 9 (Start) pause/start, 12-15 D-pad.
+// Presentation-only; the simulation sees the same dx/dy and queued
+// pulse/dash actions as keyboard input.
+export const GAMEPAD_DEADZONE = 0.25;
