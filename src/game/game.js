@@ -1,6 +1,7 @@
 import {
   ARENA_W, ARENA_H, PLAYER_RADIUS, PLAYER_SPEED, PLAYER_MAX_HP,
   LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
+  FLICKER_AMPLITUDE, FLICKER_SPEED, FLICKER_BURST_PERIOD, FLICKER_BURST_DURATION, FLICKER_BURST_BONUS,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
@@ -63,6 +64,9 @@ export class Game {
     // Hearth-unlocked boons for the next run (roadmap L-011): set by
     // startGame(seed, bonuses, unlockedBoons). Empty = the classic pool.
     this.unlockedBoons = new Set();
+    // Lantern choice (roadmap L-019): set by startGame() before reset();
+    // 'classic' (steady radius) is the default and always available.
+    this.lanternId = 'classic';
     this.reset();
   }
 
@@ -189,7 +193,14 @@ export class Game {
   }
 
   lanternRadius() {
-    const radius = LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+    let radius = LANTERN_BASE_RADIUS + this.player.charge * LANTERN_RADIUS_PER_CHARGE + this.derivedStats().radiusBonus;
+    // Flicker lantern (L-019): breathe sinusoidally and burst out for a
+    // short window each period, as a pure function of this.time (no RNG
+    // draw, so seeded spawn/drop/boon streams are unchanged).
+    if (this.lanternId === 'flicker') {
+      radius *= 1 + FLICKER_AMPLITUDE * Math.sin(this.time * FLICKER_SPEED);
+      if (this.time % FLICKER_BURST_PERIOD < FLICKER_BURST_DURATION) radius += FLICKER_BURST_BONUS;
+    }
     // Fog surge shrinks the whole lantern (boon bonus included): the light
     // hole, light-fear slow and Thorn Glow all read this radius, so they
     // all follow the fog instead of drifting out of sync.
@@ -213,7 +224,7 @@ export class Game {
     return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
   }
 
-  startGame(seed, metaBonuses, unlockedBoons = []) {
+  startGame(seed, metaBonuses, unlockedBoons = [], lanternId = 'classic') {
     // Reseed only when a seed is supplied: the browser passes a fresh one
     // on every start so no two page-load runs replay the same spawn
     // positions, speeds, ember drops and boon rolls, while headless
@@ -239,6 +250,10 @@ export class Game {
     // are harmless (rollBoons only matches `unlock` fields), and an
     // omitted argument keeps the classic eight-boon pool.
     this.unlockedBoons = new Set(unlockedBoons instanceof Set ? unlockedBoons : (unlockedBoons ?? []));
+    // Lantern choice (L-019): only 'classic' and 'flicker' exist; any
+    // other value falls back to classic so a bad caller cannot invent a
+    // lantern. main.js only passes unlocked ids.
+    this.lanternId = lanternId === 'flicker' ? 'flicker' : 'classic';
     this.reset();
     this.state = 'playing';
     this.startWave(1);

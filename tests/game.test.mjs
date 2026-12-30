@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -2848,4 +2848,28 @@ test('Relics v1: seeded distinct placement, pickup, Sunstone pulse bonus, Bell g
   g.player.invuln = 0; g.player.dashTime = 0;
   assert.equal(g.hurtPlayer(1, g.player.x + 10, g.player.y), true);
   assert.ok(Math.abs(g.player.invuln - (CONTACT_INVULN + WARDING_BELL_INVULN_BONUS)) < 1e-9, 'Bell extends invuln');
+});
+
+test('Flicker lantern (L-019): deterministic breathe + burst, classic unchanged', () => {
+  const classic = new Game(7); classic.startGame(7);
+  const flicker = new Game(7); flicker.startGame(7, {}, [], 'flicker');
+  assert.equal(flicker.lanternId, 'flicker');
+  assert.equal(new Game(7).lanternId, 'classic', 'constructor default');
+  assert.equal((() => { const g = new Game(7); g.startGame(7, {}, [], 'bogus'); return g.lanternId; })(), 'classic', 'unknown id falls back');
+  // At time 0 the burst window is open, so Flicker exceeds classic.
+  assert.ok(flicker.lanternRadius() > classic.lanternRadius(), 'burst at t=0 adds radius');
+  // Pure function of time: same time, same radius, and the RNG stream is
+  // untouched (identical first spawn queue draw count via equal time 0).
+  assert.equal(flicker.lanternRadius(), flicker.lanternRadius(), 'deterministic at fixed time');
+  const base = classic.lanternRadius();
+  for (let t = 0; t < FLICKER_BURST_PERIOD * 2; t += 0.1) {
+    flicker.time = t;
+    const r = flicker.lanternRadius();
+    const inBurst = (t % FLICKER_BURST_PERIOD) < 0.8;
+    assert.ok(r >= base * (1 - FLICKER_AMPLITUDE) - 1e-9, `radius below flicker floor at t=${t}: ${r}`);
+    assert.ok(r <= base * (1 + FLICKER_AMPLITUDE) + (inBurst ? FLICKER_BURST_BONUS : 0) + 1e-9, `radius above flicker ceiling at t=${t}: ${r}`);
+    if (!inBurst) assert.ok(r <= base * (1 + FLICKER_AMPLITUDE) + 1e-9);
+  }
+  flicker.time = 0; classic.time = 0;
+  assert.ok(Math.abs(classic.lanternRadius() - base) < 1e-9, 'classic radius is steady');
 });

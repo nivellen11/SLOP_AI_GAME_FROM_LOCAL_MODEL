@@ -772,9 +772,12 @@ timing or area of attacks.
 - **L-018 Relics v1.** Two findable relics (Sunstone, Warding Bell) as
   dark-corner pickups with risk placement; pickup/inventory HUD chip.
   Seeded placement by run seed.
-- **L-019 Lanterns: Flicker.** First unlockable lantern choice at
-  Hearth/menu (radius flicker cycle + burst); `startGame(seed, lanternId)`
-  param, default classic. Tests pin flicker bounds/RNG discipline.
+- **L-019 Lanterns: Flicker.** DONE iteration 130: Hearth 🔥 30
+  `flicker-lantern` unlock; radius breathes ±12% and bursts +30px for
+  0.8 s every 6 s as a pure function of simulation time (no RNG draw);
+  `startGame(..., lanternId)` (4th param, unknown → classic), menu
+  🏮 selection persisted, Daily runs forced classic. Tests pin
+  flicker bounds/determinism.
 
 ### P2 — World, structure, enemies (depth)
 

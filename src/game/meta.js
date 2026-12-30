@@ -181,3 +181,11 @@ export function unlockedBoons(save) {
   const { upgrades } = sanitizeMetaSave(save);
   return META_UPGRADES.filter((def) => def.boon && (upgrades[def.id] ?? 0) >= 1).map((def) => def.boon);
 }
+
+// Lantern ids unlocked by Hearth purchases (roadmap L-019): a
+// META_UPGRADES entry with a `lantern` field at rank >= 1. 'classic' is
+// always available and is not an unlock, so a fresh save returns [].
+export function unlockedLanterns(save) {
+  const { upgrades } = sanitizeMetaSave(save);
+  return META_UPGRADES.filter((def) => def.lantern && (upgrades[def.id] ?? 0) >= 1).map((def) => def.lantern);
+}

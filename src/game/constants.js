@@ -10,6 +10,17 @@ export const LANTERN_DRAIN_PER_SEC = 2.4; // base drain; braziers/embers restore
 export const LANTERN_BASE_RADIUS = 90;
 export const LANTERN_RADIUS_PER_CHARGE = 1.7;
 
+// Flicker lantern (roadmap L-019): an unlockable lantern whose radius
+// breathes sinusoidally by +/-FLICKER_AMPLITUDE and bursts out by
+// FLICKER_BURST_BONUS for FLICKER_BURST_DURATION every
+// FLICKER_BURST_PERIOD seconds. Pure function of Game.time — no RNG
+// draw — so seeded runs stay reproducible; fog surge still shrinks it.
+export const FLICKER_AMPLITUDE = 0.12;
+export const FLICKER_SPEED = 2.4;
+export const FLICKER_BURST_PERIOD = 6;
+export const FLICKER_BURST_DURATION = 0.8;
+export const FLICKER_BURST_BONUS = 30;
+
 export const PULSE_COST = 14;
 export const PULSE_COOLDOWN = 2.2;
 export const PULSE_RADIUS = 130;
@@ -428,6 +439,9 @@ export const META_UPGRADES = [
   { id: 'glass-bloom', name: 'Glass Bloom', maxRank: 1, costs: [30], boon: 'glass-bloom', desc: 'Unlocks the Glass Bloom boon: pulses charm blooms, making them flee and spare you on death' },
   { id: 'comet-heart', name: 'Comet Heart', maxRank: 1, costs: [30], boon: 'comet-heart', desc: 'Unlocks the Comet Heart boon: dash strikes deal bonus damage and knockback' },
   { id: 'deep-coat', name: 'Deep Coat', maxRank: 1, costs: [30], boon: 'deep-coat', desc: 'Unlocks the Deep Coat boon: dashes leave a light puddle that slows enemies' },
+  // Lantern unlock (roadmap L-019): like a boon unlock but with a
+  // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
+  { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
 ];
 
 // Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at

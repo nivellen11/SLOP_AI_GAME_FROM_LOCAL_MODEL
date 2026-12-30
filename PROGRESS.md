@@ -188,6 +188,14 @@ with no meta bonuses.
   post-hit invulnerability by `WARDING_BELL_INVULN_BONUS` (0.6 s). A
   `relic` event drives a banner + chime, the relics draw before the
   darkness, and the HUD shows a "Relic:" chip for owned pickups.
+- Flicker lantern (iteration 130, roadmap L-019): a Hearth 🔥 30 one-time
+  unlock (`flicker-lantern`, `lantern` field like the boon unlocks) whose
+  radius breathes ±12% sinusoidally and bursts +30px for 0.8 s every 6 s,
+  as a pure function of simulation time (no RNG draw, fog surge still
+  shrinks it). `startGame(..., lanternId)` normalises unknown ids to
+  'classic'; the menu 🏮 button switches only among unlocked lanterns
+  (persisted `emberlight.lantern.v1`) and Daily runs always use classic.
+  No stack means the steady classic radius.
 - Synergies v1 (iteration 125, roadmap L-015): `SYNERGIES` data table in
   `src/game/boons.js` with `activeSynergies()`/`synergyCompletes()` helpers.
   Two live pairs via `derivedStats()`: Sun Aura (Thorn Glow + Wide Lantern,
@@ -1020,7 +1028,9 @@ and Echo Pulse -> Reverberation at 3 stacks (two echoes per pulse,
 iteration 129); the Sunstone-relic gate was not retroactively applied,
 so all evolutions stay reachable
 in every run. L-018 Relics v1 is done: Sunstone and Warding Bell as
-seeded dark-corner pickups with HUD chip (this iteration).
+seeded dark-corner pickups with HUD chip. L-019 Flicker lantern is
+done (iteration 130): Hearth 🔥 30 unlock, breathing/bursting radius
+as a pure function of simulation time, menu selection, Daily = classic.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

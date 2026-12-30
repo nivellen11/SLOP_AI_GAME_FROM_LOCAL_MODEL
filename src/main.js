@@ -6,7 +6,7 @@ import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, ENEMY_TYPES, META
 import { activeSynergies, boonById, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
-import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, toggleVow, unlockedBoons } from './game/meta.js';
+import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, toggleVow, unlockedBoons, unlockedLanterns } from './game/meta.js';
 import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
@@ -19,7 +19,7 @@ const els = {
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
-  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
+  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
   hearth: $('hearth'), hearthBalance: $('hearth-balance'), hearthList: $('hearth-list'),
@@ -186,6 +186,19 @@ function renderMetaInfo() {
   els.metaInfo.textContent = `🔥 Ashes banked: ${loadMeta().ashes}`;
 }
 
+// Lantern choice (roadmap L-019): persisted selection, validated against
+// the unlocked lanterns so a stored 'flicker' from a save that no longer
+// unlocks it (or any corrupt value) falls back to classic. Daily runs
+// always use classic (see startGame), so this only affects normal runs.
+const LANTERN_KEY = 'emberlight.lantern.v1';
+function selectedLantern() {
+  const wanted = store.get(LANTERN_KEY, 'classic');
+  return wanted === 'flicker' && unlockedLanterns(loadMeta()).includes('flicker') ? 'flicker' : 'classic';
+}
+function updateLanternUI() {
+  els.lanternBtn.textContent = `🏮 Lantern: ${selectedLantern() === 'flicker' ? 'Flicker' : 'Classic'}${unlockedLanterns(loadMeta()).includes('flicker') ? ' (tap to switch)' : ' (Flicker unlocks at the Hearth)'}`;
+}
+
 // Hearth (roadmap L-010): the menu-adjacent purchase screen for the
 // L-005 upgrades. Pure rules live in src/game/meta.js (buyUpgrade /
 // nextUnlock); this only renders and persists. The game state stays
@@ -210,11 +223,12 @@ function buyHearthUpgrade(id) {
     renderMetaInfo();
     const rank = bought.upgrades[id];
     const def = META_UPGRADES.find((u) => u.id === id);
-    els.hearthMessage.textContent = def?.boon
+    els.hearthMessage.textContent = (def?.boon || def?.lantern)
       ? `${def.name} unlocked — ${def.desc} · 🔥 ${bought.ashes} left`
       : `${def?.name ?? id} raised to rank ${rank} · 🔥 ${bought.ashes} left`;
     audio.play('hearth');
     renderHearth();
+    updateLanternUI();
     return;
   }
   // buyUpgrade() returned null: say which gate stopped it, so a dead
@@ -251,7 +265,7 @@ function renderHearth() {
     const button = document.createElement('button');
     button.className = 'hearth-card';
     button.type = 'button';
-    button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? (def.boon ? 'UNLOCKED' : 'MAX') : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
+    button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? (def.boon || def.lantern ? 'UNLOCKED' : 'MAX') : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
     button.disabled = cost === null || save.ashes < cost;
     button.addEventListener('click', () => { audio.unlock(); buyHearthUpgrade(def.id); });
     els.hearthList.appendChild(button);
@@ -383,7 +397,7 @@ function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = nul
   const bonuses = dailyKey ? {} : metaBonuses(meta);
   runAshesMult = bonuses.ashesMult ?? 1;
   runVowNames = dailyKey ? [] : TRIAL_VOWS.filter((v) => meta.vows?.[v.id]).map((v) => v.name);
-  game.startGame(seed, bonuses, dailyKey ? [] : unlockedBoons(meta));
+  game.startGame(seed, bonuses, dailyKey ? [] : unlockedBoons(meta), dailyKey ? 'classic' : selectedLantern());
   showOverlay(null);
   updateHUD();
   renderDailyInfo();
@@ -749,6 +763,13 @@ els.hearthBackBtn.addEventListener('click', () => {
   closeHearth();
 });
 $('daily-btn').addEventListener('click', () => { audio.unlock(); startDaily(); });
+els.lanternBtn.addEventListener('click', () => {
+  document.activeElement?.blur?.();
+  if (unlockedLanterns(loadMeta()).includes('flicker')) {
+    store.set(LANTERN_KEY, selectedLantern() === 'flicker' ? 'classic' : 'flicker');
+  }
+  updateLanternUI();
+});
 // Play a seed (roadmap L-004): a bare seed or a pasted share line. Invalid
 // input is rejected with a message and no run starts — silently falling
 // back to a random seed would make the typed seed meaningless.
@@ -835,6 +856,7 @@ els.fullscreenBtn.addEventListener('click', () => {
 });
 
 updateSettingsUI();
+updateLanternUI();
 updateFullscreenUI();
 renderAchievements();
 renderDailyInfo();

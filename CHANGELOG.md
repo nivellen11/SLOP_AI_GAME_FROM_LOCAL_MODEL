@@ -6182,3 +6182,41 @@ Append-only history. Newest entries at the bottom.
   deal the same half pulse damage (no decay). Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 130 - Flicker lantern (L-019) - 2026-12-30
+- **Selected improvement:** First unlockable lantern choice: Flicker.
+- **Reason:** L-019 is the next roadmap item after L-018; a lantern
+  variant changes light-fear/Thorn Glow readability rhythm without a
+  new key, charge, or RNG draw.
+- **Changes implemented:**
+  - `src/game/constants.js`: `FLICKER_*` tuning (amplitude 0.12, speed
+    2.4, burst 30px for 0.8 s every 6 s) and a `flicker-lantern`
+    META_UPGRADES entry (maxRank 1, 🔥 30, `lantern: 'flicker'`).
+  - `src/game/game.js`: `startGame(..., lanternId)` normalised to
+    'classic'/'flicker'; `lanternRadius()` breathes/bursts as a pure
+    function of `this.time`, fog surge still shrinks the result.
+  - `src/game/meta.js`: `unlockedLanterns()` helper, like
+    `unlockedBoons()`.
+  - `src/main.js` + `index.html`: menu Lantern button switching
+    only among unlocked lanterns (persisted `emberlight.lantern.v1`,
+    corrupt/unlocked-mismatch falls back to classic); Daily runs force
+    classic; Hearth card/buy messages handle the `lantern` field.
+  - Tests: game pins flicker floor/ceiling over two periods, burst at
+    t=0, determinism, unknown-id fallback; meta pins
+    `unlockedLanterns`/buy-once/no-bonus. Three pre-existing
+    expectations updated for the 13th Hearth card (count, vow-card
+    index, all-maxed fixture).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/game/meta.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+meta+main (181/181);
+  full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 292/292, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only; the breathing radius flows through the existing
+  light-hole rendering.
+- **Remaining limitations:** One alternative lantern only (classic is
+  steady); burst window is a step, not a ramp. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.
