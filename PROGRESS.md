@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 193 automated tests (103 game + 11 input-queue + 36 render + 23 main/overlay
+- 200 automated tests (103 game + 7 RNG + 11 input-queue + 36 render + 23 main/overlay
   integration tests + 12 audio tests + 5 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -45,6 +45,12 @@ score, best wave, and settings.
   filtering, dart-phase/grace validity, and monotonic score/kills/wave.
   Sensitivity was verified by temporarily breaking the final dead-filter,
   which the test catches at the first violating step.
+- RNG state serialization (roadmap L-001, iteration 103): `mulberry32`
+  exposes `getState()`/`setState()` on the still-callable `rng()` function,
+  and `Game.getRngState()`/`setRngState()` delegate to it, so a mid-stream
+  position can be saved and restored and the next spawns/drops/boon rolls
+  repeat exactly. Draw sequence unchanged (pinned values); `setState`
+  rejects non-integer states. Unlocks mid-run saves (L-029).
 - Pulse/dash presses are queued as simulation actions, not frame-level
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared

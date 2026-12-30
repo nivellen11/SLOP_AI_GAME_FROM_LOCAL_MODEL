@@ -603,10 +603,12 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
 
 ### P0 — Foundations the epics stand on (do these first, in order)
 
-- **L-001 RNG state serialization.** Expose mulberry32 state
+- ~~**L-001 RNG state serialization.** Expose mulberry32 state
   (`getState`/`setState` in `rng.js`) without changing any existing RNG
   sequence. Tests: save/restore mid-stream ⇒ identical next 100 draws;
-  full-suite green unchanged. *Unlocks saves, dailies integrity, H3.*
+  full-suite green unchanged. *Unlocks saves, dailies integrity, H3.*~~ —
+  done iteration 103 (plus `Game.getRngState()`/`setRngState()` delegation;
+  200/200 tests).
 - **L-002 Perf baseline probe.** Headless-Chrome frame-time measurement at
   `MAX_ENEMIES` + max particles + pulse flashes, recorded in `PROGRESS.md`
   (actual ms/fps on this machine). No behavior change. *Gates C3/T2.*

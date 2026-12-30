@@ -129,6 +129,13 @@ export class Game {
     this.emit('start');
   }
 
+  // RNG-state accessors for mid-run snapshots (roadmap L-001): capture the
+  // run RNG's position with getRngState() and restore it with
+  // setRngState() so the next spawns, drops and boon rolls repeat exactly.
+  // Delegates to the current rng, so startGame() reseeding stays correct.
+  getRngState() { return this.rng.getState(); }
+  setRngState(state) { this.rng.setState(state); }
+
   // Roll this wave's world event (see constants.js): at most one, replaced
   // on every startWave, so events never stack. Emitted before the wave/boss
   // event so main.js can append the event to the wave banner instead of

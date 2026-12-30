@@ -4897,7 +4897,57 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** 9 of the roadmap L-036 planned 20
   achievements; dash-only kill streak (no kill-source tracking) and
   puzzle flawless (no puzzles) are not yet achievable. Achievement
-  pressure/effects are none by design — no gameplay effect. The
+  pressure/effects are none by design - no gameplay effect. The
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 103 - RNG state serialization (roadmap L-001) - 2026-12-30
+- **Selected improvement:** Expose mulberry32 state via
+  `getState()`/`setState()` (plus `Game.getRngState()`/`setRngState()`
+  delegation), so a mid-run RNG position can be saved and restored
+  exactly. The loop prompt said "iteration 22", but the changelog/git
+  history was already at iteration 102, so this entry continues the
+  sequence as 103, as iteration 102 did.
+- **Reason:** Baseline was green (193/193) with no recorded known bugs.
+  Iteration 102's handoff named L-001 the next P0 foundation: mid-run
+  save/resume (L-029), dailies integrity and co-op lockstep all need to
+  snapshot the run RNG, and today `this.rng`'s counter is unreachable
+  outside the closure. This is a pure, DOM-free, headless-testable
+  foundation with no gameplay, tuning, or balance surface.
+- **Changes implemented:**
+  - `src/game/rng.js`: `mulberry32()` now returns a named `next`
+    function with `getState()` (raw counter as an unsigned, JSON-safe
+    32-bit integer) and `setState()` (normalises through `>>> 0`, so
+    signed and unsigned forms of the same bit pattern restore
+    identically; rejects non-integer/non-finite/non-number states with
+    a `TypeError` and leaves the stream untouched on rejection). The
+    callable `rng()` API and the draw algorithm are unchanged.
+  - `src/game/game.js`: `getRngState()`/`setRngState()` delegate to
+    the current `this.rng`, so they stay correct after `startGame()`
+    reseeds.
+  - New `tests/rng.test.mjs` (new file, justified here: no RNG test
+    file existed; the existing determinism test in `tests/game.test.mjs`
+    stays as-is): pinned draw values for seeds 42/1, initial-state
+    values including negative/overflowing seeds, save/restore
+    mid-stream reproducing the next 100 draws for 5 seeds x 4 advance
+    counts (restoring into a differently-seeded stream too), double
+    restore rewinding identically, signed-state normalisation,
+    rejection cases, and a `Game` round-trip where a restored game
+    spawns the same enemies as the uninterrupted run.
+  - `PROGRESS.md` / `docs/ROADMAP-2027.md`: L-001 marked done, test
+    count updated to 200.
+- **Files affected:** `src/game/rng.js`, `src/game/game.js`,
+  `tests/rng.test.mjs` (new), `PROGRESS.md`, `docs/ROADMAP-2027.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (193/193); `node --test tests/rng.test.mjs` (7/7); full
+  `npm run verify` after (syntax check + 200/200, incl. the 180-second
+  headless smoke test and browser tests).
+- **Verification results:** Pass, 200/200. Headless only: no
+  presentation changed, so no screenshot or visual-quality claim.
+- **Remaining limitations:** Serialization covers only the RNG counter;
+  a full mid-run snapshot (player, enemies, queues, timers) is still
+  L-029. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
