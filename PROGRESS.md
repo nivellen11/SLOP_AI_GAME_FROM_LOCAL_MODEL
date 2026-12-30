@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 354 automated tests (183 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 355 automated tests (184 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -222,7 +222,16 @@ with no meta bonuses.
   filtered again so no dead enemy is observable at a step's end. Not
   pulse-family (acolyte shield ignored). No manual key, no RNG draw.
   HUD chip mirrors the gate; the javelin draws as a bright streak
-  before the player; a distinct `javelin` audio cue.
+  before the player; a distinct `javelin` audio cue. Evolution:
+  Sunjavelin (iteration 157).
+- Sunjavelin, the Ember Javelin evolution (iteration 157): a Hearth
+  🔥 30 Epic boon (one-time unlock). Each stack extends the Javelin
+  range by `JAVELIN_RANGE_PER_STACK` (30px,
+  `derivedStats().javelinRange`) and its speed by
+  `JAVELIN_SPEED_PER_STACK` (60, `derivedStats().javelinSpeed`), so
+  `JAVELIN_LIFE` still covers the extended range; cost, cooldown,
+  damage and knockback unchanged. No stack means the original
+  230px/460 Javelin; no RNG change.
 - Sunshot, a new auto-attack (iteration 154, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash, sunfall or tether fired this step), it snipes the farthest

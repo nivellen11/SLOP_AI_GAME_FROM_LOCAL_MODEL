@@ -7182,3 +7182,37 @@ Append-only history. Newest entries at the bottom.
   by code inspection, not inspected in a browser.
 - **Remaining limitations:** Javelin has no boon evolution yet;
   range/speed/damage balance is unprobed by human playtest.
+
+## Iteration 157 - Sunjavelin boon - Ember Javelin evolution - 2026-12-30
+- **Selected improvement:** Sunjavelin, the Ember Javelin evolution,
+  the last auto-attack still without a boon evolution after
+  iteration 156.
+- **Reason:** Every other auto-attack had gained a per-stack boon
+  evolution; range is the knob that matters for a projectile, and
+  speed must grow with it or `JAVELIN_LIFE` (0.6 s) would expire
+  before reaching the extended range.
+- **Changes implemented:**
+  - `src/game/constants.js`: `JAVELIN_RANGE_PER_STACK` 30 and
+    `JAVELIN_SPEED_PER_STACK` 60, plus a `sunjavelin` one-time
+    Hearth unlock (21st META_UPGRADES entry).
+  - `src/game/boons.js`: `sunjavelin` Epic boon gated on that unlock.
+  - `src/game/game.js`: `derivedStats().javelinRange` /
+    `javelinSpeed` (base + per-stack); `doJavelin()` uses them for
+    the range gate and launch velocity, at the same cost, cooldown,
+    damage and knockback. No RNG draw.
+  - Tests: one game test pins no-stack vs one-stack range/speed
+    (enemy at 255px: untargeted without Sunjavelin, launched at
+    stacked speed with one stack), pool/meta pins for the new unlock,
+    and Hearth card count 22 -> 23 with the vow card index 20 -> 21.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (233/233); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 355/355, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range/speed balance is unprobed by
+  human playtest; every auto-attack now has an evolution, so the
+  next P0b step is a new attack rather than another evolution.

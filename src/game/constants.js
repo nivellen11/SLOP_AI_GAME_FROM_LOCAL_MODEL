@@ -256,9 +256,11 @@ export const SUNSHOT_FLASH_DURATION = 0.2; // render.js tracer flash value
 export const JAVELIN_COST = 6;
 export const JAVELIN_COOLDOWN = 3;
 export const JAVELIN_RANGE = 230;
+export const JAVELIN_RANGE_PER_STACK = 30; // Sunjavelin: +range per stack
 export const JAVELIN_DAMAGE = 2;
 export const JAVELIN_KNOCKBACK = 20;
 export const JAVELIN_SPEED = 460;
+export const JAVELIN_SPEED_PER_STACK = 60; // Sunjavelin: +speed per stack, so JAVELIN_LIFE still covers the extended range
 export const JAVELIN_RADIUS = 6;
 export const JAVELIN_LIFE = 0.6;
 
@@ -660,6 +662,7 @@ export const META_UPGRADES = [
   { id: 'sunshower', name: 'Sunshower', maxRank: 1, costs: [30], boon: 'sunshower', desc: 'Unlocks the Sunshower boon: Sunfall splashes reach further per stack' },
   { id: 'suntether', name: 'Suntether', maxRank: 1, costs: [30], boon: 'suntether', desc: 'Unlocks the Suntether boon: Lantern Tether reaches further and pulls harder per stack' },
   { id: 'sunsnipe', name: 'Sunsnipe', maxRank: 1, costs: [30], boon: 'sunsnipe', desc: 'Unlocks the Sunsnipe boon: Sunshot snipes from further away per stack' },
+  { id: 'sunjavelin', name: 'Sunjavelin', maxRank: 1, costs: [30], boon: 'sunjavelin', desc: 'Unlocks the Sunjavelin boon: Ember Javelin reaches further and flies faster per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

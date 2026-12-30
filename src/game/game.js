@@ -13,7 +13,7 @@ import {
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
-  JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_RADIUS, JAVELIN_LIFE,
+  JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -230,6 +230,9 @@ export class Game {
       tetherPull: TETHER_PULL + TETHER_PULL_PER_STACK * n('suntether'),
       // Sunsnipe: each stack extends the Sunshot snipe range.
       sunshotRange: SUNSHOT_RANGE + SUNSHOT_RANGE_PER_STACK * n('sunsnipe'),
+      // Sunjavelin: each stack extends the Javelin range and speed.
+      javelinRange: JAVELIN_RANGE + JAVELIN_RANGE_PER_STACK * n('sunjavelin'),
+      javelinSpeed: JAVELIN_SPEED + JAVELIN_SPEED_PER_STACK * n('sunjavelin'),
     };
   }
 
@@ -1057,7 +1060,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.dead) continue;
       const d = dist(e, p);
-      if (d > pulseR + e.radius && d <= JAVELIN_RANGE + e.radius && d < targetD) { target = e; targetD = d; }
+      if (d > pulseR + e.radius && d <= this.derivedStats().javelinRange + e.radius && d < targetD) { target = e; targetD = d; }
     }
     if (!target) return false;
     p.charge -= JAVELIN_COST;
@@ -1065,8 +1068,8 @@ export class Game {
     const len = targetD || 1;
     this.javelins.push({
       x: p.x, y: p.y,
-      vx: ((target.x - p.x) / len) * JAVELIN_SPEED,
-      vy: ((target.y - p.y) / len) * JAVELIN_SPEED,
+      vx: ((target.x - p.x) / len) * this.derivedStats().javelinSpeed,
+      vy: ((target.y - p.y) / len) * this.derivedStats().javelinSpeed,
       life: JAVELIN_LIFE, radius: JAVELIN_RADIUS,
       damage: JAVELIN_DAMAGE,
       knockback: JAVELIN_KNOCKBACK * this.derivedStats().knockbackMult,
