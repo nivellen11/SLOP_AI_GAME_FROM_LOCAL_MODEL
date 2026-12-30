@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 128 automated tests (89 game + 8 input-queue + 14 render + 13 main/overlay
+- 129 automated tests (90 game + 8 input-queue + 14 render + 13 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -121,6 +121,12 @@ score and settings.
   boss wave mixes shades/skitters/brutes/blooms; trimming the grouped
   list before shuffling used to make wave 5 shade-only and drop
   brutes/blooms from later boss waves.
+- Light-fear and Thorn Glow use the lantern radius after a mid-loop hit
+  drains charge: `lightR` was computed once before the enemy loop, but
+  `hurtPlayer()` drains 8 charge (~13.6px of radius), so later enemies
+  stayed slowed and burned in light that no longer reached them. The
+  radius is now recomputed per enemy and again in the post-separation
+  Thorn Glow pass.
 - Light-fear weakens with wave tier: enemies in the lantern move at 45%
   speed on waves 1–5, +10 points per 5-wave tier (55% on waves 6–10,
   65% on 11–15, 75% on 16–20), capped at 85% from wave 21 — early

@@ -801,6 +801,27 @@ test('thorn glow uses the post-move position', () => {
   assert.ok(e.hp < 99, 'thorn glow applies on the step it enters the light');
 });
 
+test('thorn glow and light-fear use the lantern radius after a hit drains charge', () => {
+  // Regression pin: lightR was computed once before the enemy loop, but
+  // hurtPlayer() drains 8 charge (-13.6px of radius). A hitter at +25px
+  // knocks the player west 14px and shrinks the lantern from 260px to
+  // ~246.3px; a second shade at +240px is 254px away after the knockback —
+  // inside the stale 260px radius (so it burned and crawled at the
+  // light-fear slow) but outside the fresh one. Both the speed slow and
+  // the Thorn Glow check must use the post-hit radius for later enemies.
+  const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.hp = 6; g.player.invuln = 0;
+  const a = { type: 'shade', x: 505, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const b = { type: 'shade', x: 720, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [a, b];
+  g.update(1 / 60, {});
+  assert.equal(g.player.hp, 5, 'hitter lands its contact hit');
+  assert.ok(g.lanternRadius() < 260, `lantern shrinks after the charge drain (got ${g.lanternRadius()})`);
+  assert.equal(b.hp, 99, 'B is outside the fresh lantern radius and must not burn');
+  assert.ok(Math.abs(b.x - (720 - 58 / 60)) < 1e-9,
+    `B moves at full speed, not the light-fear slow (got x ${b.x})`);
+});
+
 test('thorn glow does not burn during spawnGrace, like contact', () => {
   // Regression pin: spawnGrace gated contact only, so the passive Thorn
   // Glow burned a freshly spawned enemy on its first acting step — a

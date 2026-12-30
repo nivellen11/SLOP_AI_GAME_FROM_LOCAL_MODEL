@@ -2957,3 +2957,52 @@ Append-only history. Newest entries at the bottom.
   pulse/dash hits (by design). The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 66 - Lantern radius recomputed after a mid-loop hit drains charge - 2026-12-30
+- **Selected improvement:** Light-fear slowing and Thorn Glow now use
+  the lantern radius as of each enemy's own turn in the enemy loop
+  (and again in the post-separation Thorn Glow pass), instead of a
+  single radius computed before the loop.
+- **Reason:** Baseline was green (128/128) with no recorded known
+  bugs. A probe confirmed a stale-value defect of the same class as
+  iterations 17/59/61: `hurtPlayer()` drains 8 charge (~13.6px of
+  lantern radius), but `lightR` was computed once at the top of
+  `update()` — so after a contact hit, later enemies kept the
+  light-fear slow and kept burning Thorn Glow inside the pre-hit
+  radius even though the shrunken lantern no longer reached them
+  (probe: a shade 253.6px away burned at 99 → 98.95 while the fresh
+  radius was 246.3px). No tuning or balance numbers changed.
+  Note: the loop prompt said "iteration 60", but the changelog/git
+  history was already at iteration 65, so this entry continues the
+  sequence as 66.
+- **Changes implemented:**
+  - `src/game/game.js`: the pre-loop `lightR` is gone; each enemy
+    iteration computes `this.lanternRadius()` fresh before its
+    `inLight` check (so its own Thorn Glow check and later enemies
+    see any charge drain from earlier hits), and the
+    post-separation Thorn Glow pass recomputes it before re-checking.
+  - One new test in `tests/game.test.mjs` (128 → 129 total): a
+    hitter at +25px knocks the player west and shrinks the lantern
+    from 260px to ~246.3px; a shade at +240px must take no Thorn
+    Glow damage and must move at full speed (58/60 px), not the
+    light-fear slow. Verified fail-before (hp 98.95, slowed) /
+    pass-after (hp 99, full-speed move).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (128/128); temporary probe before (STALE: B burned) and after
+  (FRESH: B hp 99) — the probe was removed before commit;
+  `node --test tests/game.test.mjs` (90/90); full `npm run verify`
+  after. No balance probe: only the charge-drain step's radius
+  for later enemies changes, and the 180-second progression-gate
+  smoke test still passes.
+- **Verification results:** Pass, 129/129 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

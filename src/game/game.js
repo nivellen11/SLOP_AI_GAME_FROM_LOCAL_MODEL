@@ -427,7 +427,6 @@ export class Game {
       }
     }
 
-    const lightR = this.lanternRadius();
     // Iterate a snapshot and skip the dead: enemies killed by a pulse,
     // dash strike or bloom explosion earlier this step must not move or
     // (for a boss) summon, and summons spawned this step first act on
@@ -476,6 +475,11 @@ export class Game {
       // does not fear light at all, and a dart's burst punches through
       // light the same way — holding enemies in the bubble cannot stall
       // either, only knockback, damage, or stepping aside can.
+      // Recompute per enemy: a contact hit earlier in this loop drains
+      // 8 charge (hurtPlayer), shrinking the lantern by ~13.6px, so a
+      // radius computed once before the loop kept later enemies slowed
+      // and burning Thorn Glow in light that no longer reached them.
+      const lightR = this.lanternRadius();
       const inLight = d < lightR;
       let speed = e.speed
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
@@ -607,6 +611,10 @@ export class Game {
     // were already in the light; grace and the pre-loop snapshot keep
     // fresh spawns and summons out, like the loop's check.
     if (stats.thornDps > 0) {
+      // Fresh radius, like the enemy loop: a hit in that loop may have
+      // drained charge, so the pre-loop radius would burn enemies the
+      // shrunken lantern no longer reaches.
+      const lightR = this.lanternRadius();
       for (const e of stepEnemies) {
         if (this.state !== 'playing') break;
         if (e.dead || e.spawnGrace > 0 || thornBurned.has(e)) continue;
