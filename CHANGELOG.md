@@ -6029,3 +6029,41 @@ Append-only history. Newest entries at the bottom.
   180-second headless smoke test).
 - **Remaining limitations:** Only two pairs; more pairs can join the
   `SYNERGIES` table. No visual verification claimed (headless only).
+
+## Iteration 126 - Nova Heart evolution, first L-017 evolution - 2026-12-30
+- **Selected improvement:** Bright Pulse evolves into Nova Heart at 3
+  stacks: every pulse leaves a burning ring at the pulse origin.
+- **Reason:** L-015 is done and L-017 is next; an attack-changing
+  evolution fits the standing auto-trigger direction. The Sunstone-relic
+  gate cannot apply yet (relics are L-018), so the stack threshold alone
+  triggers it — recorded as a deviation, not silently dropped.
+- **Changes implemented:**
+  - `src/game/constants.js`: `NOVA_MIN_STACKS` (3), `NOVA_RING_DPS` (2),
+    `NOVA_RING_DURATION` (1.2), `NOVA_RING_WIDTH` (render-only).
+  - `src/game/game.js`: `derivedStats().novaRingDps`; `reset()` gains
+    `rings`; `doPulse()` leaves a ring while playing; post-separation
+    ring pass burns enemies inside the radius at `dps * dt` and ages
+    rings; `applyBoon()` emits one `evolution` event on the threshold
+    pick. No RNG draw.
+  - `src/game/boons.js`: Bright Pulse desc notes the 3-stack evolution.
+  - `src/render.js`: fading gold annulus at the ring radius, before
+    the darkness (guarded for games without `rings`).
+  - `src/main.js`: `evolution` event shows a "Nova Heart awakens!"
+    banner.
+  - Tests: game (threshold, single evolution event, no ring below
+    threshold, ring burn rate, expiry), render (annulus at real radius).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `src/main.js`,
+  `tests/game.test.mjs`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+render (169/169);
+  full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 285/285, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only, the annulus reuses existing draw paths.
+- **Remaining limitations:** No draft override (the evolution is a
+  threshold on an existing boon, not a new offered card) and no
+  Sunstone gate until L-018 relics land; rings burn at the pulse
+  origin even as the player moves away, and echo novas do not spawn
+  rings. Pre-existing uncommitted user changes were left untouched;
+  only this iteration's files were staged.

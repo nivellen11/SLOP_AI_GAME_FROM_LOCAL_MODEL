@@ -30,6 +30,7 @@ import {
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
   DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
   SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS,
+  NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -81,6 +82,7 @@ export class Game {
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
+    this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
@@ -149,6 +151,9 @@ export class Game {
       // extra stacks lengthen the puddle compounding, like Glass Bloom.
       deepCoatDuration: n('deep-coat') > 0
         ? DEEP_COAT_DURATION * Math.pow(DEEP_COAT_DURATION_PER_STACK, n('deep-coat') - 1) : 0,
+      // Nova Heart (L-017): 0 below NOVA_MIN_STACKS Bright Pulse stacks;
+      // at/above it every pulse leaves a burning ring.
+      novaRingDps: n('bright-pulse') >= NOVA_MIN_STACKS ? NOVA_RING_DPS : 0,
     };
   }
 
@@ -242,6 +247,11 @@ export class Game {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2);
     }
     this.emit('boon', { id });
+    // Nova Heart (L-017): the pick that reaches the threshold evolves
+    // Bright Pulse exactly once (later stacks only grow pulse stats).
+    if (id === 'bright-pulse' && this.boonCounts[id] === NOVA_MIN_STACKS) {
+      this.emit('evolution', { id: 'nova-heart', from: 'bright-pulse' });
+    }
   }
 
   chooseBoon(id) {
@@ -515,6 +525,12 @@ export class Game {
       for (const e of hitEnemies) {
         if (!e.dead && this.state === 'playing') this.damageEnemy(e, stats.solarBonusDamage);
       }
+    }
+    // Nova Heart (L-017): a pulse at NOVA_MIN_STACKS+ Bright Pulse stacks
+    // leaves a burning ring anchored at the pulse origin. Only while
+    // still playing — a lethal bloom explosion ends the step first.
+    if (this.state === 'playing' && stats.novaRingDps > 0) {
+      this.rings.push({ x: p.x, y: p.y, radius: stats.pulseRadius, life: NOVA_RING_DURATION, maxLife: NOVA_RING_DURATION });
     }
     this.emit('pulse', { hit, crit });
     // Echo Pulse (L-057): schedule the delayed second nova. Only while
@@ -1064,6 +1080,27 @@ export class Game {
     if (this.puddles.length > 0) {
       for (const pud of this.puddles) pud.life -= dt;
       this.puddles = this.puddles.filter((pud) => pud.life > 0);
+    }
+    // Nova Heart (L-017): burning rings age after the enemy loop and
+    // burn enemies inside their radius at their post-separation
+    // positions, like Thorn Glow. A ring spawned by this step's pulse
+    // burns in this same post-loop pass (only novaDps * dt). Lethal
+    // bloom explosions break the pass; the death-step
+    // guard after the contact pass still ends the step.
+    if (this.rings.length > 0) {
+      for (const ring of this.rings) ring.life -= dt;
+      this.rings = this.rings.filter((ring) => ring.life > 0);
+      const novaDps = this.derivedStats().novaRingDps;
+      if (novaDps > 0) {
+        for (const ring of this.rings) {
+          for (const e of [...this.enemies]) {
+            if (this.state !== 'playing') break;
+            if (e.dead) continue;
+            if (dist(e, ring) <= ring.radius + e.radius) this.damageEnemy(e, novaDps * dt);
+          }
+          if (this.state !== 'playing') break;
+        }
+      }
     }
     // Post-separation contact: separation (and the clamp above) is the
     // last movement of the step, after the enemy loop's contact check, so

@@ -534,6 +534,7 @@ function handleEvents() {
       pendingEvent = '';
     }
     if (ev.type === 'boon') showOverlay(null);
+    if (ev.type === 'evolution' && ev.id === 'nova-heart') showWaveBanner('☀ Nova Heart awakens!', 1400);
   }
 }
 

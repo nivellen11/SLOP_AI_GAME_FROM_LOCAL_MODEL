@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -606,6 +606,49 @@ test('Deep Coat: a dash leaves one light puddle that slows enemies (L-014)', () 
   // Puddles expire after their duration (parked enemy keeps the wave alive).
   step(g, Math.ceil(DEEP_COAT_DURATION * 60) + 30);
   assert.equal(g.puddles.length, 0, 'puddle expires after its duration');
+});
+
+test('Nova Heart: Bright Pulse evolves at 3 stacks and leaves a burning ring (L-017)', () => {
+  assert.equal(new Game(1).derivedStats().novaRingDps, 0, 'fresh game: no ring');
+  const g2 = new Game(1); g2.boonCounts['bright-pulse'] = 2;
+  assert.equal(g2.derivedStats().novaRingDps, 0, 'below threshold: no ring');
+  const g3 = new Game(1); g3.boonCounts['bright-pulse'] = 3;
+  assert.equal(g3.derivedStats().novaRingDps, NOVA_RING_DPS, 'at threshold: burning ring');
+  // Evolution event fires exactly once, on the threshold pick.
+  const ge = new Game(5); ge.startGame();
+  for (let i = 0; i < 4; i++) {
+    ge.applyBoon('bright-pulse');
+    const evos = ge.drainEvents().filter((e) => e.type === 'evolution');
+    assert.equal(evos.length, i === NOVA_MIN_STACKS - 1 ? 1 : 0, `pick ${i + 1}: evolution event`);
+    if (evos.length) assert.equal(evos[0].id, 'nova-heart');
+  }
+  // Below threshold a pulse leaves no ring; at threshold it does, and the
+  // ring burns an enemy standing inside it, then expires.
+  const setup = (stacks) => {
+    const g = new Game(23); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.flareCd = 99; g.player.sparkCd = 99;
+    if (stacks > 0) g.boonCounts['bright-pulse'] = stacks;
+    const e = { type: 'shade', x: g.player.x + 40, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    // Parked far enemy so the wave survives the pulse and ring.
+    g.enemies.push({ type: 'shade', x: g.player.x + 400, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    return { g, e };
+  };
+  let { g, e } = setup(2);
+  g.update(1 / 60, {});
+  assert.equal(g.rings.length, 0, 'below threshold: pulse leaves no ring');
+  ({ g, e } = setup(3));
+  const before = e.hp;
+  g.update(1 / 60, {});
+  assert.equal(g.rings.length, 1, 'at threshold: pulse leaves one ring');
+  assert.equal(g.rings[0].maxLife, NOVA_RING_DURATION);
+  assert.ok(e.hp < before, 'pulse hit the enemy');
+  // One more step: ring burn (dps * dt) on top of no further pulse.
+  const afterPulse = e.hp;
+  g.update(1 / 60, {});
+  assert.ok(Math.abs(afterPulse - e.hp - NOVA_RING_DPS / 60) < 1e-9, 'ring burns dps * dt per step');
+  step(g, Math.ceil(NOVA_RING_DURATION * 60) + 2);
+  assert.equal(g.rings.length, 0, 'ring expires after its duration');
 });
 
 test('Ember Trail: a dash drops segments that burn a standing enemy once each (L-059)', () => {

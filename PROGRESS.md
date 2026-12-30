@@ -158,6 +158,13 @@ with no meta bonuses.
   dash itself is the heavier strike. No charge, cooldown, or RNG draw;
   no stack means ordinary dash strikes. One L-014 boon remained
   (Deep Coat).
+- Nova Heart, the first evolution (iteration 126, roadmap L-017, stack
+  form): Bright Pulse at 3 stacks evolves — every pulse leaves a burning
+  ring anchored at the pulse origin (`NOVA_RING_DPS` 2, 1.2 s, pulse
+  radius) that burns enemies inside it post-separation. The 3rd stack
+  emits one `evolution` event and a "☀ Nova Heart awakens!" banner. The
+  roadmap's Sunstone-relic gate is deferred until relics land (L-018),
+  so the threshold alone triggers it. No charge, cooldown, or RNG draw.
 - Synergies v1 (iteration 125, roadmap L-015): `SYNERGIES` data table in
   `src/game/boons.js` with `activeSynergies()`/`synergyCompletes()` helpers.
   Two live pairs via `derivedStats()`: Sun Aura (Thorn Glow + Wide Lantern,
@@ -982,7 +989,10 @@ L-012 (Trials vows v1: Faster Dark + Fragile Flame) is done
 (iteration 119). L-013 (Boon rarity: weighted rolls, Epic every 5th
 draft, card badges) is done (iteration 120). L-014 New boons ×4 is done: Solar Crown (121), Glass Bloom (122),
 Comet Heart (123) and Deep Coat (124). L-015 Synergies v1 is done
-(iteration 125): Sun Aura and Comet Dash pairs.
+(iteration 125): Sun Aura and Comet Dash pairs. L-017 Evolutions v1 is
+done in stack form (iteration 126): Bright Pulse → Nova Heart at 3
+stacks (burning ring per pulse); the Sunstone-relic gate waits on
+L-018 relics.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

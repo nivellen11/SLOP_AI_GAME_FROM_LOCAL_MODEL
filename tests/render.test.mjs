@@ -882,6 +882,16 @@ test('Deep Coat puddles draw a fading pool at the real puddle radius', () => {
     `puddle pool drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
 });
 
+test('Nova Heart rings draw an annulus at the ring radius', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.rings = [{ x: 300, y: 300, radius: 175, life: 1, maxLife: 1.2 }];
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 175),
+    `burning ring drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+});
+
 test('darkness holes use a softer multi-stop falloff than a single linear ramp', () => {
   // A two-stop hole cut off linearly to nothing at the edge, so the
   // lantern edge read as a hard circle. The hole must now hold full

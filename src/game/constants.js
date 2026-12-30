@@ -49,6 +49,18 @@ export const GLASS_BLOOM_CHARM_PER_STACK = 1.25;
 export const COMET_BONUS_DAMAGE = 1;
 export const COMET_KNOCKBACK_MULT = 1.3;
 
+// Nova Heart evolution (roadmap L-017): Bright Pulse evolves at
+// NOVA_MIN_STACKS stacks — every pulse leaves a burning ring anchored at
+// the pulse origin for NOVA_RING_DURATION, burning enemies inside its
+// radius for NOVA_RING_DPS. The roadmap pairs this with the Sunstone
+// relic (L-018); until relics exist the stack threshold alone triggers
+// it, so the evolution is reachable in every run. Below the threshold
+// pulses behave as before. No charge, cooldown, or RNG draw.
+export const NOVA_MIN_STACKS = 3;
+export const NOVA_RING_DPS = 2;
+export const NOVA_RING_DURATION = 1.2;
+export const NOVA_RING_WIDTH = 18; // render-only annulus band width
+
 // Synergies (roadmap L-015): pairs of boons held together grant a bonus
 // via derivedStats(). Sun Aura (Thorn Glow + Wide Lantern) adds flat
 // thorn damage; Comet Dash (Comet Heart + Swift Dash) adds flat dash-strike
