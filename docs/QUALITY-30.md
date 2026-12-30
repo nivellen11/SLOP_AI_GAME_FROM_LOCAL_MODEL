@@ -92,7 +92,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 13–17 | Distinguish builds using existing boons
 
-- [ ] Q13 **Guardian.** Make holding enemies at the light boundary viable
+- [x] Q13 **Guardian.** Make holding enemies at the light boundary viable
   with radius and control boons. Compare contact frequency at equal investment.
 - [ ] Q14 **Pyromancer.** Tune existing burn and blast interactions for
   clustered enemies. Compare grouped versus isolated damage and cap chain hits.

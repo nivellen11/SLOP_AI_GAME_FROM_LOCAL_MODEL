@@ -9366,3 +9366,55 @@ Append-only history. Newest entries at the bottom.
   mechanism; the long `*Cd = 99` enumerations in `game.test.mjs`
   remain, to be migrated incrementally by later tasks. Direct
   `do*()` calls from tests bypass dispatch selection by design.
+## 2026-12-31 - Q13 Guardian synergy
+- **Selected improvement (Q13):** Make holding enemies at the light
+  boundary viable with radius and control boons; compare contact
+  frequency at equal investment.
+- **Reason:** Wide Lantern widened the slow zone and Heavy Lantern
+  added knockback, but the light-fear slow itself was independent of
+  either boon, so a stationary holder still took contact quickly.
+- **Changes implemented:**
+  - src/game/constants.js: SYNERGY_GUARDIAN_SLOW_MULT = 0.8.
+  - src/game/game.js: lightSlowFactor() multiplies the wave-tier
+    factor by the mult only when both wide-lantern and heavy-lantern
+    are held (one stack each); either alone is unchanged. No RNG,
+    no new attack; Pyre/leech handling unchanged (leech attenuation
+    reads the same factor).
+  - src/game/boons.js: Guardian entry in SYNERGIES, so the
+    existing HUD and boon-card synergy display picks it up.
+  - scripts/guardian-comparison.mjs (new): stationary holder,
+    seeds 1-20 x 180 s @ 60 Hz, equal initial investment (bright-pulse
+    x2 both; guardian wide+heavy vs control steady-flame+ember-magnet),
+    organic picks never complete Guardian in the control build.
+  - 	ests/guardian.test.mjs (new, 4 tests): both/one/neither and
+    extra-stack gate, tier-cap interaction, behavioural close-speed,
+    synergy registration/completion.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  src/game/boons.js, scripts/guardian-comparison.mjs,
+  	ests/guardian.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** 
+ode --test tests/guardian.test.mjs (4/4);
+  
+ode scripts/guardian-comparison.mjs (clean protocol, before and
+  after); 
+ode scripts/attack-redundancy.mjs (seeds 1-20 x 180 s);
+  
+pm run verify.
+- **Verification results:** Pass - 497/497, 0 skipped, VERIFY OK.
+  Guardian comparison: guardian 32 hurts / 1 death / median kills
+  133 / median wave 7 vs control 71 / 7 / 126 / 6; multiplier
+  neutralised (1.0) the guardian build took 36 hurts / 3 deaths,
+  so the slow is a modest gain over the pre-existing radius+knockback
+  advantage (paired seeds split 7 better / 7 worse / 6 ties vs the
+  neutralised run - timing chaos, not a regression). Q04 redundancy
+  family totals unchanged (ring 572/1,233/4,004; deaths 7, median
+  kills 127, wave 6, low-charge 53.6 s); regenerated baseline file
+  restored as before. No UI/render change; no human playtest claimed.
+- **Remaining limitations:** Guardian only strengthens the slow; it
+  does not extend pulse range, so enemies in the lantern annulus
+  beyond pulse radius still rely on knockback/other auto-attacks.
+  Organic boon picks during the comparison still differ between
+  builds, so the control comparison is equal-investment at start,
+  not a fully scripted draft.
+

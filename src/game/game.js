@@ -81,7 +81,7 @@ import {
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
   DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
-  SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS,
+  SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS, SYNERGY_GUARDIAN_SLOW_MULT,
   NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION,
   SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS,
   RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS,
@@ -510,7 +510,14 @@ export class Game {
   // wave tier so the light bubble stops being a safe holding pen late.
   lightSlowFactor() {
     const tier = Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES));
-    return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
+    let factor = Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
+    // Guardian synergy (Q13): radius (Wide Lantern) + control (Heavy
+    // Lantern) strengthen the slow inside the lantern only; either
+    // boon alone leaves the tier factor unchanged.
+    if ((this.boonCounts?.['wide-lantern'] ?? 0) > 0 && (this.boonCounts?.['heavy-lantern'] ?? 0) > 0) {
+      factor *= SYNERGY_GUARDIAN_SLOW_MULT;
+    }
+    return factor;
   }
 
   startGame(seed, metaBonuses, unlockedBoons = [], lanternId = 'classic') {

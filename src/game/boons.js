@@ -121,6 +121,7 @@ export function groupHeldBoons(counts) {
 export const SYNERGIES = [
   { id: 'sun-aura',   name: 'Sun Aura',   boons: ['thorn-glow', 'wide-lantern'],   desc: 'Thorn Glow burns +1 damage/sec.' },
   { id: 'comet-dash', name: 'Comet Dash', boons: ['comet-heart', 'swift-dash'],    desc: 'Dash strikes deal +0.5 bonus damage.' },
+  { id: 'guardian',   name: 'Guardian',   boons: ['wide-lantern', 'heavy-lantern'], desc: 'Enemies inside your lantern move 20% slower.' },
 ];
 
 export function activeSynergies(counts) {

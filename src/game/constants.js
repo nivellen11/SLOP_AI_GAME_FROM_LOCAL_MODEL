@@ -110,6 +110,12 @@ export const SOLAR_HALO_RADIUS = 50;
 // bonus damage. One stack of each is enough; extra stacks do not scale it.
 export const SYNERGY_SUN_AURA_THORN_BONUS = 1;
 export const SYNERGY_COMET_DASH_BONUS = 0.5;
+// Guardian synergy (Q13): Wide Lantern (radius) + Heavy Lantern
+// (knockback/control) together strengthen the light-fear slow inside
+// the lantern, so enemies held at the light boundary close more
+// slowly and pulse/knockback can push them back before contact.
+// One stack of each is enough; either alone leaves the slow unchanged.
+export const SYNERGY_GUARDIAN_SLOW_MULT = 0.8;
 
 // Deep Coat boon (roadmap L-014): a dash leaves one lingering light puddle
 // at its end, slowing enemies standing in it to DEEP_COAT_SLOW_MULT of

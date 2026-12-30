@@ -2,6 +2,20 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q13 done (2026-12-31): Guardian synergy — Wide Lantern + Heavy
+Lantern (one stack each) strengthen the light-fear slow inside the
+lantern by `SYNERGY_GUARDIAN_SLOW_MULT` 0.8 in `lightSlowFactor()`
+(either alone unchanged; tier cap still applies first). Registered
+in `SYNERGIES`, so HUD/boon-card synergy display is automatic.
+Stationary-holder comparison (`scripts/guardian-comparison.mjs`,
+seeds 1–20 × 180 s @ 60 Hz, equal initial investment, organic picks
+never complete Guardian in the control): guardian 32 hurts / 1 death
+/ median kills 133 / median wave 7 vs control 71 / 7 / 126 / 6;
+with the multiplier neutralised to 1.0 the guardian build took 36
+hurts / 3 deaths, so the slow adds a modest gain on top of the
+pre-existing radius+knockback advantage. 4 new tests in
+`tests/guardian.test.mjs`; `npm run verify` 497/497, 0 skipped.
+Next: Q14.
 Q12 done (2026-12-31): test-only attack selection added — exported
 `SELECTABLE_ATTACKS` (event names + `echo`) and `Game.setActiveAttacks()` /
 `isAttackActive()` gate the pulse pre-check, the between-pulse loop
