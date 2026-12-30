@@ -19,6 +19,7 @@ import {
   BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
   FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
   ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
+  X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -124,6 +125,8 @@ export class Game {
     this.flankDx = 1; this.flankDy = 0; // movement axis of the last Ember Flank (render only)
     this.arcFlash = 0; // Ember Arc sector flash (render only, decays in update())
     this.arcDx = 1; this.arcDy = 0; // facing axis of the last Ember Arc (render only)
+    this.xFlash = 0; // Ember X diagonal flash (render only, decays in update())
+    this.xDx = 1; this.xDy = 0; // movement axis of the last Ember X (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -138,7 +141,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1300,6 +1303,52 @@ export class Game {
     return true;
   }
 
+  // Ember X: a diagonal-cross auto-attack. The caller (update()) fires
+  // it only between pulses — pulse on cooldown — and only when no
+  // earlier auto-attack fired this step. The two axes are the diagonals
+  // at 45 degrees to lastDx/lastDy (initially east), both ways, beyond
+  // the pulse radius (the pulse already covers close range); an enemy
+  // is hit when its body touches either diagonal: its projection on one
+  // diagonal within X_RANGE and on the other within X_HALF_WIDTH.
+  // It fires only when at least X_MIN living enemies touch an arm. Not
+  // pulse-family: acolyte-shielded enemies take it. Returns false
+  // without consuming charge or cooldown when the gate fails or too
+  // few enemies touch an arm.
+  doEmberX() {
+    const p = this.player;
+    if (p.xCd > 0 || p.pulseCd <= 0 || p.charge < X_COST) return false;
+    const { pulseRadius: pulseR } = this.derivedStats();
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    // Diagonals: u+v and u-v are perpendicular unit axes.
+    const d1x = (ux - uy) / Math.SQRT2, d1y = (uy + ux) / Math.SQRT2;
+    const d2x = (ux + uy) / Math.SQRT2, d2y = (uy - ux) / Math.SQRT2;
+    const inArm = (e) => {
+      if (dist(e, p) <= pulseR + e.radius) return false;
+      const a1 = (e.x - p.x) * d1x + (e.y - p.y) * d1y;
+      const a2 = (e.x - p.x) * d2x + (e.y - p.y) * d2y;
+      const onD1 = Math.abs(a1) <= X_RANGE + e.radius && Math.abs(a2) <= X_HALF_WIDTH + e.radius;
+      const onD2 = Math.abs(a2) <= X_RANGE + e.radius && Math.abs(a1) <= X_HALF_WIDTH + e.radius;
+      return onD1 || onD2;
+    };
+    if (this.enemies.filter((e) => !e.dead && inArm(e)).length < X_MIN) return false;
+    p.charge -= X_COST;
+    p.xCd = X_COOLDOWN;
+    this.xFlash = X_FLASH_DURATION;
+    this.xDx = ux; this.xDy = uy;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-x
+      if (inArm(e)) {
+        hit++;
+        this.damageEnemy(e, X_DAMAGE, e.x - p.x, e.y - p.y, X_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('emberx', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1350,6 +1399,7 @@ export class Game {
     p.backdraftCd = Math.max(0, p.backdraftCd - dt);
     p.flankCd = Math.max(0, p.flankCd - dt);
     p.arcCd = Math.max(0, p.arcCd - dt);
+    p.xCd = Math.max(0, p.xCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1361,6 +1411,7 @@ export class Game {
     this.backdraftFlash = Math.max(0, this.backdraftFlash - dt);
     this.flankFlash = Math.max(0, this.flankFlash - dt);
     this.arcFlash = Math.max(0, this.arcFlash - dt);
+    this.xFlash = Math.max(0, this.xFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1558,6 +1609,11 @@ export class Game {
     // pulse is on cooldown and no earlier auto-attack fired this step.
     // doEmberArc() rechecks cooldown/charge and the arc count.
     if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0) this.doEmberArc();
+
+    // Ember X fills the diagonal gap between pulses: only while the
+    // pulse is on cooldown and no earlier auto-attack fired this step.
+    // doEmberX() rechecks cooldown/charge and the arm count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0) this.doEmberX();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

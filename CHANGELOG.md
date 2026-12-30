@@ -7579,3 +7579,39 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Half-angle balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 168 - Ember X auto-attack - 2026-12-30
+- **Selected improvement:** Ember X, a new auto-attack between pulses,
+  sweeping both diagonals at 45 degrees to the last movement
+  direction. Every auto-attack has an evolution after iteration 167,
+  so the next P0b step was a new attack shape.
+- **Reason:** Ember Cross covers the movement axis and its
+  perpendicular; clusters in the diagonal gaps between those arms
+  were only reachable by pulse/Flare. The diagonal counterpart fills
+  that gap with the same gate shape as Cross.
+- **Changes implemented:**
+  - `src/game/constants.js`: `X_COST` 7, `X_COOLDOWN` 4.5, `X_RANGE`
+    175, `X_HALF_WIDTH` 16, `X_HALF_WIDTH_PER_STACK` 4 (for the next
+    iteration`s Sunx evolution), `X_MIN` 2, `X_DAMAGE` 2,
+    `X_KNOCKBACK` 24, `X_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `player.xCd`, `xFlash`/`xDx`/`xDy` state with
+    decay, `doEmberX()` (pulse on cooldown, no earlier auto-attack
+    fired this step, beyond pulse radius, diagonal projections within
+    range/half-width, lethal-bloom stop-the-step guard, `emberx`
+    event), dispatched last in the between-pulses chain.
+  - `src/render.js`: two diagonal flash lines after the darkness,
+    playing-only, from the recorded movement axis.
+  - `src/audio.js`: distinct `emberx` double-chime cue.
+  - `src/main.js` + `index.html`: `emberx-cd` HUD chip mirroring the
+    cooldown/charge gate. No manual key, no RNG draw, no boon.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember X"`
+  (2/2), syntax checks, then full `npm run verify` (syntax check + full
+  suite incl. the 180-second headless smoke test).
+- **Verification results:** Pass - 372/372, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Ember X has no boon evolution yet
+  (`X_HALF_WIDTH_PER_STACK` is reserved for Sunx); balance is
+  unprobed by human playtest.

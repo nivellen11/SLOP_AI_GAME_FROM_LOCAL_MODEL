@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 370 automated tests (199 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 372 automated tests (201 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -279,6 +279,17 @@ with no meta bonuses.
   at the same cost, cooldown, damage and knockback. No stack means the
   original 0.85 rad sector; no RNG change; the sector flash now draws
   at the widened angle.
+- Ember X, a new auto-attack (iteration 168, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it sweeps both diagonals at 45 degrees
+  to the last movement direction (`lastDx`/`lastDy`, initially east)
+  beyond the pulse radius out to `X_RANGE` (175) within `X_HALF_WIDTH`
+  (16) when at least `X_MIN` (2) living enemies touch either diagonal —
+  `X_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `xCd`. The diagonal
+  counterpart of the plus-shaped Ember Cross; ignores the acolyte
+  shield like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; two diagonal flashes draw after the darkness while
+  playing; a distinct `emberx` audio cue. Evolution: next iteration.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

@@ -350,6 +350,23 @@ export const ARC_DAMAGE = 2;
 export const ARC_KNOCKBACK = 24;
 export const ARC_FLASH_DURATION = 0.22; // render.js arc flash value
 
+// Ember X: a diagonal-cross auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Like Ember Cross it
+// runs both ways along two axes beyond the pulse radius, but the axes
+// are the diagonals at 45 degrees to the last movement direction, so
+// clusters in the diagonal gaps the plus arms miss take it. It fires
+// only when at least X_MIN living enemies touch an arm. Not pulse-family:
+// acolyte-shielded enemies take it like Flare and Spark. No RNG draw.
+export const X_COST = 7;
+export const X_COOLDOWN = 4.5;
+export const X_RANGE = 175;
+export const X_HALF_WIDTH = 16;
+export const X_HALF_WIDTH_PER_STACK = 4; // Sunx: +half-width per stack
+export const X_MIN = 2;
+export const X_DAMAGE = 2;
+export const X_KNOCKBACK = 24;
+export const X_FLASH_DURATION = 0.22; // render.js x flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
