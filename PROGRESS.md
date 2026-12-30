@@ -860,4 +860,25 @@ canvas fills the viewport and its backing store follows the CSS box at
 same fit. F or the menu button toggles stage fullscreen (denied
 requests swallowed). Presentation only — simulation bounds unchanged;
 screenshot-verified at 1000x760, 1280x720, 800x600 and in fullscreen.
-Next: L-008 (HUD bar must not cover the playfield).
+L-008 (HUD bar must not cover the playfield) is done (iteration 113):
+the HUD is now the stage's first flex-column child and the canvas
+flexes below it, so the HUD takes layout space above the playfield
+instead of overlaying its top strip; `showOverlay()` re-sizes the
+canvas backing store only when HUD visibility actually changes.
+Presentation only — simulation untouched; screenshot-verified
+before/after at 1000x760, with a real-browser bounding-box pin that
+the HUD bottom sits at/above the canvas top.
+Next: L-009 (auto-trigger pulse, no Space activation).
+
+## Agent learning loop (iteration 112)
+`AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and
+`ADMIN_SUGGESTIONS.md` (admin requests: tools/libraries/permissions)
+are now part of the startup read in `AGENTS.md`, alongside this file.
+First lessons seeded from observed environment failures: sandbox git
+"dubious ownership" (per-command `git -c safe.directory=...`
+workaround) and the pre-existing uncommitted user changes in the
+working tree (stage only your own files, by name), and `npm` missing
+in the sandbox shell (per-user NVM; escalated run with
+`$env:NVM_SYMLINK` prepended to PATH works). Convention only —
+no runtime hook enforces it; see the seeded admin request on git
+identity/push. Docs-only: no simulation, tuning, or balance change.

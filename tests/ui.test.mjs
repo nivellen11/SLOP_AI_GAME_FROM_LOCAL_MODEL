@@ -164,8 +164,29 @@ test('full-window canvas and fullscreen toggle are wired (L-007)', () => {
   assert.ok(main.includes("input.wasPressed('KeyF')"), 'F toggles fullscreen');
   assert.match(css, /\.wrap\s*\{[^}]*height:\s*100dvh/, 'wrap fills the viewport height');
   assert.match(css, /\.stage\s*\{[^}]*flex:\s*1/, 'stage takes the remaining viewport height');
-  assert.match(css, /canvas\s*\{[^}]*height:\s*100%/, 'canvas fills the stage');
+  assert.match(css, /canvas\s*\{[^}]*flex:\s*1 1 auto/, 'canvas flexes into the stage below the HUD (L-008)');
   assert.match(css, /\.stage:fullscreen canvas\s*\{[^}]*border:\s*0/, 'fullscreen canvas drops the page frame');
+});
+
+test('HUD sits in stage layout flow above the canvas, not over the playfield (L-008)', () => {
+  // The HUD used to be an absolute overlay at the top of the stage,
+  // covering the arena's top strip whenever a run was in progress.
+  // It is now the stage's first flex child and the canvas flexes below
+  // it, so showing/hiding the HUD changes the canvas height instead.
+  const stageAt = html.indexOf('id="stage"');
+  const hudAt = html.indexOf('id="hud"');
+  const canvasAt = html.indexOf('<canvas id="game"');
+  assert.ok(stageAt >= 0 && hudAt > stageAt && canvasAt > hudAt,
+    'HUD precedes the canvas inside the stage');
+  assert.match(css, /\.stage\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column/,
+    'stage is a flex column');
+  assert.match(css, /\.hud\s*\{[^}]*flex:\s*0 0 auto/, 'HUD takes its own layout row');
+  assert.doesNotMatch(css, /\.hud\s*\{[^}]*position:\s*absolute/, 'HUD is not an absolute overlay');
+  const showOverlay = main.slice(main.indexOf('function showOverlay'), main.indexOf('function updateSettingsUI'));
+  assert.ok(showOverlay.includes("els.hud.classList.toggle('hidden', name === 'menu')"),
+    'HUD still hides only on the menu');
+  assert.ok(showOverlay.includes('resizeCanvas()'),
+    'a HUD visibility change re-sizes the canvas to its new CSS height');
 });
 
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {

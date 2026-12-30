@@ -311,7 +311,15 @@ function showWaveBanner(text, duration) {
 function showOverlay(name) {
   for (const el of [els.menu, els.pause, els.boon, els.gameover, els.hearth]) el.classList.add('hidden');
   if (name) $(name).classList.remove('hidden');
+  // L-008: the HUD is a layout-flex child of the stage, so showing or
+  // hiding it changes the canvas's CSS height. Re-size the backing store
+  // only on an actual visibility change (menu <-> anything else), reading
+  // the new client height after the class flip forces a reflow; pause /
+  // boon / gameover keep the HUD visible, so their stage height is
+  // unchanged and no re-size is needed.
+  const hudWasHidden = els.hud.classList.contains('hidden');
   els.hud.classList.toggle('hidden', name === 'menu');
+  if (els.hud.classList.contains('hidden') !== hudWasHidden) resizeCanvas();
 }
 
 function updateSettingsUI() {

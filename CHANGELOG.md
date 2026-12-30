@@ -5489,3 +5489,84 @@ Append-only history. Newest entries at the bottom.
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`,
   `docs/ROADMAP-2027.md`, and `tests/ralph-runner.test.ps1` were
   left untouched and uncommitted.
+
+## Iteration 112 - Agent learning loop: AGENT_LESSONS.md + ADMIN_SUGGESTIONS.md - 2026-12-30
+- **Reason:** the agent kept retrying failing tools/paths (plain `git`
+  dying on sandbox "dubious ownership", `npm` missing in the sandbox
+  shell) instead of remembering the workaround, and blockers that only
+  the admin can fix had nowhere to be recorded.
+- **Changes implemented:**
+  - `AGENT_LESSONS.md` (new): two-strikes rule + entry format; three
+    verified lessons (per-command `git -c safe.directory=...`;
+    pre-existing uncommitted user changes — stage only your own files;
+    escalated `npm run verify` with `NVM_SYMLINK` prepended to PATH).
+  - `ADMIN_SUGGESTIONS.md` (new): request format (tool/library/
+    permission/access) + two open requests (git safe.directory and
+    commit/push identity; Node.js access for the sandbox shell).
+  - `AGENTS.md`: startup read now includes `AGENT_LESSONS.md`; new
+    "Agent learning loop" section. Docs only — no game code touched.
+- **Files affected:** `AGENTS.md`, `AGENT_LESSONS.md`,
+  `ADMIN_SUGGESTIONS.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests added/updated:** none (docs-only iteration).
+- **Tests executed:** `npm run verify` (syntax check + full suite),
+  run outside the sandbox with `$env:NVM_SYMLINK` prepended to PATH
+  (the sandbox shell has no npm — see lessons).
+- **Verification results:** Pass, 257/257, `VERIFY OK`.
+- **Remaining limitations:** convention, not runtime enforcement — a
+  future agent must still choose to follow it. Changes left
+  uncommitted: the working tree carries pre-existing uncommitted user
+  changes to `AGENTS.md` et al. (same handling as iteration 111), and
+  commit/push from the sandbox identity awaits the admin decision in
+  `ADMIN_SUGGESTIONS.md`.
+
+## Iteration 113 — HUD in layout flow, not over the playfield (roadmap L-008) — 2026-12-30
+- **Selected improvement:** The HUD is no longer an absolute overlay
+  covering the arena's top strip. It is now the first child of a
+  flex-column `.stage`, and the canvas flexes into the space below it,
+  so the HUD takes layout space outside the play area (roadmap L-008)
+  while staying inside the stage, so it still appears in fullscreen.
+- **Reason:** PROGRESS.md named L-008 as next after L-007 (iteration
+  111). Baseline was green (257/257) with no recorded known bugs. The
+  old `position: absolute; top/left/right: 10px` panel covered world
+  y≈0–40 whenever a run was in progress (and more when it wrapped at
+  narrow widths), hiding the top edge and clipping the corner braziers'
+  glow rings in the before screenshot.
+- **Changes implemented:**
+  - `index.html`: `#hud` moved to be the first child of `#stage`,
+    before the canvas; all ids, groups and their document order
+    unchanged.
+  - `styles.css`: `.stage` is `display: flex; flex-direction: column;
+    gap: 8px`; `.hud` is a static `flex: 0 0 auto` row; the canvas
+    uses `flex: 1 1 auto; min-height: 0` instead of `height: 100%`.
+    Overlays/banners still cover the whole stage via `inset: 0`.
+  - `src/main.js`: `showOverlay()` re-sizes the canvas backing store
+    via `resizeCanvas()` only when HUD visibility actually changes
+    (menu ↔ anything else), since showing/hiding the HUD now changes
+    the canvas's CSS height; pause/boon/gameover keep the HUD visible.
+  - No simulation, tuning, or balance change.
+- **Files affected:** `index.html`, `styles.css`, `src/main.js`,
+  `tests/ui.test.mjs`, `tests/browser.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (257/257); targeted `node --test tests/ui.test.mjs
+  tests/main.test.mjs tests/browser.test.mjs` (48/48, incl. a new
+  real-browser bounding-box assertion that the HUD bottom sits at or
+  above the canvas top); `node scripts/capture-shots.mjs` before and
+  after (1000x760); full `npm run verify` after.
+- **Verification results:** Pass, 258/258 (syntax check + full suite,
+  incl. the 180-second headless smoke test and the 3 real-browser
+  smoke tests). Before/after screenshots inspected: before, the HUD
+  overlays the canvas top and clips the top braziers' rings; after,
+  the HUD is a separate row above a full, unclipped arena. The HUD's
+  ids/order, pause button, and fullscreen behaviour are unchanged
+  (browser tests pass).
+- **Remaining limitations:** Presentation only; the canvas is now a
+  few dozen pixels shorter in height while a run is in play (the HUD's
+  layout row) and the world letterboxes into that — a trade the
+  roadmap explicitly accepts. Human feel unvalidated. The pre-existing
+  uncommitted changes to `AGENTS.md`, `RALPH_PROMPT.md`,
+  `opencode.json`, `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted; `CHANGELOG.md`/`PROGRESS.md` were already
+  dirty with the docs-only iteration-112 learning-loop entry, which
+  is carried into this commit alongside the L-008 entries.

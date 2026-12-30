@@ -654,12 +654,58 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   graceful fallback where fullscreen is denied. Presentation only —
   simulation bounds and waves 1–3 unchanged. Screenshot-verified at
   several window sizes incl. fullscreen.
-- **L-008 HUD info bar must not cover the game (user brief, 2026-12-30).**
+- ~~**L-008 HUD info bar must not cover the game (user brief, 2026-12-30).**
   The information/HUD bar currently obscures part of the playfield:
   restructure it so it never covers gameplay — a transparent/compact
   overlay, or layout space outside the play area — while charge, wave
   and boon readouts stay readable at a glance. Depends on L-007's
-  full-window layout. Screenshot-verified in the real browser.
+  full-window layout. Screenshot-verified in the real browser.~~ - done
+  iteration 113 (HUD is the stage's first flex-column child, canvas
+  flexes below it; `showOverlay()` re-sizes the canvas on HUD
+  visibility changes; before/after screenshots + real-browser
+  bounding-box pin, 258/258 tests).
+- **L-009 Auto-trigger pulse — no Space activation (user brief, 2026-12-30).**
+  Pulse (today: Space / gamepad A) must fire on its own: the trigger
+  decision lives inside the pure simulation step (charge ≥ cost,
+  cooldown ready, enemies in radius) — deterministic and seeded, never
+  in presentation code. Remove Space as the pulse activator (keyboard +
+  gamepad queue), update the HUD readout (`Pulse ready (Space)` must
+  go), input handling and tests that assume manual pulses; Shift dash
+  stays manual mobility. Balance only via `constants.js` (cost/cooldown/
+  radius) and recheck the bot gate — waves 1–3 difficulty is validated
+  by bot survival, so re-probe before/after and record the numbers.
+
+### P0b — Attack build-out (user brief, 2026-12-30 — do in order right after L-007–L-009, ahead of P1)
+
+Standing direction: every ability auto-triggers on deterministic in-sim
+criteria (charge/cooldown/targets in range) — never a manual activation
+key, and L-016's manual aimed Flare is superseded by L-056. One task =
+one new attack or one attack-changing upgrade/evolution, end to end
+(sim in `src/game/`, tuning in `constants.js`, HUD readout, tests,
+bot-gate recheck, screenshot). Not reskins: each must change targeting,
+timing or area of attacks.
+
+- **L-056 First new auto-ability.** One additional attack with its own
+  auto-trigger and charge/cooldown costs — e.g. the Flare cone auto-fired
+  into the densest nearby enemy cluster, or orbiting lantern sparks that
+  shoot the nearest enemy on an interval. Pick one, ship it complete
+  (targeting rule in sim, HUD chip/cooldown readout, tests pinning the
+  trigger criteria, bot gate, screenshot).
+- **L-057 Attack-changing upgrades v1.** Upgrades/evolutions that
+  transform how existing attacks behave — e.g. pulse emits a delayed
+  second nova ring, dash leaves a damaging light trail, pulse-fed
+  seeking embers on kill. Via boons/Hearth where that fits; fresh-save
+  default behavior unchanged until picked. `derivedStats` constants,
+  tests per upgrade, bot-gate recheck, screenshot.
+- **L-058 Second new auto-ability + its evolution.** A second distinct
+  attack pattern (different targeting/timing/area from L-056) plus one
+  evolution that upgrades it (stacks or a boon-gated phase-2 behavior).
+  Same completeness bar as L-056; document the trigger criteria in
+  `PROGRESS.md` next to the other ability rules.
+- **L-059 Arsenal expansion III.** One more, picked from the strongest
+  remaining gap in `PROGRESS.md` opportunities: a new auto-ability or an
+  attack-transforming upgrade for an earlier ability. Must not be a
+  reskin or a pure numeric buff. Same completeness bar as L-056.
 
 ### P1 — Meta + buildcraft (the retention core)
 

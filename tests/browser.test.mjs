@@ -107,6 +107,14 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     assert.notEqual(hudStyle.borderTopWidth, '0px', 'HUD panel has a border');
     assert.ok(hudStyle.backgroundImage.includes('gradient'), 'HUD panel uses a gradient background');
 
+    // L-008: the HUD is layout above the canvas, not an overlay over it.
+    const hudAboveCanvas = await page.evaluate(() => {
+      const hud = document.getElementById('hud').getBoundingClientRect();
+      const canvas = document.getElementById('game').getBoundingClientRect();
+      return hud.bottom <= canvas.top + 0.5 && canvas.height > 0;
+    });
+    assert.ok(hudAboveCanvas, 'HUD bottom sits at/above the canvas top — no playfield covered');
+
     // Lantern drains while playing.
     await page.waitForFunction(() => {
       const n = parseInt(document.getElementById('charge').textContent, 10);
