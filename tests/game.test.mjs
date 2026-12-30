@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_PULL, TETHER_GAP } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -524,6 +524,61 @@ test('Sunfall waits while the pulse is ready, on cooldown, below SUNFALL_COST, o
   g.update(1 / 60, {});
   assert.equal(g.player.sunfallCd, 0, 'sunfall waits for a crowded splash');
   assert.equal(g.enemies[0].hp, 99, 'lone enemy untouched by sunfall');
+});
+
+test('Lantern Tether pulls in-range enemies toward the player without touching', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunfallCd = 99;
+  const mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const near = mk(120), mid = mk(160), far = mk(300); // far beyond TETHER_RANGE + radius
+  const px = g.player.x;
+  g.enemies.push(near, mid, far);
+  g.update(1 / 60, {});
+  assert.equal(near.x, px + 120 - TETHER_PULL, 'near enemy pulled TETHER_PULL');
+  assert.equal(mid.x, px + 160 - TETHER_PULL, 'mid enemy pulled TETHER_PULL');
+  assert.equal(far.x, px + 300, 'out-of-range enemy untouched');
+  assert.equal(near.hp, 99, 'tether deals no damage');
+  assert.equal(g.player.hp, g.player.maxHp, 'tether never causes a contact hit');
+  assert.equal(g.player.tetherCd, TETHER_COOLDOWN, 'tether sets its cooldown');
+  assert.ok(g.player.charge <= 100 - TETHER_COST, 'tether spends TETHER_COST');
+  assert.ok(g.tetherFlash > 0, 'tether sets its render flash');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'tether' && ev.pulled === 2), 'tether emits pulled count');
+});
+
+test('Lantern Tether stops short of touch range for a close enemy', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunfallCd = 99;
+  const mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const close = mk(40), other = mk(150); // PLAYER_RADIUS 16 + 13 + TETHER_GAP = 33 stop distance
+  const px = g.player.x;
+  g.enemies.push(close, other);
+  g.update(1 / 60, {});
+  assert.equal(close.x, px + PLAYER_RADIUS + 13 + TETHER_GAP, 'close enemy stops at the touch gap, not full pull');
+  assert.equal(g.player.hp, g.player.maxHp, 'stopped enemy does not hit');
+});
+
+test('Lantern Tether waits while the pulse is ready, on cooldown, below TETHER_COST, out of range, or alone', () => {
+  const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.sunfallCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; return g; };
+  const pair = (g, dx) => g.enemies.push(mk(g, dx), mk(g, dx + 30));
+  let g = fresh(); g.player.pulseCd = 0; pair(g, 150); // beyond pulse radius, inside tether range
+  g.update(1 / 60, {});
+  assert.equal(g.player.tetherCd, 0, 'tether waits while the pulse is ready');
+  assert.equal(g.enemies[0].x, g.player.x + 150, 'pulse-ready pair unmoved');
+  g = fresh(); g.player.pulseCd = 1; g.player.tetherCd = 1; pair(g, 120);
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].x, g.player.x + 120, 'no tether on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = TETHER_COST - 1; pair(g, 120);
+  g.update(1 / 60, {});
+  assert.equal(g.player.tetherCd, 0, 'tether waits below TETHER_COST');
+  g = fresh(); g.player.pulseCd = 1; pair(g, TETHER_RANGE + 40); // beyond TETHER_RANGE + radius
+  g.update(1 / 60, {});
+  assert.equal(g.player.tetherCd, 0, 'tether waits when nothing is in range');
+  g = fresh(); g.player.pulseCd = 1;
+  g.enemies.push(mk(g, 120)); // alone
+  g.update(1 / 60, {});
+  assert.equal(g.player.tetherCd, 0, 'tether waits for at least two enemies');
+  assert.equal(g.enemies[0].x, g.player.x + 120, 'lone enemy unmoved');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
@@ -2806,6 +2861,7 @@ test('coincident enemies separate instead of stacking forever', () => {
   const g = new Game(98); g.startGame(); g.spawnQueue = [];
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.tetherCd = 99; // hold Lantern Tether: its pull would move the pair
   g.player.x = 480; g.player.y = 300; // 80px away: no contact, no knockback
   const a = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -2826,6 +2882,7 @@ test('coincident enemies separate instead of stacking forever', () => {
   const g2 = new Game(98); g2.startGame(); g2.spawnQueue = [];
   g2.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g2.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g2.player.tetherCd = 99; // hold Lantern Tether: its pull would move the pair
   g2.player.x = 480; g2.player.y = 300;
   const c = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const d2 = { type: 'shade', x: 410, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -2847,6 +2904,7 @@ test('contact lands on the step separation pushes an enemy into touch range', ()
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation/contact act
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
   g.player.reprisalCd = 99; // hold Ember Reprisal: a burst would knock A off its separation position
+  g.player.tetherCd = 99; // hold Lantern Tether: its pull would move A before separation
   g.player.x = 480; g.player.y = 300; g.player.hp = 6; g.player.invuln = 0;
   const a = { type: 'shade', x: 508, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 514, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -2887,6 +2945,7 @@ test('boss summons are not separation-shoved on their spawn step', () => {
   const g = new Game(4); g.startGame(); g.spawnQueue = [];
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.tetherCd = 99; // hold Lantern Tether: its pull would move the filler
   g.player.invuln = 10; // isolate separation: no contact knockback
   const boss = { type: 'warden', x: 480, y: 300, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
   // 50px east of the boss: clear of the boss (30+13 < 50) but within
@@ -2915,6 +2974,7 @@ test('enemies after a lethal contact do not move on the death step', () => {
   const g = new Game(97); g.startGame(); g.spawnQueue = [];
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.tetherCd = 99; // hold Lantern Tether: its pull would move the far enemy
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const far = { type: 'shade', x: g.player.x + 200, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };

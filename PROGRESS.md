@@ -210,6 +210,16 @@ with no meta bonuses.
   the same cost, cooldown, damage and knockback. No stack means the
   original 70px splash; no RNG change; the splash flash still draws at
   the base radius.
+- Lantern Tether, a new auto-attack (iteration 152, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no flare,
+  lash or sunfall fired this step), when at least two living enemies
+  are within `TETHER_RANGE` (190), it pulls each toward the player by
+  up to `TETHER_PULL` (42px), stopping `TETHER_GAP` (4px) short of touch
+  range so the pull itself never causes a contact hit, for
+  `TETHER_COST` (6) on a 4 s `tetherCd`. No damage, so no acolyte-shield
+  interaction; no manual key, no RNG draw. HUD chip mirrors the gate; a
+  range ring draws after the darkness while playing; a distinct
+  `tether` audio cue.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

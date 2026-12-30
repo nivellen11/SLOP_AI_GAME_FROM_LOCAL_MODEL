@@ -6983,3 +6983,45 @@ Append-only history. Newest entries at the bottom.
   verification claimed: headless only; no render change.
 - **Remaining limitations:** Splash-radius balance is unprobed by
   human playtest; widened splashes still draw the base-radius flash.
+
+## Iteration 152 - Lantern Tether, positioning auto-attack - 2026-12-30
+- **Selected improvement:** Lantern Tether, a new auto-attack continuing
+  the P0b attack-expansion direction past L-056-L-059, after every
+  existing damage attack had gained a boon evolution.
+- **Reason:** Every auto-attack dealt damage; none repositioned enemies.
+  Tether is the first positioning attack: it gathers a crowd toward
+  the player between pulses to set up the next pulse/Flare, without
+  dealing damage or causing a contact hit.
+- **Changes implemented:**
+  - `src/game/constants.js`: `TETHER_COST` 6, `TETHER_COOLDOWN` 4,
+    `TETHER_RANGE` 190, `TETHER_PULL` 42, `TETHER_GAP` 4, `TETHER_MIN` 2,
+    `TETHER_FLASH_DURATION` 0.25.
+  - `src/game/game.js`: `tetherCd` on the player and a `tetherFlash`
+    timer, both decremented in `update()`; `doTether()` fires only on a
+    pulse-on-cooldown step where no flare/lash fired, pulls each living
+    enemy within range by up to `TETHER_PULL` but never closer than
+    `TETHER_GAP` beyond touch range, clamps pulled positions to the
+    arena, and emits `tether` with the pulled count. No damage, no RNG
+    draw, no acolyte-shield interaction.
+  - Presentation: `tether-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a range ring drawn after the
+    darkness only while playing (`src/render.js`), and a distinct
+    `tether` audio cue (`src/audio.js`).
+  - Tests: three game tests pin the pull (full pull vs out-of-range
+    miss, cost/cooldown/flash/event), the touch-gap stop for a close
+    enemy, and the pulse-ready/cooldown/charge/range/alone gates. Four
+    pre-existing separation/contact tests now hold `tetherCd` alongside
+    their existing pulse/flare holds, as isolation tests do for each
+    new auto-attack.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/main.test.mjs tests/audio.test.mjs tests/render.test.mjs`
+  (280/280); full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 348/348, `VERIFY OK`. No visual
+  verification claimed: headless only; the ring is pinned by code
+  inspection, not inspected in a browser.
+- **Remaining limitations:** Tether has no boon evolution yet; pull
+  strength/range balance is unprobed by human playtest.

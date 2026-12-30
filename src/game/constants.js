@@ -215,6 +215,20 @@ export const SUNFALL_DAMAGE = 2;
 export const SUNFALL_KNOCKBACK = 22;
 export const SUNFALL_FLASH_DURATION = 0.22; // render.js splash flash value
 
+// Lantern Tether: a positioning auto-attack fired between pulses (pulse
+// on cooldown, no Flare/Lash/Sunfall fired this step) when at least
+// TETHER_MIN living enemies are within TETHER_RANGE. It pulls each such
+// enemy TETHER_PULL px toward the player, stopping TETHER_GAP px short
+// of touch range so the pull itself never causes a contact hit. No
+// damage, so no acolyte-shield interaction and no RNG draw.
+export const TETHER_COST = 6;
+export const TETHER_COOLDOWN = 4;
+export const TETHER_RANGE = 190;
+export const TETHER_PULL = 42;
+export const TETHER_GAP = 4;
+export const TETHER_MIN = 2;
+export const TETHER_FLASH_DURATION = 0.25; // render.js ring flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

@@ -11,6 +11,7 @@ import {
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
+  TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_PULL, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -105,6 +106,7 @@ export class Game {
     this.lanceFlash = 0; // Radiant Lance beam flash (render only, decays in update())
     this.sunfallFlash = 0; // Sunfall splash flash (render only, decays in update())
     this.sunfallX = 0; this.sunfallY = 0; // centre of the last Sunfall blast
+    this.tetherFlash = 0; // Lantern Tether ring flash (render only, decays in update())
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
@@ -117,7 +119,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -972,6 +974,36 @@ export class Game {
     return true;
   }
 
+  // Lantern Tether: a positioning auto-attack fired between pulses when
+  // at least TETHER_MIN living enemies are within TETHER_RANGE. Each
+  // pulled enemy moves toward the player by at most TETHER_PULL, and
+  // never closer than TETHER_GAP beyond touch range, so the pull itself
+  // cannot cause a contact hit. No damage: no acolyte-shield check, no
+  // death-step guards, no RNG draw. Returns false without consuming
+  // charge or cooldown when the gate fails.
+  doTether() {
+    const p = this.player;
+    if (p.tetherCd > 0 || p.pulseCd <= 0 || p.charge < TETHER_COST) return false;
+    const inRange = this.enemies.filter((e) => !e.dead && dist(e, p) <= TETHER_RANGE + e.radius);
+    if (inRange.length < TETHER_MIN) return false;
+    p.charge -= TETHER_COST;
+    p.tetherCd = TETHER_COOLDOWN;
+    this.tetherFlash = TETHER_FLASH_DURATION;
+    let pulled = 0;
+    for (const e of inRange) {
+      const d = dist(e, p);
+      const step = Math.min(TETHER_PULL, d - (e.radius + p.radius) - TETHER_GAP);
+      if (d <= 0 || step <= 0) continue;
+      e.x -= ((e.x - p.x) / d) * step;
+      e.y -= ((e.y - p.y) / d) * step;
+      e.x = clamp(e.x, e.radius, ARENA_W - e.radius);
+      e.y = clamp(e.y, e.radius, ARENA_H - e.radius);
+      pulled++;
+    }
+    this.emit('tether', { pulled });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1014,10 +1046,12 @@ export class Game {
     p.reprisalCd = Math.max(0, p.reprisalCd - dt);
     p.lanceCd = Math.max(0, p.lanceCd - dt);
     p.sunfallCd = Math.max(0, p.sunfallCd - dt);
+    p.tetherCd = Math.max(0, p.tetherCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
     this.sunfallFlash = Math.max(0, this.sunfallFlash - dt);
+    this.tetherFlash = Math.max(0, this.tetherFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1173,6 +1207,13 @@ export class Game {
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }
+
+    // Lantern Tether fills the positioning gap between pulses: only
+    // while the pulse is on cooldown and no flare/lash fired this step
+    // (Sunfall may or may not have fired; tether rechecks its own
+    // cooldown/charge/min-count gates). It deals no damage, so no
+    // death-step guard is needed after it.
+    if (!pulsed && !flared && !lashed && p.pulseCd > 0) this.doTether();
 
     // Chain Spark fills the just-outside-pulse-radius gap (roadmap
     // L-058): it fires only on a pulse-ready step where no pulse fired
