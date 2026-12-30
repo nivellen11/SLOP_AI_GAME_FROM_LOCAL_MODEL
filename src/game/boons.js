@@ -48,6 +48,7 @@ export const BOONS = [
   { id: 'sunpincer',    icon: '◃', name: 'Sunpincer',         desc: 'Ember Pincer cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunpincer' },
   { id: 'sundiamond',   icon: '◇', name: 'Sundiamond',        desc: 'Ember Diamond band range grows by 20px per stack.', rarity: 'epic', unlock: 'sundiamond' },
   { id: 'sunsquare',    icon: '▣', name: 'Sunsquare',         desc: 'Ember Square band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunsquare' },
+  { id: 'sunhex',       icon: '⬡', name: 'Sunhex',            desc: 'Ember Hex band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunhex' },
 ];
 
 export function boonById(id) {

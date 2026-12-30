@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat') && !fresh.includes('sunpiercer') && !fresh.includes('sunburst') && !fresh.includes('counterflare') && !fresh.includes('sunlance') && !fresh.includes('sunshower') && !fresh.includes('suntether') && !fresh.includes('sunsnipe') && !fresh.includes('sunjavelin') && !fresh.includes('sunring') && !fresh.includes('suncross') && !fresh.includes('sunbackdraft') && !fresh.includes('sunflank') && !fresh.includes('sunarc') && !fresh.includes('sunx') && !fresh.includes('sunenvelop') && !fresh.includes('sunbreaker') && !fresh.includes('sunfarfall') && !fresh.includes('sunscour') && !fresh.includes('suntail') && !fresh.includes('sunwake') && !fresh.includes('sunpincer') && !fresh.includes('sundiamond') && !fresh.includes('sunsquare'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat') && !fresh.includes('sunpiercer') && !fresh.includes('sunburst') && !fresh.includes('counterflare') && !fresh.includes('sunlance') && !fresh.includes('sunshower') && !fresh.includes('suntether') && !fresh.includes('sunsnipe') && !fresh.includes('sunjavelin') && !fresh.includes('sunring') && !fresh.includes('suncross') && !fresh.includes('sunbackdraft') && !fresh.includes('sunflank') && !fresh.includes('sunarc') && !fresh.includes('sunx') && !fresh.includes('sunenvelop') && !fresh.includes('sunbreaker') && !fresh.includes('sunfarfall') && !fresh.includes('sunscour') && !fresh.includes('suntail') && !fresh.includes('sunwake') && !fresh.includes('sunpincer') && !fresh.includes('sundiamond') && !fresh.includes('sunsquare') && !fresh.includes('sunhex'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat'], ['sunpiercer', 'sunpiercer'], ['sunburst', 'sunburst'], ['counterflare', 'counterflare'], ['sunlance', 'sunlance'], ['sunshower', 'sunshower'], ['suntether', 'suntether'], ['sunsnipe', 'sunsnipe'], ['sunjavelin', 'sunjavelin'], ['sunring', 'sunring'], ['suncross', 'suncross'], ['sunbackdraft', 'sunbackdraft'], ['sunflank', 'sunflank'], ['sunarc', 'sunarc'], ['sunx', 'sunx'], ['sunenvelop', 'sunenvelop'], ['sunbreaker', 'sunbreaker'], ['sunfarfall', 'sunfarfall'], ['sunscour', 'sunscour'], ['suntail', 'suntail'], ['sunwake', 'sunwake'], ['sunpincer', 'sunpincer'], ['sundiamond', 'sundiamond'], ['sunsquare', 'sunsquare']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat'], ['sunpiercer', 'sunpiercer'], ['sunburst', 'sunburst'], ['counterflare', 'counterflare'], ['sunlance', 'sunlance'], ['sunshower', 'sunshower'], ['suntether', 'suntether'], ['sunsnipe', 'sunsnipe'], ['sunjavelin', 'sunjavelin'], ['sunring', 'sunring'], ['suncross', 'suncross'], ['sunbackdraft', 'sunbackdraft'], ['sunflank', 'sunflank'], ['sunarc', 'sunarc'], ['sunx', 'sunx'], ['sunenvelop', 'sunenvelop'], ['sunbreaker', 'sunbreaker'], ['sunfarfall', 'sunfarfall'], ['sunscour', 'sunscour'], ['suntail', 'suntail'], ['sunwake', 'sunwake'], ['sunpincer', 'sunpincer'], ['sundiamond', 'sundiamond'], ['sunsquare', 'sunsquare'], ['sunhex', 'sunhex']]);
 });
 
 test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
@@ -1779,6 +1779,36 @@ test('Ember Hex waits while the pulse is ready, on cooldown, below HEX_COST, or 
   g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 230, 0), mk(g, -230, 0));
   g.update(1 / 60, {});
   assert.equal(g.player.hexCd, 0, 'hex waits when the pair is beyond HEX_RANGE');
+});
+
+test('Sunhex: each stack extends the Ember Hex band', () => {
+  const setup = (stacks) => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 1;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99;
+    if (stacks > 0) g.boonCounts['sunhex'] = stacks;
+    const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    // Cardinal distance 210: beyond the base 190 band (+radius) but
+    // inside one stack (210) on the cardinal axes.
+    const east = mk(210, 0), north = mk(0, -210);
+    g.enemies.push(east, north);
+    return { g, east, north };
+  };
+  let { g, east, north } = setup(0);
+  assert.equal(g.derivedStats().hexRange, HEX_RANGE, 'no stack: base band range');
+  g.update(1 / 60, {});
+  assert.equal(g.player.hexCd, 0, 'hex waits: pair sits beyond the base band');
+  assert.equal(east.hp, 99, 'out-of-band enemy untouched without Sunhex');
+  assert.equal(north.hp, 99, 'out-of-band enemy untouched without Sunhex');
+  ({ g, east, north } = setup(1));
+  assert.equal(g.derivedStats().hexRange, HEX_RANGE + HEX_RANGE_PER_STACK, 'one stack extends the band');
+  g.update(1 / 60, {});
+  assert.equal(g.player.hexCd, HEX_COOLDOWN, 'hex fires inside the extended band');
+  assert.equal(east.hp, 99 - HEX_DAMAGE, 'east enemy inside the extended band takes HEX_DAMAGE');
+  assert.equal(north.hp, 99 - HEX_DAMAGE, 'north enemy inside the extended band takes HEX_DAMAGE');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'hex' && ev.hit === 2), 'hex emits hit 2 with Sunhex');
+  ({ g } = setup(2));
+  assert.equal(g.derivedStats().hexRange, HEX_RANGE + 2 * HEX_RANGE_PER_STACK, 'band extends per stack');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {

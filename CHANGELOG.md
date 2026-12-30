@@ -8385,3 +8385,35 @@ Append-only history. Newest entries at the bottom.
   verification claimed: headless only.
 - **Remaining limitations:** Band balance is unprobed by human
   playtest; Sunhex evolution not yet implemented (pre-wired only).
+
+## Iteration 189 - Sunhex boon - Ember Hex evolution - 2026-12-30
+- **Selected improvement:** Sunhex, the Ember Hex evolution: a Hearth
+  🔥 30 Epic boon (one-time unlock) whose stacks extend the Hex band by
+  `HEX_RANGE_PER_STACK` (20px) via `derivedStats().hexRange`.
+- **Reason:** Iteration 188 reserved `HEX_RANGE_PER_STACK` for exactly
+  this evolution and pre-wired `doHex()` (and the render flash) to the
+  derived range; completing it finishes the attack/evolution pair
+  started last iteration with the smallest possible slice, on the
+  Sunsquare precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunhex` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunhex` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the range constant and the
+    `derivedStats()` wiring already existed from iteration 188.
+  - Tests: one Sunhex scaling case (0/1/2 stacks; a cardinal pair at
+    distance 210 fires only with a stack), fresh-pool and unlock-map
+    pins, meta unlock pins; sanitized-save fixtures gained
+    `'sunhex': 0` (and the all-maxed fixture `'sunhex': 99`);
+    Hearth card count 38 -> 39 and the vow-card index 36 -> 37.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunhex|Ember Hex|unlock-gated|Hearth|default save|corrupt saves"`
+  (11/11), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 403/403, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Band-extension balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.

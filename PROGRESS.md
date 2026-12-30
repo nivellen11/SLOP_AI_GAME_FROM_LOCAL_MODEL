@@ -468,6 +468,11 @@ with no meta bonuses.
   draws after the darkness while playing; a distinct `hex` audio cue.
   `HEX_RANGE_PER_STACK` and `derivedStats().hexRange` are pre-wired for a
   Sunhex evolution (next iteration).
+- Sunhex, the Ember Hex evolution (iteration 189): a Hearth 🔥 30 Epic
+  boon. Each stack extends the Hex band by `HEX_RANGE_PER_STACK` (20px,
+  `derivedStats().hexRange`), at the same cost, cooldown, damage and
+  knockback. No stack means the original 190px band; no RNG change; the
+  hexagon flash already draws at the derived range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the
