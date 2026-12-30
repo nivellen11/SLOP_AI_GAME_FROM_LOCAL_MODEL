@@ -3672,3 +3672,46 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 81 - HUD pause button for mouse-only players - 2026-12-30
+- **Selected improvement:** A pause button in the HUD, for mouse-only
+  players who had no way to pause mid-run.
+- **Reason:** Baseline was green (145/145) with no recorded known bugs.
+  Auditing presentation/input paths (including headless probes of the
+  reseed-on-restart and muted-before-unlock audio paths, both guarded by
+  design) found a real usability gap rather than a simulation defect:
+  pause was P/Esc only and the HUD had `pointer-events: none`, so a
+  mouse-only player could not pause at all during play. No simulation,
+  tuning, or balance behaviour changed. Note: the loop prompt said
+  "iteration 79", but the changelog/git history was already at
+  iteration 80, so this entry continues the sequence as 81.
+- **Changes implemented:**
+  - `index.html`: `pause-btn` in the HUD; `styles.css` gives it
+    `pointer-events: auto` (the HUD's only interactive element).
+  - `src/main.js`: the click handler pauses only (guarded on `playing`,
+    so a stray click cannot resume), drops queued pulse/dash presses,
+    blurs the focused button, and unlocks audio — mirroring the other
+    transitions into/out of `playing`.
+  - One new test in `tests/main.test.mjs` (145 -> 146 total) driving
+    the real handler: it pauses and shows the pause overlay, blurs the
+    focused button, does not resume on a second click, and the Resume
+    button still restores play. Docs updated (`PROGRESS.md`, `GAME_DESIGN.md`).
+- **Files affected:** `index.html`, `styles.css`, `src/main.js`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `GAME_DESIGN.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (145/145); `npm run check` and `node --test tests/main.test.mjs`
+  after (19/19); full `npm run verify` after. No balance probe: the
+  simulation is untouched, only HUD pause handling.
+- **Verification results:** Pass, 146/146 (syntax check + full suite
+  incl. the 180-second headless smoke test). Presentation only; the
+  simulation is untouched. No browser is available, so the button was
+  not visually inspected in a real browser; its state behaviour is
+  pinned headlessly through the real handler. No visual quality is
+  claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

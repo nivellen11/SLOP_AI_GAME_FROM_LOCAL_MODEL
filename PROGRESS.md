@@ -7,7 +7,8 @@ divisible by 10 and by a Pyre on waves divisible by 15) → 1-of-3 boon
 choice between waves → game over with score/best
 stats. Lantern charge drains constantly; braziers in the corners and
 embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
-enemies it passes through. Pause (P/Esc), mute (M), persistent best
+enemies it passes through. Pause (P/Esc or the HUD pause button), mute
+(M), persistent best
 score, best wave, and settings.
 
 ## Implemented
@@ -18,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 145 automated tests (97 game + 8 input-queue + 18 render + 18 main/overlay
+- 146 automated tests (97 game + 8 input-queue + 18 render + 19 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -356,6 +357,12 @@ score, best wave, and settings.
   guaranteed on a tab switch, and a stopped `requestAnimationFrame`
   only delays the simulation), so the player never returns instantly
   into a live field with a stuck key. Simulation untouched.
+- The HUD has a pause button for mouse-only players: pause was P/Esc only
+  and the HUD had `pointer-events: none`, so a mouse player could not
+  pause mid-run. The button (the HUD's only interactive element) pauses
+  only — resuming stays with the Resume button / P / Esc — and drops
+  queued pulse/dash presses and focus like the other transitions into
+  and out of `playing`.
 - Each browser run gets a fresh RNG seed: `Game.startGame(seed)` reseeds
   when a seed is supplied (omitting it keeps the construction seed, so
   headless tests stay reproducible), and `main.js` passes a new seed on

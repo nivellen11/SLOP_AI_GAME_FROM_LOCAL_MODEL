@@ -281,6 +281,19 @@ $('resume-btn').addEventListener('click', () => {
   if (game.state === 'paused') input.consumeActions();
   game.resume(); showOverlay(null);
 });
+$('pause-btn').addEventListener('click', () => {
+  // HUD pause parity for mouse-only players (pause was P/Esc only): the
+  // HUD is pointer-events:none except for this button, and the pause
+  // overlay covers the stage once shown. Pause only — resuming stays with
+  // the Resume button / P / Esc, so a stray click cannot resume a paused
+  // run. Drop queued pulse/dash presses and blur, as on other transitions
+  // into/out of 'playing'.
+  if (game.state !== 'playing') return;
+  input.consumeActions();
+  document.activeElement?.blur?.();
+  audio.unlock();
+  togglePause();
+});
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
 $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
 els.muteBtn.addEventListener('click', () => {

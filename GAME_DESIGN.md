@@ -77,4 +77,5 @@ persist in `localStorage`.
 
 ## Current gameplay systems
 Menu / playing / paused / boon / game-over states; fixed 60 Hz simulation;
-synthesized WebAudio SFX; screen shake (toggleable); mute (M).
+synthesized WebAudio SFX; screen shake (toggleable); mute (M); pause via
+P/Esc or the HUD pause button.

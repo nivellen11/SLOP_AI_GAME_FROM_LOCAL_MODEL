@@ -537,3 +537,23 @@ test('numpad Enter starts a run like top-row Enter, and neither restarts mid-run
   assert.equal(game.state, 'playing', 'top-row Enter still starts a run');
   assert.equal(game.wave, 1, 'top-row Enter started a fresh run');
 });
+
+test('HUD pause button pauses a run in play, and only pauses', () => {
+  // Pause was P/Esc only and the HUD had pointer-events:none, so a
+  // mouse-only player could not pause mid-run. The HUD pause button must
+  // pause (showing the pause overlay), must not resume when clicked again
+  // while paused, and must blur the focused button like the other
+  // transitions into/out of 'playing'.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  const fakeBtn = { blurred: false, blur() { this.blurred = true; } };
+  globalThis.document.activeElement = fakeBtn;
+  byId.get('pause-btn')._handlers.click();
+  assert.equal(game.state, 'paused', 'pause button pauses a run in play');
+  assert.equal(fakeBtn.blurred, true, 'pause button blurs the focused button');
+  assert.ok(!byId.get('pause').classList.contains('hidden'), 'pause overlay shown');
+  byId.get('pause-btn')._handlers.click();
+  assert.equal(game.state, 'paused', 'pause button does not resume a paused run');
+  globalThis.document.activeElement = undefined;
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'Resume button still restores play');
+});
