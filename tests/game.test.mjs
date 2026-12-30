@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE, RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION, CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION, BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION, FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE, RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION, CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION, BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION, FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION, ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -836,7 +836,7 @@ test('Suncross: each stack widens the Ember Cross arms', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.arcCd = 99;
     if (stacks > 0) g.boonCounts['suncross'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // One enemy on the axis, one 2px beyond the base half-width reach.
@@ -981,6 +981,47 @@ test('Sunflank: each stack widens the Ember Flank side cones', () => {
   stacked.update(1 / 60, {});
   assert.equal(stacked.enemies[0].hp, 99 - FLANK_DAMAGE, 'side-axis enemy still hit');
   assert.equal(stacked.enemies[1].hp, 99 - FLANK_DAMAGE, 'widened cone reaches the wide side enemy');
+});
+
+test('Ember Arc hits front-arc enemies beyond the pulse, sparing wide, close, rear and far enemies', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99;
+  // lastDx/lastDy default to east, so the arc faces east.
+  const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const front = mk(170, 0), frontWide = mk(120, 90), wide = mk(90, 140), close = mk(100, 0), rear = mk(-170, 0), far = mk(ARC_RANGE + 40, 0);
+  g.enemies.push(front, frontWide, wide, close, rear, far);
+  g.update(1 / 60, {});
+  assert.equal(g.player.arcCd, ARC_COOLDOWN, 'arc sets its cooldown');
+  assert.ok(g.player.charge <= 100 - ARC_COST, 'arc spends ARC_COST');
+  assert.equal(g.arcFlash, ARC_FLASH_DURATION, 'arc sets its flash');
+  assert.equal(front.hp, 99 - ARC_DAMAGE, 'front-arc enemy hit');
+  assert.ok(front.x > g.player.x + 170, 'front enemy knocked away from the player');
+  assert.equal(frontWide.hp, 99 - ARC_DAMAGE, 'enemy inside the arc angle hit');
+  assert.equal(wide.hp, 99, 'enemy outside the arc angle spared');
+  assert.equal(close.hp, 99, 'enemy inside the pulse radius spared');
+  assert.equal(rear.hp, 99, 'rear enemy spared');
+  assert.equal(far.hp, 99, 'enemy beyond ARC_RANGE untouched');
+  const arcEv = g.drainEvents().find((ev) => ev.type === 'arc');
+  assert.equal(arcEv?.hit, 2, 'arc reports both front-arc hits');
+});
+
+test('Ember Arc waits while the pulse is ready, on cooldown, below ARC_COST, or fewer than ARC_MIN crowd the arc', () => {
+  const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; return g; };
+  let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 170), mk(g, 190));
+  g.update(1 / 60, {});
+  assert.equal(g.player.arcCd, 0, 'arc waits while the pulse is ready');
+  g = fresh(); g.player.pulseCd = 1; g.player.arcCd = 1; g.enemies.push(mk(g, 170), mk(g, 190));
+  g.update(1 / 60, {});
+  assert.equal(g.player.arcCd, 1 - 1 / 60, 'arc waits on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = ARC_COST - 1; g.enemies.push(mk(g, 170), mk(g, 190));
+  g.update(1 / 60, {});
+  assert.equal(g.player.arcCd, 0, 'arc waits below ARC_COST');
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 170)); // one arc enemy, below ARC_MIN
+  g.update(1 / 60, {});
+  assert.equal(g.player.arcCd, 0, 'arc waits when fewer than ARC_MIN crowd the arc');
+  assert.equal(g.enemies[0].hp, 99, 'lone arc enemy untouched');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {

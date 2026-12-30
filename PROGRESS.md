@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 367 automated tests (196 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 369 automated tests (198 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -261,6 +261,18 @@ with no meta bonuses.
   at the same cost, cooldown, damage and knockback. No stack means the
   original 0.55 rad cones; no RNG change; the wedge flashes now draw at
   the widened angle.
+- Ember Arc, a new auto-attack (iteration 166, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it sweeps a forward annular sector along
+  the last movement direction (`lastDx`/`lastDy`, initially east) beyond
+  the pulse radius out to `ARC_RANGE` (200) within `ARC_HALF_ANGLE`
+  (0.85 rad) when at least `ARC_MIN` (2) living enemies crowd it —
+  `ARC_DAMAGE` 2 with radial knockback 24, cost 7, 4 s `arcCd`. A front
+  arc combines the Ring's range band with Flare's facing, excluding
+  close range (pulse) and rear/sides (Backdraft/Flank); ignores the
+  acolyte shield like Flare and Spark. No manual key, no RNG draw. HUD
+  chip mirrors the gate; a sector flash draws after the darkness while
+  playing; a distinct `arc` audio cue. No evolution yet.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

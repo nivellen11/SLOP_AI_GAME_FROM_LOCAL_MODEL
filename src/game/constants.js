@@ -332,6 +332,23 @@ export const FLANK_DAMAGE = 2;
 export const FLANK_KNOCKBACK = 24;
 export const FLANK_FLASH_DURATION = 0.22; // render.js flank flash value
 
+// Ember Arc auto-attack (P0b direction, iteration 166): a forward
+// annular sector, fired between pulses (pulse on cooldown, no earlier
+// auto-attack fired this step). Unlike the forward Flare cone it covers
+// only beyond the pulse radius out to ARC_RANGE, and unlike the full
+// Radiant Ring annulus it faces only along the last movement direction
+// within ARC_HALF_ANGLE; it fires only when at least ARC_MIN living
+// enemies crowd that front arc. Not pulse-family: acolyte-shielded
+// enemies take it like Flare and Spark. No RNG draw.
+export const ARC_COST = 7;
+export const ARC_COOLDOWN = 4;
+export const ARC_RANGE = 200;
+export const ARC_HALF_ANGLE = 0.85;
+export const ARC_MIN = 2;
+export const ARC_DAMAGE = 2;
+export const ARC_KNOCKBACK = 24;
+export const ARC_FLASH_DURATION = 0.22; // render.js arc flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

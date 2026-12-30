@@ -7507,3 +7507,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Half-angle balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 166 - Ember Arc forward-arc auto-attack - 2026-12-30
+- **Selected improvement:** Ember Arc, a new auto-attack between
+  pulses: a forward annular sector along the last movement direction
+  beyond the pulse radius out to `ARC_RANGE` 200 within
+  `ARC_HALF_ANGLE` 0.85 rad, firing when at least `ARC_MIN` 2 living
+  enemies crowd it (damage 2, knockback 24, cost 7, 4 s cooldown).
+- **Reason:** After iteration 165 every auto-attack had an evolution,
+  so the standing P0b direction called for a new attack shape. The
+  front arc combines the Ring's range band with Flare's facing while
+  excluding pulse range and rear/sides, which Backdraft and Flank
+  already cover.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ARC_COST`/`ARC_COOLDOWN`/`ARC_RANGE`/
+    `ARC_HALF_ANGLE`/`ARC_MIN`/`ARC_DAMAGE`/`ARC_KNOCKBACK`/
+    `ARC_FLASH_DURATION`.
+  - `src/game/game.js`: `doEmberArc()` (no RNG draw, no manual key,
+    stops mid-arc on a lethal bloom explosion), `arcCd` on the player,
+    cooldown/flash decay, and a last-in-chain call in `update()` after
+    Ember Flank, gated on every earlier auto-attack not having fired.
+    Render-only `arcFlash`/`arcDx`/`arcDy`.
+  - `src/render.js`: forward-sector flash after the darkness while
+    playing. `src/audio.js`: distinct `arc` cue. `src/main.js` +
+    `index.html`: `arc-cd` HUD chip mirroring the gate.
+  - Tests: two game tests (hit/sparing geometry, cooldown/charge/
+    pulse-ready/minimum gates). The Suncross test setup now disables
+    `arcCd`, since the off-arm enemy legitimately falls inside the
+    new front arc.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (198/198), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 369/369, `VERIFY OK`. No visual
+  verification claimed: headless only; the sector flash is pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Arc has no boon evolution yet; range,
+  half-angle, cost and cooldown balance are unprobed by human
+  playtest.

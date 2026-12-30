@@ -128,6 +128,9 @@ export class AudioEngine {
       // Ember Flank: a two-sided sideways sweep, distinct from the
       // backward backdraft whoosh.
       case 'flank': this.tone(520, 980, 0.15, 'sine', 0.3); break;
+      // Ember Arc: a forward sweep, distinct from the sideways flank
+      // sweep and the backward backdraft whoosh.
+      case 'arc': this.tone(760, 1400, 0.14, 'triangle', 0.3); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
