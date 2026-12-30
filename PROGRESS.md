@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 114 automated tests (85 game + 8 input-queue + 13 render + 8 main/overlay
+- 115 automated tests (85 game + 8 input-queue + 13 render + 9 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -32,7 +32,10 @@ score and settings.
 - Pulse/dash presses are queued as simulation actions, not frame-level
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared
-  by the per-frame `consume()` before any `update()` could see it.
+  by the per-frame `consume()` before any `update()` could see it. A press
+  queued while not playing is also dropped before the fixed-step loop
+  when a frame transitions into `playing` (Enter, P/Esc, or a boon
+  digit), so it cannot fire on the first step of the new state.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.

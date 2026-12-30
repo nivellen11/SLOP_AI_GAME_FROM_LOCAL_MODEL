@@ -2514,3 +2514,47 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 57 — Queued actions dropped on a same-frame transition into play — 2026-12-30
+- **Selected improvement:** `frame()` now calls `input.consumeActions()`
+  before the fixed-step loop when the frame itself transitions into
+  `playing` (Enter, P/Esc, or a boon digit), closing a hole in the
+  iteration-14 stale-press guard.
+- **Reason:** Baseline was green (114/114) with no recorded known bugs.
+  Auditing `main.js` found that the post-loop `consumeActions()` guard
+  only ran when the state was *still* not playing after the loop, so a
+  pulse/dash queued while not playing in the same frame as a transition
+  (e.g. Space tapped on the boon screen alongside Digit1) was consumed
+  by `takeAction()` on the first step of the new wave — spending pulse
+  charge and setting the cooldown before the player had acted. A new
+  test confirmed it before the fix (`pulseCd` set, charge spent).
+- **Changes implemented:**
+  - `src/main.js`: snapshot `wasPlaying` at frame entry; if the frame
+    entered `playing`, drop queued actions before stepping. Presses
+    queued while already playing are untouched, as are the existing
+    post-loop guard and the pause/boon clearing. No simulation, tuning,
+    or balance behaviour changed.
+  - One new test in `tests/main.test.mjs` (114 → 115 total) driving the
+    real `frame()` loop: a Space queued with Digit1 on the boon screen
+    starts the next wave with `pulseCd === 0` and charge intact.
+    Verified to fail before the fix (8 pass / 1 fail in
+    `tests/main.test.mjs`) and pass after.
+  - Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (114/114); `node --test tests/main.test.mjs` before the fix (1 fail)
+  and after (9/9); full `npm run verify` after. No balance probe:
+  presentation/input only, the simulation is untouched.
+- **Verification results:** Pass, 115/115 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so real keyboard timing was not exercised in a browser; the guard is
+  pinned headlessly through the real `frame()` path. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

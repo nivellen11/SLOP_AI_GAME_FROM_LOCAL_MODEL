@@ -164,6 +164,7 @@ function updateHUD() {
 export function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
+  const wasPlaying = game.state === 'playing';
 
   if (input.wasPressed('KeyM')) {
     settings.muted = !settings.muted;
@@ -184,6 +185,13 @@ export function frame(now) {
     }
   }
 
+  if (!wasPlaying && game.state === 'playing') {
+    // This frame entered 'playing' via Enter, P/Esc, or a boon digit, so a
+    // pulse/dash queued while not playing (arriving in the same frame as
+    // the transition) must not fire on the first step: the guard below
+    // only runs after the loop, too late once the state has changed.
+    input.consumeActions();
+  }
   if (game.state === 'playing') {
     accumulator += dt;
     while (accumulator >= STEP) {

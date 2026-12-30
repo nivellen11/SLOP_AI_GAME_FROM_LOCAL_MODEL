@@ -170,6 +170,34 @@ test('boss HUD shows live boss HP and clears when no boss is alive', () => {
   }
 });
 
+test('a pulse queued while choosing a boon does not fire on the first step of the next wave', () => {
+  // Regression pin: a Space press queued while state is 'boon', paired with
+  // a Digit1 press between frames, transitions to 'playing' inside frame()
+  // *before* the fixed-step loop — so the end-of-frame consumeActions()
+  // guard never saw the press as stale, and takeAction() fired it on the
+  // first step of the new wave. Presses queued while not playing must be
+  // dropped before the loop, like presses while paused (iteration 14).
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon');
+  const waveBefore = game.wave;
+  game.player.charge = 100;
+  game.player.pulseCd = 0;
+  const keydown = (code) => windowHandlers.keydown({ code, preventDefault() {} });
+  const keyup = (code) => windowHandlers.keyup({ code });
+  keydown('Space');
+  keydown('Digit1');
+  keyup('Space');
+  keyup('Digit1');
+  drive(2);
+  assert.equal(game.state, 'playing', 'boon choice starts the next wave');
+  assert.equal(game.wave, waveBefore + 1);
+  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step');
+  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+});
+
 test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   const pulseEl = byId.get('pulse-cd');
