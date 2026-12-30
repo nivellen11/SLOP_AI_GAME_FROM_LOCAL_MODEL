@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
@@ -527,6 +527,16 @@ function updateHUD() {
       ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
       : 'Pulse ready';
   els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
+  // Mirror the auto-flare gate (roadmap L-056): flare needs its own
+  // cooldown, the pulse on cooldown, and FLARE_COST charge. It fires on
+  // its own into a cluster — no key to press.
+  els.flareCd.textContent = p.flareCd > 0
+    ? `Flare ${p.flareCd.toFixed(1)}s`
+    : p.pulseCd <= 0
+      ? 'Flare armed'
+      : p.charge < FLARE_COST
+        ? `Flare needs ${Math.ceil(FLARE_COST - p.charge)}% more light`
+        : 'Flare ready';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
   // boss is outside the lantern, leaving no always-visible progress

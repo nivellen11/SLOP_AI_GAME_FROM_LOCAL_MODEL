@@ -15,6 +15,18 @@ export const PULSE_COOLDOWN = 2.2;
 export const PULSE_RADIUS = 130;
 export const PULSE_DAMAGE = 3;
 
+// Flare (roadmap L-056): a cone auto-fired into the densest pair of
+// enemies within range, only while the pulse is on cooldown, so it fills
+// the gap between pulses instead of competing with them. Requires at
+// least two enemies in range; the cone aims at the midpoint of the
+// closest pair and hits enemies within FLARE_HALF_ANGLE of that axis.
+export const FLARE_COST = 8;
+export const FLARE_COOLDOWN = 3.2;
+export const FLARE_RANGE = 190;
+export const FLARE_DAMAGE = 2;
+export const FLARE_KNOCKBACK = 20;
+export const FLARE_HALF_ANGLE = 0.52; // radians either side of the cone axis
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

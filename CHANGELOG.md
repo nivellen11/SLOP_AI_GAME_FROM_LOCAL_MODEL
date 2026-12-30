@@ -5614,3 +5614,41 @@ Append-only history. Newest entries at the bottom.
   untouched and uncommitted except the files above. Dash-only-streak
   achievement and L-056+ attack build-out remain open; human feel
   unvalidated.
+
+## Iteration 115 - Flare auto-ability (roadmap L-056) - 2026-12-30
+- **Selected improvement:** First new auto-ability: Flare, a cone fired
+  into the densest enemy cluster between pulses.
+- **Reason:** Standing direction (2026-12-30) and P0b order: L-056 is
+  next after L-009. Pulse is radial AoE; a cone into the closest pair
+  changes targeting (cluster-seeking, directional) without a manual key.
+- **Changes implemented:**
+  - `src/game/constants.js`: `FLARE_COST` 8, `FLARE_COOLDOWN` 3.2,
+    `FLARE_RANGE` 190, `FLARE_DAMAGE` 2, `FLARE_KNOCKBACK` 20,
+    `FLARE_HALF_ANGLE` 0.52 rad.
+  - `src/game/game.js`: `player.flareCd` (reset, decremented in
+    `update()`); `doFlare()` aims at the midpoint of the closest living
+    pair within range (deterministic, first-pair tie-break, no RNG),
+    damages enemies inside range and cone, emits `flare {hit}`; gated
+    on charge, `flareCd`, and `pulseCd > 0`, plus a `!pulsed` guard so
+    a pulse fired this step never arms flare on the same step. Death
+    guards mirror the auto-pulse block. All 31 existing `pulseCd = 99`
+    isolation holds also set `flareCd = 99`.
+  - `src/main.js` + `index.html`: Flare HUD chip mirroring the gate
+    (countdown / "Flare armed" while pulse ready / charge shortfall).
+  - Tests: two pins — cone hits the closest pair only (lone enemy
+    untouched, `flare {hit:2}`), and no-fire cases (lone enemy, pulse
+    ready, flare on cooldown, below `FLARE_COST`).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test` game/main/ui (157/157); full
+  `npm run verify`.
+- **Verification results:** Pass, 262/262 (incl. the 180-second headless
+  smoke test / bot gate). No visual verification claimed: no rendered
+  output was inspected for this change; the flare cone has no
+  on-canvas telegraph yet (render dressing deferred to a later slice).
+- **Remaining limitations:** Flare has no visual cone/flash; it does
+  not crit and is not yet modified by any boon (L-057 territory).
+  Pre-existing uncommitted user changes were left untouched except
+  `index.html`, which already carried menu-text updates for L-009 and
+  needed the `flare-cd` span for `main.js` to run at all.

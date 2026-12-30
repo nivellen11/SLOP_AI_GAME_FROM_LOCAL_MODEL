@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 260 automated tests (110 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 262 automated tests (112 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -114,6 +114,15 @@ with no meta bonuses.
 - The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
   expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
   more light" instead of "Pulse ready (Space)".
+- Flare, the first new auto-ability (iteration 115, roadmap L-056): when
+  the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
+  least two living enemies are within `FLARE_RANGE` (190), the simulation
+  fires a cone (half-angle 0.52 rad) aimed at the midpoint of the closest
+  enemy pair, dealing `FLARE_DAMAGE` (2) with light knockback and setting
+  a 3.2 s `flareCd`. A pulse fired on the same step suppresses flare, so
+  a cluster never takes both together; no manual key, no RNG draw. The
+  HUD shows a Flare chip mirroring the gate ("Flare ready" / countdown /
+  "Flare armed" while the pulse is ready / charge shortfall).
 - Pulse auto-triggers in the simulation (iteration 114, roadmap L-009):
   `Game.update()` fires `doPulse()` when the cooldown is ready, charge is
   at least `PULSE_COST`, and a living enemy is within
@@ -878,8 +887,9 @@ Presentation only — simulation untouched; screenshot-verified
 before/after at 1000x760, with a real-browser bounding-box pin that
 the HUD bottom sits at/above the canvas top.
 L-009 (auto-trigger pulse, no Space activation) is done (iteration 114).
-Next: L-056–L-059 (P0b attack build-out: new auto-abilities and
-attack-changing upgrades/evolutions).
+L-056 (Flare cone into the densest pair, between pulses) is done
+(iteration 115). Next: L-057–L-059 (P0b attack build-out: attack-changing
+upgrades/evolutions and further auto-abilities).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

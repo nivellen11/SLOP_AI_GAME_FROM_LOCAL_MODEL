@@ -2,6 +2,7 @@ import {
   ARENA_W, ARENA_H, PLAYER_RADIUS, PLAYER_SPEED, PLAYER_MAX_HP,
   LANTERN_MAX, LANTERN_DRAIN_PER_SEC, LANTERN_BASE_RADIUS, LANTERN_RADIUS_PER_CHARGE,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
+  FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK, CONTACT_INVULN,
   CONTACT_TOUCH_CD,
   EMBER_CHARGE_VALUE, BRAZIER_RADIUS, BRAZIER_REGEN, MAGNET_BASE_RADIUS, ENEMY_TYPES,
@@ -70,7 +71,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
     };
   }
@@ -450,6 +451,45 @@ export class Game {
     return true;
   }
 
+  // Flare (roadmap L-056): auto-fired cone into the densest cluster.
+  // The caller (update()) gates on cooldown/charge/pulse-on-cooldown;
+  // here the trigger is rechecked and the cone aims at the midpoint of
+  // the closest pair of living enemies within FLARE_RANGE (ties keep
+  // the first pair scanned — deterministic, no RNG). Needs ≥2 targets:
+  // a lone enemy is the pulse's job. Returns false without consuming
+  // charge or cooldown when the gate or cluster check fails.
+  doFlare() {
+    const p = this.player;
+    if (p.flareCd > 0 || p.pulseCd <= 0 || p.charge < FLARE_COST) return false;
+    const inRange = this.enemies.filter((e) => !e.dead && dist(e, p) <= FLARE_RANGE + e.radius);
+    if (inRange.length < 2) return false;
+    let pair = null, pairDist = Infinity;
+    for (let i = 0; i < inRange.length; i++) {
+      for (let j = i + 1; j < inRange.length; j++) {
+        const d = dist(inRange[i], inRange[j]);
+        if (d < pairDist) { pairDist = d; pair = [inRange[i], inRange[j]]; }
+      }
+    }
+    const aimX = (pair[0].x + pair[1].x) / 2 - p.x;
+    const aimY = (pair[0].y + pair[1].y) / 2 - p.y;
+    const aimLen = Math.hypot(aimX, aimY) || 1;
+    p.charge -= FLARE_COST;
+    p.flareCd = FLARE_COOLDOWN;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-flare
+      const d = dist(e, p);
+      if (d > FLARE_RANGE + e.radius) continue;
+      const cos = d > 0 ? ((e.x - p.x) * aimX + (e.y - p.y) * aimY) / (d * aimLen) : 1;
+      if (Math.acos(clamp(cos, -1, 1)) > FLARE_HALF_ANGLE) continue;
+      hit++;
+      this.damageEnemy(e, FLARE_DAMAGE, e.x - p.x, e.y - p.y, FLARE_KNOCKBACK * this.derivedStats().knockbackMult);
+    }
+    this.emit('flare', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -485,6 +525,7 @@ export class Game {
 
     p.pulseCd = Math.max(0, p.pulseCd - dt);
     p.dashCd = Math.max(0, p.dashCd - dt);
+    p.flareCd = Math.max(0, p.flareCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
 
@@ -559,14 +600,30 @@ export class Game {
     // There is no manual pulse activation; doPulse() rechecks the
     // cooldown/charge gates. An input.pulse field, if a caller passes
     // one, is ignored.
+    let pulsed = false;
     if (p.pulseCd <= 0 && p.charge >= PULSE_COST
       && this.enemies.some((e) => !e.dead && dist(e, p) <= stats.pulseRadius + e.radius)) {
-      this.doPulse();
+      pulsed = this.doPulse();
     }
 
     if (this.state !== 'playing') {
       // An auto-pulse killed a bloom whose explosion ended the run: do not
       // refuel at a brazier or spawn the next queued enemy after death.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
+
+    // Flare fills the gap between pulses (roadmap L-056): it auto-fires
+    // only while the pulse is on cooldown, so a cluster never takes both
+    // on the same step and a pulse-ready step stays pulse-only. The
+    // `!pulsed` gate is what keeps a pulse fired this step from arming
+    // flare immediately (its cooldown is now > 0). doFlare() rechecks
+    // cooldown/charge and requires ≥2 enemies in range.
+    if (!pulsed) this.doFlare();
+
+    if (this.state !== 'playing') {
+      // A flare killed a bloom whose explosion ended the run: same
+      // stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }
