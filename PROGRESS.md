@@ -173,6 +173,14 @@ with no meta bonuses.
   a dashed gold halo ring in render, and a "Solar Halo awakens!"
   banner. No charge, cooldown, or RNG draw; below 3 stacks Thorn Glow
   is unchanged. (The roadmap brief called this evolution "Sunfire Halo".)
+- Relics v1 (roadmap L-018): Sunstone and Warding Bell as one-time
+  pickups on seeded edge midpoints (placement hashed from the run seed,
+  never drawing from the run RNG, so pinned streams are unchanged).
+  Touching a relic claims it for the run: Sunstone widens the pulse
+  radius by `SUNSTONE_PULSE_RADIUS_BONUS` (25), Warding Bell lengthens
+  post-hit invulnerability by `WARDING_BELL_INVULN_BONUS` (0.6 s). A
+  `relic` event drives a banner + chime, the relics draw before the
+  darkness, and the HUD shows a "Relic:" chip for owned pickups.
 - Synergies v1 (iteration 125, roadmap L-015): `SYNERGIES` data table in
   `src/game/boons.js` with `activeSynergies()`/`synergyCompletes()` helpers.
   Two live pairs via `derivedStats()`: Sun Aura (Thorn Glow + Wide Lantern,
@@ -1001,7 +1009,9 @@ Comet Heart (123) and Deep Coat (124). L-015 Synergies v1 is done
 done in stack form: Bright Pulse → Nova Heart at 3 stacks (burning
 ring per pulse, iteration 126) and Thorn Glow → Solar Halo at 3 stacks
 (burn reaches past the lantern, iteration 127); the Sunstone-relic
-gate waits on L-018 relics.
+gate was not retroactively applied, so both evolutions stay reachable
+in every run. L-018 Relics v1 is done: Sunstone and Warding Bell as
+seeded dark-corner pickups with HUD chip (this iteration).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

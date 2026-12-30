@@ -61,6 +61,20 @@ export const NOVA_RING_DPS = 2;
 export const NOVA_RING_DURATION = 1.2;
 export const NOVA_RING_WIDTH = 18; // render-only annulus band width
 
+// Relics v1 (roadmap L-018): two one-time pickups placed on dark edge
+// midpoints (away from the corner braziers and the centre spawn). Placement
+// is derived from the run seed with a separate hash, never from the run
+// RNG, so seeded spawn/boon streams are unchanged. Sunstone widens the
+// pulse; Warding Bell lengthens the invulnerability after a landed hit.
+export const RELIC_SPOTS = [
+  { x: 60, y: ARENA_H / 2 }, { x: ARENA_W - 60, y: ARENA_H / 2 },
+  { x: ARENA_W / 2, y: 60 }, { x: ARENA_W / 2, y: ARENA_H - 60 },
+];
+export const RELIC_IDS = ['sunstone', 'warding-bell'];
+export const SUNSTONE_PULSE_RADIUS_BONUS = 25;
+export const WARDING_BELL_INVULN_BONUS = 0.6;
+export const RELIC_PICKUP_RADIUS = 10; // plus PLAYER_RADIUS, like embers
+
 // Solar Halo evolution (roadmap L-017, second evolution): Thorn Glow
 // evolves at SOLAR_HALO_MIN_STACKS stacks - the passive burn reaches
 // SOLAR_HALO_RADIUS beyond the lantern radius at the normal thorn dps.

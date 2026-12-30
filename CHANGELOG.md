@@ -6109,3 +6109,41 @@ Append-only history. Newest entries at the bottom.
   strength is bounded by the sqrt-scaled thorn dps. Pre-existing
   uncommitted user changes were left untouched; only this iteration's
   files were staged.
+
+## Iteration 128 - Relics v1: Sunstone and Warding Bell (L-018) - 2026-12-30
+- **Selected improvement:** Two findable relics as dark-corner pickups.
+- **Reason:** L-018 is the next roadmap item after L-017; relics add
+  risk/reward exploration distinct from between-wave boon rolls, and
+  Sunstone was the deferred L-017 gate.
+- **Changes implemented:**
+  - `src/game/constants.js`: `RELIC_SPOTS` (edge midpoints, away from
+    braziers/centre), `RELIC_IDS`, `SUNSTONE_PULSE_RADIUS_BONUS` (25),
+    `WARDING_BELL_INVULN_BONUS` (0.6), `RELIC_PICKUP_RADIUS`.
+  - `src/game/game.js`: `placeRelics()` derives placement from the run
+    seed with a separate hash RNG (no `this.rng` draws, pinned streams
+    unchanged); touching a relic in the update loop claims it
+    (`ownedRelics`), emits `relic`, bursts particles. `derivedStats()`
+    widens `pulseRadius` with Sunstone; `hurtPlayer()` lengthens
+    invulnerability with Warding Bell.
+  - `src/render.js`: `drawRelic()` halo + diamond/bell body before the
+    darkness (straight segments only, so the brazier flame-curve pin
+    is unaffected).
+  - `src/main.js` + `index.html`: `relic` event banner, HUD "Relic:"
+    chip (`#relics` span). `src/audio.js`: `relic` chime.
+  - Tests: game (deterministic distinct placement, pickup + event,
+    Sunstone bonus, Bell invuln window); render (halo + diamond body).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/main.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+render+main+audio
+  (222/222, after fixing the bell-curve interaction); full
+  `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 289/289, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only.
+- **Remaining limitations:** Sunstone does not gate Nova Heart (both
+  evolutions stay reachable in every run, as before); relics are
+  placed once per run and do not respawn. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.

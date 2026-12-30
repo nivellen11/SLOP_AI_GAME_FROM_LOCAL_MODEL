@@ -142,6 +142,7 @@ export class Renderer {
       ctx.stroke();
       if (ctx.setLineDash) ctx.setLineDash([]);
     }
+    for (const r of game.relics ?? []) this.drawRelic(ctx, r);
     for (const e of game.embers) this.drawEmber(ctx, e);
     for (const e of game.enemies) this.drawEnemy(ctx, e, game);
     this.drawPlayer(ctx, game);
@@ -422,6 +423,36 @@ export class Renderer {
     ctx.fillStyle = '#ffcf6b';
     ctx.shadowColor = '#ffb347';
     ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Relics (L-018): a glowing diamond (Sunstone, gold) or bell shape
+  // (Warding Bell, silver-blue) with a soft halo, before the darkness so
+  // it reads as a findable object in the dark corners.
+  drawRelic(ctx, r) {
+    const sunstone = r.id === 'sunstone';
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius + 6, 0, Math.PI * 2);
+    ctx.fillStyle = sunstone ? 'rgba(255, 207, 107, 0.18)' : 'rgba(160, 200, 255, 0.16)';
+    ctx.fill();
+    ctx.beginPath();
+    if (sunstone) {
+      ctx.moveTo(r.x, r.y - r.radius); ctx.lineTo(r.x + r.radius, r.y);
+      ctx.lineTo(r.x, r.y + r.radius); ctx.lineTo(r.x - r.radius, r.y);
+    } else {
+      // Straight segments only: a quadratic curve here would pollute the
+      // pinned brazier flame-curve count in the render tests.
+      ctx.moveTo(r.x - r.radius, r.y + r.radius);
+      ctx.lineTo(r.x - r.radius, r.y - r.radius * 0.4);
+      ctx.lineTo(r.x, r.y - r.radius * 1.4);
+      ctx.lineTo(r.x + r.radius, r.y - r.radius * 0.4);
+      ctx.lineTo(r.x + r.radius, r.y + r.radius);
+      ctx.closePath();
+    }
+    ctx.fillStyle = sunstone ? '#ffcf6b' : '#bcd6ff';
+    ctx.shadowColor = sunstone ? '#ffb347' : '#7fb0ff';
+    ctx.shadowBlur = 14;
     ctx.fill();
     ctx.shadowBlur = 0;
   }

@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
@@ -536,6 +536,8 @@ function handleEvents() {
     if (ev.type === 'boon') showOverlay(null);
     if (ev.type === 'evolution' && ev.id === 'nova-heart') showWaveBanner('☀ Nova Heart awakens!', 1400);
     if (ev.type === 'evolution' && ev.id === 'solar-halo') showWaveBanner('✧ Solar Halo awakens!', 1400);
+    if (ev.type === 'relic' && ev.id === 'sunstone') showWaveBanner('☀ Sunstone claimed! Wider pulse.', 1400);
+    if (ev.type === 'relic' && ev.id === 'warding-bell') showWaveBanner('🔔 Warding Bell claimed! Longer guard.', 1400);
   }
 }
 
@@ -601,6 +603,10 @@ function updateHUD() {
   // is visible instead of a silent damage change.
   const synergies = activeSynergies(game.boonCounts);
   els.synergy.textContent = synergies.length ? `✦ Synergy: ${synergies.map((s) => s.name).join(' + ')}` : '';
+  // Relics (L-018): owned pickups stay visible as a HUD chip.
+  const relicNames = { sunstone: '☀ Sunstone', 'warding-bell': '🔔 Warding Bell' };
+  const owned = [...(game.ownedRelics ?? [])].map((id) => relicNames[id]).filter(Boolean);
+  if (els.relics) els.relics.textContent = owned.length ? `Relic: ${owned.join(' + ')}` : '';
   // Trials vows (L-012): show the active vows and their score multiplier
   // for the whole run, so the reward for the extra danger stays visible.
   els.vow.textContent = runVowNames.length

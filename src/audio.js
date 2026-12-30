@@ -121,6 +121,7 @@ export class AudioEngine {
       // simulation event stream): a warm three-note rise, distinct from
       // the achievement chime.
       case 'hearth': [392, 523, 659].forEach((f, i) => this.tone(f, f, 0.16, 'triangle', 0.35, i * 0.09)); break;
+      case 'relic': [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.16, 'sine', 0.35, i * 0.08)); break;
       case 'gameover': [392, 330, 262, 196].forEach((f, i) => this.tone(f, f, 0.28, 'triangle', 0.35, i * 0.18)); break;
       default: break;
     }

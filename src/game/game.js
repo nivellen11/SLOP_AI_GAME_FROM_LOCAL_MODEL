@@ -32,6 +32,8 @@ import {
   SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS,
   NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION,
   SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS,
+  RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS,
+  RELIC_PICKUP_RADIUS,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -84,6 +86,9 @@ export class Game {
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
+    this.relics = []; // Relics v1 (L-018) unpicked: {id, x, y, radius}
+    this.ownedRelics = new Set(); // picked relic ids, for the whole run
+    this.placeRelics();
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
@@ -91,6 +96,21 @@ export class Game {
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
+  }
+
+  // Place both relics on distinct seeded edge midpoints. A hash seeded
+  // from the run seed (not this.rng) keeps placement deterministic
+  // without shifting the spawn/drop/boon RNG stream.
+  placeRelics() {
+    const spots = [...RELIC_SPOTS];
+    const pickRng = mulberry32((this.seed ^ 0x9e3779b9) >>> 0);
+    for (let i = spots.length - 1; i > 0; i--) {
+      const j = Math.floor(pickRng() * (i + 1));
+      [spots[i], spots[j]] = [spots[j], spots[i]];
+    }
+    this.relics = RELIC_IDS.map((id, i) => ({
+      id, x: spots[i].x, y: spots[i].y, radius: RELIC_PICKUP_RADIUS,
+    }));
   }
 
   derivedStats() {
@@ -114,7 +134,8 @@ export class Game {
       drainMult: Math.pow(0.7, n('steady-flame')),
       dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
       pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
-      pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse'))),
+      pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse')))
+        + (this.ownedRelics?.has('sunstone') ? SUNSTONE_PULSE_RADIUS_BONUS : 0),
       magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * Math.sqrt(n('ember-magnet'))),
       // Sun Aura synergy (L-015): Thorn Glow + Wide Lantern, flat bonus.
       thornDps: 3 * Math.sqrt(n('thorn-glow'))
@@ -463,7 +484,7 @@ export class Game {
     if (this.player.invuln > 0 || this.player.dashTime > 0) return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
     this.player.charge = Math.max(0, this.player.charge - 8);
-    this.player.invuln = CONTACT_INVULN;
+    this.player.invuln = CONTACT_INVULN + (this.ownedRelics?.has('warding-bell') ? WARDING_BELL_INVULN_BONUS : 0);
     // A source exactly on the player has no away direction: dividing by
     // `hypot || 1` produced a (0, 0) knockback and left the player overlapped
     // with the enemy/bloom. Fall back to a deterministic east push, matching
@@ -1171,6 +1192,19 @@ export class Game {
       }
     }
     this.embers = this.embers.filter((e) => !e.taken);
+
+    // Relics (L-018): one-time pickups on touching, like embers but with
+    // no charge/score — the relic itself is the reward, and it persists
+    // for the rest of the run (reset() re-places it next run).
+    for (const relic of this.relics) {
+      if (dist(relic, p) < p.radius + relic.radius) {
+        relic.taken = true;
+        this.ownedRelics.add(relic.id);
+        this.burst(relic.x, relic.y, 12, '#ffcf6b', 90);
+        this.emit('relic', { id: relic.id, x: relic.x, y: relic.y });
+      }
+    }
+    this.relics = this.relics.filter((r) => !r.taken);
 
     for (const part of this.particles) {
       part.life -= dt;

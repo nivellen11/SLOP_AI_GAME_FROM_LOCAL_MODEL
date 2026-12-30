@@ -903,6 +903,18 @@ test('Solar Halo ring draws at the lantern radius plus the halo reach', () => {
     `halo ring drawn, got arcs ${JSON.stringify(mainCtx.arcs)}`);
 });
 
+test('relics draw a halo and a body at their spot', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.relics = [{ id: 'sunstone', x: 300, y: 300, radius: 10 }];
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 16), 'relic halo drawn');
+  assert.ok(mainCtx.segments.some((s) => s.kind === 'moveTo' && s.x === 300 && s.y === 290)
+    && mainCtx.segments.some((s) => s.kind === 'lineTo' && s.x === 310 && s.y === 300),
+    'relic diamond body drawn');
+});
+
 test('darkness holes use a softer multi-stop falloff than a single linear ramp', () => {
   // A two-stop hole cut off linearly to nothing at the edge, so the
   // lantern edge read as a hard circle. The hole must now hold full

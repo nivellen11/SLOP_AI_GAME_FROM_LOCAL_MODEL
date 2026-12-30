@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -2792,4 +2792,32 @@ test('Synergies (L-015): activeSynergies and synergyCompletes', () => {
   assert.equal(synergyCompletes({ 'thorn-glow': 1, 'wide-lantern': 1 }, 'thorn-glow'), null, 'already active');
   assert.equal(synergyCompletes({ 'comet-heart': 1 }, 'swift-dash')?.id, 'comet-dash');
   assert.equal(synergyCompletes({ 'swift-dash': 1 }, 'comet-heart')?.id, 'comet-dash');
+});
+
+test('Relics v1: seeded distinct placement, pickup, Sunstone pulse bonus, Bell guard (L-018)', () => {
+  const g = new Game(42); g.startGame();
+  assert.equal(g.relics.length, 2, 'two relics placed');
+  assert.deepEqual(g.relics.map((r) => r.id).sort(), [...RELIC_IDS].sort());
+  assert.notEqual(g.relics[0].x * 1000 + g.relics[0].y, g.relics[1].x * 1000 + g.relics[1].y, 'distinct spots');
+  for (const r of g.relics) assert.ok(RELIC_SPOTS.some((s) => s.x === r.x && s.y === r.y), 'on a relic spot');
+  // Same seed re-places identically (and startGame() reseeds the run RNG).
+  const again = new Game(42); again.startGame();
+  assert.deepEqual(again.relics, g.relics, 'placement is deterministic by seed');
+  assert.equal(new Game(42).derivedStats().pulseRadius, new Game(43).derivedStats().pulseRadius, 'no bonus before pickup');
+  const basePulse = new Game(42).derivedStats().pulseRadius;
+  // Pick up the Sunstone by standing on it; it leaves the field and widens pulses.
+  const sun = g.relics.find((r) => r.id === 'sunstone');
+  g.spawnQueue = []; g.player.x = sun.x; g.player.y = sun.y;
+  g.enemies = [{ type: 'shade', x: 480, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+  g.drainEvents();
+  g.update(1 / 60, {});
+  assert.ok(g.ownedRelics.has('sunstone'), 'Sunstone owned after touching it');
+  assert.equal(g.relics.length, 1, 'picked relic leaves the field');
+  assert.equal(g.drainEvents().some((e) => e.type === 'relic' && e.id === 'sunstone'), true, 'relic event emitted');
+  assert.equal(g.derivedStats().pulseRadius, basePulse + SUNSTONE_PULSE_RADIUS_BONUS, 'Sunstone widens pulse radius');
+  // Warding Bell lengthens the post-hit invulnerability window.
+  g.ownedRelics.add('warding-bell');
+  g.player.invuln = 0; g.player.dashTime = 0;
+  assert.equal(g.hurtPlayer(1, g.player.x + 10, g.player.y), true);
+  assert.ok(Math.abs(g.player.invuln - (CONTACT_INVULN + WARDING_BELL_INVULN_BONUS)) < 1e-9, 'Bell extends invuln');
 });
