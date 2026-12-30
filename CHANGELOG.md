@@ -7615,3 +7615,36 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Ember X has no boon evolution yet
   (`X_HALF_WIDTH_PER_STACK` is reserved for Sunx); balance is
   unprobed by human playtest.
+
+## Iteration 169 - Sunx boon - Ember X evolution - 2026-12-30
+- **Selected improvement:** Sunx, the Ember X evolution, the last
+  auto-attack without one after iteration 168 added Ember X.
+- **Reason:** Every other auto-attack has a per-stack Hearth
+  evolution widening one parameter; Ember X was the only one still
+  missing its, and `X_HALF_WIDTH_PER_STACK` was reserved for it.
+- **Changes implemented:**
+  - `src/game/constants.js`: a `sunx` one-time 🔥 30
+    `META_UPGRADES` entry (the `X_HALF_WIDTH_PER_STACK` 4px
+    constant already existed).
+  - `src/game/boons.js`: `sunx` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().xHalfWidth` (base + per-stack);
+    `doEmberX()` uses it for both arm tests, at the same cost,
+    cooldown, damage and knockback. No RNG draw; the diagonal flash
+    in `src/render.js` is unchanged.
+  - Tests: a game test pins no-stack vs one-stack half-width (enemy
+    31px off a diagonal spared without, hit with one stack), pool/meta
+    pins for the new unlock, and Hearth card count 28 -> 29 with the
+    vow card index 26 -> 27; sanitized-save fixtures gained
+    `'sunx': 0` (and the all-maxed fixture `'sunx': 99`).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` on game + meta + main +
+  render (305/305), then full `npm run verify` (syntax check + full
+  suite incl. the 180-second headless smoke test) - see verification
+  result.
+- **Verification results:** Pass - 373/373, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Half-width balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.

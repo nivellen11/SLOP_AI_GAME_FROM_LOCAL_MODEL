@@ -19,7 +19,7 @@ import {
   BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
   FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
   ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
-  X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
+  X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -260,6 +260,8 @@ export class Game {
       flankHalfAngle: FLANK_HALF_ANGLE + FLANK_HALF_ANGLE_PER_STACK * n('sunflank'),
       // Sunarc: each stack widens the Ember Arc front sector.
       arcHalfAngle: ARC_HALF_ANGLE + ARC_HALF_ANGLE_PER_STACK * n('sunarc'),
+      // Sunx: each stack widens the Ember X arms by a fixed half-width.
+      xHalfWidth: X_HALF_WIDTH + X_HALF_WIDTH_PER_STACK * n('sunx'),
     };
   }
 
@@ -1309,7 +1311,8 @@ export class Game {
   // at 45 degrees to lastDx/lastDy (initially east), both ways, beyond
   // the pulse radius (the pulse already covers close range); an enemy
   // is hit when its body touches either diagonal: its projection on one
-  // diagonal within X_RANGE and on the other within X_HALF_WIDTH.
+  // diagonal within X_RANGE and on the other within derivedStats().xHalfWidth
+  // (Sunx widens it).
   // It fires only when at least X_MIN living enemies touch an arm. Not
   // pulse-family: acolyte-shielded enemies take it. Returns false
   // without consuming charge or cooldown when the gate fails or too
@@ -1327,8 +1330,9 @@ export class Game {
       if (dist(e, p) <= pulseR + e.radius) return false;
       const a1 = (e.x - p.x) * d1x + (e.y - p.y) * d1y;
       const a2 = (e.x - p.x) * d2x + (e.y - p.y) * d2y;
-      const onD1 = Math.abs(a1) <= X_RANGE + e.radius && Math.abs(a2) <= X_HALF_WIDTH + e.radius;
-      const onD2 = Math.abs(a2) <= X_RANGE + e.radius && Math.abs(a1) <= X_HALF_WIDTH + e.radius;
+      const halfWidth = this.derivedStats().xHalfWidth;
+      const onD1 = Math.abs(a1) <= X_RANGE + e.radius && Math.abs(a2) <= halfWidth + e.radius;
+      const onD2 = Math.abs(a2) <= X_RANGE + e.radius && Math.abs(a1) <= halfWidth + e.radius;
       return onD1 || onD2;
     };
     if (this.enemies.filter((e) => !e.dead && inArm(e)).length < X_MIN) return false;
