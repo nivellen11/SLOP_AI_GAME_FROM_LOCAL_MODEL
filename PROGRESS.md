@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 110 automated tests (83 game + 8 input-queue + 12 render + 7 main/overlay
+- 112 automated tests (85 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -208,6 +208,12 @@ score and settings.
   sat inside boss radii of 28–30px). Previously a pulsed shade at the
   left edge went to x = −22 — invisible, yet still dealing Thorn Glow
   and contact damage.
+- Thorn Glow respects `spawnGrace`, like contact: the passive burn
+  waits until grace expires (checked after its decrement), so a fresh
+  spawn in the lantern — boss summons land inside it whenever the boss
+  is close — can no longer be killed, or explode as a bloom, before
+  its 0.35 s beat. Deliberate pulse/dash presses still hit grace
+  enemies.
 - Contact `touchCd` is consumed only by a landed hit: `hurtPlayer()`
   now returns whether damage landed, so a contact blocked by
   invulnerability or a dash no longer sets the 0.6 s per-enemy cooldown

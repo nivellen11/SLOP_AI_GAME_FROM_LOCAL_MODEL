@@ -779,6 +779,54 @@ test('thorn glow uses the post-move position', () => {
   assert.ok(e.hp < 99, 'thorn glow applies on the step it enters the light');
 });
 
+test('thorn glow does not burn during spawnGrace, like contact', () => {
+  // Regression pin: spawnGrace gated contact only, so the passive Thorn
+  // Glow burned a freshly spawned enemy on its first acting step — a
+  // probe showed 4-stack Thorn Glow killing a grace skitter before its
+  // 0.35s grace expired, and boss summons land inside the lantern 100%
+  // of the time when the boss is 100px away. Grace is the player's beat
+  // before any uninvited effect lands; deliberate pulse/dash presses
+  // still hit grace enemies (see the pulse control below).
+  const g = new Game(45); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.update(1 / 60, {});
+  assert.equal(e.hp, 99, 'no thorn damage while spawnGrace remains');
+  assert.ok(Math.abs(e.spawnGrace - (0.35 - 1 / 60)) < 1e-9, 'grace burns this step');
+  e.spawnGrace = 0;
+  g.update(1 / 60, {});
+  assert.ok(Math.abs(e.hp - (99 - 3 / 60)) < 1e-9, 'thorn burns once grace has expired');
+  // Control: a deliberate pulse still damages a grace enemy immediately.
+  const g2 = new Game(45); g2.startGame(); g2.spawnQueue = [];
+  const e2 = { type: 'shade', x: g2.player.x + 50, y: g2.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
+  g2.enemies.push(e2);
+  assert.equal(g2.doPulse(), true, 'pulse fires on a grace enemy');
+  assert.equal(e2.hp, 96, 'pulse damage is not gated by spawnGrace');
+});
+
+test('thorn glow cannot kill a grace enemy before grace expires', () => {
+  // Stronger pin than the single-step check: at 4 stacks (6 dps) the
+  // probe killed a 2-HP skitter in 20 grace steps; it must survive
+  // every grace step and only die after grace expires.
+  const g = new Game(45); g.startGame(); g.spawnQueue = [];
+  for (let i = 0; i < 4; i++) g.applyBoon('thorn-glow');
+  const e = { type: 'skitter', x: g.player.x + 50, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  while (e.spawnGrace > 0) {
+    g.update(1 / 60, {});
+    // Grace is checked after its decrement, as in the contact check: the
+    // step that takes grace to <= 0 may burn, but every step that ends
+    // still in grace must not.
+    if (e.spawnGrace > 0) {
+      assert.ok(!e.dead, `skitter survives grace step (grace ${e.spawnGrace.toFixed(3)})`);
+      assert.equal(e.hp, 2, 'skitter takes no thorn damage during grace');
+    }
+  }
+  let steps = 0;
+  while (!e.dead && steps < 60) { g.update(1 / 60, {}); steps++; }
+  assert.ok(e.dead, 'skitter still dies to thorn glow once grace expires');
+});
+
 test('clearing a wave offers boons; choosing one starts the next wave', () => {
   const g = new Game(6); g.startGame();
   g.spawnQueue = []; g.enemies = [];

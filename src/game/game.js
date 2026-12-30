@@ -493,7 +493,13 @@ export class Game {
       // here delayed a hit by a full step whenever an enemy crossed into
       // range during the move.
       const dNow = dist(e, p);
-      if (dNow < lightR && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
+      // Thorn Glow is passive, so it respects spawnGrace like contact
+      // does: a freshly spawned enemy in the lantern (boss summons land
+      // inside it whenever the boss is close) used to take damage — and
+      // at 4+ stacks die, or explode as a bloom — before its grace beat
+      // expired. Deliberate pulse/dash presses still hit grace enemies;
+      // only the automatic burn waits for grace to end.
+      if (e.spawnGrace <= 0 && dNow < lightR && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
       if (!e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
         // Only a landed hit consumes touchCd: setting it on a hit blocked
         // by invulnerability or a dash delayed the next hit past the

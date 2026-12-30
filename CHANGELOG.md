@@ -2365,3 +2365,54 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 54 - Thorn Glow respects spawnGrace - 2026-12-30
+- **Selected improvement:** Passive Thorn Glow damage now waits until
+  an enemy's `spawnGrace` expires, like contact already does; deliberate
+  pulse/dash presses still hit grace enemies.
+- **Reason:** Baseline was green (110/110) with no recorded known
+  bugs. A probe confirmed `spawnGrace` gated contact only: a 4-stack
+  Thorn Glow (6 dps) killed a 2-HP skitter in 20 steps, before its
+  0.35 s grace expired, and boss summons land inside the lantern
+  radius 100% of the time when the boss is 100px from the player, so
+  the passive burn routinely landed on fresh spawns — including
+  blooms that could then explode onto the player — with no beat for
+  the player to react. Gating the automatic burn restores the grace
+  window for uninvited effects while keeping player-initiated attacks
+  immediate.
+- **Changes implemented:**
+  - `src/game/game.js`: the Thorn Glow check in the enemy loop now
+    requires `e.spawnGrace <= 0` (checked after the grace decrement,
+    exactly as the contact check does), with a comment recording the
+    passive-vs-deliberate distinction. No tuning numbers, grace
+    duration, or pulse/dash behaviour changed.
+  - Two new tests in `tests/game.test.mjs` (110 -> 112 total): Thorn
+    Glow deals no damage on a grace step and burns once grace expires,
+    with a pulse control still damaging a grace enemy immediately;
+    and a 4-stack Thorn Glow cannot kill a grace skitter on any step
+    that ends still in grace, but kills it once grace expires. All
+    pre-existing Thorn fixtures use `spawnGrace: 0`, so none needed
+    changing.
+  - `PROGRESS.md` updated (test count, implemented list).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (110/110); temporary probes before (thorn 99 -> 98.95 on a grace
+  step; 4-stack skitter dead at 20 grace steps; boss summons 2000/2000
+  inside the lantern at boss distance 100) and after (hp drops only
+  on the grace-expiry step); the two new tests before the fix (both
+  fail) and after (`node --test --test-name-pattern="thorn glow"`,
+  3/3); full `npm run verify` after. No balance probe: the change
+  only delays passive damage by at most 0.35 s per spawn. The
+  temporary probe scripts were deleted before commit.
+- **Verification results:** Pass, 112/112 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design, see above). The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.
