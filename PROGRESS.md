@@ -210,6 +210,16 @@ with no meta bonuses.
   the same cost, cooldown, damage and knockback. No stack means the
   original 70px splash; no RNG change; the splash flash still draws at
   the base radius.
+- Sunshot, a new auto-attack (iteration 154, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no flare,
+  lash, sunfall or tether fired this step), it snipes the farthest
+  living enemy beyond the pulse radius but within `SUNSHOT_RANGE` (280),
+  for `SUNSHOT_DAMAGE` 3 with knockback 18, cost 7, 3.5 s cooldown.
+  Omnidirectional long-range single-target, unlike the movement-axis
+  Radiant Lance; not pulse-family, so acolyte-shielded enemies take it
+  like Flare and Spark. No manual key, no RNG draw. HUD chip mirrors
+  the gate; a tracer line draws after the darkness while playing; a
+  distinct `sunshot` audio cue. No boon evolution yet.
 - Suntether, the Lantern Tether evolution (iteration 153): a Hearth 🔥 30
   Epic boon. Each stack widens the Tether range by `TETHER_RANGE_PER_STACK`
   (20px, `derivedStats().tetherRange`) and strengthens the pull by

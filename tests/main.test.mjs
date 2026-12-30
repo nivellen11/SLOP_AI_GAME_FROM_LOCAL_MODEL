@@ -177,7 +177,7 @@ test('boss HUD shows live boss HP and clears when no boss is alive', () => {
     hp: 60, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0,
     touchCd: 0, dashHitId: 0,
   }];
-  game.player.pulseCd = 99; game.player.flareCd = 99; game.player.sparkCd = 99; // hold auto-attacks so the boss stays full-HP
+  game.player.pulseCd = 99; game.player.flareCd = 99; game.player.sparkCd = 99; game.player.sunshotCd = 99; // hold auto-attacks so the boss stays full-HP
   drive(1);
   assert.equal(bossEl.textContent, 'Boss · Warden 60/60', 'full-HP boss shown');
   game.enemies[0].hp = 33;

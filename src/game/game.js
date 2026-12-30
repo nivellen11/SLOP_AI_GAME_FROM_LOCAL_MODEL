@@ -12,6 +12,7 @@ import {
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
+  SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -107,6 +108,8 @@ export class Game {
     this.sunfallFlash = 0; // Sunfall splash flash (render only, decays in update())
     this.sunfallX = 0; this.sunfallY = 0; // centre of the last Sunfall blast
     this.tetherFlash = 0; // Lantern Tether ring flash (render only, decays in update())
+    this.sunshotFlash = 0; // Sunshot tracer flash (render only, decays in update())
+    this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
@@ -119,7 +122,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1008,6 +1011,31 @@ export class Game {
     return true;
   }
 
+  // Sunshot: a long-range snipe fired between pulses when no Flare, Lash,
+  // Sunfall or Tether fired this step. It targets the farthest living
+  // enemy beyond the pulse radius but within SUNSHOT_RANGE. Returns false
+  // without consuming charge or cooldown when the gate fails or no such
+  // enemy is in range.
+  doSunshot() {
+    const p = this.player;
+    if (p.sunshotCd > 0 || p.pulseCd <= 0 || p.charge < SUNSHOT_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    let target = null, targetD = -1;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = dist(e, p);
+      if (d > pulseR + e.radius && d <= SUNSHOT_RANGE + e.radius && d > targetD) { target = e; targetD = d; }
+    }
+    if (!target) return false;
+    p.charge -= SUNSHOT_COST;
+    p.sunshotCd = SUNSHOT_COOLDOWN;
+    this.sunshotX = target.x; this.sunshotY = target.y;
+    this.sunshotFlash = SUNSHOT_FLASH_DURATION;
+    this.damageEnemy(target, SUNSHOT_DAMAGE, target.x - p.x, target.y - p.y, SUNSHOT_KNOCKBACK * this.derivedStats().knockbackMult);
+    this.emit('sunshot', { hit: 1 });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1051,11 +1079,13 @@ export class Game {
     p.lanceCd = Math.max(0, p.lanceCd - dt);
     p.sunfallCd = Math.max(0, p.sunfallCd - dt);
     p.tetherCd = Math.max(0, p.tetherCd - dt);
+    p.sunshotCd = Math.max(0, p.sunshotCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
     this.sunfallFlash = Math.max(0, this.sunfallFlash - dt);
     this.tetherFlash = Math.max(0, this.tetherFlash - dt);
+    this.sunshotFlash = Math.max(0, this.sunshotFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1203,7 +1233,7 @@ export class Game {
     // Sunfall fills the lone-tough-enemy gap between pulses: only while
     // the pulse is on cooldown and no flare or lash fired this step.
     // doSunfall() rechecks cooldown/charge/range.
-    if (!pulsed && !flared && !lashed && p.pulseCd > 0) this.doSunfall();
+    const sunfalled = !pulsed && !flared && !lashed && p.pulseCd > 0 && this.doSunfall();
 
     if (this.state !== 'playing') {
       // A sunfall killed a bloom whose explosion ended the run: same
@@ -1217,7 +1247,19 @@ export class Game {
     // (Sunfall may or may not have fired; tether rechecks its own
     // cooldown/charge/min-count gates). It deals no damage, so no
     // death-step guard is needed after it.
-    if (!pulsed && !flared && !lashed && p.pulseCd > 0) this.doTether();
+    const tethered = !pulsed && !flared && !lashed && p.pulseCd > 0 && this.doTether();
+
+    // Sunshot fills the farthest-enemy gap between pulses: only while the
+    // pulse is on cooldown and no flare, lash, sunfall or tether fired
+    // this step. doSunshot() rechecks cooldown/charge/range.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && p.pulseCd > 0) this.doSunshot();
+
+    if (this.state !== 'playing') {
+      // A sunshot killed a bloom whose explosion ended the run: same
+      // stop-the-step rule as after the auto-pulse above.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
 
     // Chain Spark fills the just-outside-pulse-radius gap (roadmap
     // L-058): it fires only on a pulse-ready step where no pulse fired

@@ -231,6 +231,19 @@ export const TETHER_GAP = 4;
 export const TETHER_MIN = 2;
 export const TETHER_FLASH_DURATION = 0.25; // render.js ring flash value
 
+// Sunshot: a long-range snipe auto-attack fired between pulses (pulse on
+// cooldown, no Flare/Lash/Sunfall/Tether fired this step) at the farthest
+// living enemy beyond the pulse radius but within SUNSHOT_RANGE — past
+// Sunfall's 210px and Tether's 190px, and omnidirectional, unlike the
+// movement-axis Radiant Lance. Not pulse-family: acolyte-shielded
+// enemies take it like Flare and Spark. No RNG draw.
+export const SUNSHOT_COST = 7;
+export const SUNSHOT_COOLDOWN = 3.5;
+export const SUNSHOT_RANGE = 280;
+export const SUNSHOT_DAMAGE = 3;
+export const SUNSHOT_KNOCKBACK = 18;
+export const SUNSHOT_FLASH_DURATION = 0.2; // render.js tracer flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

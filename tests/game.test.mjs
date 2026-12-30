@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_DAMAGE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -479,7 +479,7 @@ test('Sunfall bursts at the nearest enemy and splashes its neighbours', () => {
 test('Sunshower: each stack widens the Sunfall splash', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunshotCd = 99;
     if (stacks > 0) g.boonCounts['sunshower'] = stacks;
     const mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // 95px from the centre: beyond base splash + radius (70 + 13 = 83),
@@ -503,7 +503,7 @@ test('Sunshower: each stack widens the Sunfall splash', () => {
 
 test('Sunfall waits while the pulse is ready, on cooldown, below SUNFALL_COST, out of range, or alone', () => {
   const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.sunshotCd = 99; return g; };
   const pair = (g, dx) => g.enemies.push(mk(g, dx), mk(g, dx + 40));
   let g = fresh(); g.player.pulseCd = 0; pair(g, 160);
   g.update(1 / 60, {});
@@ -584,7 +584,7 @@ test('Lantern Tether waits while the pulse is ready, on cooldown, below TETHER_C
 test('Suntether: each stack widens the Tether range and strengthens its pull', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunfallCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunfallCd = 99; g.player.sunshotCd = 99;
     if (stacks > 0) g.boonCounts['suntether'] = stacks;
     const mk = (dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // 205px: beyond base range + radius (190 + 13 = 203), inside the
@@ -607,6 +607,41 @@ test('Suntether: each stack widens the Tether range and strengthens its pull', (
   assert.equal(far.x, px + 205 - (TETHER_PULL + TETHER_PULL_PER_STACK), 'widened-range enemy pulled by the stronger pull');
   assert.equal(near.x, px + 120 - (TETHER_PULL + TETHER_PULL_PER_STACK), 'in-range enemy pulled by the stronger pull');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'tether' && ev.pulled === 2), 'tether emits pulled 2 with Suntether');
+});
+
+test('Sunshot snipes the farthest enemy beyond the pulse radius', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99;
+  const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const near = mk(200, 99), far = mk(260, 99), out = mk(SUNSHOT_RANGE + 40, 99); // out beyond SUNSHOT_RANGE + radius
+  g.enemies.push(near, far, out);
+  g.update(1 / 60, {});
+  assert.equal(far.hp, 99 - SUNSHOT_DAMAGE, 'farthest in-range enemy hit');
+  assert.equal(near.hp, 99, 'nearer enemy untouched');
+  assert.equal(out.hp, 99, 'out-of-range enemy untouched');
+  assert.equal(g.player.sunshotCd, SUNSHOT_COOLDOWN, 'sunshot sets its cooldown');
+  assert.ok(g.player.charge <= 100 - SUNSHOT_COST, 'sunshot spends SUNSHOT_COST');
+  assert.ok(g.sunshotFlash > 0, 'sunshot sets its render flash');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'sunshot' && ev.hit === 1), 'sunshot emits hit 1');
+});
+
+test('Sunshot waits while the pulse is ready, on cooldown, below SUNSHOT_COST, or within the pulse radius', () => {
+  const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; return g; };
+  let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 260));
+  g.update(1 / 60, {});
+  assert.equal(g.player.sunshotCd, 0, 'sunshot waits while the pulse is ready');
+  assert.equal(g.enemies[0].hp, 99, 'pulse-ready enemy untouched');
+  g = fresh(); g.player.pulseCd = 1; g.player.sunshotCd = 1; g.enemies.push(mk(g, 260));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no sunshot on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = SUNSHOT_COST - 1; g.enemies.push(mk(g, 260));
+  g.update(1 / 60, {});
+  assert.equal(g.player.sunshotCd, 0, 'sunshot waits below SUNSHOT_COST');
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 120)); // inside pulse radius 130 + 13
+  g.update(1 / 60, {});
+  assert.equal(g.player.sunshotCd, 0, 'sunshot waits for an enemy beyond the pulse radius');
+  assert.equal(g.enemies[0].hp, 99, 'in-pulse-radius enemy untouched');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
@@ -820,7 +855,7 @@ test('Echo Pulse: hits current positions, so knockback out of range protects (L-
   assert.equal(g.doPulse(), true, 'pulse still reaches 140px');
   assert.equal(e.hp, 96);
   assert.ok(Math.abs(e.x - g.player.x) > 130 + 13, 'knockback pushed the enemy out of range');
-  g.player.pulseCd = 99; g.player.flareCd = 99;
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sunshotCd = 99;
   step(g, 30);
   assert.equal(e.hp, 96, 'echo misses an enemy knocked out of range');
 });
@@ -926,7 +961,7 @@ test('Glass Bloom: pulses charm surviving blooms; charmed blooms flee, spare the
 test('Comet Heart: dash strikes deal bonus damage and knockback (L-014)', () => {
   const setup = (stacks) => {
     const g = new Game(13); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
     if (stacks > 0) g.boonCounts['comet-heart'] = stacks;
     const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
     g.enemies.push(e);
@@ -959,7 +994,7 @@ test('Comet Heart: dash strikes deal bonus damage and knockback (L-014)', () => 
 test('Deep Coat: a dash leaves one light puddle that slows enemies (L-014)', () => {
   const setup = (stacks) => {
     const g = new Game(17); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
     if (stacks > 0) g.boonCounts['deep-coat'] = stacks;
     // Parked enemy keeps the wave (and thus the dash) alive: an empty
     // spawnQueue plus no enemies would clear the wave on the first step.
@@ -1066,7 +1101,7 @@ test('Solar Halo: Thorn Glow evolves at 3 stacks and the burn reaches past the l
   // with 3 stacks.
   const setup = (stacks) => {
     const g = new Game(23); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; g.player.sunshotCd = 99;
     g.boonCounts['thorn-glow'] = stacks;
     const e = { type: 'shade', x: g.player.x + 285, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
     g.enemies.push(e);
@@ -1083,7 +1118,7 @@ test('Solar Halo: Thorn Glow evolves at 3 stacks and the burn reaches past the l
 test('Ember Trail: a dash drops segments that burn a standing enemy once each (L-059)', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
-    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
     if (stacks > 0) g.boonCounts['ember-trail'] = stacks;
     // Parked far off the dash path so the dash (and its strikes) never
     // touch it; the test places it on a segment only after the dash.
@@ -1234,7 +1269,7 @@ test('boss summons run on a per-boss timer, not the global tick phase', () => {
 test('warden enrages once at half HP and summons on the halved interval', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate the enrage check from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate the enrage check from auto-attacks
     const w = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
     g.enemies = [w];
     return { g, w };
@@ -1258,7 +1293,7 @@ test('warden enrages once at half HP and summons on the halved interval', () => 
 test('husk enrages once at half HP and summons skitters on the halved interval', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate the enrage check from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate the enrage check from auto-attacks
     const h = { type: 'husk', x: g.player.x + 200, y: g.player.y, radius: 28, hp, maxHp: 75, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
     g.enemies = [h];
     return { g, h };
@@ -1281,7 +1316,7 @@ test('husk enrages once at half HP and summons skitters on the halved interval',
 test('pyre enrages once at half HP and summons blooms on the halved interval', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate the enrage check from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate the enrage check from auto-attacks
     const p = { type: 'pyre', x: g.player.x + 200, y: g.player.y, radius: 30, hp, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
     g.enemies = [p];
     return { g, p };
@@ -1304,7 +1339,7 @@ test('pyre enrages once at half HP and summons blooms on the halved interval', (
 test('enraged warden moves at WARDEN_ENRAGE_SPEED_MULT', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate speed from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate speed from auto-attacks
     const w = { type: 'warden', x: g.player.x + 300, y: g.player.y, radius: 30, hp, maxHp: 60, speed: 60, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 };
     g.enemies = [w];
     return { g, w, x0: w.x };
@@ -1320,7 +1355,7 @@ test('enraged warden moves at WARDEN_ENRAGE_SPEED_MULT', () => {
 test('enraged husk moves at HUSK_ENRAGE_SPEED_MULT', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate speed from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate speed from auto-attacks
     const h = { type: 'husk', x: g.player.x + 300, y: g.player.y, radius: 28, hp, maxHp: 75, speed: 60, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 };
     g.enemies = [h];
     return { g, h, x0: h.x };
@@ -1336,7 +1371,7 @@ test('enraged husk moves at HUSK_ENRAGE_SPEED_MULT', () => {
 test('enraged pyre moves at PYRE_ENRAGE_SPEED_MULT', () => {
   const make = (hp) => {
     const g = new Game(99); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate speed from auto-attacks
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // isolate speed from auto-attacks
     const p = { type: 'pyre', x: g.player.x + 300, y: g.player.y, radius: 30, hp, maxHp: 90, speed: 60, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 };
     g.enemies = [p];
     return { g, p, x0: p.x };
@@ -1581,7 +1616,7 @@ test('leech HP follows the non-boss tier rule', () => {
 test('leech contact drains extra charge beyond the flat hit cost', () => {
   const contact = (type) => {
     const g = new Game(32); g.startGame(); g.spawnQueue = [];
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.reprisalCd = 99; // hold Reprisal: isolate the leech drain
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; g.player.reprisalCd = 99; // hold Reprisal: isolate the leech drain
     g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0;
     g.enemies = [{ type, x: g.player.x, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
     step(g, 1);
@@ -1599,7 +1634,7 @@ test('leech contact drains extra charge beyond the flat hit cost', () => {
 test('leech light-fear is attenuated, not full', () => {
   const displacement = (type) => {
     const g = new Game(33); g.startGame(); g.wave = 1;
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
     g.enemies = [{ type, x: g.player.x + 80, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
     step(g, 30);
     return 80 - (g.enemies[0].x - g.player.x);
@@ -1629,7 +1664,7 @@ test('spitter HP follows the non-boss tier rule', () => {
 
 test('spitter waits, winds up with locked aim, and fires one projectile', () => {
   const g = new Game(41); g.startGame(); g.spawnQueue = [];
-  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
   const e = { type: 'spitter', x: g.player.x + 200, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, spitPhase: 0, spitTimer: 0.001, spitDx: 1, spitDy: 0 };
   g.enemies = [e];
   step(g, 1);
@@ -1650,7 +1685,7 @@ test('spitter waits, winds up with locked aim, and fires one projectile', () => 
 test('spitter holds position inside its firing band and retreats when too close', () => {
   const hold = (dx) => {
     const g = new Game(42); g.startGame(); g.spawnQueue = []; g.wave = 1;
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
     g.enemies = [{ type: 'spitter', x: g.player.x + dx, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, spitPhase: 0, spitTimer: 99, spitDx: 1, spitDy: 0 }];
     step(g, 1);
     return g.enemies[0].x;
@@ -1703,7 +1738,7 @@ test('thief HP follows the non-boss tier rule', () => {
 
 test('thief contact steals nearby embers and then flees from the player', () => {
   const g = new Game(52); g.startGame(); g.spawnQueue = [];
-  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
   g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0;
   const thief = { type: 'thief', x: g.player.x + 10, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, hoard: 0, thiefFleeTimer: 0 };
   g.enemies = [thief];
@@ -1860,7 +1895,7 @@ test('the auto-pulse trigger ignores shielded-only targets', () => {
 
 test('a dash strike still hits a shielded enemy', () => {
   const g = new Game(67); g.startGame(); g.spawnQueue = [];
-  g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99;
   g.enemies = [
     { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
     { type: 'acolyte', x: g.player.x + 90, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
@@ -2064,7 +2099,7 @@ test('dart wind-up crawls in light but its burst ignores light-fear', () => {
       hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0,
       touchCd: 0, dashHitId: 0, dartPhase, dartTimer: 10, dartDx: -1, dartDy: 0,
     };
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // hold auto-attacks so only the dart moves
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // hold auto-attacks so only the dart moves
     g.enemies.push(e);
     step(g, 12);
     return 200 - (e.x - g.player.x);
@@ -2349,6 +2384,7 @@ test('dash strike emits a dashhit event once per dash, not for enemies behind', 
   const g = new Game(4); g.startGame(); g.drainEvents();
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only dash strikes count
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.sunshotCd = 99; // hold Sunshot: it would hit the enemy once the dash carries the player away
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -2399,6 +2435,7 @@ test('dash does not strike enemies behind it', () => {
   const g = new Game(4); g.startGame();
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike can damage
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.sunshotCd = 99; // hold Sunshot: it would hit the enemy once the dash carries the player away
   const e = { type: 'shade', x: g.player.x - 40, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -2530,6 +2567,7 @@ test('thorn glow and light-fear use the lantern radius after a hit drains charge
   const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/contact act
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.sunshotCd = 99; // hold Sunshot: it would hit B at 240px
   g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.hp = 6; g.player.invuln = 0;
   const a = { type: 'shade', x: 505, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 720, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -2606,6 +2644,7 @@ test('thorn glow burns on the step separation pushes an enemy into the light', (
   const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/separation act
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.sunshotCd = 99; // hold Sunshot: it would hit A/B at ~261px
   g.player.x = 480; g.player.y = 300; g.player.charge = 100;
   const a = { type: 'shade', x: 741, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 747, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -3003,6 +3042,7 @@ test('enemies after a lethal contact do not move on the death step', () => {
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
   g.player.tetherCd = 99; // hold Lantern Tether: its pull would move the far enemy
+  g.player.sunshotCd = 99; // hold Sunshot: its knockback would move the far enemy
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const far = { type: 'shade', x: g.player.x + 200, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };

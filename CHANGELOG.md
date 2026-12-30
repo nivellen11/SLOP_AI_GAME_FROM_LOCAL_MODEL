@@ -7060,3 +7060,48 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/pull balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 154 - Sunshot, long-range snipe auto-attack - 2026-12-30
+- **Selected improvement:** Sunshot, a new auto-attack continuing the
+  P0b attack-expansion direction past L-056-L-059, after every existing
+  auto-attack had gained a boon evolution.
+- **Reason:** Sunfall (210px) and Tether (190px) covered the mid-range
+  between pulses and Radiant Lance covered long range only along the
+  movement axis; a lone far enemy off-axis took no between-pulse
+  damage. Sunshot is the omnidirectional farthest-enemy snipe.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SUNSHOT_COST` 7, `SUNSHOT_COOLDOWN` 3.5,
+    `SUNSHOT_RANGE` 280, `SUNSHOT_DAMAGE` 3, `SUNSHOT_KNOCKBACK` 18,
+    `SUNSHOT_FLASH_DURATION` 0.2.
+  - `src/game/game.js`: `sunshotCd` on the player and a `sunshotFlash`
+    timer, both decremented in `update()`; `doSunshot()` fires only on
+    a pulse-on-cooldown step where no flare/lash/sunfall/tether fired,
+    targets the farthest living enemy beyond the pulse radius but within
+    range, damages it with knockback along the player-to-target axis,
+    and emits `sunshot` with `hit: 1`. Not pulse-family (acolyte aura
+    ignored), no RNG draw. The update chain now captures the Sunfall
+    and Tether return values to gate Sunshot.
+  - Presentation: `sunshot-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a tracer line from the player to the
+    recorded target drawn after the darkness only while playing
+    (`src/render.js`), and a distinct `sunshot` audio cue
+    (`src/audio.js`).
+  - Tests: two game tests pin the farthest-target hit (nearer and
+    out-of-range enemies untouched, cost/cooldown/flash/event) and the
+    pulse-ready/cooldown/charge/within-pulse-radius gates. Isolation
+    holds (`sunshotCd = 99`) were added to pre-existing tests whose far
+    enemies Sunshot would otherwise hit or knock, plus the boss-HUD
+    main test.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (180/180), `tests/main.test.mjs` + audio + render + ui (115/115),
+  then full `npm run verify` (syntax check + full suite incl. the
+  180-second headless smoke test).
+- **Verification results:** Pass - 351/351, `VERIFY OK`. No visual
+  verification claimed: headless only; the tracer is pinned by code
+  inspection, not inspected in a browser.
+- **Remaining limitations:** Sunshot has no boon evolution yet; range/
+  damage balance is unprobed by human playtest.

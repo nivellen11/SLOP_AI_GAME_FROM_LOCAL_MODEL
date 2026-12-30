@@ -114,6 +114,8 @@ export class AudioEngine {
       case 'sunfall': this.tone(320, 70, 0.2, 'sawtooth', 0.35); break;
       // Lantern Tether: a soft rising shimmer as the light draws enemies in.
       case 'tether': this.tone(420, 760, 0.16, 'sine', 0.3); break;
+      // Sunshot: a single bright snap, distinct from the lance zap.
+      case 'sunshot': this.tone(1900, 900, 0.1, 'square', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
