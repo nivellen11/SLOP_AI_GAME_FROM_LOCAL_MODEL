@@ -456,11 +456,19 @@ export class Game {
       if (summon) {
         if (e.summonTimer === undefined) e.summonTimer = BOSS_SUMMON_INTERVAL;
         e.summonTimer -= dt;
-        // Fill only the slots actually free: checking `length < MAX_ENEMIES`
-        // before a pair overshot the cap to 31 whenever one slot remained.
+        // Fill only the slots actually free among LIVING enemies: the
+        // array still holds corpses killed by a pulse/dash strike this
+        // step (filtered only after the enemy loop) or by Thorn Glow
+        // earlier in this loop, and counting them delayed a summon by a
+        // step even when the field had room. Dead are filtered out before
+        // the next step, so living + room never exceeds the cap on the
+        // field. (Checking `length < MAX_ENEMIES` before a pair also
+        // overshot the cap to 31 whenever one slot remained.)
         // A truncated summon still resets the timer; a fully blocked one
         // keeps its expired timer so it retries next step instead.
-        const room = Math.min(2, MAX_ENEMIES - this.enemies.length);
+        let live = 0;
+        for (const other of this.enemies) if (!other.dead) live++;
+        const room = Math.min(2, MAX_ENEMIES - live);
         if (e.summonTimer <= 0 && room > 0) {
           for (let i = 0; i < room; i++) this.spawnEnemy(summon, e);
           e.summonTimer = BOSS_SUMMON_INTERVAL;

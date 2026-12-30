@@ -1743,3 +1743,48 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 41 — Boss summons count living enemies against the field cap — 2026-12-30
+- **Selected improvement:** The boss-summon room check in `update()` now
+  counts only living enemies, instead of `this.enemies.length`.
+- **Reason:** Baseline was green (90/90) with no recorded known bugs, so
+  this iteration audited cap accounting after the iteration-35/38
+  cap fixes. A probe confirmed the remaining hole: the array still
+  holds corpses killed by a pulse/dash strike this step (they are
+  filtered only after the enemy loop) or by Thorn Glow earlier in the
+  same loop, so a boss at a full 30-enemy field computed room 0 and
+  summoned nothing for a step even though the kills had just freed
+  living slots (probe: field 30, pulse killed 2, summon delayed). The
+  cap is a living-field cap; corpses must not hold slots against it.
+- **Changes implemented:**
+  - `src/game/game.js`: the summon block counts `live` enemies
+    (`!other.dead`) and computes
+    `room = Math.min(2, MAX_ENEMIES - live)`. Dead enemies are still
+    filtered before the next step, so `live + room` never exceeds the
+    cap on the field; a truncated summon still resets `summonTimer`
+    and a fully blocked one still retries, as before. No tuning
+    numbers, cadences, or summon ring/grace changed.
+  - Two new tests in `tests/game.test.mjs` (90 → 92 total): a pulse
+    at a full field frees two slots and the boss summons a pair that
+    step, and a Thorn Glow kill earlier in the loop frees the one
+    slot a boss summons into. Both failed before the fix (0 summons)
+    and pass after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (90/90); the two new tests before the fix (both fail) and after
+  (2/2); `node --test tests/game.test.mjs` (75/75); full
+  `npm run verify` after (syntax check + 92 tests incl. the
+  180-second headless smoke test). No balance probe: summon interval,
+  pair size when room allows, ring, grace, and the full-cap retry are
+  unchanged — only whether same-step corpses block a summon changed.
+  The temporary probe scripts were deleted before commit.
+- **Verification results:** Pass, 92/92. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

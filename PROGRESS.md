@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 90 automated tests (73 game + 6 input-queue + 7 render + 4 main/overlay
+- 92 automated tests (75 game + 6 input-queue + 7 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -138,6 +138,11 @@ score and settings.
   loop instead of the live array, so a summon spawned mid-step keeps
   its exact 60px ring position (and does not shove a neighbour) until
   the next step — previously it could be pushed up to ~4px off the ring.
+- Boss summons count only living enemies against `MAX_ENEMIES`: the room
+  check used `this.enemies.length`, which still held corpses killed by a
+  pulse/dash strike this step (filtered only after the enemy loop) or by
+  Thorn Glow earlier in the loop, so a boss at a full field summoned
+  nothing for a step even though kills had just freed living slots.
 - Queued spawns respect `MAX_ENEMIES` (30) like boss summons do: at the
   cap the queued spawn waits with its timer kept expired (reset only on
   an actual spawn) instead of flooding the field past the cap — a

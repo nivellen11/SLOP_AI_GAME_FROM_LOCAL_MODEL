@@ -260,6 +260,61 @@ test('a boss summon with one slot of field room spawns one, not two', () => {
   assert.ok(Math.abs(boss.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'truncated summon resets the timer');
 });
 
+test('pulse-killed corpses do not block a boss summon', () => {
+  // Regression pin: the summon room check used this.enemies.length, which
+  // still holds corpses killed by a pulse this step (they are filtered
+  // only after the enemy loop), so a boss at a full field summoned
+  // nothing even though two pulse kills had just freed living slots.
+  // The cap counts living enemies, not array slots.
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  const victims = [
+    { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    { type: 'shade', x: g.player.x - 50, y: g.player.y, radius: 13, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+  ];
+  const fillers = [];
+  // Boss + 2 victims + 27 fillers = 30: the field starts at the cap.
+  for (const [x, count] of [[30, 14], [ARENA_W - 30, 13]]) {
+    for (let k = 0; k < count; k++) {
+      fillers.push({ type: 'shade', x, y: 30 + k * 50, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    }
+  }
+  g.enemies = [boss, ...victims, ...fillers];
+  assert.equal(g.enemies.length, 30, 'precondition: field at the cap');
+  g.player.charge = 100; g.player.pulseCd = 0;
+  assert.equal(g.doPulse(), true);
+  assert.ok(victims.every((v) => v.dead), 'pulse kills the two victims');
+  g.update(1 / 60, {});
+  const summons = g.enemies.filter((e) => e.type === 'shade' && !victims.includes(e) && !fillers.includes(e));
+  assert.equal(summons.length, 2, 'boss summons into the slots freed by the pulse');
+  assert.equal(g.enemies.length, 30, 'living field back at, not over, the cap');
+  assert.ok(Math.abs(boss.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'successful summon resets the timer');
+});
+
+test('a thorn-killed corpse earlier in the loop does not block a boss summon', () => {
+  // Same cap accounting, via Thorn Glow: the victim dies before the boss
+  // is processed in the same enemy loop, so counting array length (30,
+  // corpse included) blocks the summon even though only 29 enemies are
+  // alive when the boss's turn comes. Room must count the living only.
+  const g = new Game(99); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  const victim = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 0.04, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  const fillers = [];
+  for (const x of [30, ARENA_W - 30]) {
+    for (let k = 0; k < 14; k++) {
+      fillers.push({ type: 'shade', x, y: 30 + k * 50, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    }
+  }
+  g.enemies = [victim, boss, ...fillers];
+  assert.equal(g.enemies.length, 30, 'precondition: field at the cap');
+  g.update(1 / 60, {});
+  assert.ok(victim.dead, 'thorn glow kills the victim first in the loop');
+  const summons = g.enemies.filter((e) => e.type === 'shade' && e !== victim && !fillers.includes(e));
+  assert.equal(summons.length, 1, 'boss summons the one free living slot');
+  assert.equal(g.enemies.length, 30, 'living field back at, not over, the cap');
+  assert.ok(Math.abs(boss.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'successful summon resets the timer');
+});
+
 test('boss summons appear on a ring around the boss, away from the player', () => {
   // Regression pin: summons used spawnEnemy()'s edge logic, so they arrived
   // seconds later from 160px+ away and never pressured the boss fight.
