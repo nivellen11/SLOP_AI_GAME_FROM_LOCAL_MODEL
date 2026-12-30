@@ -19,6 +19,22 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Rhombus, a new auto-attack (iteration 196, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Star, between pulses (pulse on cooldown, no earlier auto-attack
+  fired this step), it hits every living enemy whose Manhattan distance
+  falls between `RHOMBUS_INNER` (140) and the derived `RHOMBUS_OUTER`
+  (190, body-touching outer edge) when at least `RHOMBUS_MIN` (2) crowd
+  the ring. Both edges are Manhattan, unlike Shell's Euclidean annulus
+  and Diamond's Euclidean-inner/Manhattan-outer band, so a diagonal
+  enemy can be hit at a Euclidean distance inside the pulse radius.
+  `RHOMBUS_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `rhombusCd`. Not
+  pulse-family, so acolyte-shielded enemies take it like Flare and
+  Spark. No manual key, no RNG draw. HUD chip mirrors the gate; two
+  Manhattan-diamond outlines draw after the darkness while playing; a
+  distinct `rhombus` audio cue. `RHOMBUS_OUTER_PER_STACK` and
+  `derivedStats().rhombusOuter` are pre-wired for a Sunrhombus
+  evolution (next iteration).
 - Sunstar, the Ember Star evolution (iteration 195): a Hearth 🔥 30
   Epic boon. Each stack widens each spoke by
   `STAR_HALF_WIDTH_PER_STACK` 4px (`derivedStats().starHalfWidth`),

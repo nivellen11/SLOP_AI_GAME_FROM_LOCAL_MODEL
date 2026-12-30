@@ -33,6 +33,7 @@ import {
   OCTAGON_COST, OCTAGON_COOLDOWN, OCTAGON_RANGE, OCTAGON_RANGE_PER_STACK, OCTAGON_MIN, OCTAGON_DAMAGE, OCTAGON_KNOCKBACK, OCTAGON_FLASH_DURATION,
   SHELL_COST, SHELL_COOLDOWN, SHELL_INNER, SHELL_OUTER, SHELL_OUTER_PER_STACK, SHELL_MIN, SHELL_DAMAGE, SHELL_KNOCKBACK, SHELL_FLASH_DURATION,
   STAR_COST, STAR_COOLDOWN, STAR_RANGE, STAR_HALF_WIDTH, STAR_HALF_WIDTH_PER_STACK, STAR_MIN, STAR_DAMAGE, STAR_KNOCKBACK, STAR_FLASH_DURATION,
+  RHOMBUS_COST, RHOMBUS_COOLDOWN, RHOMBUS_INNER, RHOMBUS_OUTER, RHOMBUS_OUTER_PER_STACK, RHOMBUS_MIN, RHOMBUS_DAMAGE, RHOMBUS_KNOCKBACK, RHOMBUS_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -157,6 +158,7 @@ export class Game {
     this.octagonFlash = 0; // Ember Octagon band flash (render only, decays in update())
     this.shellFlash = 0; // Ember Shell annulus flash (render only, decays in update())
     this.starFlash = 0; // Ember Star spoke flash (render only, decays in update())
+    this.rhombusFlash = 0; // Ember Rhombus ring flash (render only, decays in update())
     this.starDx = 1; this.starDy = 0; // movement axis of the last Ember Star (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
@@ -172,7 +174,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -319,6 +321,8 @@ export class Game {
       shellOuter: SHELL_OUTER + SHELL_OUTER_PER_STACK * n('sunshell'),
       // Sunstar: each stack widens every Ember Star spoke.
       starHalfWidth: STAR_HALF_WIDTH + STAR_HALF_WIDTH_PER_STACK * n('sunstar'),
+      // Sunrhombus: each stack extends the Ember Rhombus ring's outer range.
+      rhombusOuter: RHOMBUS_OUTER + RHOMBUS_OUTER_PER_STACK * n('sunrhombus'),
     };
   }
 
@@ -1916,6 +1920,40 @@ export class Game {
     return true;
   }
 
+  // Ember Rhombus: a thin Manhattan annulus between RHOMBUS_INNER and the
+  // derived rhombusOuter. Unlike Ember Shell's Euclidean annulus and Ember
+  // Diamond's Euclidean-inner band, both edges are Manhattan, so a
+  // diagonal enemy can be hit at a Euclidean distance inside the pulse
+  // radius. The caller (update()) fires it only between pulses — pulse on
+  // cooldown — and only when no earlier auto-attack fired this step. It
+  // fires only when at least RHOMBUS_MIN living enemies crowd the ring.
+  // Not pulse-family: acolyte-shielded enemies take it. Returns false
+  // without consuming charge or cooldown when the gate fails.
+  doRhombus() {
+    const p = this.player;
+    if (p.rhombusCd > 0 || p.pulseCd <= 0 || p.charge < RHOMBUS_COST) return false;
+    const outer = this.derivedStats().rhombusOuter;
+    const inRhombus = (e) => {
+      const m = Math.abs(e.x - p.x) + Math.abs(e.y - p.y);
+      return m > RHOMBUS_INNER && m <= outer + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inRhombus(e)).length < RHOMBUS_MIN) return false;
+    p.charge -= RHOMBUS_COST;
+    p.rhombusCd = RHOMBUS_COOLDOWN;
+    this.rhombusFlash = RHOMBUS_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-rhombus
+      if (inRhombus(e)) {
+        hit++;
+        this.damageEnemy(e, RHOMBUS_DAMAGE, e.x - p.x, e.y - p.y, RHOMBUS_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('rhombus', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1980,6 +2018,7 @@ export class Game {
     p.octagonCd = Math.max(0, p.octagonCd - dt);
     p.shellCd = Math.max(0, p.shellCd - dt);
     p.starCd = Math.max(0, p.starCd - dt);
+    p.rhombusCd = Math.max(0, p.rhombusCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -2005,6 +2044,7 @@ export class Game {
     this.octagonFlash = Math.max(0, this.octagonFlash - dt);
     this.shellFlash = Math.max(0, this.shellFlash - dt);
     this.starFlash = Math.max(0, this.starFlash - dt);
+    this.rhombusFlash = Math.max(0, this.rhombusFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2275,7 +2315,12 @@ export class Game {
     // Ember Star fills the six-spoke gap between pulses: only while
     // the pulse is on cooldown and no earlier auto-attack fired this
     // step. doStar() rechecks cooldown/charge and the spoke count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && p.pulseCd > 0) this.doStar();
+    const starred = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && p.pulseCd > 0 && this.doStar();
+
+    // Ember Rhombus fills the Manhattan-annulus gap between pulses: only
+    // while the pulse is on cooldown and no earlier auto-attack fired
+    // this step. doRhombus() rechecks cooldown/charge and the ring count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && p.pulseCd > 0) this.doRhombus();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

@@ -8522,3 +8522,47 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunstar|Ember Star|unlock-gated|Hearth|default save|corrupt saves"` (11/11), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 412/412, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Spoke-widening balance is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 196 - Ember Rhombus auto-attack - 2026-12-30
+- **Selected improvement:** Ember Rhombus, a new auto-attack: a thin
+  Manhattan annulus between `RHOMBUS_INNER` (140) and the derived
+  `RHOMBUS_OUTER` (190, body-touching outer edge), dispatched last after
+  Star between pulses. Both edges are Manhattan, unlike Ember Shell's
+  Euclidean annulus and Ember Diamond's Euclidean-inner/Manhattan-outer
+  band. `RHOMBUS_DAMAGE` 2, knockback 24, cost 7, 4.5 s `rhombusCd`,
+  fires only with at least `RHOMBUS_MIN` (2) living enemies in the ring.
+  `RHOMBUS_OUTER_PER_STACK` (15px) and `derivedStats().rhombusOuter` are
+  pre-wired for a Sunrhombus evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack
+  per iteration now that every previous attack has an evolution; a
+  Manhattan annulus is a genuinely distinct geometry from the Euclidean
+  Shell and the mixed Diamond, on the Shell precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `RHOMBUS_*` tuning constants.
+  - `src/game/game.js`: `rhombusCd`/`rhombusFlash` state,
+    `derivedStats().rhombusOuter`, `doRhombus()` with pulse-cooldown/
+    no-earlier-attack dispatch last (the Star result is now captured as
+    `starred` so Rhombus never double-fires with it), cooldown and flash
+    decay.
+  - `src/render.js`: two Manhattan-diamond outline flashes after the
+    darkness at the inner and derived outer ranges, playing only.
+  - `src/audio.js`: distinct `rhombus` cue; `src/main.js` +
+    `index.html`: Rhombus HUD chip mirroring the gate.
+  - Tests: two Ember Rhombus cases (east/diagonal hits vs inner and
+    out-of-ring sparing, and all gate waits). Four pre-existing setups
+    whose placements sit in the new ring (Sunstar, Suntail, Sunwake,
+    Sunshell) now also hold `rhombusCd = 99` - Rhombus legitimately
+    fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Ember Rhombus|Ember Star|Sunstar"`
+  (5/5 after holding `rhombusCd` out of the Sunstar setup), full
+  `node --test tests/game.test.mjs` (243/243), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 414/414, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Ring balance is unprobed by human
+  playtest; Sunrhombus evolution not yet implemented (pre-wired only).

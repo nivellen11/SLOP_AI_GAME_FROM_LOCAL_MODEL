@@ -593,6 +593,23 @@ export const STAR_DAMAGE = 2;
 export const STAR_KNOCKBACK = 24;
 export const STAR_FLASH_DURATION = 0.22; // render.js star flash value
 
+// Ember Rhombus: a thin Manhattan annulus — an enemy is hit when its
+// Manhattan distance falls between RHOMBUS_INNER and the derived
+// RHOMBUS_OUTER — unlike Ember Shell's Euclidean annulus and Ember
+// Diamond's Euclidean-inner/Manhattan-outer band. It fires only when at
+// least RHOMBUS_MIN living enemies crowd the ring. Not pulse-family: hits
+// acolyte-shielded enemies like Flare and Spark. No RNG draw. Evolution:
+// Sunrhombus (RHOMBUS_OUTER_PER_STACK pre-wired, like Sunstar was).
+export const RHOMBUS_COST = 7;
+export const RHOMBUS_COOLDOWN = 4.5;
+export const RHOMBUS_INNER = 140;
+export const RHOMBUS_OUTER = 190;
+export const RHOMBUS_OUTER_PER_STACK = 15; // Sunrhombus: +ring outer range per stack
+export const RHOMBUS_MIN = 2;
+export const RHOMBUS_DAMAGE = 2;
+export const RHOMBUS_KNOCKBACK = 24;
+export const RHOMBUS_FLASH_DURATION = 0.22; // render.js rhombus flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
