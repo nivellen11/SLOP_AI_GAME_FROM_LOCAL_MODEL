@@ -7834,3 +7834,42 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/cost/cooldown balance is unprobed
   by human playtest; no Sunfarfall evolution yet
   (`FARFALL_RADIUS_PER_STACK` is reserved for it).
+
+## Iteration 175 - Sunfarfall boon - Ember Farfall evolution - 2026-12-30
+- **Selected improvement:** Sunfarfall, the Ember Farfall evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks widen the
+  Farfall splash by `FARFALL_RADIUS_PER_STACK` (15px) via
+  `derivedStats().farfallRadius`.
+- **Reason:** Iteration 174 reserved `FARFALL_RADIUS_PER_STACK` for
+  exactly this evolution; completing it finishes the attack/evolution
+  pair started last iteration with the smallest possible slice, on the
+  Sunshower/Sunfall precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunfarfall` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunfarfall` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the radius constant itself was already
+    reserved in iteration 174.
+  - `src/game/game.js`: `derivedStats().farfallRadius`; `doFarfall()`
+    now uses it for both the crowd gate and the damage loop instead of
+    the base `FARFALL_RADIUS`. Cost, cooldown, range, damage and
+    knockback unchanged; no RNG draw. The splash flash still draws at
+    the base radius, like Sunshower.
+  - Tests: one Sunfarfall scaling case (0/1/2 stacks; a pair 85px
+    apart fires only with a stack), fresh-pool and unlock-map pins,
+    meta unlock pins; sanitized-save fixtures gained
+    `'sunfarfall': 0` (and the all-maxed fixture
+    `'sunfarfall': 99`); Hearth card count 31 -> 32 and the vow-card
+    index 29 -> 30.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunfarfall|Ember Farfall|unlock-gated"`
+  (5/5), then game + meta + main suites (260/260), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 382/382, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Splash-radius balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.

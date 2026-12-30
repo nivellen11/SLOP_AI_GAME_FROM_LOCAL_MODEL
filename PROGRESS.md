@@ -340,7 +340,13 @@ with no meta bonuses.
   ignores the acolyte shield like Flare and Spark. No manual key, no
   RNG draw. HUD chip mirrors the gate; a splash ring draws after the
   darkness while playing; a distinct `farfall` audio cue. Evolution:
-  Sunfarfall (next iteration, `FARFALL_RADIUS_PER_STACK` reserved).
+  Sunfarfall (iteration 175).
+- Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
+  Epic boon. Each stack widens the Farfall splash by
+  `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the
+  same cost, cooldown, damage and knockback. No stack means the original
+  65px splash; no RNG change; the splash flash still draws at the base
+  radius.
 - Sunbreaker, the Lantern Breaker evolution (iteration 173): a Hearth 🔥 30
   Epic boon. Each stack adds `BREAKER_DAMAGE_PER_STACK` (1, `derivedStats().breakerDamage`)
   to the Breaker strike, at the same cost, cooldown, range, knockback and

@@ -22,7 +22,7 @@ import {
   X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
   BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
-  FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
+  FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_RADIUS_PER_STACK, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -274,6 +274,8 @@ export class Game {
       envelopRange: ENVELOP_RANGE + ENVELOP_RANGE_PER_STACK * n('sunenvelop'),
       // Sunbreaker: each stack adds damage to the Lantern Breaker strike.
       breakerDamage: BREAKER_DAMAGE + BREAKER_DAMAGE_PER_STACK * n('sunbreaker'),
+      // Sunfarfall: each stack widens the Ember Farfall splash.
+      farfallRadius: FARFALL_RADIUS + FARFALL_RADIUS_PER_STACK * n('sunfarfall'),
     };
   }
 
@@ -1447,7 +1449,8 @@ export class Game {
   // earlier auto-attack fired this step. The blast centres on the
   // farthest living enemy beyond the pulse radius but within
   // FARFALL_RANGE (Sunfall centres on the nearest), and only when at
-  // least FARFALL_MIN living enemies crowd its FARFALL_RADIUS splash;
+  // least FARFALL_MIN living enemies crowd its splash (widened by
+  // Sunfarfall via derivedStats().farfallRadius);
   // it damages every living enemy in that splash, knocking each away
   // from the centre. Not pulse-family: acolyte-shielded enemies take
   // it. Returns false without consuming charge or cooldown when the
@@ -1463,7 +1466,8 @@ export class Game {
       if (d > pulseR + e.radius && d <= FARFALL_RANGE + e.radius && d > centreD) { centre = e; centreD = d; }
     }
     if (!centre) return false;
-    const crowded = this.enemies.filter((e) => !e.dead && dist(e, centre) <= FARFALL_RADIUS + e.radius).length >= FARFALL_MIN;
+    const splashR = this.derivedStats().farfallRadius;
+    const crowded = this.enemies.filter((e) => !e.dead && dist(e, centre) <= splashR + e.radius).length >= FARFALL_MIN;
     if (!crowded) return false;
     p.charge -= FARFALL_COST;
     p.farfallCd = FARFALL_COOLDOWN;
@@ -1473,7 +1477,7 @@ export class Game {
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       if (this.state !== 'playing') break; // lethal bloom explosion mid-splash
-      if (dist(e, centre) > FARFALL_RADIUS + e.radius) continue;
+      if (dist(e, centre) > splashR + e.radius) continue;
       hit++;
       this.damageEnemy(e, FARFALL_DAMAGE, e.x - centre.x, e.y - centre.y, FARFALL_KNOCKBACK * this.derivedStats().knockbackMult);
     }
