@@ -11,6 +11,7 @@ import {
   BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
+  SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -443,7 +444,7 @@ export class Game {
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
         * (inLight && e.type !== 'pyre' && !inBurst ? this.lightSlowFactor() : 1);
       if (e.type === 'skitter') {
-        speed *= 1 + 0.35 * Math.sin(this.time * 7 + e.seed);
+        speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
       }
       // Bosses summon every BOSS_SUMMON_INTERVAL seconds of their own
       // life while the field is not overcrowded: the Warden brings slow
@@ -461,8 +462,18 @@ export class Game {
           e.summonTimer = BOSS_SUMMON_INTERVAL;
         }
       }
-      const moveX = inBurst ? e.dartDx : toPlayer.x / d;
-      const moveY = inBurst ? e.dartDy : toPlayer.y / d;
+      let moveX = inBurst ? e.dartDx : toPlayer.x / d;
+      let moveY = inBurst ? e.dartDy : toPlayer.y / d;
+      if (e.type === 'skitter') {
+        // Zigzag: steer by a sine wobble off the straight line to the player
+        // (same phase as the speed pulsation above). Rotating the unit move
+        // vector preserves speed magnitude, so only the path changes.
+        const wobble = SKITTER_WOBBLE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
+        const cosW = Math.cos(wobble), sinW = Math.sin(wobble);
+        const rx = moveX * cosW - moveY * sinW;
+        const ry = moveX * sinW + moveY * cosW;
+        moveX = rx; moveY = ry;
+      }
       e.x += moveX * speed * dt;
       e.y += moveY * speed * dt;
       this.clampEnemy(e);

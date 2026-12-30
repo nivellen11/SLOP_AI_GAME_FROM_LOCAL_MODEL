@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -379,6 +379,49 @@ test('dart wind-up crawls in light but its burst ignores light-fear', () => {
   };
   assert.ok(Math.abs(displacement(1) - 2.7) < 1e-6, 'wind-up is slowed by light-fear');
   assert.ok(Math.abs(displacement(2) - 52) < 1e-6, 'burst ignores light-fear');
+});
+
+test('skitter steers by a sine wobble off the straight line to the player', () => {
+  // At phase pi/2 the wobble is maximal: a skitter due south of the player
+  // (toward-player vector (0, -1)) moves by one step rotated by
+  // +SKITTER_WOBBLE, and the speed pulsation is also at its peak, so the
+  // step is speed * (1 + SKITTER_SPEED_PULSE) * lightSlow * dt. A shade in
+  // the same spot moves straight north. Rotation preserves the step's
+  // magnitude: only the path changes, not the pace.
+  const setup = (type) => {
+    const g = new Game(33); g.startGame(); g.wave = 1; g.spawnQueue = [];
+    const e = { type, x: g.player.x, y: g.player.y + 200, radius: type === 'skitter' ? 9 : 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies = [e];
+    g.time = Math.PI / (2 * SKITTER_WOBBLE_FREQ) - 1 / 60; // update() adds one step first, landing the phase at pi/2
+    g.update(1 / 60, {});
+    return { g, e };
+  };
+  const stepDist = 100 * (1 + SKITTER_SPEED_PULSE) * 0.45 / 60; // 200px < lantern radius at full charge
+  const skit = setup('skitter');
+  assert.ok(Math.abs(skit.e.x - skit.g.player.x - stepDist * Math.sin(SKITTER_WOBBLE)) < 1e-9,
+    'skitter veers sideways by sin(wobble) of its step');
+  assert.ok(Math.abs((skit.e.y - skit.g.player.y) - (200 - stepDist * Math.cos(SKITTER_WOBBLE))) < 1e-9,
+    'skitter still closes distance by cos(wobble) of its step');
+  const shade = setup('shade');
+  assert.equal(shade.e.x, shade.g.player.x, 'shade moves straight at the player');
+  assert.ok(Math.abs((shade.e.y - shade.g.player.y) - (200 - 100 * 0.45 / 60)) < 1e-9);
+});
+
+test('skitter path deviates from a straight line over time, shades do not', () => {
+  // The documented "zigzagging" skitter previously only pulsed its speed
+  // and travelled in a straight line; over one second it must actually
+  // leave the player axis while still closing the gap at about the same rate.
+  const path = (type) => {
+    const g = new Game(34); g.startGame(); g.wave = 1; g.spawnQueue = [];
+    const e = { type, x: g.player.x, y: g.player.y + 200, radius: type === 'skitter' ? 9 : 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 1.3, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies = [e];
+    step(g, 60);
+    return { lateral: Math.abs(e.x - g.player.x), distance: Math.hypot(e.x - g.player.x, e.y - g.player.y) };
+  };
+  const skit = path('skitter');
+  assert.ok(skit.lateral > 3, `skitter leaves the straight line (got ${skit.lateral}px)`);
+  assert.ok(skit.distance < 200, 'skitter still closes distance');
+  assert.equal(path('shade').lateral, 0, 'shade stays on the straight line');
 });
 
 test('light-fear slow weakens by wave tier, capped at 0.85', () => {

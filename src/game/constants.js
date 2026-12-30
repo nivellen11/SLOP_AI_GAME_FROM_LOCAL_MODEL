@@ -108,3 +108,12 @@ export const DART_WINDUP_TIME = 0.6;
 export const DART_BURST_TIME = 0.3;
 export const DART_WINDUP_FACTOR = 0.3;
 export const DART_BURST_FACTOR = 2.6;
+
+// Skitter zigzag: its steering is rotated by up to SKITTER_WOBBLE radians
+// off the straight line to the player, oscillating on the same sine phase
+// as its speed pulsation. The rotation preserves speed magnitude, so the
+// wobble changes the path (unpredictable intercept, harder to kite) without
+// changing how fast a skitter closes distance.
+export const SKITTER_WOBBLE = 0.45;
+export const SKITTER_WOBBLE_FREQ = 7;
+export const SKITTER_SPEED_PULSE = 0.35;

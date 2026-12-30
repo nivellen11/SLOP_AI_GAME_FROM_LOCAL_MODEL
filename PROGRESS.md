@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 78 automated tests (63 game + 6 input-queue + 5 render + 4 main/overlay
+- 80 automated tests (65 game + 6 input-queue + 5 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -99,6 +99,11 @@ score and settings.
   a boss never summons a pair on its first step just because it spawned
   before a tick multiple; a summon blocked by the 30-enemy field cap
   keeps its expired timer and retries instead of losing the turn.
+- Skitters actually zigzag: their steering is rotated by up to
+  `SKITTER_WOBBLE` (0.45 rad) off the straight line to the player on
+  the same sine phase as their speed pulsation, preserving speed
+  magnitude — previously only the speed pulsed and the path was
+  perfectly straight despite the design doc calling them zigzagging.
 - A bursting dart faces its locked `dartDx/dartDy` (diamond and eyes),
   not the player: during a burst the dart travels along the direction
   locked at wind-up expiry, so the old player-facing shape pointed the
@@ -229,3 +234,9 @@ delaying the next hit past the shield's expiry (fixed in iteration 31).
    instead of 10) but pulse AoE still clears ring summons, so the
    damaging bot's pulse + kiting remains the dominant strategy.
    Dash-strike damage (1) is also still unvalidated by human feel.
+8. Minor audit observations from iteration 34 (probe-confirmed, left
+   for a later iteration): a boss summon with 29 enemies on the field
+   spawns a pair and overshoots the 30-enemy cap to 31 (the cap check
+   is `length < 30` before spawning two), and `facing` — the lantern's
+   side in `render.js` — does not follow dash direction, so a west dash
+   keeps the lantern east for the dash duration.

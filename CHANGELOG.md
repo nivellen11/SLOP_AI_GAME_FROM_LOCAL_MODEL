@@ -1414,3 +1414,54 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 34 — Skitters actually zigzag — 2026-12-30
+- **Selected improvement:** Skitters now steer by a sine wobble off the
+  straight line to the player, instead of only pulsing their speed.
+- **Reason:** Baseline was green (78/78) with no recorded known bugs,
+  and a simulation audit found no new defect (a fuzz run over 12 seeds
+  × 120 s found no bounds/HP/charge/dead-filter violations). The
+  clearest design-implementation gap was the Skitter: `GAME_DESIGN.md`
+  describes it as "fast, zigzagging", but its only variation was a
+  `1 + 0.35·sin(...)` speed pulsation on a perfectly straight path, so
+  it read as a fast shade. Rotating the unit move vector by a sine
+  wobble on the same phase preserves speed magnitude, so only the path
+  changes — an unpredictable intercept, not a pace change. The same
+  audit confirmed two minor observations left for later (see PROGRESS):
+  a boss summon at 29 field enemies overshoots the 30 cap to 31, and
+  `facing` (lantern side) does not follow dash direction.
+- **Changes implemented:**
+  - `SKITTER_WOBBLE` (0.45 rad), `SKITTER_WOBBLE_FREQ` (7) and
+    `SKITTER_SPEED_PULSE` (0.35) tuning constants in `constants.js`;
+    the inline speed-pulsation numbers now use them.
+  - `game.js` enemy loop: skitters rotate their move vector by
+    `SKITTER_WOBBLE · sin(time · SKITTER_WOBBLE_FREQ + seed)` before
+    integrating, then the existing arena clamp applies. Darts, bosses
+    and other types are untouched.
+  - Two new tests (78 → 80 total): a single-step pin at sine phase
+    π/2 (step veers by `sin(wobble)`, closes by `cos(wobble)`, shade
+    control straight) and a one-second path test (skitter deviates
+    >3 px laterally — 5.17 px measured — while still closing the gap).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (78/78); the two new tests before the fix (both fail, via a stash of
+  `game.js`) and after (pass); kiting-bot probe (damaging-preferring,
+  3 seeds × 600 s) before and after, using a temporary
+  `probe-skitter.mjs` deleted before commit; full `npm run verify`
+  after.
+- **Verification results:** Pass, 80/80. Probe: final waves 14/16/14,
+  HP 5/4/6 before → 14/14/15, HP 5/6/6 after, no deaths either way —
+  the wobble is a path/identity change, not a measurable difficulty
+  shift for a kiting bot (consistent with earlier structural changes).
+  No browser is available, so the zigzag was not visually inspected;
+  the steering it is drawn at is pinned headlessly. No visual quality
+  is claimed.
+- **Remaining limitations:** Skitter zigzag (like dash-strike damage
+  and Dart burst pressure) is unvalidated by human feel; no
+  Playwright/browser verification exists yet. The boss-summon cap
+  overshoot (29 → 31) and dash-facing observations above were
+  recorded in PROGRESS.md, not fixed here. The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
