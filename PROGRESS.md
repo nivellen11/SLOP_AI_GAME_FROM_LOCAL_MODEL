@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunrhombus, the Ember Rhombus evolution (iteration 197): a Hearth 🔥 30
+  Epic boon. Each stack extends the Rhombus ring's outer edge by
+  `RHOMBUS_OUTER_PER_STACK` 15px (`derivedStats().rhombusOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack means
+  the original 190px outer edge; no RNG change; the diamond outlines
+  already draw at the derived outer range.
 - Ember Rhombus, a new auto-attack (iteration 196, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Star, between pulses (pulse on cooldown, no earlier auto-attack
