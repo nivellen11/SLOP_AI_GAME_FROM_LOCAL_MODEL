@@ -48,11 +48,19 @@ export class AudioEngine {
       case 'wave': this.tone(300, 420, 0.15, 'sine', 0.3); break;
       // The whoosh alone sounds the same whether the pulse connected or
       // whiffed; doPulse() emits { hit }, so a connecting pulse layers a
-      // low thud on the same instant — hit-or-miss readable by ear.
-      case 'pulse':
+      // low thud on the same instant — hit-or-miss readable by ear. The
+      // thud deepens and loudens with the hit count (capped, so a
+      // many-enemy pulse does not go inaudibly deep), so a crowd-clear
+      // sounds heavier than a single hit.
+      case 'pulse': {
         this.tone(420, 90, 0.22, 'sine', 0.6);
-        if (data.hit > 0) this.tone(180, 60, 0.15, 'triangle', 0.35);
+        if (data.hit > 0) {
+          const hit = Math.max(1, Math.min(8, Math.floor(Number(data.hit) || 1)));
+          this.tone(180 - 12 * hit, 64 - 4 * hit, 0.15, 'triangle',
+            Math.round((0.35 + 0.05 * (hit - 1)) * 100) / 100);
+        }
         break;
+      }
       case 'dash': this.tone(220, 660, 0.14, 'triangle', 0.3); break;
       // The dash-strike loop emits 'dashhit' per struck enemy (doDash()'s
       // 'dash' fires before any strike), so a connecting dash layers a

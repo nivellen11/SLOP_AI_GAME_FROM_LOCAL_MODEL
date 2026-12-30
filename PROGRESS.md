@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 174 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 7 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
+- 175 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 8 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -254,6 +254,11 @@ score, best wave, and settings.
   `kill` event into one typed by enemy kind (`'shade'`, …), so the `kill`
   audio case never fired either. `emit()` now puts `type` last and the
   enemy kind rides as `enemyType`; pinned by game and audio tests.
+- The pulse thud deepens and loudens with the hit count (180−12·hit →
+  64−4·hit Hz, volume 0.35 + 0.05 per extra hit, hit count floored and
+  capped at 8), so a crowd-clear sounds heavier than a single hit;
+  hit 1 keeps the original 168→60 Hz / 0.35 thud. Pinned by
+  stubbed-`AudioContext` tests.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Blooms draw a faint ring at `BLOOM_BLAST_PLAYER_RADIUS` (72px, the
   strict player-blast radius in `explode()`), so killing a bloom next

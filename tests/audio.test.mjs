@@ -5,14 +5,17 @@ import assert from 'node:assert/strict';
 // WebAudio surface before unlocking, following the input/render test
 // pattern. The engine under test is the real one, not a fake.
 const oscillators = [];
+const gains = [];
 
 class FakeGainNode {
   constructor() {
     this.gain = {
       value: 0,
-      setValueAtTime() {},
+      start: null,
+      setValueAtTime(v) { this.start = v; },
       exponentialRampToValueAtTime() {},
     };
+    gains.push(this);
   }
   connect(target) { this._target = target; return this; }
 }
@@ -51,6 +54,7 @@ const { AudioEngine } = await import('../src/audio.js');
 
 const makeEngine = () => {
   oscillators.length = 0;
+  gains.length = 0;
   const engine = new AudioEngine();
   engine.unlock();
   return engine;
@@ -106,14 +110,45 @@ test('a pulse that hits enemies adds a simultaneous thud', () => {
   const engine = makeEngine();
   engine.play('pulse', { hit: 3 });
   assert.equal(oscillators.length, 2, 'whoosh plus thud when the pulse connects');
-  assert.equal(oscillators[1].frequency.start, 180);
-  assert.equal(oscillators[1].frequency.end, 60);
+  // Scaled by hit count (see next test): hit 3 sits below the hit-1 thud.
+  assert.equal(oscillators[1].frequency.start, 144);
+  assert.equal(oscillators[1].frequency.end, 52);
   assert.equal(oscillators[1].type, 'triangle');
+  // gains[0] is the master gain from unlock(), gains[1] the whoosh, so
+  // the thud's gain node is gains[2].
+  assert.equal(gains[2].gain.start, 0.45, 'hit-3 thud is louder than a single hit');
   assert.equal(oscillators[1].startedAt, oscillators[0].startedAt,
     'thud sounds with the whoosh, not as a delayed echo');
   engine.setMuted(true);
   engine.play('pulse', { hit: 3 });
   assert.equal(oscillators.length, 2, 'muted hit pulse stays silent');
+});
+
+test('the pulse thud deepens and loudens with hit count, capped at 8', () => {
+  // The hit-3 values are pinned above; this pins the ends of the scale
+  // and the cap, so a crowd-clear cannot deepen/louden without bound.
+  const thudFor = (hit) => {
+    const engine = makeEngine();
+    engine.play('pulse', { hit });
+    return oscillators[1];
+  };
+  const thudGainFor = (hit) => {
+    const engine = makeEngine();
+    engine.play('pulse', { hit });
+    return gains.at(-1).gain.start; // last gain node is the thud's
+  };
+  assert.deepEqual(
+    [thudFor(1).frequency.start, thudFor(1).frequency.end, thudGainFor(1)],
+    [168, 60, 0.35], 'a single hit keeps the original thud');
+  assert.deepEqual(
+    [thudFor(2).frequency.start, thudFor(2).frequency.end, thudGainFor(2)],
+    [156, 56, 0.4], 'two hits sit between the single-hit and hit-3 thuds');
+  assert.deepEqual(
+    [thudFor(20).frequency.start, thudFor(20).frequency.end, thudGainFor(20)],
+    [84, 32, 0.7], 'hits above 8 clamp to the cap instead of going deeper');
+  assert.deepEqual(
+    [thudFor(2.9).frequency.start, thudFor(2.9).frequency.end, thudGainFor(2.9)],
+    [156, 56, 0.4], 'fractional hit counts floor to a whole hit');
 });
 
 test('a dash strike plays a short high tick, distinct from the dash whoosh', () => {

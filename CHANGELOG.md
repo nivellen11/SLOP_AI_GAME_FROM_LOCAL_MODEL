@@ -4456,3 +4456,55 @@ Append-only history. Newest entries at the bottom.
   with hit count. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 95 — Pulse thud scales with hit count (restoring the failed run) — 2026-12-30
+- **Selected improvement:** Complete the hit-count scaling of the
+  connecting-pulse thud, restoring the tree the previous iteration
+  left broken. (The loop prompt said "iteration 14", but the
+  changelog/git history was already at iteration 94, so this entry
+  continues the sequence as 95.)
+- **Restoration first:** the baseline was not green — the previous
+  iteration had staged a half-finished change to
+  `tests/audio.test.mjs` expecting hit-scaled thud frequencies/volume
+  without implementing them in `src/audio.js`. `npm run verify` was
+  re-run before any change: exactly one failure, 173/174 (180→144 Hz
+  expected at hit 3, 180 actual), everything else passing. The fix
+  below completes that in-flight change rather than reverting it or
+  starting a different feature.
+- **Reason:** Iteration 94 left this gap explicitly ("the pulse thud
+  still does not scale with hit count"), the same feedback-truth
+  class as iterations 93–94: every connecting pulse sounded
+  identical whether it clipped one enemy or cleared a crowd.
+- **Changes implemented:**
+  - `src/audio.js`: the `pulse` thud now deepens and loudens with
+    `data.hit` — start `180 - 12*hit` Hz, end `64 - 4*hit` Hz,
+    volume `0.35 + 0.05*(hit - 1)` rounded to two decimals (raw
+    arithmetic gives `0.449999…` for hit 3). The hit count is floored
+    and capped at 8 (84→32 Hz, 0.70) so a many-enemy pulse does not
+    go inaudibly deep; hit 1 keeps the iteration-93 thud's volume
+    and a near-identical pitch (168→60 Hz). Hit 0 / no data stays
+    whoosh-only. No simulation, tuning, or balance behaviour changed.
+  - `tests/audio.test.mjs`: the pre-staged hit-3 expectation is kept
+    (144→52 Hz, 0.45), with its gain assertion corrected from
+    `gains[1]` to `gains[2]` — `gains[0]` is the master gain created
+    by `unlock()` and `gains[1]` the whoosh's, so `gains[1]` read
+    0.6, not the thud's volume. Added the scaling test the pre-staged
+    comment referenced ("see next test"): hit 1 (168→60, 0.35),
+    hit 2 (156→56, 0.40), hit 20 clamped to the hit-8 cap
+    (84→32, 0.70), and fractional hit 2.9 flooring to 2.
+- **Files affected:** `src/audio.js`, `tests/audio.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (173/174, single audio failure); `node --test tests/audio.test.mjs`
+  after each fix step (6/8 on the gain-index bug, 8/8 after the
+  volume rounding); full `npm run verify` after (175/175).
+- **Verification results:** Pass, 175/175 (syntax check + full suite
+  incl. the 180-second headless smoke test and the browser tests).
+  Headless only: the scaling is pinned via the stubbed
+  `AudioContext` oscillator/gain records; no browser was used to
+  hear the cue and no listening quality is claimed.
+- **Remaining limitations:** The dash tick still does not scale with
+  strike count (each strike ticks separately, by design). The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.
