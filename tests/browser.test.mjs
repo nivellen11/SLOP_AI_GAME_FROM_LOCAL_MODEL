@@ -230,3 +230,84 @@ test('browser: boon choice -> natural game over -> restart, no page errors',
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no console errors');
   });
+
+test('browser: keyboard start and Digit/Numpad boon picks, no page errors',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+
+    const page = await browser.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').waitFor({ state: 'visible' });
+
+    // Keyboard start (Enter), not the Start button click the other tests use.
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    assert.equal(await page.locator('#wave').textContent(), 'Wave 1');
+    assert.ok(await page.locator('#menu').isHidden());
+
+    // Clear the wave the same way as the boon-click test: emptying the field
+    // and queue through the exported `game` makes the next fixed step emit
+    // waveclear, so what is pinned here is the real keyboard path into the
+    // boon overlay (Digit/Numpad), not wave-clearing by play.
+    const clearWave = () => page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.enemies.length = 0;
+      game.spawnQueue.length = 0;
+      return { offered: [...game.offeredBoons], counts: { ...game.boonCounts } };
+    });
+
+    // Top-row Digit2 picks the second offered boon.
+    await clearWave();
+    await page.locator('#boon').waitFor({ state: 'visible', timeout: 5_000 });
+    assert.equal(await page.locator('.boon-card').count(), 3, 'boon overlay offers three cards');
+    const beforeDigit = await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      return { offered: [...game.offeredBoons], counts: { ...game.boonCounts } };
+    });
+    assert.equal(beforeDigit.offered.length, 3, 'three boons offered for the Digit2 pick');
+    await page.keyboard.press('Digit2');
+    await page.locator('#boon').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.getElementById('wave').textContent === 'Wave 2',
+      { timeout: 5_000 });
+    const afterDigit = await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      return { counts: { ...game.boonCounts } };
+    });
+    assert.equal(afterDigit.counts[beforeDigit.offered[1]], (beforeDigit.counts[beforeDigit.offered[1]] ?? 0) + 1,
+      'Digit2 picked the second offered boon');
+
+    // Numpad1 picks the first offered boon: e.code distinguishes Numpad1
+    // from Digit1, and the numpad path was previously headless-only.
+    await clearWave();
+    await page.locator('#boon').waitFor({ state: 'visible', timeout: 5_000 });
+    const beforeNumpad = await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      return { offered: [...game.offeredBoons], counts: { ...game.boonCounts } };
+    });
+    assert.equal(beforeNumpad.offered.length, 3, 'three boons offered for the Numpad1 pick');
+    await page.keyboard.press('Numpad1');
+    await page.locator('#boon').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.getElementById('wave').textContent === 'Wave 3',
+      { timeout: 5_000 });
+    const afterNumpad = await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      return { counts: { ...game.boonCounts } };
+    });
+    assert.equal(afterNumpad.counts[beforeNumpad.offered[0]], (beforeNumpad.counts[beforeNumpad.offered[0]] ?? 0) + 1,
+      'Numpad1 picked the first offered boon');
+
+    assert.deepEqual(pageErrors, [], 'no uncaught page errors');
+    assert.deepEqual(consoleErrors, [], 'no console errors');
+  });

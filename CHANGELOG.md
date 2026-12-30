@@ -4553,10 +4553,66 @@ Append-only history. Newest entries at the bottom.
   Headless only: the drone's oscillators and gains are pinned via the
   stubbed `AudioContext`; no browser was used to hear it and no
   listening quality is claimed.
-- **Remaining limitations:** The drone is a static two-tone bed — no
+- **Remaining limitations:** The drone is a static two-tone bed - no
   melody, tempo or state-dependent variation yet (the rest of
   opportunity 6); the dash tick still does not scale with strike count
   (each strike ticks separately, by design). The pre-existing
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 97 - Browser smoke test covers keyboard start and Digit/Numpad boon picks (restoring the failed run) - 2026-12-30
+- **Selected improvement:** Complete the previous iteration's
+  unfinished work: a third real-browser smoke test driving keyboard
+  Enter start, a `Digit2` boon pick, and a `Numpad1` boon pick.
+  (The loop prompt said "iteration 17", but the changelog/git history
+  was already at iteration 96, so this entry continues the sequence
+  as 97.)
+- **Restoration first:** the previous iteration failed (exit code 1)
+  and left this change uncommitted in `tests/browser.test.mjs` /
+  `PROGRESS.md` with no changelog entry. First step was restoring a
+  verifiable state: full `npm run verify` on that exact uncommitted
+  tree passed 178/178 (syntax check + full suite incl. the
+  180-second headless smoke test and all three browser tests), so
+  the exit code 1 did not reproduce and the work was completed and
+  documented rather than discarded or replaced with a new feature.
+- **Reason:** Keyboard start and boon picking were only covered
+  headlessly (`tests/main.test.mjs` with a stubbed DOM); `e.code`
+  distinguishes `Digit1`-`Digit3` from `Numpad1`-`Numpad3` and
+  `Enter` from `NumpadEnter`, so a regression in the real browser's
+  key handling would have passed every headless test. The new test
+  pins the live-DOM path end to end, failing on any page/console
+  error like the other browser tests. No simulation, tuning, or
+  balance behaviour changed.
+- **Changes implemented:**
+  - `tests/browser.test.mjs`: new test "browser: keyboard start and
+    Digit/Numpad boon picks, no page errors" (177 -> 178 total).
+    Presses Enter (not the Start button) and asserts the HUD is
+    shown and Wave 1; clears wave 1 via the exported `game` (same
+    technique as the boon-click test) and asserts `Digit2` picks the
+    second offered boon and starts Wave 2; clears again and asserts
+    `Numpad1` picks the first offered boon and starts Wave 3, checking
+    `boonCounts` before/after each pick.
+  - `PROGRESS.md`: test counts (178 total, 3 real-browser smoke
+    tests) and opportunity 1 note updated to record the keyboard
+    coverage.
+- **Files affected:** `tests/browser.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` on the restored uncommitted
+  tree (178/178, incl. the new browser test passing in ~2.7 s and
+  the 180-second headless smoke test). No new test code was written
+  this iteration, so no fail-before check applies; the browser test
+  itself is the verification.
+- **Verification results:** Pass, 178/178 (syntax check + full
+  suite). Exercised in real headless Chrome via playwright-core:
+  keyboard start and both Digit and Numpad boon picks against the
+  live DOM. No visual quality is claimed; screenshots are not
+  inspected by a human.
+- **Remaining limitations:** The drone is a static two-tone bed -
+  no melody, tempo or state-dependent variation yet (the rest of
+  opportunity 6); the dash tick still does not scale with strike
+  count (each strike ticks separately, by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted, as they predate this iteration and
+  `ralph.ps1`/`opencode.json` must not be modified here.

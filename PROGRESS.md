@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 177 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 10 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
+- 178 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 10 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -28,6 +28,7 @@ score, best wave, and settings.
   download; skips cleanly without a Chrome/Edge executable) through
   menu → start → pulse/dash → keyboard and HUD pause/resume, and through a
   boon-card click → natural contact game over at 1 HP → game-over restart,
+  and through a keyboard Enter start → Digit2 boon pick → Numpad1 boon pick,
   asserting on the live DOM and failing on any page/console error;
   screenshots land in `%TEMP%\emberlight-browser-test\`.
 - The headless smoke test is a progression regression gate, not just a
@@ -607,8 +608,8 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 1. ~~Playwright/Chromium headless smoke test + screenshot capture~~ — done:
    `tests/browser.test.mjs` (playwright-core + installed Chrome, skips
    without a browser). Boon selection (card click) and game-over restart
-   are also covered in the real browser now (iteration 92); the keyboard
-   boon-pick path remains headless-only (`tests/main.test.mjs`).
+   are also covered in the real browser now (iteration 92), as are
+   keyboard Enter start and Digit/Numpad boon picks (iteration 97).
 2. Balance pass from smoke-test survival data — single-knob probes
    (drain +12%/tier, denser spawning, enemy speed +10%/tier) were all
    noise or counterproductive for a kiting bot, and the structural
