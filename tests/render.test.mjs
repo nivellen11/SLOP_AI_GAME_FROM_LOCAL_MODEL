@@ -232,6 +232,40 @@ test('dart wind-up ring radius follows accumulated real time, not draw count', (
   assert.ok(Math.abs(ringRadius() - (16 + 2 * Math.sin(0.2))) < 1e-9, 'default draw uses 1/60 of elapsed time');
 });
 
+test('enemy eyes sit side by side, perpendicular to the facing direction', () => {
+  // Regression pin: the eye offset was always +-3 on x, so a west/east-facing
+  // enemy got one eye ahead and one behind along the facing axis (a shade
+  // at 580 facing west drew eyes at x 571.15 and 577.15, both y=300)
+  // instead of a pair side by side in front of the body, as a north/south
+  // enemy already had. Both eyes must stay in front (forward offset), but
+  // their separation must be perpendicular to the facing vector.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.embers = []; g.particles = [];
+  const shade = (x, y) => ({
+    type: 'shade', x, y, radius: 13, hp: 3, maxHp: 3, speed: 0,
+    damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  });
+  // Due east of the player (480, 300): faces west.
+  g.enemies = [shade(580, 300)];
+  renderer.draw(g);
+  let eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
+  assert.equal(eyes.length, 2, 'two eye arcs drawn');
+  assert.equal(eyes[0].x, eyes[1].x, 'west-facing eyes share an x');
+  assert.ok(Math.abs(eyes[0].x - (580 - 13 * 0.45)) < 1e-9, 'eyes sit in front (west of the body)');
+  assert.deepEqual(eyes.map((a) => a.y).sort((a, b) => a - b), [297, 303],
+    'west-facing eyes are separated vertically, perpendicular to facing');
+  // Control: due north, facing south — already side by side, unchanged.
+  mainCtx.arcs.length = 0;
+  g.enemies = [shade(480, 200)];
+  renderer.draw(g);
+  eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
+  assert.equal(eyes.length, 2, 'two eye arcs drawn');
+  assert.equal(eyes[0].y, eyes[1].y, 'south-facing eyes share a y');
+  assert.deepEqual(eyes.map((a) => a.x).sort((a, b) => a - b), [477, 483],
+    'south-facing eyes remain separated horizontally');
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

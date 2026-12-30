@@ -157,11 +157,15 @@ export class Renderer {
       ctx.stroke();
     }
     // Eyes face the way the enemy travels (the player, or a bursting
-    // dart's locked direction) so threat direction reads at a glance.
+    // dart's locked direction) so threat direction reads at a glance:
+    // both sit forward of the body, separated perpendicular to the facing
+    // vector. (Separating them always on x put one eye ahead and one
+    // behind for east/west-facing enemies.)
     const ex = (faceDx / faceLen) * e.radius * 0.45, ey = (faceDy / faceLen) * e.radius * 0.45;
+    const perpX = (-faceDy / faceLen) * 3, perpY = (faceDx / faceLen) * 3;
     ctx.fillStyle = '#ff5a6a';
-    ctx.beginPath(); ctx.arc(e.x + ex - 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(e.x + ex + 3, e.y + ey, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x + ex - perpX, e.y + ey - perpY, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x + ex + perpX, e.y + ey + perpY, 2.5, 0, Math.PI * 2); ctx.fill();
     if (e.type === 'bloom') {
       // Blast-radius telegraph: a faint ring at the player blast radius
       // (explode() uses a strict <, so the ring edge is safe), so pulsing

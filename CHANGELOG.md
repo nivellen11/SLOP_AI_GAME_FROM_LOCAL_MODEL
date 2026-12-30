@@ -1936,3 +1936,51 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 45 — Enemy eyes perpendicular to facing — 2026-12-30
+- **Selected improvement:** Enemy eyes are now separated perpendicular to
+  the facing vector (both still offset forward of the body), instead of
+  always being offset ±3 on x.
+- **Reason:** Baseline was green (97/97) with no recorded known bugs.
+  A fresh presentation audit found the one defect the iteration-44 eye
+  check had missed: it verified both eyes sit in front of the body, but
+  for an east/west-facing enemy the pair is separated along the facing
+  axis (a probe: a shade at 580 facing west drew eyes at x 571.15 and
+  577.15, both y=300 — one eye ahead, one behind), whereas a
+  north/south-facing enemy already drew a side-by-side pair. Threat
+  direction is meant to read at a glance (design principle 3), so the
+  eye pair should have the same shape in every facing direction.
+  Simulation, tuning and balance are untouched. Other audit hypotheses
+  were left alone: an 8-seed × 600 s invariant fuzz found no bounds,
+  cap, HP, charge, dead-filter, or dart-phase violations, and bloom
+  chain accounting is the single-blast-per-explosion behaviour accepted
+  in earlier iterations.
+- **Changes implemented:**
+  - `src/render.js`: `drawEnemy()` derives a perpendicular offset
+    `(-faceDy, faceDx) / faceLen * 3` and places the two eyes at the
+    forward offset ± that perpendicular, so north/south rendering is
+    unchanged and east/west/diagonal facings get a side-by-side pair in
+    front of the body.
+  - One new test in `tests/render.test.mjs` (97 → 98 total) pinning a
+    west-facing shade's eyes at a shared x (in front) with y 297/303,
+    and a south-facing control at a shared y with x 477/483. Verified
+    to fail before the fix (eyes at x 571.15/577.15) and pass after.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (97/97); the new render test before the fix (11 pass / 1 fail) and
+  after (`node --test tests/render.test.mjs`, 12/12); full
+  `npm run verify` after. No balance probe: rendering only, the
+  simulation is untouched. Temporary probe scripts were deleted
+  before commit.
+- **Verification results:** Pass, 98/98. No browser is available, so
+  the eye positions were not visually inspected in a real browser;
+  the coordinates they are drawn at are pinned headlessly. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
