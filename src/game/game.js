@@ -24,6 +24,7 @@ import {
   BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
   FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_RADIUS_PER_STACK, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
   SCOUR_COST, SCOUR_COOLDOWN, SCOUR_RANGE, SCOUR_RANGE_PER_STACK, SCOUR_MAX_HP, SCOUR_MIN, SCOUR_DAMAGE, SCOUR_KNOCKBACK, SCOUR_FLASH_DURATION,
+  TAIL_COST, TAIL_COOLDOWN, TAIL_RANGE, TAIL_HALF_WIDTH, TAIL_HALF_WIDTH_PER_STACK, TAIL_MIN, TAIL_DAMAGE, TAIL_KNOCKBACK, TAIL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -137,6 +138,7 @@ export class Game {
     this.farfallFlash = 0; // Ember Farfall splash flash (render only, decays in update())
     this.farfallX = 0; this.farfallY = 0; // blast centre of the last Ember Farfall
     this.scourFlash = 0; // Ember Scour ring flash (render only, decays in update())
+    this.tailFlash = 0; // Ember Tail rear-corridor flash (render only, decays in update())
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -151,7 +153,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -280,6 +282,8 @@ export class Game {
       farfallRadius: FARFALL_RADIUS + FARFALL_RADIUS_PER_STACK * n('sunfarfall'),
       // Sunscour: each stack extends the Ember Scour band's outer range.
       scourRange: SCOUR_RANGE + SCOUR_RANGE_PER_STACK * n('sunscour'),
+      // Suntail: each stack widens the Ember Tail rear corridor.
+      tailHalfWidth: TAIL_HALF_WIDTH + TAIL_HALF_WIDTH_PER_STACK * n('suntail'),
     };
   }
 
@@ -1521,6 +1525,45 @@ export class Game {
     return true;
   }
 
+  // Ember Tail: a rear-corridor auto-attack. The caller (update()) fires
+  // it only between pulses — pulse on cooldown — and only when no
+  // earlier auto-attack fired this step. The corridor runs opposite
+  // lastDx/lastDy (initially west, matching facing's rear); an enemy is
+  // hit when its body touches the corridor beyond the pulse radius:
+  // projection along the rear axis within pulseR..TAIL_RANGE and
+  // perpendicular distance within TAIL_HALF_WIDTH. It fires only when
+  // at least TAIL_MIN living enemies touch the corridor. Not
+  // pulse-family: acolyte-shielded enemies take it. Returns false
+  // without consuming charge or cooldown when the gate fails.
+  doTail() {
+    const p = this.player;
+    if (p.tailCd > 0 || p.pulseCd <= 0 || p.charge < TAIL_COST) return false;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = -p.lastDx / len, uy = -p.lastDy / len;
+    const pulseR = this.derivedStats().pulseRadius;
+    const halfWidth = this.derivedStats().tailHalfWidth;
+    const inCorridor = (e) => {
+      const along = (e.x - p.x) * ux + (e.y - p.y) * uy;
+      const perp = Math.abs((e.x - p.x) * uy - (e.y - p.y) * ux);
+      return along > pulseR - e.radius && along <= TAIL_RANGE + e.radius && perp <= halfWidth + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inCorridor(e)).length < TAIL_MIN) return false;
+    p.charge -= TAIL_COST;
+    p.tailCd = TAIL_COOLDOWN;
+    this.tailFlash = TAIL_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-tail
+      if (inCorridor(e)) {
+        hit++;
+        this.damageEnemy(e, TAIL_DAMAGE, ux, uy, TAIL_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('tail', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1576,6 +1619,7 @@ export class Game {
     p.breakerCd = Math.max(0, p.breakerCd - dt);
     p.farfallCd = Math.max(0, p.farfallCd - dt);
     p.scourCd = Math.max(0, p.scourCd - dt);
+    p.tailCd = Math.max(0, p.tailCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1592,6 +1636,7 @@ export class Game {
     this.breakerFlash = Math.max(0, this.breakerFlash - dt);
     this.farfallFlash = Math.max(0, this.farfallFlash - dt);
     this.scourFlash = Math.max(0, this.scourFlash - dt);
+    this.tailFlash = Math.max(0, this.tailFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1816,7 +1861,12 @@ export class Game {
     // Ember Scour fills the wounded-enemy gap between pulses: only
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doScour() rechecks cooldown/charge and the wounded count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && p.pulseCd > 0) this.doScour();
+    const scoured = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && p.pulseCd > 0 && this.doScour();
+
+    // Ember Tail fills the rear-corridor gap between pulses: only while
+    // the pulse is on cooldown and no earlier auto-attack fired this
+    // step. doTail() rechecks cooldown/charge and the corridor count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && p.pulseCd > 0) this.doTail();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

@@ -7952,3 +7952,45 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range balance is unprobed by human
   playtest; every auto-attack now has an evolution again, so the next
   P0b step is a new attack rather than another evolution.
+
+## Iteration 178 - Ember Tail auto-attack - 2026-12-30
+- **Selected improvement:** Ember Tail, a new auto-attack between
+  pulses sweeping a narrow rear corridor opposite the last movement
+  direction beyond the pulse radius out to `TAIL_RANGE` (200) within
+  `TAIL_HALF_WIDTH` (16) when at least `TAIL_MIN` (2) living enemies
+  touch it (`TAIL_DAMAGE` 2, knockback 24, cost 7, 4.5 s `tailCd`).
+- **Reason:** Iteration 177 finished the last evolution, so the next
+  P0b step is a new attack. The forward Lance beam and the wide rear
+  Backdraft cone leave a narrow rear line uncovered; Tail fills it
+  with Lance's corridor math run backwards and a count gate.
+- **Changes implemented:**
+  - `src/game/constants.js`: `TAIL_COST/COOLDOWN/RANGE/HALF_WIDTH/
+    HALF_WIDTH_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`TAIL_HALF_WIDTH_PER_STACK` reserved for a future Suntail
+    evolution).
+  - `src/game/game.js`: `doTail()` (rear-corridor check, rechecked
+    per-target in the damage loop, death-step guard), `tailCd` init/
+    decay, `tailFlash` state, `derivedStats().tailHalfWidth`; dispatched
+    last in the between-pulses chain, capturing the Scour result so it
+    never double-fires with it.
+  - `src/render.js`: playing-only, after-darkness rear line at
+    `TAIL_RANGE`. `src/audio.js`: distinct `tail` cue. `index.html` /
+    `src/main.js`: `tail-cd` HUD chip mirroring the cooldown/charge
+    gate, no key to press.
+  - Tests: two Tail cases (rear-corridor hit sparing front, close,
+    off-axis and out-of-range enemies; gate waits for pulse-ready,
+    cooldown, low charge, too few enemies, and out-of-range pairs). No
+    existing isolating setup needed a `tailCd = 99` hold: full suite
+    passed unchanged.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern=
+  "Ember Tail|Ember Scour|Sunscour"` (5/5), then `npm test`
+  (387/387), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 387/387, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range/cost/cooldown balance is unprobed
+  by human playtest; no Suntail evolution yet
+  (`TAIL_HALF_WIDTH_PER_STACK` is reserved for it).

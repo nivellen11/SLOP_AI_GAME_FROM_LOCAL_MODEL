@@ -359,6 +359,20 @@ with no meta bonuses.
   same cost, cooldown, damage and knockback. No stack means the
   original 220px band; no RNG change; the range ring still draws at the
   base range.
+- Ember Tail, a new auto-attack (iteration 178, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step), it
+  sweeps a narrow rear corridor opposite the last movement direction
+  (`-lastDx`/`-lastDy`, initially west) beyond the pulse radius out to
+  `TAIL_RANGE` (200) within `TAIL_HALF_WIDTH` (16) when at least
+  `TAIL_MIN` (2) living enemies touch it — `TAIL_DAMAGE` 2 with
+  knockback 24, cost 7, 4.5 s `tailCd`. The rear counterpart of the
+  forward Radiant Lance beam and the narrow counterpart of the wide
+  rear Backdraft cone; ignores the acolyte shield like Flare and
+  Spark. No manual key, no RNG draw. HUD chip mirrors the gate; a rear
+  line draws after the darkness while playing; a distinct `tail` audio
+  cue. Evolution: Suntail (next iteration, `TAIL_HALF_WIDTH_PER_STACK`
+  reserved).
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

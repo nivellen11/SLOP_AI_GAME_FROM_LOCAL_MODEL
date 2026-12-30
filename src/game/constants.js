@@ -438,6 +438,25 @@ export const SCOUR_DAMAGE = 2;
 export const SCOUR_KNOCKBACK = 22;
 export const SCOUR_FLASH_DURATION = 0.22; // render.js scour flash value
 
+// Ember Tail: a rear-corridor auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Like Radiant Lance it
+// is a corridor, but it runs opposite the last movement direction and
+// only beyond the pulse radius, so enemies closing from behind in a line
+// take it while the player advances; it fires only when at least
+// TAIL_MIN living enemies touch the corridor. Unlike the wide rear
+// Backdraft cone it is narrow, so flankers just off the rear axis miss
+// it. Not pulse-family: acolyte-shielded enemies take it like Flare and
+// Spark. No RNG draw.
+export const TAIL_COST = 7;
+export const TAIL_COOLDOWN = 4.5;
+export const TAIL_RANGE = 200;
+export const TAIL_HALF_WIDTH = 16;
+export const TAIL_HALF_WIDTH_PER_STACK = 4; // Suntail: +corridor width per stack
+export const TAIL_MIN = 2;
+export const TAIL_DAMAGE = 2;
+export const TAIL_KNOCKBACK = 24;
+export const TAIL_FLASH_DURATION = 0.22; // render.js tail flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

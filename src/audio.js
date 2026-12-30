@@ -141,6 +141,8 @@ export class AudioEngine {
       case 'farfall': this.tone(320, 90, 0.18, 'triangle', 0.32); break;
       // Ember Scour: a bright sweep, higher than the farfall splash.
       case 'scour': this.tone(420, 140, 0.16, 'triangle', 0.32); break;
+      // Ember Tail: a low rearward swipe, distinct from the forward lance zap.
+      case 'tail': this.tone(300, 620, 0.14, 'square', 0.26); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
