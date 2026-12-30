@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 143 automated tests (97 game + 8 input-queue + 18 render + 16 main/overlay
+- 144 automated tests (97 game + 8 input-queue + 18 render + 17 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -148,6 +148,10 @@ score, best wave, and settings.
   only in `Game.update()`, so a pulse killing the last enemy left a frozen
   ring behind the boon overlay until the next wave; pinned by a
   stubbed-canvas render test (boon/paused draw no ring, playing still does).
+- A new wave/boss banner cancels the previous banner's hide timer:
+  `setTimeout` hides were untracked, so a banner from a previous run (e.g.
+  a restart within the 1400 ms window) fired after the fresh banner
+  appeared and hid it early; pinned by a stubbed-timer main test.
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
   75% of pulse/dash knockback, and summons skitters instead of shades;
   HP 75 on wave 10, +30 per later Husk wave.

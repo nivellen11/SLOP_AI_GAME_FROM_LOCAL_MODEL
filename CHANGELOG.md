@@ -3578,3 +3578,50 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 79 - Wave banner hide timer cancelled by the next banner - 2026-12-30
+- **Selected improvement:** Wave/boss banner hide timers are now tracked
+  in `src/main.js`, and showing a banner cancels the previous banner's
+  pending hide via `clearTimeout`.
+- **Reason:** Baseline was green (143/143) with no recorded known bugs,
+  and a balance re-check was ruled out by the iteration-74 probe (kiting
+  bots dying on waves 4-9). Auditing the presentation layer found a real
+  (if narrow) defect: `handleEvents()` scheduled an untracked
+  `setTimeout` to hide each banner, so a hide from a previous run — e.g.
+  a restart within the 1400 ms wave-banner window — fired after the new
+  banner appeared and hid it early. No simulation, tuning, or balance
+  behaviour changed. Note: the loop prompt said "iteration 77", but the
+  changelog/git history was already at iteration 78, so this entry
+  continues the sequence as 79.
+- **Changes implemented:**
+  - `src/main.js`: new `showWaveBanner(text, duration)` helper that
+    clears any pending `bannerTimeout` before scheduling the next hide
+    (and resets the handle when the hide fires); the `wave` and `boss`
+    event branches now go through it with their existing texts and
+    1400/1800 ms durations.
+  - One new test in `tests/main.test.mjs` (143 -> 144 total) with
+    stubbed `setTimeout`/`clearTimeout`: a wave banner schedules a
+    1400 ms hide, then a boss banner must cancel that timer (and
+    schedule its own 1800 ms hide) while remaining shown. Docs updated
+    (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (143/143); the new test before the fix (`node --test
+  tests/main.test.mjs`: 16 pass / 1 fail, previous timer not cancelled)
+  and after (17/17); full `npm run verify` after. No balance probe: the
+  simulation is untouched, only banner hide scheduling. A temporary
+  headless probe of ember-magnet/pulse-at-exact-cost/dash-cooldown
+  boundaries (outside the repo) confirmed those mechanics unchanged.
+- **Verification results:** Pass, 144/144 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the banner timing was not visually inspected in a real browser;
+  the timer cancellation is pinned headlessly through the real
+  `handleEvents()` path. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

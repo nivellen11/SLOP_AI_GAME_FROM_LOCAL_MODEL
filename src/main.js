@@ -41,6 +41,20 @@ let shake = 0;
 let lastTime = performance.now();
 let accumulator = 0;
 const STEP = 1 / 60;
+// Pending wave/boss banner hide. Tracked so a new banner cancels the
+// previous hide instead of letting it fire (e.g. on a restart within the
+// banner window) and hide the fresh banner early.
+let bannerTimeout = null;
+
+function showWaveBanner(text, duration) {
+  if (bannerTimeout !== null) clearTimeout(bannerTimeout);
+  els.waveBanner.textContent = text;
+  els.waveBanner.classList.remove('hidden');
+  bannerTimeout = setTimeout(() => {
+    bannerTimeout = null;
+    els.waveBanner.classList.add('hidden');
+  }, duration);
+}
 
 function showOverlay(name) {
   for (const el of [els.menu, els.pause, els.boon, els.gameover]) el.classList.add('hidden');
@@ -128,19 +142,13 @@ function handleEvents() {
     // overlay stayed hidden and mouse players could not pick a boon (only
     // the 1/2/3 keys, handled in frame(), worked).
     if (ev.type === 'waveclear') { renderBoons(); showOverlay('boon'); }
-    if (ev.type === 'wave') {
-      els.waveBanner.textContent = `Wave ${ev.wave}`;
-      els.waveBanner.classList.remove('hidden');
-      setTimeout(() => els.waveBanner.classList.add('hidden'), 1400);
-    }
+    if (ev.type === 'wave') showWaveBanner(`Wave ${ev.wave}`, 1400);
     if (ev.type === 'boss') {
-      els.waveBanner.textContent = ev.bossType === 'husk'
+      showWaveBanner(ev.bossType === 'husk'
         ? `⚠ The Husk stirs — Wave ${ev.wave} ⚠`
         : ev.bossType === 'pyre'
           ? `⚠ The Pyre burns — Wave ${ev.wave} ⚠`
-          : `⚠ The Warden rises — Wave ${ev.wave} ⚠`;
-      els.waveBanner.classList.remove('hidden');
-      setTimeout(() => els.waveBanner.classList.add('hidden'), 1800);
+          : `⚠ The Warden rises — Wave ${ev.wave} ⚠`, 1800);
     }
     if (ev.type === 'boon') showOverlay(null);
   }

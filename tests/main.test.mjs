@@ -469,3 +469,43 @@ test('numpad 1/2/3 choose a boon, like the top-row number keys', () => {
   assert.equal(game.wave, waveBefore + 1, 'Numpad2 chose the second offer');
   assert.equal(game.boonCounts[offered[1]] ?? 0, 1, 'second offered boon was applied');
 });
+
+test('a new wave banner cancels the previous banner hide timer', () => {
+  // Wave/boss banners hide via setTimeout, but the timers were untracked:
+  // a banner scheduled by a previous run (e.g. a restart within the
+  // 1400 ms window) fired after the new banner appeared and hid it
+  // early. Showing a banner must cancel the pending hide of the old one.
+  const scheduled = [];
+  let nextId = 0;
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  globalThis.setTimeout = (cb, ms) => {
+    const entry = { id: ++nextId, ms, cb, cleared: false };
+    scheduled.push(entry);
+    return entry.id;
+  };
+  globalThis.clearTimeout = (id) => {
+    const entry = scheduled.find((e) => e.id === id);
+    if (entry) entry.cleared = true;
+  };
+  try {
+    byId.get('start-btn')._handlers.click();
+    assert.equal(game.state, 'playing', 'fresh run starts');
+    drive(1); // drains the 'wave' event -> first banner + hide timer
+    assert.equal(scheduled.length, 1, 'first wave banner schedules a hide');
+    assert.equal(scheduled[0].ms, 1400, 'wave banner lasts 1400 ms');
+    assert.ok(!byId.get('wave-banner').classList.contains('hidden'), 'first banner shown');
+
+    game.startWave(5); // a boss banner appears before the first hide fires
+    drive(1);
+    assert.equal(scheduled.length, 2, 'boss banner schedules its own hide');
+    assert.equal(scheduled[1].ms, 1800, 'boss banner lasts 1800 ms');
+    assert.ok(scheduled[0].cleared,
+      'previous banner hide timer is cancelled when a new banner shows');
+    assert.equal(byId.get('wave-banner').textContent, '⚠ The Warden rises — Wave 5 ⚠');
+    assert.ok(!byId.get('wave-banner').classList.contains('hidden'), 'new banner still shown');
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+    globalThis.clearTimeout = realClearTimeout;
+  }
+});
