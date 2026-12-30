@@ -8,7 +8,7 @@ import {
   WARDEN_HP_PER_EXTRA_BOSS_WAVE, HUSK_HP_PER_EXTRA_BOSS_WAVE, HUSK_KNOCKBACK_RESIST,
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
-  BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL,
+  BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
@@ -457,8 +457,13 @@ export class Game {
       if (summon) {
         if (e.summonTimer === undefined) e.summonTimer = BOSS_SUMMON_INTERVAL;
         e.summonTimer -= dt;
-        if (e.summonTimer <= 0 && this.enemies.length < 30) {
-          for (let i = 0; i < 2; i++) this.spawnEnemy(summon, e);
+        // Fill only the slots actually free: checking `length < MAX_ENEMIES`
+        // before a pair overshot the cap to 31 whenever one slot remained.
+        // A truncated summon still resets the timer; a fully blocked one
+        // keeps its expired timer so it retries next step instead.
+        const room = Math.min(2, MAX_ENEMIES - this.enemies.length);
+        if (e.summonTimer <= 0 && room > 0) {
+          for (let i = 0; i < room; i++) this.spawnEnemy(summon, e);
           e.summonTimer = BOSS_SUMMON_INTERVAL;
         }
       }

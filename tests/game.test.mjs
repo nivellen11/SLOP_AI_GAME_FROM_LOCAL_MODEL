@@ -244,6 +244,22 @@ test('a summon blocked by the field cap retries instead of losing its turn', () 
   assert.equal(g.enemies.filter((e) => e.type === 'shade').length, 2, 'retried summon lands once there is room');
 });
 
+test('a boss summon with one slot of field room spawns one, not two', () => {
+  // Regression pin: the cap check was `length < 30` before spawning a
+  // pair, so a summon at 29 enemies overshot the cap to 31. A truncated
+  // summon still counts as a summon (timer resets), so the pair does
+  // not trickle out one step later.
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  const fillers = Array.from({ length: 28 }, (_, i) => ({ type: 'shade', x: 100 + (i % 6) * 60, y: 100 + Math.floor(i / 6) * 60, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }));
+  g.enemies = [boss, ...fillers];
+  assert.equal(g.enemies.length, 29, 'precondition: one slot below the cap');
+  step(g, 1);
+  assert.equal(g.enemies.length, 30, 'summon fills the last slot without overshooting the cap');
+  assert.equal(g.enemies.filter((e) => e.type === 'shade').length, 29, 'exactly one summon landed');
+  assert.ok(Math.abs(boss.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'truncated summon resets the timer');
+});
+
 test('boss summons appear on a ring around the boss, away from the player', () => {
   // Regression pin: summons used spawnEnemy()'s edge logic, so they arrived
   // seconds later from 160px+ away and never pressured the boss fight.

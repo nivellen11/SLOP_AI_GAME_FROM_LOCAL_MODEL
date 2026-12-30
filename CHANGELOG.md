@@ -1465,3 +1465,42 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 35 — Boss summons respect the field cap at 29 enemies — 2026-12-30
+- **Selected improvement:** A boss summon now fills only the slots
+  actually free, so a summon with 29 enemies on the field adds one
+  instead of a pair overshooting the 30-enemy cap to 31.
+- **Reason:** Baseline was green (80/80) with no recorded known bugs.
+  This was one of the two probe-confirmed minor observations left by
+  iteration 34 (the other, dash-facing, remains open in PROGRESS.md).
+  The check `this.enemies.length < 30` ran before spawning two, so any
+  summon at 29 enemies broke the cap the iteration-33 retry logic
+  assumed; small, pure, and headless-testable.
+- **Changes implemented:**
+  - `MAX_ENEMIES` (30) tuning constant in `src/game/constants.js`;
+    the summon check in `src/game/game.js` now computes
+    `room = Math.min(2, MAX_ENEMIES - this.enemies.length)` and
+    spawns only that many. A truncated summon resets `summonTimer`
+    like a full pair; a fully blocked one (room 0) still keeps its
+    expired timer and retries next step, as before.
+  - One new test in `tests/game.test.mjs` (80 → 81 total): boss plus
+    28 fillers (29 total) with an expired timer ends at exactly 30
+    enemies, exactly one summon, and a reset timer. Verified to fail
+    before the fix (31 enemies) and pass after. Docs updated
+    (`PROGRESS.md` implemented list, test count, opportunity 8).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (80/80); the new test before the fix (fails: 31 instead of 30) and
+  after (`node --test tests/game.test.mjs`, 66/66); full
+  `npm run verify` after. No balance probe: summon interval, pair
+  size when room allows, ring, grace, and the full-cap retry are
+  unchanged — only the one-slot case changed.
+- **Verification results:** Pass, 81/81. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** The dash-facing observation from
+  iteration 34 is still open; dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
