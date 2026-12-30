@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 98 automated tests (76 game + 6 input-queue + 12 render + 4 main/overlay
+- 99 automated tests (76 game + 6 input-queue + 12 render + 5 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -187,6 +187,10 @@ score and settings.
   invulnerability or a dash no longer sets the 0.6 s per-enemy cooldown
   and delays the next hit past the shield's expiry (a dash-blocked hit
   now lands on the first step after the dash, not ~0.42 s later).
+- Starting a run blurs the active element (`document.activeElement?.blur?.()`
+  in `startGame()`), so a clicked Start/Restart button does not stay
+  focused and re-fire its click on Enter (button activation on keydown)
+  or Space mid-run, restarting the game.
 - Each browser run gets a fresh RNG seed: `Game.startGame(seed)` reseeds
   when a seed is supplied (omitting it keeps the construction seed, so
   headless tests stay reproducible), and `main.js` passes a new seed on

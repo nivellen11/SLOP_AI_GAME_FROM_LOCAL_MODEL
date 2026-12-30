@@ -190,3 +190,16 @@ test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   drive(1);
   assert.equal(pulseEl.textContent, 'Pulse ready (Space)');
 });
+
+test('starting a run blurs the active button so Enter/Space cannot re-trigger it', () => {
+  // A clicked button keeps keyboard focus in a browser, and Enter
+  // activates a focused button on keydown — so after clicking
+  // "Kindle the Lantern", pressing Enter mid-run would re-fire the click
+  // and restart the game. startGame() must drop the focus instead.
+  const fakeBtn = { blurred: false, blur() { this.blurred = true; } };
+  globalThis.document.activeElement = fakeBtn;
+  byId.get('start-btn')._handlers.click();
+  assert.equal(fakeBtn.blurred, true, 'start blurs the focused button');
+  assert.equal(game.state, 'playing', 'run still starts');
+  globalThis.document.activeElement = undefined;
+});

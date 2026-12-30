@@ -55,6 +55,12 @@ function updateSettingsUI() {
 
 function startGame() {
   audio.unlock();
+  // Drop focus from whichever button started the run: a clicked button
+  // stays focused, and Enter activates a focused button on keydown (Space
+  // on keyup), so pressing either mid-run would re-fire its click and
+  // restart the game. Blurring here covers the start, pause-restart and
+  // game-over-restart paths alike.
+  document.activeElement?.blur?.();
   // Fresh seed per run: Game.startGame() without one reuses the
   // construction seed, so every page load would replay the same spawn
   // positions, speeds, ember drops and boon rolls. Math.random is fine

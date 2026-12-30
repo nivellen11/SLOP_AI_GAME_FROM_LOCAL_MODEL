@@ -1984,3 +1984,50 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 46 — Starting a run blurs the focused button — 2026-12-30
+- **Selected improvement:** `startGame()` in `src/main.js` now blurs
+  `document.activeElement` before starting, so a clicked Start/Restart
+  button does not stay focused.
+- **Reason:** Baseline was green (98/98) with no recorded known bugs, and
+  a fresh audit found the simulation clean (12-seed × 300 s invariant
+  fuzz: charge/HP bounds, field cap, arena bounds, dead-filter and
+  boon-state invariants all held; the only remaining observations were
+  the previously-noted measure-zero cases — a dart locking a zero
+  burst vector on a player exactly at its position, coincident enemies
+  never separating, `dashTime` persisting slightly negative). The
+  remaining defect was presentation-layer: a clicked button keeps
+  keyboard focus in a browser, and Enter activates a focused button on
+  keydown (Space on keyup), so after clicking "Kindle the Lantern"
+  (or a restart button), pressing Enter mid-run re-fired the click and
+  restarted the game. `Input` preventDefaults Space keydown, but Enter
+  is not prevented, so that path was live. Blurring covers the start,
+  pause-restart and game-over-restart paths alike, with no change to
+  simulation, tuning, or balance.
+- **Changes implemented:**
+  - `src/main.js`: `document.activeElement?.blur?.()` at the top of
+    `startGame()` (optional chaining: the headless test stub has no
+    `activeElement`, and a non-button active element blurs harmlessly).
+  - One new test in `tests/main.test.mjs` (98 → 99 total): a fake
+    focused button is blurred when the start handler runs and the run
+    still starts. Verified to fail before the fix (blurred stays false)
+    and pass after.
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (98/98); `node --test tests/main.test.mjs` before the fix (4 pass /
+  1 fail) and after (5/5); temporary invariant-fuzz probe in
+  `C:\Temp\opencode` (outside the repo, deleted after use); full
+  `npm run verify` after.
+- **Verification results:** Pass, 99/99. No browser is available, so
+  the button-activation behaviour was not exercised in a real browser;
+  the blur call itself is pinned headlessly through the real
+  start-button handler. No visual quality is claimed. No balance
+  probe: presentation only.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
