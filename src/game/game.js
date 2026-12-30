@@ -20,7 +20,7 @@ import {
   FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
   ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
   X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
-  ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
+  ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -264,6 +264,8 @@ export class Game {
       arcHalfAngle: ARC_HALF_ANGLE + ARC_HALF_ANGLE_PER_STACK * n('sunarc'),
       // Sunx: each stack widens the Ember X arms by a fixed half-width.
       xHalfWidth: X_HALF_WIDTH + X_HALF_WIDTH_PER_STACK * n('sunx'),
+      // Sunenvelop: each stack extends the Envelop band's outer range.
+      envelopRange: ENVELOP_RANGE + ENVELOP_RANGE_PER_STACK * n('sunenvelop'),
     };
   }
 
@@ -1361,7 +1363,7 @@ export class Game {
   // living enemy lies in each of the four quadrants around the player
   // (projections on the last movement axis and its perpendicular, both
   // strictly non-zero) in the band beyond the pulse radius out to
-  // ENVELOP_RANGE, then damages every living enemy in that band. Not
+  // derivedStats().envelopRange, then damages every living enemy in that band. Not
   // pulse-family: acolyte-shielded enemies take it. Returns false
   // without consuming charge or cooldown when the gate fails or a
   // quadrant is empty.
@@ -1372,9 +1374,10 @@ export class Game {
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const ux = p.lastDx / len, uy = p.lastDy / len;
     const vx = -uy, vy = ux; // perpendicular axis
+    const range = this.derivedStats().envelopRange;
     const inBand = (e) => {
       const d = dist(e, p);
-      return d > pulseR + e.radius && d <= ENVELOP_RANGE + e.radius;
+      return d > pulseR + e.radius && d <= range + e.radius;
     };
     const quadrants = new Set();
     for (const e of this.enemies) {

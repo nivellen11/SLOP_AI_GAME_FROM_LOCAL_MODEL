@@ -379,7 +379,7 @@ export const X_FLASH_DURATION = 0.22; // render.js x flash value
 export const ENVELOP_COST = 7;
 export const ENVELOP_COOLDOWN = 5;
 export const ENVELOP_RANGE = 210;
-export const ENVELOP_RANGE_PER_STACK = 20; // reserved for the Sunenvelop evolution
+export const ENVELOP_RANGE_PER_STACK = 20; // Sunenvelop: each stack extends the band
 export const ENVELOP_DAMAGE = 2;
 export const ENVELOP_KNOCKBACK = 26;
 export const ENVELOP_FLASH_DURATION = 0.22; // render.js envelop flash value
@@ -789,6 +789,7 @@ export const META_UPGRADES = [
   { id: 'sunflank', name: 'Sunflank', maxRank: 1, costs: [30], boon: 'sunflank', desc: 'Unlocks the Sunflank boon: Ember Flank cones widen per stack' },
   { id: 'sunarc', name: 'Sunarc', maxRank: 1, costs: [30], boon: 'sunarc', desc: 'Unlocks the Sunarc boon: Ember Arc widens per stack' },
   { id: 'sunx', name: 'Sunx', maxRank: 1, costs: [30], boon: 'sunx', desc: 'Unlocks the Sunx boon: Ember X arms widen per stack' },
+  { id: 'sunenvelop', name: 'Sunenvelop', maxRank: 1, costs: [30], boon: 'sunenvelop', desc: 'Unlocks the Sunenvelop boon: Ember Envelop reaches further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

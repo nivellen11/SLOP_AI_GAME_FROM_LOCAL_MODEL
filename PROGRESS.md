@@ -306,8 +306,12 @@ with no meta bonuses.
   `envelopCd`. Not pulse-family, so acolyte-shielded enemies take it
   like Flare and Spark. No manual key, no RNG draw. HUD chip mirrors
   the gate; a band-edge ring draws after the darkness while playing; a
-  distinct `envelop` audio cue. Evolution: Sunenvelop (next iteration,
-  `ENVELOP_RANGE_PER_STACK` 20 reserved).
+  distinct `envelop` audio cue. Evolution: Sunenvelop (iteration 171).
+- Sunenvelop, the Ember Envelop evolution (iteration 171): a Hearth 🔥 30
+  Epic boon. Each stack extends the Envelop band by `ENVELOP_RANGE_PER_STACK`
+  (20px, `derivedStats().envelopRange`), at the same cost, cooldown, damage
+  and knockback. No stack means the original 210px band; no RNG change;
+  the band-edge flash now draws at the widened range.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

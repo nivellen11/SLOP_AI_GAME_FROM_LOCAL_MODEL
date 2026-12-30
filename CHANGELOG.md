@@ -7684,3 +7684,38 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Envelop has no boon evolution yet
   (`ENVELOP_RANGE_PER_STACK` is reserved for Sunenvelop); range, cost
   and cooldown balance are unprobed by human playtest.
+
+## Iteration 171 - Sunenvelop boon - Ember Envelop evolution - 2026-12-30
+- **Selected improvement:** Sunenvelop, the Ember Envelop evolution, the
+  last auto-attack without one after iteration 170 added Ember Envelop.
+- **Reason:** Every other auto-attack has a per-stack Hearth evolution
+  widening one parameter; Ember Envelop was the only one still missing
+  its, and `ENVELOP_RANGE_PER_STACK` was reserved for it.
+- **Changes implemented:**
+  - `src/game/constants.js`: a `sunenvelop` one-time ?? 30
+    `META_UPGRADES` entry (the `ENVELOP_RANGE_PER_STACK` 20px constant
+    already existed).
+  - `src/game/boons.js`: `sunenvelop` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().envelopRange` (base + per-stack);
+    `doEmberEnvelop()` uses it for the band test, at the same cost,
+    cooldown, damage and knockback. No RNG draw.
+  - `src/render.js`: the band-edge flash now draws at
+    `derivedStats().envelopRange` instead of the base constant.
+  - Tests: a game test pins no-stack vs one-stack range (on-axis enemy
+    at 225px spared without, hit with one stack), pool/meta pins for the
+    new unlock, and Hearth card count 29 -> 30 with the vow card index
+    27 -> 28; sanitized-save fixtures gained `'sunenvelop': 0` (and the
+    all-maxed fixture `'sunenvelop': 99`).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Sunenvelop|Ember Envelop"`
+  (3/3), then `node --test` on game + meta + main + render (308/308),
+  then full `npm run verify` (syntax check + full suite incl. the
+  180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 376/376, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.
