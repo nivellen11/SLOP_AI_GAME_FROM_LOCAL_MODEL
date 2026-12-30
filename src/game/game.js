@@ -435,6 +435,10 @@ export class Game {
     // The separation pass below uses the same snapshot, so a summon
     // spawned this step is not shoved off its ring by it either.
     const stepEnemies = [...this.enemies];
+    // Enemies burned by Thorn Glow in this loop, so the post-separation
+    // pass below can burn enemies pushed into the light without burning
+    // the ones already in the light twice in one step.
+    const thornBurned = new Set();
     for (const e of stepEnemies) {
       // hurtPlayer() may have ended the run on an earlier iteration this
       // step (contact, or a bloom explosion via Thorn Glow): remaining
@@ -499,7 +503,10 @@ export class Game {
       // at 4+ stacks die, or explode as a bloom — before its grace beat
       // expired. Deliberate pulse/dash presses still hit grace enemies;
       // only the automatic burn waits for grace to end.
-      if (e.spawnGrace <= 0 && dNow < lightR && stats.thornDps > 0) this.damageEnemy(e, stats.thornDps * dt);
+      if (e.spawnGrace <= 0 && dNow < lightR && stats.thornDps > 0) {
+        this.damageEnemy(e, stats.thornDps * dt);
+        thornBurned.add(e);
+      }
       if (!e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
         // Only a landed hit consumes touchCd: setting it on a hit blocked
         // by invulnerability or a dash delayed the next hit past the
@@ -585,6 +592,21 @@ export class Game {
       }
     }
     for (const e of this.enemies) this.clampEnemy(e);
+    // Post-separation Thorn Glow: separation (and the clamp above) is the
+    // last movement of the step, after the enemy loop's Thorn Glow check,
+    // so an enemy pushed into the lantern by separation must burn this
+    // step, not next — the same final-position rule as contact below.
+    // Only enemies not already burned this step are re-checked, so the
+    // burn stays once per step (stats.thornDps * dt) for enemies that
+    // were already in the light; grace and the pre-loop snapshot keep
+    // fresh spawns and summons out, like the loop's check.
+    if (stats.thornDps > 0) {
+      for (const e of stepEnemies) {
+        if (this.state !== 'playing') break;
+        if (e.dead || e.spawnGrace > 0 || thornBurned.has(e)) continue;
+        if (dist(e, p) < lightR) this.damageEnemy(e, stats.thornDps * dt);
+      }
+    }
     // Post-separation contact: separation (and the clamp above) is the
     // last movement of the step, after the enemy loop's contact check, so
     // an enemy pushed into touch range by separation must hit this step,

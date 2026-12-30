@@ -2719,3 +2719,54 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 61 - Thorn Glow burns on the step separation pushes an enemy into the light - 2026-12-30
+- **Selected improvement:** Restore and complete the previous
+  iteration's unfinished work: a post-separation Thorn Glow pass, the
+  Thorn Glow counterpart of the iteration-59 post-separation contact
+  pass. The loop prompt said "iteration 55", but the changelog/git
+  history was already at iteration 60, so this entry continues the
+  sequence as 61.
+- **Reason:** The previous iteration failed (exit code 1) and left
+  this change uncommitted in `src/game/game.js` / `tests/game.test.mjs`
+  with no docs. First step was restoring a verifiable state: full
+  `npm run verify` on that exact uncommitted tree passed 119/119
+  (the failure did not reproduce), so the work was audited rather
+  than discarded — snapshot-only iteration, `spawnGrace` respected,
+  `thornBurned` preventing a double burn, and the state check
+  stopping the pass/step on a lethal bloom explosion all hold.
+  Separation is the step's last movement and ran after the enemy
+  loop's Thorn Glow check, so an enemy pushed into the lantern by
+  separation used to burn a full step late (the same final-position
+  class as iterations 17 and 59).
+- **Changes implemented:**
+  - `src/game/game.js`: the enemy loop records enemies burned by
+    Thorn Glow in a `thornBurned` set; after separation and
+    `clampEnemy()`, a new pass re-checks light range over the
+    pre-loop `stepEnemies` snapshot, skipping dead, grace, and
+    already-burned enemies. No tuning numbers changed.
+  - One new test in `tests/game.test.mjs` (118 -> 119 total): two
+    overlapping speed-0 shades at 261px/267px from a full-charge
+    player separate to 255px (A) / 273px (B), so the first burns on
+    the separation step; a control enemy already in the light burns
+    exactly once per step, not twice. Verified fail-before
+    (hp stayed 99) by stashing the `game.js` change and pass-after.
+  - Docs updated (`PROGRESS.md` implemented list, test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` on the restored uncommitted
+  tree before documenting (119/119, incl. the 180-second headless
+  smoke test); the new test before the fix (1 fail) and after the
+  stash was restored; final full `npm run verify` after docs.
+  No balance probe: burn timing only moves by at most one step,
+  and the progression-gate smoke test still passes.
+- **Verification results:** Pass, 119/119 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

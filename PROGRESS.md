@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 118 automated tests (87 game + 8 input-queue + 14 render + 9 main/overlay
+- 119 automated tests (88 game + 8 input-queue + 14 render + 9 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -79,6 +79,12 @@ score and settings.
   enemy pushed into touch range by separation hits that step, not the
   next; a lethal post-separation hit ends the step before any spawn or
   ember pickup, like the enemy-loop death guard.
+- Thorn Glow likewise burns on the step separation pushes an enemy into
+  the lantern: a post-separation pass re-checks light range over the
+  pre-loop snapshot (grace respected, fresh summons excluded), skipping
+  enemies already burned in the enemy loop via a `thornBurned` set, so
+  the burn stays once per step. A lethal post-separation burn (e.g. a
+  bloom explosion) stops the pass and the step, like the contact pass.
 - The pulse flash ring is drawn at the real `derivedStats().pulseRadius`,
   so it grows with Bright Pulse stacks (182px at 4 stacks) instead of
   always showing the base 130px; pinned by stubbed-canvas render tests.

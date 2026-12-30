@@ -827,6 +827,34 @@ test('thorn glow cannot kill a grace enemy before grace expires', () => {
   assert.ok(e.dead, 'skitter still dies to thorn glow once grace expires');
 });
 
+test('thorn glow burns on the step separation pushes an enemy into the light', () => {
+  // Separation is the last movement of a step but ran after the enemy
+  // loop's Thorn Glow check, so an enemy pushed into the lantern by
+  // separation did not burn until the next step — the same final-position
+  // issue iteration 17 fixed for movement and iteration 59 for contact.
+  // A at 741 is 261px from the player (just outside the 260px lantern at
+  // full charge); B at 747 overlaps it by 6px, so separation pushes A
+  // west by ((26 - 6) / 2) * 0.6 = 6px to 735 (255px, inside the light).
+  const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.x = 480; g.player.y = 300; g.player.charge = 100;
+  const a = { type: 'shade', x: 741, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const b = { type: 'shade', x: 747, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [a, b];
+  g.update(1 / 60, {});
+  assert.ok(Math.abs(a.x - 735) < 1e-9, `separation pushes A into the light (got ${a.x})`);
+  assert.ok(Math.abs(a.hp - (99 - 3 / 60)) < 1e-9,
+    `thorn glow burns on the separation step (hp ${a.hp})`);
+  // Control: an enemy already in the light must burn exactly once per
+  // step, not once in the loop and again in the post-separation pass.
+  const g2 = new Game(98); g2.startGame(); g2.spawnQueue = []; g2.applyBoon('thorn-glow');
+  g2.player.x = 480; g2.player.y = 300; g2.player.charge = 100;
+  const solo = { type: 'shade', x: 530, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g2.enemies = [solo];
+  g2.update(1 / 60, {});
+  assert.ok(Math.abs(solo.hp - (99 - 3 / 60)) < 1e-9,
+    `enemy in the light burns once per step, not twice (hp ${solo.hp})`);
+});
+
 test('clearing a wave offers boons; choosing one starts the next wave', () => {
   const g = new Game(6); g.startGame();
   g.spawnQueue = []; g.enemies = [];
