@@ -329,6 +329,18 @@ with no meta bonuses.
   triggering Ember Reprisal after the dead-filter could leave a corpse
   observable at a step's end — the projectile pass now re-filters, as
   the javelin pass does.
+- Ember Farfall, a new auto-attack (iteration 174, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step), it
+  bursts at the farthest living enemy beyond the pulse radius but
+  within `FARFALL_RANGE` (260) when at least `FARFALL_MIN` (2) living
+  enemies crowd its `FARFALL_RADIUS` (65) splash — `FARFALL_DAMAGE` 2
+  with knockback 22 away from the blast centre, cost 7, 4 s
+  `farfallCd`. Enemy-centred like Sunfall but farthest, not nearest;
+  ignores the acolyte shield like Flare and Spark. No manual key, no
+  RNG draw. HUD chip mirrors the gate; a splash ring draws after the
+  darkness while playing; a distinct `farfall` audio cue. Evolution:
+  Sunfarfall (next iteration, `FARFALL_RADIUS_PER_STACK` reserved).
 - Sunbreaker, the Lantern Breaker evolution (iteration 173): a Hearth 🔥 30
   Epic boon. Each stack adds `BREAKER_DAMAGE_PER_STACK` (1, `derivedStats().breakerDamage`)
   to the Breaker strike, at the same cost, cooldown, range, knockback and

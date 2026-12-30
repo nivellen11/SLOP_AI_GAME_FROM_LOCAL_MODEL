@@ -7794,3 +7794,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Damage scaling balance is unprobed by
   human playtest; every auto-attack now has an evolution, so the next
   P0b step is a new attack rather than another evolution.
+
+## Iteration 174 - Ember Farfall auto-attack - 2026-12-30
+- **Selected improvement:** Ember Farfall, a new auto-attack between
+  pulses bursting at the farthest crowded cluster beyond the pulse
+  radius (`FARFALL_RANGE` 260, `FARFALL_RADIUS` 65, `FARFALL_MIN` 2,
+  `FARFALL_DAMAGE` 2, knockback 22, cost 7, 4 s `farfallCd`).
+- **Reason:** Iteration 173 finished the last evolution, so the next
+  P0b step is a new attack; Sunfall centres on the nearest enemy, so
+  a farthest-cluster splash fills the distant-cluster gap no other
+  attack reaches (Sunshot is single-target).
+- **Changes implemented:**
+  - `src/game/constants.js`: `FARFALL_COST/COOLDOWN/RANGE/RADIUS/
+    RADIUS_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`FARFALL_RADIUS_PER_STACK` reserved for a future evolution).
+  - `src/game/game.js`: `doFarfall()` (farthest-centre splash,
+    non-pulse-family, death-step guard like Sunfall), `farfallCd`
+    init/decay and `farfallFlash`/`farfallX`/`farfallY` state;
+    dispatched last in the between-pulses chain, capturing the
+    Breaker result so it never double-fires with it.
+  - `src/render.js`: playing-only, after-darkness splash ring at
+    `FARFALL_RADIUS`. `src/audio.js`: distinct `farfall` cue.
+  - `index.html` / `src/main.js`: `farfall-cd` HUD chip mirroring
+    the cooldown/charge gate, no key to press.
+  - Tests: two Farfall cases (farthest-cluster hit sparing near,
+    close and out-of-range enemies, and gate waits); two existing
+    isolating setups (Ember Javelin, Thorn Glow separation) gained
+    `farfallCd = 99`.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Farfall"`
+  (2/2), then `tests/game.test.mjs` (210/210) and main + render +
+  audio suites (103/103), then full `npm run verify` (syntax check +
+  full suite incl. the 180-second headless smoke test) - see
+  verification result.
+- **Verification results:** Pass - 381/381, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range/cost/cooldown balance is unprobed
+  by human playtest; no Sunfarfall evolution yet
+  (`FARFALL_RADIUS_PER_STACK` is reserved for it).

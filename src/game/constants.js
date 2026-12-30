@@ -401,6 +401,25 @@ export const BREAKER_DAMAGE_PER_STACK = 1; // Sunbreaker: each stack adds damage
 export const BREAKER_KNOCKBACK = 30;
 export const BREAKER_FLASH_DURATION = 0.22; // render.js breaker flash value
 
+// Ember Farfall: an enemy-centred splash auto-attack fired between
+// pulses (pulse on cooldown, no earlier auto-attack fired this step).
+// Unlike Sunfall, which centres on the nearest enemy beyond the pulse
+// radius, it centres on the farthest living enemy in that band out to
+// FARFALL_RANGE, and only when at least FARFALL_MIN living enemies
+// crowd its FARFALL_RADIUS splash — a distant cluster the pulse,
+// Sunfall and the single-target snipes cannot reach together. Not
+// pulse-family: acolyte-shielded enemies take it like Flare and Spark.
+// No RNG draw.
+export const FARFALL_COST = 7;
+export const FARFALL_COOLDOWN = 4;
+export const FARFALL_RANGE = 260;
+export const FARFALL_RADIUS = 65;
+export const FARFALL_RADIUS_PER_STACK = 15; // Sunfarfall: +splash radius per stack
+export const FARFALL_MIN = 2;
+export const FARFALL_DAMAGE = 2;
+export const FARFALL_KNOCKBACK = 22;
+export const FARFALL_FLASH_DURATION = 0.22; // render.js splash flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

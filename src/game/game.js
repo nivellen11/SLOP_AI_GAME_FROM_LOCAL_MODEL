@@ -22,6 +22,7 @@ import {
   X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
   BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
+  FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -132,6 +133,8 @@ export class Game {
     this.envelopFlash = 0; // Ember Envelop band flash (render only, decays in update())
     this.breakerFlash = 0; // Lantern Breaker strike flash (render only, decays in update())
     this.breakerX = 0; this.breakerY = 0; // target position of the last Lantern Breaker
+    this.farfallFlash = 0; // Ember Farfall splash flash (render only, decays in update())
+    this.farfallX = 0; this.farfallY = 0; // blast centre of the last Ember Farfall
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -146,7 +149,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1439,6 +1442,45 @@ export class Game {
     return true;
   }
 
+  // Ember Farfall: an enemy-centred splash. The caller (update()) fires
+  // it only between pulses — pulse on cooldown — and only when no
+  // earlier auto-attack fired this step. The blast centres on the
+  // farthest living enemy beyond the pulse radius but within
+  // FARFALL_RANGE (Sunfall centres on the nearest), and only when at
+  // least FARFALL_MIN living enemies crowd its FARFALL_RADIUS splash;
+  // it damages every living enemy in that splash, knocking each away
+  // from the centre. Not pulse-family: acolyte-shielded enemies take
+  // it. Returns false without consuming charge or cooldown when the
+  // gate fails or no crowded far cluster is in range.
+  doFarfall() {
+    const p = this.player;
+    if (p.farfallCd > 0 || p.pulseCd <= 0 || p.charge < FARFALL_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    let centre = null, centreD = -Infinity;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = dist(e, p);
+      if (d > pulseR + e.radius && d <= FARFALL_RANGE + e.radius && d > centreD) { centre = e; centreD = d; }
+    }
+    if (!centre) return false;
+    const crowded = this.enemies.filter((e) => !e.dead && dist(e, centre) <= FARFALL_RADIUS + e.radius).length >= FARFALL_MIN;
+    if (!crowded) return false;
+    p.charge -= FARFALL_COST;
+    p.farfallCd = FARFALL_COOLDOWN;
+    this.farfallX = centre.x; this.farfallY = centre.y;
+    this.farfallFlash = FARFALL_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-splash
+      if (dist(e, centre) > FARFALL_RADIUS + e.radius) continue;
+      hit++;
+      this.damageEnemy(e, FARFALL_DAMAGE, e.x - centre.x, e.y - centre.y, FARFALL_KNOCKBACK * this.derivedStats().knockbackMult);
+    }
+    this.emit('farfall', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1492,6 +1534,7 @@ export class Game {
     p.xCd = Math.max(0, p.xCd - dt);
     p.envelopCd = Math.max(0, p.envelopCd - dt);
     p.breakerCd = Math.max(0, p.breakerCd - dt);
+    p.farfallCd = Math.max(0, p.farfallCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1506,6 +1549,7 @@ export class Game {
     this.xFlash = Math.max(0, this.xFlash - dt);
     this.envelopFlash = Math.max(0, this.envelopFlash - dt);
     this.breakerFlash = Math.max(0, this.breakerFlash - dt);
+    this.farfallFlash = Math.max(0, this.farfallFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1719,7 +1763,13 @@ export class Game {
     // only while the pulse is on cooldown and no earlier auto-attack
     // fired this step. doLanternBreaker() rechecks cooldown/charge and
     // the toughest in-band enemy.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && p.pulseCd > 0) this.doLanternBreaker();
+    const broken = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && p.pulseCd > 0 && this.doLanternBreaker();
+
+    // Ember Farfall fills the far-cluster gap between pulses: only
+    // while the pulse is on cooldown and no earlier auto-attack fired
+    // this step. doFarfall() rechecks cooldown/charge and that the
+    // farthest in-range enemy is crowded.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && p.pulseCd > 0) this.doFarfall();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose
