@@ -23,6 +23,7 @@ export const BOONS = [
   { id: 'ember-trail',  icon: '≋', name: 'Ember Trail',      desc: 'Dashes leave a lingering light trail that burns enemies crossing it. Extra stacks lengthen the trail.', rarity: 'epic', unlock: 'ember-trail' },
   { id: 'solar-crown',  icon: '♛', name: 'Solar Crown',      desc: 'Pulses hitting 3 or more enemies deal bonus damage to each of them. Stacks have diminishing returns.', rarity: 'epic', unlock: 'solar-crown' },
   { id: 'glass-bloom',  icon: '❀', name: 'Glass Bloom',      desc: 'Pulses charm blooms for 4s: they flee you, cannot touch you, and their blast spares you. Extra stacks lengthen the charm.', rarity: 'epic', unlock: 'glass-bloom' },
+  { id: 'comet-heart',  icon: '☄', name: 'Comet Heart',      desc: 'Dash strikes deal bonus damage and knock enemies back further. Stacks have diminishing returns.', rarity: 'epic', unlock: 'comet-heart' },
 ];
 
 export function boonById(id) {

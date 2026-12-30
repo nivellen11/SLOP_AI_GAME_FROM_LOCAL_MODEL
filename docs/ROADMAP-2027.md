@@ -750,7 +750,9 @@ timing or area of attacks.
     each hit). Second of four done iteration 122: Glass Bloom (Hearth
     🔥 30 Epic; pulses charm surviving blooms for 4 s ×1.25/stack —
     they flee, cannot touch, and their blast spares the player).
-    Comet Heart / Deep Coat remain.
+    Third of four done iteration 123: Comet Heart (Hearth 30-Ash Epic;
+     dash strikes deal sqrt-scaled bonus damage and compounding
+     knockback). Deep Coat remains.
 - **L-015 Synergy v1 (pair system).** Data table `SYNERGIES` in
   `boons.js`; two pairs live (Sun Aura, Comet Dash); boon cards badge
   "completes synergy"; HUD synergy readout. Effect via `derivedStats()`.

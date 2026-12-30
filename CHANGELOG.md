@@ -5922,3 +5922,42 @@ Append-only history. Newest entries at the bottom.
   not echoes, flare, sparks or dash strikes. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 123 - Comet Heart, third L-014 build-defining epic - 2026-12-30
+- **Selected improvement:** Comet Heart, a Hearth-unlocked Epic boon
+  that changes how dash strikes work: bonus damage and knockback.
+- **Reason:** L-014 is next after Solar Crown (121) and Glass Bloom
+  (122); standing direction is one new attack-changing upgrade per
+  iteration. Dash strikes were the only attack still flat (1 damage,
+  fixed knockback), and a bonus-damage/knockback evolution makes the
+  dash a deliberate offensive tool without duplicating Ember Trail's
+  lingering path.
+- **Changes implemented:**
+  - `src/game/constants.js`: `COMET_BONUS_DAMAGE` (1) and
+    `COMET_KNOCKBACK_MULT` (1.3); `comet-heart` `META_UPGRADES` unlock
+    (30 Ash, maxRank 1).
+  - `src/game/boons.js`: `comet-heart` Epic boon entry, unlock-gated
+    like the other Hearth boons (fresh pool unchanged).
+  - `src/game/game.js`: `derivedStats().cometBonusDamage` (sqrt-scaled
+    per stack, 0 without a stack) and `cometKnockbackMult`
+    (1.3^stacks, 1 without a stack); the dash-strike loop adds the bonus
+    damage and multiplies knockback by it on top of Heavy Lantern.
+    No RNG draw.
+  - Tests: game (no-stack / one-stack / two-stack damage and knockback
+    pins, fresh-game derivedStats, unlock-pool pin), meta (30-Ash buy,
+    `unlockedBoons`, save-shape fixtures), main (Hearth card count 13,
+    vow card index shifted).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `docs/ROADMAP-2027.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+meta+main (171/171);
+  full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 278/278, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  no rendered output was inspected; the boon reuses the existing
+  dash-strike path and boon/Hearth UI.
+- **Remaining limitations:** Comet Heart is three of four L-014 boons;
+  Deep Coat remains. Bonus damage/knockback apply only to dash strikes,
+  not Ember Trail segments. Pre-existing uncommitted user changes were
+  left untouched; only this iteration's files were staged.

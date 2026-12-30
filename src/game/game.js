@@ -27,6 +27,7 @@ import {
   ECHO_DELAY, ECHO_DELAY_PER_STACK, ECHO_DAMAGE_MULT, ECHO_KNOCKBACK,
   SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE,
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
+  COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -133,6 +134,10 @@ export class Game {
       // extra stacks lengthen the charm compounding, like Echo Pulse.
       glassBloomCharmTime: n('glass-bloom') > 0
         ? GLASS_BLOOM_CHARM_TIME * Math.pow(GLASS_BLOOM_CHARM_PER_STACK, n('glass-bloom') - 1) : 0,
+      // Comet Heart (L-014): 0 bonus / x1 knockback without a stack; bonus
+      // damage scales with sqrt like other damage boons, knockback compounds.
+      cometBonusDamage: COMET_BONUS_DAMAGE * Math.sqrt(n('comet-heart')),
+      cometKnockbackMult: n('comet-heart') > 0 ? Math.pow(COMET_KNOCKBACK_MULT, n('comet-heart')) : 1,
     };
   }
 
@@ -708,7 +713,7 @@ export class Game {
         if (this.state !== 'playing') break;
         if (dist(e, p) < e.radius + p.radius) {
           e.dashHitId = p.dashId;
-          this.damageEnemy(e, DASH_DAMAGE, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult);
+          this.damageEnemy(e, DASH_DAMAGE + stats.cometBonusDamage, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult * stats.cometKnockbackMult);
           // doDash()'s 'dash' fires before any strike happens, and a
           // non-lethal strike emitted nothing (only a killing one got a
           // 'kill'), so dashing through an enemy sounded identical to

@@ -42,6 +42,13 @@ export const SOLAR_BONUS_DAMAGE = 1;
 export const GLASS_BLOOM_CHARM_TIME = 4;
 export const GLASS_BLOOM_CHARM_PER_STACK = 1.25;
 
+// Comet Heart boon (roadmap L-014): dash strikes deal
+// COMET_BONUS_DAMAGE extra damage (sqrt-scaled per stack in derivedStats)
+// and COMET_KNOCKBACK_MULT knockback per stack, compounding. Unlike Ember
+// Trail, nothing lingers: the dash itself becomes a heavier strike.
+export const COMET_BONUS_DAMAGE = 1;
+export const COMET_KNOCKBACK_MULT = 1.3;
+
 // Flare (roadmap L-056): a cone auto-fired into the densest pair of
 // enemies within range, only while the pulse is on cooldown, so it fills
 // the gap between pulses instead of competing with them. Requires at
@@ -357,6 +364,7 @@ export const META_UPGRADES = [
   { id: 'ember-trail', name: 'Ember Trail', maxRank: 1, costs: [30], boon: 'ember-trail', desc: 'Unlocks the Ember Trail boon: dashes leave a lingering light trail that burns enemies' },
   { id: 'solar-crown', name: 'Solar Crown', maxRank: 1, costs: [30], boon: 'solar-crown', desc: 'Unlocks the Solar Crown boon: pulses hitting 3+ enemies deal bonus damage to each' },
   { id: 'glass-bloom', name: 'Glass Bloom', maxRank: 1, costs: [30], boon: 'glass-bloom', desc: 'Unlocks the Glass Bloom boon: pulses charm blooms, making them flee and spare you on death' },
+  { id: 'comet-heart', name: 'Comet Heart', maxRank: 1, costs: [30], boon: 'comet-heart', desc: 'Unlocks the Comet Heart boon: dash strikes deal bonus damage and knockback' },
 ];
 
 // Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at

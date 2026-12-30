@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 277 automated tests (120 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 278 automated tests (121 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -150,6 +150,14 @@ with no meta bonuses.
   charm. No charge, cooldown, or RNG draw; no stack means ordinary
   blooms. A gold ring marks a charmed bloom in render. Two more L-014
   boons remain (Comet Heart, Deep Coat).
+- Comet Heart, the third L-014 build-defining epic (iteration 123): a
+  Hearth-unlocked 🔥 30 boon (Epic). Dash strikes deal
+  `COMET_BONUS_DAMAGE` (1, sqrt-scaled per stack) extra damage and
+  `COMET_KNOCKBACK_MULT` (1.3, compounding per stack) knockback, on top
+  of Heavy Lantern's multiplier — nothing lingers like Ember Trail, the
+  dash itself is the heavier strike. No charge, cooldown, or RNG draw;
+  no stack means ordinary dash strikes. One L-014 boon remains
+  (Deep Coat).
 - Trials vows (iteration 119, roadmap L-012): two free, toggleable
   Hearth modifiers — Faster Dark (lantern drain ×1.25) and Fragile
   Flame (−2 starting HP, floored at 2) — each multiplying score and
@@ -957,8 +965,9 @@ L-059 (Ember Trail: dashes leave a lingering damaging light trail,
 Hearth-unlocked boon) is done (iteration 118). P0b is complete.
 L-012 (Trials vows v1: Faster Dark + Fragile Flame) is done
 (iteration 119). L-013 (Boon rarity: weighted rolls, Epic every 5th
-draft, card badges) is done (iteration 120); the next roadmap item is
-P1 L-014 New boons ×4.
+draft, card badges) is done (iteration 120). L-014 New boons ×4 is
+three-quarters done: Solar Crown (121), Glass Bloom (122) and Comet
+Heart (123); Deep Coat remains.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

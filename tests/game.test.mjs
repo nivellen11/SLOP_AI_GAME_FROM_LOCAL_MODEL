@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart']]);
 });
 
 test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
@@ -525,6 +525,39 @@ test('Glass Bloom: pulses charm surviving blooms; charmed blooms flee, spare the
   blast.g.explode(blast.bloom);
   assert.equal(blast.g.player.hp, blast.g.player.maxHp, 'charmed blast spares the player');
   assert.ok(neighbour.hp < 99, 'charmed blast still hurts enemies');
+});
+
+test('Comet Heart: dash strikes deal bonus damage and knockback (L-014)', () => {
+  const setup = (stacks) => {
+    const g = new Game(13); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    if (stacks > 0) g.boonCounts['comet-heart'] = stacks;
+    const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    return { g, e, startX: e.x };
+  };
+  // Fresh game derives no bonus and x1 knockback.
+  assert.equal(new Game(1).derivedStats().cometBonusDamage, 0);
+  assert.equal(new Game(1).derivedStats().cometKnockbackMult, 1);
+  // No stack: plain dash strike (DASH_DAMAGE, DASH_KNOCKBACK east).
+  let { g, e, startX } = setup(0);
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  assert.equal(e.hp, 99 - DASH_DAMAGE, 'no stack: base dash damage');
+  assert.ok(Math.abs(e.x - (startX + DASH_KNOCKBACK)) < 1e-9, 'no stack: base knockback');
+  // One stack: +COMET_BONUS_DAMAGE and xCOMET_KNOCKBACK_MULT knockback.
+  ({ g, e, startX } = setup(1));
+  assert.equal(g.derivedStats().cometBonusDamage, COMET_BONUS_DAMAGE);
+  assert.equal(g.derivedStats().cometKnockbackMult, COMET_KNOCKBACK_MULT);
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  assert.equal(e.hp, 99 - DASH_DAMAGE - COMET_BONUS_DAMAGE, 'one stack: bonus damage');
+  assert.ok(Math.abs(e.x - (startX + DASH_KNOCKBACK * COMET_KNOCKBACK_MULT)) < 1e-9, 'one stack: bonus knockback');
+  // Two stacks: sqrt-scaled damage, compounding knockback.
+  ({ g, e, startX } = setup(2));
+  assert.ok(Math.abs(g.derivedStats().cometBonusDamage - COMET_BONUS_DAMAGE * Math.sqrt(2)) < 1e-9);
+  assert.ok(Math.abs(g.derivedStats().cometKnockbackMult - Math.pow(COMET_KNOCKBACK_MULT, 2)) < 1e-9);
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  assert.ok(Math.abs(e.hp - (99 - DASH_DAMAGE - COMET_BONUS_DAMAGE * Math.sqrt(2))) < 1e-9, 'bonus damage scales with sqrt(stacks)');
+  assert.ok(Math.abs(e.x - (startX + DASH_KNOCKBACK * Math.pow(COMET_KNOCKBACK_MULT, 2))) < 1e-9, 'knockback compounds per stack');
 });
 
 test('Ember Trail: a dash drops segments that burn a standing enemy once each (L-059)', () => {
