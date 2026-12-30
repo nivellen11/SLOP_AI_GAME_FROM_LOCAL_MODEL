@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
+import { ACOLYTE_AURA_RADIUS, ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -22,7 +22,7 @@ function shadeHex(hex, target, amount) {
 }
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', splitter: '#4a7a9a', splitling: '#6a9ab8', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', splitter: '#4a7a9a', splitling: '#6a9ab8', acolyte: '#9a7ad9', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
@@ -568,6 +568,17 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    if (e.type === 'acolyte') {
+      // Pulse-shield aura (L-025): a faint violet ring at the exact
+      // ACOLYTE_AURA_RADIUS, so allies inside it read as pulse-shielded
+      // before a pulse is spent on them. Render-only, like the other
+      // telegraph rings; the simulation still measures centre distance.
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, ACOLYTE_AURA_RADIUS, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(176, 140, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     if (e.elite) {
       // Elite marker: a pulsing gold ring just outside the body, so a
       // tougher, higher-value enemy reads before contact — like the dart
@@ -804,6 +815,17 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r * 0.3, 0, Math.PI * 2);
       ctx.fillStyle = '#d9ecf7';
+      ctx.fill();
+    } else if (e.type === 'acolyte') {
+      // Inner halo: a pale violet disc with a bright core, so the aura
+      // caster reads as a shield source, not just another chaser.
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(216, 195, 255, 0.85)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
       ctx.fill();
     } else if (e.type === 'warden') {
       // Gold crown spikes along the forward edge.

@@ -271,6 +271,7 @@ export const ENEMY_TYPES = {
   thief:   { hp: 4,  speed: 78,  radius: 12, damage: 1, score: 35 },
   splitter:{ hp: 6,  speed: 50,  radius: 16, damage: 1, score: 30 },
   splitling:{ hp: 2, speed: 84,  radius: 10, damage: 1, score: 5 },
+  acolyte: { hp: 5,  speed: 44,  radius: 13, damage: 1, score: 35 },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
   pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
@@ -428,6 +429,16 @@ export const THIEF_FLEE_SPEED_MULT = 1.35;
 // a death outside `playing` splits nothing. No RNG draw of its own.
 export const SPLITTER_CHILD_COUNT = 2;
 export const SPLITTER_CHILD_OFFSET = 14;
+
+// Acolyte (from wave 10): a slow chaser whose aura shields *other* living
+// enemies within ACOLYTE_AURA_RADIUS (centre-to-centre) from pulse-family
+// damage — the main pulse and Echo Pulse, including knockback. The acolyte
+// itself is not shielded by its own aura (another acolyte can shield it),
+// and dash strikes, flare, chain spark, Thorn Glow and bloom blasts still
+// land, so the counter-play is to kill the acolyte with those first. The
+// auto-pulse trigger likewise ignores shielded-only targets, so a pulse is
+// never wasted on a shielded crowd. No charge, cooldown, or RNG draw.
+export const ACOLYTE_AURA_RADIUS = 110;
 
 // Skitter zigzag: its steering is rotated by up to SKITTER_WOBBLE radians
 // off the straight line to the player, oscillating on the same sine phase

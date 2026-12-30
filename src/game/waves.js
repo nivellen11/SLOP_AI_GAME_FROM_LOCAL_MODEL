@@ -36,6 +36,9 @@ export function buildWave(n) {
   // Splitters join from wave 10, once the ranged threat is learned;
   // waves 1-9 are unchanged, as with the dart, leech and spitter gates.
   if (n >= 10) add('splitter', 1 + Math.floor(n / 8));
+  // Acolytes join with the splitters from wave 10; waves 1-9 are
+  // unchanged, as with the dart, leech, spitter, thief and splitter gates.
+  if (n >= 10) add('acolyte', 1 + Math.floor(n / 8));
   if (n % 5 === 0) {
     // Boss waves spawn fewer adds so the fight stays readable. Shuffle
     // BEFORE trimming: `list` is grouped by type (all shades, then

@@ -6372,3 +6372,44 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Children use fixed horizontal offsets
   regardless of knockback direction; an elite splitter's children
   are ordinary non-elites.
+
+## Iteration 135 - Acolyte enemy (L-025 second half) - 2026-12-30
+- **Selected improvement:** The Acolyte, second half of L-025, completing
+  the Splitter + Acolyte pair.
+- **Reason:** L-025 was left half-done after iteration 134; the Acolyte
+  adds a readable counter-play problem (kill the shield source first)
+  with no new key, charge cost, or RNG draw. Waves 1-9 are unchanged.
+- **Changes implemented:**
+  - `src/game/constants.js`: `acolyte` in `ENEMY_TYPES` (hp 5, speed 44,
+    radius 13, damage 1, score 35) and `ACOLYTE_AURA_RADIUS` (110).
+  - `src/game/waves.js`: acolytes from wave 10, `1 + floor(n/8)`.
+  - `src/game/game.js`: `isPulseShielded()` — another living acolyte
+    within the aura radius shields the enemy (never its own aura).
+    `doPulse()` and `doEcho()` skip shielded enemies entirely (no damage,
+    no knockback, not counted as a hit, so Solar Crown cannot re-damage
+    them); the auto-pulse trigger ignores shielded-only targets. Dash,
+    Flare, Chain Spark, Thorn Glow, Nova rings and bloom blasts still
+    land via `damageEnemy()`.
+  - `src/render.js`: violet `ENEMY_COLORS` entry, pale halo-core detail,
+    and a faint aura ring drawn at the real `ACOLYTE_AURA_RADIUS`.
+  - Tests: wave presence/counts, tier HP, shield boundaries (inside /
+    exactly at / just outside, self, dead acolyte), pulse and echo
+    sparing shielded enemies while hitting the acolyte, auto-pulse
+    trigger ignoring shielded-only targets, dash striking through the
+    shield.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`. (`docs/ROADMAP-2027.md` carries
+  pre-existing uncommitted user changes, so it was left untouched.)
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (198/198); full `npm run verify` (syntax
+  check + full suite, incl. 180-second headless smoke test).
+- **Verification results:** Pass - 315/315, `VERIFY OK`. No visual
+  verification claimed: headless only; the aura ring/halo reuse
+  existing detail-draw paths.
+- **Remaining limitations:** The aura is centre-to-centre, not
+  body-edge, so a large elite inside the ring still counts at the
+  same centre distance; two acolytes shield each other, which dash/
+  spark/thorn counter-play still breaks. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.

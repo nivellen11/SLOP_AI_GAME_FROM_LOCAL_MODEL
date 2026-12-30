@@ -25,7 +25,7 @@ import {
   SPITTER_WINDUP_FACTOR, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_RADIUS,
   SPITTER_PROJECTILE_DAMAGE, SPITTER_PROJECTILE_LIFE,
   THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT,
-  SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET,
+  SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
@@ -499,6 +499,17 @@ export class Game {
     this.emit('split', { x: splitter.x, y: splitter.y, count: room });
   }
 
+  // Pulse-shield (L-025): true when another living acolyte stands within
+  // ACOLYTE_AURA_RADIUS of `enemy`. The acolyte's own aura never shields
+  // itself, so a lone acolyte stays pulse-able; a second acolyte shields
+  // the first. Only the pulse family checks this — dash, flare, spark,
+  // Thorn Glow and bloom blasts ignore the aura.
+  isPulseShielded(enemy) {
+    if (!enemy || enemy.dead) return false;
+    return this.enemies.some((other) => other !== enemy && !other.dead
+      && other.type === 'acolyte' && dist(enemy, other) <= ACOLYTE_AURA_RADIUS);
+  }
+
   damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
     enemy.hp -= amount;
     // The Husk resists knockback, so pulses/dashes cannot hold it at range
@@ -625,7 +636,10 @@ export class Game {
       // effect, not a later hit.
       if (this.state !== 'playing') break;
       const d = dist(e, p);
-      if (d <= stats.pulseRadius + e.radius) {
+      // Acolyte aura: a shielded enemy takes no pulse damage or knockback
+      // and is not counted as a hit, so Solar Crown cannot re-damage it
+      // either (it only re-damages hitEnemies).
+      if (d <= stats.pulseRadius + e.radius && !this.isPulseShielded(e)) {
         hit++;
         hitEnemies.push(e);
         // Glass Lantern (L-011): roll per hit only when a stack is held,
@@ -688,7 +702,9 @@ export class Game {
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       if (this.state !== 'playing') break; // lethal bloom explosion mid-echo
-      if (dist(e, p) <= stats.pulseRadius + e.radius) {
+      // Same acolyte aura as doPulse(): echo novas cannot hurt shielded
+      // enemies or knock them back.
+      if (dist(e, p) <= stats.pulseRadius + e.radius && !this.isPulseShielded(e)) {
         hit++;
         const knockDx = dist(e, p) > 0 ? e.x - p.x : p.facing;
         const knockDy = dist(e, p) > 0 ? e.y - p.y : 0;
@@ -923,7 +939,10 @@ export class Game {
     // one, is ignored.
     let pulsed = false;
     if (p.pulseCd <= 0 && p.charge >= PULSE_COST
-      && this.enemies.some((e) => !e.dead && dist(e, p) <= stats.pulseRadius + e.radius)) {
+      // Shielded-only targets do not fire the pulse (acolyte aura): a
+      // pulse spent on them would hit nothing, so wait for the acolyte
+      // to fall to dash/flare/spark/thorn damage first.
+      && this.enemies.some((e) => !e.dead && !this.isPulseShielded(e) && dist(e, p) <= stats.pulseRadius + e.radius)) {
       pulsed = this.doPulse();
     }
 

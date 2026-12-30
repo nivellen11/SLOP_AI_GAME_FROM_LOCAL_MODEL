@@ -443,6 +443,18 @@ with no meta bonuses.
   either side, with spawn grace; births respect MAX_ENEMIES and only
   happen while playing, children never split. No charge, cooldown, or
   RNG draw of its own. Rendered blue-grey with two seam lobes.
+- Acolyte enemy (iteration 135, roadmap L-025 second half; waves 10+,
+  1 + ⌊wave/8⌋): a slow chaser (hp 5, speed 44, radius 13) whose aura
+  shields *other* living enemies within `ACOLYTE_AURA_RADIUS` (110px,
+  centre-to-centre) from pulse-family damage — main pulse and Echo
+  Pulse, including knockback and Solar Crown re-damage. The acolyte
+  itself is not shielded by its own aura (a second acolyte can shield
+  it), and dash strikes, Flare, Chain Spark, Thorn Glow and bloom
+  blasts still land, so the counter-play is to kill the acolyte first;
+  the auto-pulse trigger likewise ignores shielded-only targets so a
+  pulse is never wasted on a shielded crowd. No charge, cooldown, or
+  RNG draw of its own. Rendered violet with a pale halo core and a
+  faint aura ring at the real radius. L-025 is complete.
 - Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
   charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
   (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is
@@ -1063,9 +1075,9 @@ done (iteration 130): Hearth 🔥 30 unlock, breathing/bursting radius
 as a pure function of simulation time, menu selection, Daily = classic.
 L-022 (Leech enemy) is done (iteration 131): wave 6+ charge-draining
 contact hits with attenuated light-fear; see Implemented above.
-L-025 Splitter is done (iteration 134): wave 10+ burst into two
-splitlings. The Acolyte half (pulse-shield aura) remains for a later
-iteration.
+L-025 is done: Splitter (iteration 134, wave 10+ burst into two
+splitlings) and Acolyte (iteration 135, pulse-shield aura — other
+enemies within 110px take no pulse/echo damage or knockback).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

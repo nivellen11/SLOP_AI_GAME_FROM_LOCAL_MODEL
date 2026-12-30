@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1300,6 +1300,88 @@ test('a split respects MAX_ENEMIES', () => {
   g.damageEnemy(splitter, 1);
   assert.equal(g.enemies.filter((e) => e.type === 'splitling').length, 1, 'only one free slot, so only one child');
   assert.equal(g.enemies.filter((e) => !e.dead).length, MAX_ENEMIES, 'field never exceeds the cap');
+});
+
+test('acolytes appear from wave 10, not before', () => {
+  assert.ok(!buildWave(9).includes('acolyte'), 'no acolytes on wave 9');
+  const count = (n) => buildWave(n).filter((x) => x === 'acolyte').length;
+  assert.equal(count(11), 2, 'wave 11: 1 + floor(11/8) acolytes (non-boss wave)');
+  assert.deepEqual(buildWave(11), buildWave(11), 'acolyte composition is seeded');
+});
+
+test('acolyte HP follows the non-boss tier rule', () => {
+  const g = new Game(61);
+  g.startWave(1);
+  g.spawnEnemy('acolyte', null, false);
+  assert.equal(g.enemies.at(-1).hp, 5, 'wave 1 acolyte is base 5 HP');
+  g.startWave(11);
+  g.spawnEnemy('acolyte', null, false);
+  assert.equal(g.enemies.at(-1).hp, 7, 'wave 11 acolyte is base 5 + 2 tier HP');
+});
+
+test('an acolyte aura shields other enemies, never itself', () => {
+  const g = new Game(64); g.startGame(); g.spawnQueue = [];
+  const acolyte = { type: 'acolyte', x: 300, y: 300, radius: 13, hp: 5, maxHp: 5, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const shade = { type: 'shade', x: 350, y: 300, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [acolyte, shade];
+  assert.equal(g.isPulseShielded(shade), true, 'shade 50px from an acolyte is shielded');
+  assert.equal(g.isPulseShielded(acolyte), false, 'an acolyte is not shielded by its own aura');
+  shade.x = 300 + ACOLYTE_AURA_RADIUS + 1;
+  assert.equal(g.isPulseShielded(shade), false, 'just outside the aura radius is unshielded');
+  shade.x = 300 + ACOLYTE_AURA_RADIUS;
+  assert.equal(g.isPulseShielded(shade), true, 'exactly at the aura radius is shielded (<=)');
+  acolyte.dead = true;
+  assert.equal(g.isPulseShielded(shade), false, 'a dead acolyte shields nothing');
+});
+
+test('a pulse and an echo spare shielded enemies but hit the acolyte', () => {
+  const setup = () => {
+    const g = new Game(65); g.startGame(); g.spawnQueue = [];
+    g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.pulseCd = 0;
+    g.rng = () => 0.99; // suppress ember-drop rolls on the acolyte kill
+    const acolyte = { type: 'acolyte', x: 580, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    const shade = { type: 'shade', x: 530, y: 300, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies = [acolyte, shade];
+    return { g, acolyte, shade };
+  };
+  let { g, acolyte, shade } = setup();
+  assert.equal(g.doPulse(), true);
+  assert.equal(shade.hp, 3, 'shielded shade takes no pulse damage');
+  assert.equal(shade.x, 530, 'shielded shade takes no pulse knockback');
+  assert.equal(acolyte.hp, 96, 'the acolyte itself takes full pulse damage');
+  assert.equal(g.events.at(-1).hit, 1, 'only the unshielded acolyte counts as a pulse hit');
+  ({ g, acolyte, shade } = setup());
+  g.doEcho();
+  assert.equal(shade.hp, 3, 'shielded shade takes no echo damage');
+  assert.ok(acolyte.hp < 99, 'the acolyte takes echo damage');
+});
+
+test('the auto-pulse trigger ignores shielded-only targets', () => {
+  const g = new Game(66); g.startGame(); g.spawnQueue = [];
+  g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.pulseCd = 0;
+  g.player.flareCd = 99; g.player.sparkCd = 99;
+  // Shade is in pulse range (110px) but 110px from an acolyte that is
+  // 220px from the player, so the only in-range target is shielded.
+  g.enemies = [
+    { type: 'shade', x: 590, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    { type: 'acolyte', x: 700, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+  ];
+  g.update(1 / 60);
+  assert.equal(g.player.pulseCd, 0, 'pulse does not fire on a shielded-only target');
+  assert.ok(Math.abs(g.player.charge - 99.96) < 1e-9, 'charge only drains, no PULSE_COST spent');
+  assert.equal(g.enemies[0].hp, 99, 'shielded shade is untouched');
+});
+
+test('a dash strike still hits a shielded enemy', () => {
+  const g = new Game(67); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.enemies = [
+    { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    { type: 'acolyte', x: g.player.x + 90, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+  ];
+  assert.equal(g.isPulseShielded(g.enemies[0]), true, 'shade is inside the acolyte aura');
+  g.update(1 / 60, { dx: 1, dy: 0, dash: true });
+  assert.equal(g.enemies[0].hp, 99 - DASH_DAMAGE, 'dash ignores the pulse shield');
 });
 
 test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {
