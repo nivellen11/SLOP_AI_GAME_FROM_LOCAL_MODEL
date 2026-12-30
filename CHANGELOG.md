@@ -7327,3 +7327,33 @@ Append-only history. Newest entries at the bottom.
   code inspection, not inspected in a browser.
 - **Remaining limitations:** Cross has no boon evolution yet; range,
   half-width, cost and cooldown balance are unprobed by human playtest.
+
+## Iteration 161 - Suncross boon - Ember Cross arms widen per stack - 2026-12-30
+- **Selected improvement:** Suncross, the Ember Cross evolution, the
+  last auto-attack without one after iteration 160 added the Cross.
+- **Reason:** Every other auto-attack has a per-stack Hearth evolution
+  widening one parameter; the Cross was the only one still missing its.
+- **Changes implemented:**
+  - `src/game/constants.js`: `CROSS_HALF_WIDTH_PER_STACK` 4 and a
+    `suncross` one-time 🔥 30 `META_UPGRADES` entry.
+  - `src/game/boons.js`: `suncross` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().crossHalfWidth` (base +
+    per-stack); `doEmberCross()` uses it for both arms' off-axis reach,
+    at the same cost, cooldown, damage, knockback and range. No RNG
+    draw; the render flash (centre lines only) is unchanged.
+  - Tests: a game test pins no-stack vs one-stack half-width (enemy
+    2px beyond base reach spared without, hit with one stack), pool/meta
+    pins for the new unlock, and Hearth card count 24 -> 25 with the
+    vow card index 22 -> 23; sanitized-save fixtures gained
+    `'suncross': 0` (and the all-maxed fixture `'suncross': 99`).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` on game + meta + main
+  (239/239), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 361/361, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Half-width balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.

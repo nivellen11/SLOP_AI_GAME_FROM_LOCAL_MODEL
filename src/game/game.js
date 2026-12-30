@@ -15,7 +15,7 @@ import {
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
   RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
-  CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
+  CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -240,6 +240,8 @@ export class Game {
       javelinSpeed: JAVELIN_SPEED + JAVELIN_SPEED_PER_STACK * n('sunjavelin'),
       // Sunring: each stack extends the Radiant Ring band's outer range.
       ringRange: RING_RANGE + RING_RANGE_PER_STACK * n('sunring'),
+      // Suncross: each stack widens the Ember Cross arms by a fixed half-width.
+      crossHalfWidth: CROSS_HALF_WIDTH + CROSS_HALF_WIDTH_PER_STACK * n('suncross'),
     };
   }
 
@@ -1124,22 +1126,23 @@ export class Game {
   // axis, beyond the pulse radius (the pulse already covers close
   // range); an enemy is hit when its body touches either arm: the
   // along/perp projection of one axis within CROSS_RANGE and the other
-  // within CROSS_HALF_WIDTH. It fires only when at least CROSS_MIN
+  // within the derived crossHalfWidth (Suncross widens it). It fires only
+  // when at least CROSS_MIN
   // living enemies touch an arm. Not pulse-family: acolyte-shielded
   // enemies take it. Returns false without consuming charge or cooldown
   // when the gate fails or too few enemies touch an arm.
   doEmberCross() {
     const p = this.player;
     if (p.crossCd > 0 || p.pulseCd <= 0 || p.charge < CROSS_COST) return false;
-    const pulseR = this.derivedStats().pulseRadius;
+    const { pulseRadius: pulseR, crossHalfWidth } = this.derivedStats();
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const ux = p.lastDx / len, uy = p.lastDy / len;
     const inArm = (e) => {
       if (dist(e, p) <= pulseR + e.radius) return false;
       const along = (e.x - p.x) * ux + (e.y - p.y) * uy;
       const perp = (e.x - p.x) * uy - (e.y - p.y) * ux;
-      const onAxis = Math.abs(along) <= CROSS_RANGE + e.radius && Math.abs(perp) <= CROSS_HALF_WIDTH + e.radius;
-      const onPerp = Math.abs(perp) <= CROSS_RANGE + e.radius && Math.abs(along) <= CROSS_HALF_WIDTH + e.radius;
+      const onAxis = Math.abs(along) <= CROSS_RANGE + e.radius && Math.abs(perp) <= crossHalfWidth + e.radius;
+      const onPerp = Math.abs(perp) <= CROSS_RANGE + e.radius && Math.abs(along) <= crossHalfWidth + e.radius;
       return onAxis || onPerp;
     };
     if (this.enemies.filter((e) => !e.dead && inArm(e)).length < CROSS_MIN) return false;
