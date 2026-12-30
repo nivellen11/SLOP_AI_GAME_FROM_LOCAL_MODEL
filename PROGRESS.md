@@ -2,6 +2,20 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q12 done (2026-12-31): test-only attack selection added — exported
+`SELECTABLE_ATTACKS` (event names + `echo`) and `Game.setActiveAttacks()` /
+`isAttackActive()` gate the pulse pre-check, the between-pulse loop
+(entries rekeyed to event names), spark/lance, reprisal and echo.
+Default `activeAttacks: null` and every `reset()`/`startGame()` = full
+loadout; unknown names throw. `tests/priority.test.mjs` now selects only
+the attacks under test (no `*Cd = 99` enumeration, all behavioral
+assertions kept; sunshot gate strengthened to Cd staying 0), and new
+`tests/isolation.test.mjs` (7 tests) pins disabled-attack spending,
+empty selection, RNG-free selection, validation and loadout restore.
+Pure refactor: `attack-redundancy` seeds 1–20 × 180 s identical to Q11
+(pulse 622/700/8,708; ring 572/1,233/4,004; deaths 7, median kills 127,
+wave 6, low-charge 53.6 s; `docs/Q04-baseline.json` restored, not
+regenerated). `npm run verify` 493/493, 0 skipped. Next: Q13.
 Q11 done (2026-12-31): pure readiness checks are now shared — exported
 `pulseStatus`/`dashStatus`/`pulseResourceReady`/`dashResourceReady`/
 `hasPulseTarget` in `src/game/game.js` drive `update()`'s pulse gate,

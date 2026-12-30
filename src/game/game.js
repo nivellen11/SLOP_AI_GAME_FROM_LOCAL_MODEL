@@ -190,6 +190,12 @@ export const ATTACK_TRACKING = {
   dodecagon: ['ring', DODECAGON_COST], tetradecagon: ['ring', TETRADECAGON_COST], hexadecagon: ['ring', HEXADECAOGON_COST],
 };
 
+// Q12: names a test may select with setActiveAttacks(). Event names (the
+// ATTACK_TRACKING keys) plus 'echo', the pulse-derived nova. Production
+// never calls the setter: activeAttacks stays null, meaning all enabled.
+export const SELECTABLE_ATTACKS = Object.freeze([...Object.keys(ATTACK_TRACKING), 'echo']);
+const SELECTABLE_ATTACK_SET = new Set(SELECTABLE_ATTACKS);
+
 export class Game {
   constructor(seed = 1) {
     this.seed = seed;
@@ -224,6 +230,9 @@ export class Game {
     // Q04: per-attack { family, fires, hits, charge } tallies, reset with
     // the run and filled only by emit() on successful fires.
     this.attackStats = {};
+    // Q12 test-only attack selection: null = every attack enabled (the
+    // production default, restored on every reset/startGame).
+    this.activeAttacks = null;
     this.offeredBoons = [];
     this.boonCounts = {};
     this.event = null; // world event id for the current wave, or null
@@ -546,6 +555,25 @@ export class Game {
   // Delegates to the current rng, so startGame() reseeding stays correct.
   getRngState() { return this.rng.getState(); }
   setRngState(state) { this.rng.setState(state); }
+
+  // Q12 test-only: restrict dispatch to the named attacks (event names,
+  // see SELECTABLE_ATTACKS). Inactive attacks never fire, so a test need
+  // not hold every other cooldown at 99; disabled attacks spend no
+  // charge and set no cooldown. Throws on unknown names so a typo fails
+  // loudly instead of silently disabling everything. Production code
+  // never calls this, and reset() restores the all-enabled default.
+  setActiveAttacks(names) {
+    if (!Array.isArray(names)) throw new TypeError('setActiveAttacks expects an array of attack names');
+    for (const name of names) {
+      if (!SELECTABLE_ATTACK_SET.has(name)) throw new Error(`unknown attack: ${name}`);
+    }
+    this.activeAttacks = new Set(names);
+    return this;
+  }
+
+  isAttackActive(name) {
+    return this.activeAttacks === null || this.activeAttacks.has(name);
+  }
 
   // Roll this wave's world event (see constants.js): at most one, replaced
   // on every startWave, so events never stack. Emitted before the wave/boss
@@ -910,7 +938,7 @@ export class Game {
     } else {
       // Ember Reprisal: a landed, survived hit flares the lantern back
       // at everything nearby. doReprisal() rechecks its own gates.
-      this.doReprisal();
+      if (this.isAttackActive('reprisal')) this.doReprisal();
     }
     return true;
   }
@@ -2605,7 +2633,7 @@ export class Game {
     // Shielded-only targets do not fire the pulse (acolyte aura): a
     // pulse spent on them would hit nothing, so wait for the acolyte
     // to fall to dash/flare/spark/thorn damage first.
-    if (pulseResourceReady(p) && hasPulseTarget(this.enemies, p, stats.pulseRadius, (e) => this.isPulseShielded(e))) {
+    if (this.isAttackActive('pulse') && pulseResourceReady(p) && hasPulseTarget(this.enemies, p, stats.pulseRadius, (e) => this.isPulseShielded(e))) {
       pulsed = this.doPulse();
     }
 
@@ -2630,14 +2658,14 @@ export class Game {
       ['tether', () => this.doTether()],
       ['sunshot', () => this.doSunshot()],
       ['javelin', () => this.doJavelin()],
-      ['radiantring', () => this.doRadiantRing()],
-      ['embercross', () => this.doEmberCross()],
+      ['ring', () => this.doRadiantRing()],
+      ['cross', () => this.doEmberCross()],
       ['backdraft', () => this.doBackdraft()],
-      ['emberflank', () => this.doEmberFlank()],
-      ['emberarc', () => this.doEmberArc()],
+      ['flank', () => this.doEmberFlank()],
+      ['arc', () => this.doEmberArc()],
       ['emberx', () => this.doEmberX()],
-      ['emberenvelop', () => this.doEmberEnvelop()],
-      ['lanternbreaker', () => this.doLanternBreaker()],
+      ['envelop', () => this.doEmberEnvelop()],
+      ['breaker', () => this.doLanternBreaker()],
       ['farfall', () => this.doFarfall()],
       ['scour', () => this.doScour()],
       ['tail', () => this.doTail()],
@@ -2650,22 +2678,24 @@ export class Game {
       ['shell', () => this.doShell()],
       ['star', () => this.doStar()],
       ['rhombus', () => this.doRhombus()],
-      ['embercrescent', () => this.doEmberCrescent()],
-      ['embereclipse', () => this.doEmberEclipse()],
-      ['emberdiagonal', () => this.doEmberDiagonal()],
-      ['emberbroadside', () => this.doEmberBroadside()],
-      ['emberframe', () => this.doEmberFrame()],
-      ['emberhexring', () => this.doEmberHexring()],
-      ['emberoctring', () => this.doEmberOctring()],
-      ['emberdecagon', () => this.doEmberDecagon()],
-      ['emberdodecagon', () => this.doEmberDodecagon()],
-      ['embertetradecagon', () => this.doEmberTetradecagon()],
-      ['emberhexadecagon', () => this.doEmberHexadecagon()],
+      ['crescent', () => this.doEmberCrescent()],
+      ['eclipse', () => this.doEmberEclipse()],
+      ['diagonal', () => this.doEmberDiagonal()],
+      ['broadside', () => this.doEmberBroadside()],
+      ['frame', () => this.doEmberFrame()],
+      ['hexring', () => this.doEmberHexring()],
+      ['octring', () => this.doEmberOctring()],
+      ['decagon', () => this.doEmberDecagon()],
+      ['dodecagon', () => this.doEmberDodecagon()],
+      ['tetradecagon', () => this.doEmberTetradecagon()],
+      ['hexadecagon', () => this.doEmberHexadecagon()],
     ];
     let firedAny = pulsed;
     let firedOther = pulsed; // any fire except sunfall
     for (const [name, fire, stopOnDeath] of betweenPulse) {
-      if ((name === 'tether' ? firedOther : firedAny) || p.pulseCd <= 0) continue;
+      // Entries are keyed by event name so Q12's isAttackActive() gates
+      // them; inactive entries fall through without spending anything.
+      if (!this.isAttackActive(name) || (name === 'tether' ? firedOther : firedAny) || p.pulseCd <= 0) continue;
       if (fire()) {
         firedAny = true;
         if (name !== 'sunfall') firedOther = true;
@@ -2694,8 +2724,9 @@ export class Game {
     // death-ending bloom explosion stops the step after either.
     if (!pulsed && p.pulseCd <= 0) {
       let firedReady = false;
-      for (const fire of [() => this.doSpark(), () => this.doLance()]) {
+      for (const [name, fire] of [['spark', () => this.doSpark()], ['lance', () => this.doLance()]]) {
         if (firedReady) break;
+        if (!this.isAttackActive(name)) continue;
         if (fire()) firedReady = true;
         if (this.state !== 'playing') {
           this.enemies = this.enemies.filter((e) => !e.dead);
@@ -2712,7 +2743,9 @@ export class Game {
     }
 
     if (echoDue) {
-      this.doEcho();
+      // Q12: a disabled echo still consumes its schedule (count handling
+      // below) so a stale nova cannot fire after re-enabling.
+      if (this.isAttackActive('echo')) this.doEcho();
       if (this.state !== 'playing') {
         // A lethal bloom explosion in the echo ends the step, like the
         // pulse/flare phases above.

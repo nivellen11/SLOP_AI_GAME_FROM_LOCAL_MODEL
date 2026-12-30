@@ -9312,3 +9312,57 @@ Append-only history. Newest entries at the bottom.
   (`Trojan:Script/ObfusScript.A!ml`, ThreatID 2147842389) after
   edit-tool writes; the file was restored from HEAD and all
   `game.js` edits applied via a Python patch instead.
+
+## 2026-12-31 - Q12 Isolate combat tests
+- **Selected improvement (Q12):** Provide a test-only way to select
+  active attacks; replace brittle cooldown suppression in one
+  representative suite; retain full-loadout integration coverage and
+  all behavioral assertions.
+- **Reason:** Isolating setups enumerated every `*Cd = 99` by hand, so
+  each new always-on attack silently broke unrelated tests (see
+  AGENT_LESSONS 2026-12-30) and a forgotten cooldown could mask a
+  real failure.
+- **Changes implemented:**
+  - `src/game/game.js`: exported `SELECTABLE_ATTACKS` (the
+    `ATTACK_TRACKING` event names plus `echo`) and
+    `Game.setActiveAttacks()` / `isAttackActive()`. `activeAttacks`
+    is `null` by default and reset by `reset()`/`startGame()`, i.e.
+    the full production loadout. The pulse pre-check, the
+    between-pulse loop (entries rekeyed from dispatch names such as
+    `radiantring`/`lanternbreaker` to event names), the spark/lance
+    loop, `hurtPlayer()`'s reprisal and the echo schedule all gate on
+    `isAttackActive()`; a disabled echo still consumes its schedule.
+    Unknown names throw; the setter draws no RNG.
+  - `tests/priority.test.mjs` (representative suite): the
+    `Object.keys(g.player)` `*Cd = 99` loop is gone; each test
+    selects only the attacks under test. All priority assertions are
+    unchanged except the sunshot gate, strengthened from
+    `99 - DT` to its cooldown staying at 0.
+  - `tests/isolation.test.mjs` (new, 7 tests): default loadout
+    fires with no suppression; a single selected attack silences
+    eligible lash/sunfall/ring attacks at Cd 0; a disabled spark
+    does not block an active lance (and a disabled pulse lets lance
+    fire on a pulse-ready step); an empty selection fires nothing
+    but passive drain; disabled reprisal bursts nothing while the
+    full loadout still does; validation/RNG-free selection;
+    `startGame()` restores the full loadout.
+- **Files affected:** `src/game/game.js`, `tests/priority.test.mjs`,
+  `tests/isolation.test.mjs`, `docs/QUALITY-30.md`, `PROGRESS.md`,
+  `CHANGELOG.md`, `AGENT_LESSONS.md`.
+- **Tests executed:** `node --test tests/isolation.test.mjs` (7/7);
+  `node --test tests/priority.test.mjs tests/isolation.test.mjs`
+  (17/17); `node scripts/attack-redundancy.mjs` (seeds 1-20 × 180 s);
+  `npm run verify`.
+- **Verification results:** Pass - 493/493, 0 skipped, `VERIFY OK`
+  (486 prior + 7 new; the browser suite ran). Redundancy family
+  totals identical to Q11 (pulse 622/700/8,708; ring 572/1,233/4,004;
+  deaths 7, median kills 127, median wave 6, median low-charge 53.6 s).
+  The regenerated `docs/Q04-baseline.json` was restored to the
+  committed Q04 file. No UI/render change, so no browser measurement
+  was needed; no human playtest claimed. `game.js` was quarantined by
+  Defender again after edit-tool writes and was restored from HEAD,
+  with all changes applied in one Python patch (lesson recorded).
+- **Remaining limitations:** Only `priority.test.mjs` uses the new
+  mechanism; the long `*Cd = 99` enumerations in `game.test.mjs`
+  remain, to be migrated incrementally by later tasks. Direct
+  `do*()` calls from tests bypass dispatch selection by design.

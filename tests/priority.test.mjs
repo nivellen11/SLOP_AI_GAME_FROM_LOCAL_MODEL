@@ -8,15 +8,17 @@ import { PULSE_COST, FLARE_COST, FLARE_COOLDOWN, LASH_COST, LASH_COOLDOWN, SPARK
 // pair (spark > lance) are exclusive — at most one winner per group per
 // step, losers spend no charge and set no cooldown. Tether is the one
 // documented exception: it may co-fire with sunfall, never with a lethal
-// step. Helpers hold every auto-attack cooldown at 99 except the ones
-// under test, so a stray later attack cannot mask an assertion.
+// step. Q12: each test selects only the attacks under test with
+// setActiveAttacks(), so no other attack can mask an assertion and no
+// `*Cd = 99` enumeration is needed — every other cooldown stays at 0 and
+// its attack is simply not dispatched.
 const DT = 1 / 60;
 const DRAIN = LANTERN_DRAIN_PER_SEC * DT;
-const fresh = ({ pulseCd = 1, charge = 100 } = {}) => {
+const fresh = ({ attacks = ['pulse', 'flare', 'lash', 'sunfall', 'tether', 'sunshot', 'spark', 'lance'], pulseCd = 1, charge = 100 } = {}) => {
   const g = new Game(31);
   g.startGame();
   g.spawnQueue = [];
-  for (const k of Object.keys(g.player)) if (k.endsWith('Cd')) g.player[k] = 99;
+  g.setActiveAttacks(attacks);
   g.player.pulseCd = pulseCd;
   g.player.charge = charge;
   return g;
@@ -27,7 +29,7 @@ const chargeAfter = (start, ...costs) => start - DRAIN - costs.reduce((a, b) => 
 const close = (actual, expected, msg) => assert.ok(Math.abs(actual - expected) < 1e-6, `${msg}: expected ${expected}, got ${actual}`);
 
 test('Q09 pulse outranks flare and lash on a simultaneous target', () => {
-  const g = fresh({ pulseCd: 0 });
+  const g = fresh({ attacks: ['pulse', 'flare', 'lash'], pulseCd: 0 });
   g.player.flareCd = 0; g.player.lashCd = 0;
   const a = mk(g, 60, -10), b = mk(g, 60, 10), weak = mk(g, 60, 0, 1);
   g.enemies.push(a, b, weak);
@@ -42,7 +44,7 @@ test('Q09 pulse outranks flare and lash on a simultaneous target', () => {
 });
 
 test('Q09 flare outranks lash and sunfall when all three are eligible', () => {
-  const g = fresh({ pulseCd: 1 });
+  const g = fresh({ attacks: ['flare', 'lash', 'sunfall'], pulseCd: 1 });
   g.player.flareCd = 0; g.player.lashCd = 0; g.player.sunfallCd = 0;
   g.enemies.push(mk(g, 160, -10), mk(g, 160, 10), mk(g, 160, 0, 1));
   g.update(DT, {});
@@ -54,7 +56,7 @@ test('Q09 flare outranks lash and sunfall when all three are eligible', () => {
 
 test('Q09 insufficient charge falls through to a cheaper later attack', () => {
   // Charge covers lash (4) but not flare (8): flare must spend nothing.
-  const g = fresh({ pulseCd: 1, charge: 6 });
+  const g = fresh({ attacks: ['flare', 'lash'], pulseCd: 1, charge: 6 });
   g.player.flareCd = 0; g.player.lashCd = 0;
   g.enemies.push(mk(g, 60, -10), mk(g, 60, 10), mk(g, 100, 0, 1));
   g.update(DT, {});
@@ -66,7 +68,7 @@ test('Q09 insufficient charge falls through to a cheaper later attack', () => {
 
 test('Q09 flare fires just above its cost and falls through just below it', () => {
   const setup = (charge) => {
-    const g = fresh({ pulseCd: 1, charge });
+    const g = fresh({ attacks: ['flare', 'lash'], pulseCd: 1, charge });
     g.player.flareCd = 0; g.player.lashCd = 0;
     g.enemies.push(mk(g, 60, -10), mk(g, 60, 10), mk(g, 100, 0, 1));
     g.update(DT, {});
@@ -82,7 +84,7 @@ test('Q09 flare fires just above its cost and falls through just below it', () =
 
 test('Q09 cooldown expiry at exactly one step decides the winner', () => {
   const setup = (flareCd) => {
-    const g = fresh({ pulseCd: 1 });
+    const g = fresh({ attacks: ['flare', 'lash'], pulseCd: 1 });
     g.player.flareCd = flareCd; g.player.lashCd = 0;
     g.enemies.push(mk(g, 60, -10), mk(g, 60, 10), mk(g, 100, 0, 1));
     g.update(DT, {});
@@ -98,7 +100,7 @@ test('Q09 cooldown expiry at exactly one step decides the winner', () => {
 
 test('Q09 pulse cooldown expiring this step lets the pulse win', () => {
   const setup = (pulseCd) => {
-    const g = fresh({ pulseCd });
+    const g = fresh({ attacks: ['pulse'], pulseCd });
     g.enemies.push(mk(g, 60, 0));
     g.update(DT, {});
     return g;
@@ -110,7 +112,7 @@ test('Q09 pulse cooldown expiring this step lets the pulse win', () => {
 });
 
 test('Q09 spark outranks lance on a pulse-ready step', () => {
-  const g = fresh({ pulseCd: 0 });
+  const g = fresh({ attacks: ['spark', 'lance'], pulseCd: 0 });
   g.player.sparkCd = 0; g.player.lanceCd = 0;
   const target = mk(g, 180, 0);
   g.enemies.push(target);
@@ -122,12 +124,12 @@ test('Q09 spark outranks lance on a pulse-ready step', () => {
 });
 
 test('Q09 lance fires when spark is on cooldown or out of range', () => {
-  const cooled = fresh({ pulseCd: 0 });
+  const cooled = fresh({ attacks: ['spark', 'lance'], pulseCd: 0 });
   cooled.player.sparkCd = 1; cooled.player.lanceCd = 0;
   cooled.enemies.push(mk(cooled, 180, 0));
   cooled.update(DT, {});
   assert.deepEqual(types(cooled).filter((t) => ['spark', 'lance'].includes(t)), ['lance'], 'spark on cooldown yields to lance');
-  const far = fresh({ pulseCd: 0 });
+  const far = fresh({ attacks: ['spark', 'lance'], pulseCd: 0 });
   far.player.sparkCd = 0; far.player.lanceCd = 0;
   far.enemies.push(mk(far, 240, 0));
   far.update(DT, {});
@@ -139,18 +141,18 @@ test('Q09 lance fires when spark is on cooldown or out of range', () => {
 test('Q09 tether co-fires with sunfall but never after a lethal sunfall', () => {
   // Non-lethal: sunfall's splash and tether's pull are independent, so
   // both may fire and both debits land; sunshot stays gated by either.
-  const calm = fresh({ pulseCd: 1 });
-  calm.player.sunfallCd = 0; calm.player.tetherCd = 0;
+  const calm = fresh({ attacks: ['pulse', 'sunfall', 'tether', 'sunshot'], pulseCd: 1 });
+  calm.player.sunfallCd = 0; calm.player.tetherCd = 0; calm.player.sunshotCd = 0;
   calm.enemies.push(mk(calm, 160, 0), mk(calm, 180, 0));
   calm.update(DT, {});
   assert.deepEqual(types(calm).filter((t) => ['sunfall', 'tether', 'sunshot'].includes(t)), ['sunfall', 'tether']);
-  close(calm.player.sunshotCd, 99 - DT, 'sunshot gated by sunfall and tether');
+  assert.equal(calm.player.sunshotCd, 0, 'sunshot gated by sunfall and tether');
   close(calm.player.charge, chargeAfter(100, SUNFALL_COST, TETHER_COST), 'both debits land');
 
   // Lethal: sunfall's splash kills an inner bloom whose blast reaches a
   // 1-HP player. The step must end there — tether spends nothing and
   // pulls nothing after death.
-  const lethal = fresh({ pulseCd: 1 });
+  const lethal = fresh({ attacks: ['pulse', 'sunfall', 'tether'], pulseCd: 1 });
   lethal.player.hp = 1; lethal.player.sunfallCd = 0; lethal.player.tetherCd = 0;
   const farShade = mk(lethal, 160, 0);
   lethal.enemies.push(mk(lethal, 145, 0), mk(lethal, 70, 0, 1, 'bloom'), farShade);
@@ -164,7 +166,7 @@ test('Q09 tether co-fires with sunfall but never after a lethal sunfall', () => 
 });
 
 test('Q09 a lethal pulse stops the step before flare, lash and later enemies', () => {
-  const g = fresh({ pulseCd: 0 });
+  const g = fresh({ attacks: ['pulse', 'flare', 'lash'], pulseCd: 0 });
   g.player.hp = 1; g.player.flareCd = 0; g.player.lashCd = 0;
   // 20px: pulse knockback carries the bloom to 66px, still inside the
   // 72px blast radius, so its explosion is lethal.

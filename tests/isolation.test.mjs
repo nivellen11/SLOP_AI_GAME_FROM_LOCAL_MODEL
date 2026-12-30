@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, SELECTABLE_ATTACKS, ATTACK_TRACKING } from '../src/game/game.js';
+import { FLARE_COST, FLARE_DAMAGE, LANCE_COST, PULSE_COST, REPRISAL_COST, REPRISAL_DAMAGE, REPRISAL_COOLDOWN, LANTERN_DRAIN_PER_SEC } from '../src/game/constants.js';
+
+// Q12 attack isolation: setActiveAttacks() restricts dispatch by event
+// name, so a test needs no `*Cd = 99` enumeration to keep stray attacks
+// out. The default (no call) and every startGame() keep the full loadout;
+// disabled attacks spend no charge and set no cooldown.
+const DT = 1 / 60;
+const DRAIN = LANTERN_DRAIN_PER_SEC * DT;
+const fresh = (attacks, { pulseCd = 1, charge = 100 } = {}) => {
+  const g = new Game(31);
+  g.startGame();
+  g.spawnQueue = [];
+  if (attacks !== undefined) g.setActiveAttacks(attacks);
+  g.player.pulseCd = pulseCd;
+  g.player.charge = charge;
+  return g;
+};
+const mk = (g, dx, dy = 0, hp = 99) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+const types = (g) => g.drainEvents().map((e) => e.type);
+const chargeAfter = (start, ...costs) => start - DRAIN - costs.reduce((a, b) => a + b, 0);
+const close = (actual, expected, msg) => assert.ok(Math.abs(actual - expected) < 1e-6, `${msg}: expected ${expected}, got ${actual}`);
+
+test('Q12 default loadout fires with no cooldown suppression', () => {
+  const g = fresh(undefined, { pulseCd: 1 });
+  assert.equal(g.activeAttacks, null, 'default: all attacks enabled');
+  assert.ok(g.isAttackActive('flare') && g.isAttackActive('hexadecagon') && g.isAttackActive('echo'));
+  g.enemies.push(mk(g, 160, -10), mk(g, 160, 10));
+  g.update(DT, {});
+  assert.ok(types(g).includes('flare'), 'flare fires in the full loadout');
+  close(g.player.charge, chargeAfter(100, FLARE_COST), 'only the flare debit');
+});
+
+test('Q12 only the selected between-pulse attack fires', () => {
+  // Flare, lash and sunfall are all eligible here; selecting flare alone
+  // must silence the other two (and every ring attack) at Cd 0.
+  const g = fresh(['flare'], { pulseCd: 1 });
+  const a = mk(g, 160, -10), b = mk(g, 160, 10), weak = mk(g, 160, 0, 1);
+  g.enemies.push(a, b, weak);
+  g.update(DT, {});
+  assert.deepEqual(types(g).filter((t) => ['flare', 'lash', 'sunfall', 'ring', 'cross'].includes(t)), ['flare']);
+  assert.equal(weak.hp, 1 - FLARE_DAMAGE, 'flare only: no lash stack on the weakened enemy');
+  assert.equal(g.player.lashCd, 0, 'disabled lash sets no cooldown');
+  assert.equal(g.player.sunfallCd, 0, 'disabled sunfall sets no cooldown');
+  close(g.player.charge, chargeAfter(100, FLARE_COST), 'only the flare debit');
+});
+
+test('Q12 a disabled spark does not block an active lance', () => {
+  const g = fresh(['lance'], { pulseCd: 0 });
+  const target = mk(g, 180, 0);
+  g.enemies.push(target);
+  g.update(DT, {});
+  assert.deepEqual(types(g).filter((t) => ['pulse', 'spark', 'lance'].includes(t)), ['lance'], 'disabled pulse and spark yield to lance');
+  assert.equal(target.hp, 97, 'lance damage only');
+  assert.equal(g.player.pulseCd, 0, 'disabled pulse sets no cooldown');
+  assert.equal(g.player.sparkCd, 0, 'disabled spark sets no cooldown');
+  close(g.player.charge, chargeAfter(100, LANCE_COST), 'only the lance debit');
+});
+
+test('Q12 an empty selection disables every dispatched attack', () => {
+  const g = fresh([], { pulseCd: 0 });
+  g.enemies.push(mk(g, 60, 0));
+  g.update(DT, {});
+  assert.deepEqual(types(g).filter((t) => ['pulse', 'flare', 'spark', 'lance'].includes(t)), [], 'nothing fires with an empty selection');
+  assert.equal(g.player.pulseCd, 0, 'pulse sets no cooldown when disabled');
+  close(g.player.charge, chargeAfter(100), 'no attack debit, only passive drain');
+});
+
+test('Q12 disabled reprisal bursts nothing on a landed hit', () => {
+  const setup = (attacks) => {
+    const g = new Game(31);
+    g.startGame();
+    g.spawnQueue = [];
+    g.enemies = [];
+    if (attacks !== undefined) g.setActiveAttacks(attacks);
+    g.player.charge = 100;
+    g.player.invuln = 0;
+    g.player.dashTime = 0;
+    const near = mk(g, 60);
+    g.enemies.push(near);
+    return { g, near };
+  };
+  let { g, near } = setup(['pulse']);
+  assert.equal(g.hurtPlayer(1, near.x, near.y), true);
+  assert.equal(near.hp, 99, 'disabled reprisal damages nothing');
+  assert.equal(g.player.reprisalCd, 0, 'disabled reprisal sets no cooldown');
+  assert.equal(g.player.charge, 92, 'hurt drain only, no reprisal cost');
+  ({ g, near } = setup(undefined));
+  assert.equal(g.hurtPlayer(1, near.x, near.y), true);
+  assert.equal(near.hp, 99 - REPRISAL_DAMAGE, 'full loadout bursts as before');
+  assert.equal(g.player.reprisalCd, REPRISAL_COOLDOWN, 'full loadout sets the cooldown');
+  assert.equal(g.player.charge, 100 - 8 - REPRISAL_COST, 'hurt drain plus reprisal cost');
+});
+
+test('Q12 setActiveAttacks validates names and consumes no RNG', () => {
+  const g = fresh(undefined);
+  assert.throws(() => g.setActiveAttacks(['flre']), /unknown attack: flre/, 'typo fails loudly');
+  assert.throws(() => g.setActiveAttacks('flare'), TypeError, 'non-array fails loudly');
+  assert.equal(g.activeAttacks, null, 'a rejected call changes nothing');
+  const before = g.getRngState();
+  assert.equal(g.setActiveAttacks(['flare']), g, 'setter is chainable');
+  assert.equal(g.getRngState(), before, 'selection draws no RNG');
+  assert.ok(g.isAttackActive('flare') && !g.isAttackActive('lash'));
+  assert.equal(SELECTABLE_ATTACKS.length, Object.keys(ATTACK_TRACKING).length + 1, 'every tracked attack plus echo is selectable');
+  for (const name of ['pulse', 'ring', 'breaker', 'hexadecagon', 'echo']) {
+    assert.ok(SELECTABLE_ATTACKS.includes(name), `${name} is selectable`);
+  }
+});
+
+test('Q12 startGame restores the full loadout', () => {
+  const g = fresh(['flare'], { pulseCd: 0 });
+  g.startGame();
+  assert.equal(g.activeAttacks, null, 'reset clears the test-only restriction');
+  g.spawnQueue = [];
+  g.enemies.push(mk(g, 60, 0));
+  g.update(DT, {});
+  assert.ok(types(g).includes('pulse'), 'pulse fires again after startGame');
+  close(g.player.charge, chargeAfter(100, PULSE_COST), 'pulse debit in the restored loadout');
+});

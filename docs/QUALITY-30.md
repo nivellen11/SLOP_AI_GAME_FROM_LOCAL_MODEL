@@ -86,7 +86,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q11 **Unify readiness.** Share pure eligibility checks between the
   simulation and displayed statuses. Test range, cost and cooldown boundaries
   without consuming RNG or mutating state during reads.
-- [ ] Q12 **Isolate combat tests.** Provide a test-only way to select active
+- [x] Q12 **Isolate combat tests.** Provide a test-only way to select active
   attacks. Replace brittle cooldown suppression in one representative suite.
   Retain full-loadout integration coverage and all behavioral assertions.
 
