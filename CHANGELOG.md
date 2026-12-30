@@ -8484,3 +8484,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Ember Shell|Ember Octagon|Sunhex|Sunoctagon"` (6/6), full `node --test tests/game.test.mjs` (237/237), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 408/408, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Shell balance is unprobed by human playtest; Sunshell evolution not yet implemented (pre-wired only).
+
+## Iteration 193 - Sunshell boon - Ember Shell evolution - 2026-12-30
+- **Selected improvement:** Sunshell, the Ember Shell evolution: a Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the Shell outer edge by `SHELL_OUTER_PER_STACK` (15px) via `derivedStats().shellOuter`.
+- **Reason:** Iteration 192 reserved `SHELL_OUTER_PER_STACK` for exactly this evolution and pre-wired `doShell()` (and the render flash) to the derived outer range; completing it finishes the attack/evolution pair started last iteration with the smallest possible slice, on the Sunoctagon precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunshell` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunshell` `META_UPGRADES` unlock (maxRank 1, costs [30]); the range constant and the `derivedStats()` wiring already existed from iteration 192.
+  - Tests: one Sunshell scaling case (0/1/2 stacks; a pair at distance 195 fires only with a stack), fresh-pool and unlock-map pins, meta unlock pins; sanitized-save fixtures gained `'sunshell': 0` (and the all-maxed fixture `'sunshell': 99`); Hearth card count 40 -> 41 and the vow-card index 38 -> 39.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Sunshell|Ember Shell|unlock-gated|Hearth|default save|corrupt saves"` (11/11), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 409/409, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Outer-edge extension balance is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.

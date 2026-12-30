@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunshell, the Ember Shell evolution (iteration 193): a Hearth 🔥 30
+  Epic boon. Each stack extends the Shell outer edge by
+  `SHELL_OUTER_PER_STACK` 15px (`derivedStats().shellOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack
+  means the original 175px outer edge; no RNG change; the annulus
+  flash already draws at the derived outer range.
 - Ember Shell, a new auto-attack (iteration 192, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Octagon, between pulses (pulse on cooldown, no earlier
@@ -33,7 +39,7 @@ with no meta bonuses.
   the gate; a thin-annulus flash draws after the darkness while
   playing; a distinct `shell` audio cue. `SHELL_OUTER_PER_STACK` and
   `derivedStats().shellOuter` are pre-wired for a Sunshell evolution
-  (next iteration).
+  (iteration 193).
 - Ming arena sprite, stage 3 (iteration 141): `drawFloor` draws the local
   `assets/ming/arena_8x5.png` (640×400, same 8:5 fit) as the lowest layer,
   pixelated, when loaded; the baked procedural floor remains the fallback

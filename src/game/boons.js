@@ -50,6 +50,7 @@ export const BOONS = [
   { id: 'sunsquare',    icon: '▣', name: 'Sunsquare',         desc: 'Ember Square band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunsquare' },
   { id: 'sunhex',       icon: '⬡', name: 'Sunhex',            desc: 'Ember Hex band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunhex' },
   { id: 'sunoctagon',   icon: '⬢', name: 'Sunoctagon',        desc: 'Ember Octagon band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunoctagon' },
+  { id: 'sunshell',     icon: '○', name: 'Sunshell',           desc: 'Ember Shell outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunshell' },
 ];
 
 export function boonById(id) {
