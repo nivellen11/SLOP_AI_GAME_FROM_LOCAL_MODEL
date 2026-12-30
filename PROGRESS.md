@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunoctring, the Ember Octring evolution (iteration 211): a Hearth 🔥 30
+  Epic boon. Each stack extends the Octring outer edge by
+  `OCTRING_OUTER_PER_STACK` 15px (`derivedStats().octringOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack means
+  the original 190px outer edge; no RNG change; the octagon outlines
+  already draw at the derived outer range.
 - Ember Octring, a new auto-attack (iteration 210, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Hexring, between pulses (pulse on cooldown, no earlier

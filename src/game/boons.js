@@ -59,6 +59,7 @@ export const BOONS = [
   { id: 'sunbroadside', icon: '⊥', name: 'Sunbroadside',       desc: 'Ember Broadside outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunbroadside' },
   { id: 'sunframe',     icon: '▢', name: 'Sunframe',           desc: 'Ember Frame outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunframe' },
   { id: 'sunhexring',   icon: '⬡', name: 'Sunhexring',         desc: 'Ember Hexring outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunhexring' },
+  { id: 'sunoctring',   icon: '⬢', name: 'Sunoctring',         desc: 'Ember Octring outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunoctring' },
 ];
 
 export function boonById(id) {
