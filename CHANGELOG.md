@@ -3244,3 +3244,50 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 72 — Coincident hit still knocks the player away — 2026-12-30
+- **Selected improvement:** `hurtPlayer()` now falls back to a
+  deterministic east knockback when the hit source is exactly on the
+  player, instead of producing a `(0, 0)` knockback.
+- **Reason:** Baseline was green (135/135) with no recorded known bugs.
+  Auditing the remaining zero-vector sites (the class fixed for enemy
+  movement, pulse knockback and dart burst locks in iterations 65/69)
+  found one unguarded one: `hurtPlayer()` divided the
+  player-minus-source vector by `hypot || 1`, so a contact hit or bloom
+  blast from a coincident source damaged but never pushed the player
+  out from under it. A probe confirmed the player stayed at (480, 300)
+  after a coincident hit. No tuning, cadence, or balance behaviour
+  changes. Note: the loop prompt said "iteration 68", but the
+  changelog/git history was already at iteration 71, so this entry
+  continues the sequence as 72.
+- **Changes implemented:**
+  - `src/game/game.js`: `hurtPlayer()` computes the away vector
+    explicitly; a zero-length vector pushes the player east 14px (the
+    same deterministic fallback as the coincident-enemy drift in the
+    enemy loop), non-zero vectors are unchanged (still normalised to
+    14px and clamped to the arena).
+  - Two new tests in `tests/game.test.mjs` (135 → 137 total): a direct
+    coincident `hurtPlayer()` hit, and a coincident bloom blast via
+    `damageEnemy()`, both asserting damage lands and the player moves
+    east 14px. Verified fail-before (player stayed at 480) / pass-after.
+    Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (135/135); temporary probe before (coincident hit: no movement) and
+  after (player at 494, normal east-source knockback unchanged at 466);
+  the two new tests before the fix (2 fail) and after (2/2); full
+  `npm run verify` after. No balance probe: only the exact zero-distance
+  case changes, and the 180-second progression-gate smoke test still
+  passes. The temporary probe script lived in `C:\Temp\opencode`
+  (outside the repo).
+- **Verification results:** Pass, 137/137 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

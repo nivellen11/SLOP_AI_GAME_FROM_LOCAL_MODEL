@@ -1686,6 +1686,37 @@ test('a pulse knocks an enemy exactly on the player away in the facing direction
   }
 });
 
+test('a hit from exactly on the player still knocks the player away', () => {
+  // Same zero-vector hole as the coincident enemy/pulse fixes: hurtPlayer()
+  // divided the player-minus-source vector by `hypot || 1`, so a source at
+  // the player's exact position produced a (0, 0) knockback and the player
+  // stayed overlapped. The knockback now falls back to a deterministic
+  // east push (matching the coincident-enemy drift), so the hit still
+  // separates the two instead of leaving them on top of each other.
+  const g = new Game(1); g.startGame(); g.spawnQueue = [];
+  const px = g.player.x, py = g.player.y;
+  assert.equal(g.hurtPlayer(1, px, py), true, 'coincident hit still lands');
+  assert.equal(g.player.hp, 5, 'coincident hit still damages');
+  assert.equal(g.player.x, px + 14, 'player is knocked east 14px');
+  assert.equal(g.player.y, py, 'fallback knockback is purely horizontal');
+});
+
+test('a bloom blast from exactly on the player still knocks the player away', () => {
+  // The explode() path calls hurtPlayer() with the bloom's position, so a
+  // bloom killed on top of the player hit the same zero-vector hole: the
+  // blast damaged but never pushed the player out from under the blast.
+  const g = new Game(1); g.startGame(); g.spawnQueue = [];
+  g.player.invuln = 0; g.player.dashTime = 0;
+  const px = g.player.x, py = g.player.y;
+  const bloom = { type: 'bloom', x: px, y: py, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [bloom];
+  g.damageEnemy(bloom, 1);
+  assert.ok(bloom.dead, 'bloom dies');
+  assert.equal(g.player.hp, 5, 'blast still damages the player');
+  assert.equal(g.player.x, px + 14, 'blast knockback falls back east like contact');
+  assert.equal(g.player.y, py, 'fallback knockback is purely horizontal');
+});
+
 test('invariant fuzz: bounds, cap, dead-filter and monotonic counters hold under three bot strategies', () => {
   // The smoke test above only checks finite player/score on two seeds with
   // one bot; most of the defects fixed in iterations 25-70 were invariant

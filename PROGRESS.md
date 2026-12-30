@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 135 automated tests (94 game + 8 input-queue + 14 render + 15 main/overlay
+- 137 automated tests (96 game + 8 input-queue + 14 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -71,6 +71,12 @@ score, best wave, and settings.
   also (0, 0)). A coincident enemy now drifts east at its light-slowed
   speed (bursting darts keep their locked direction), and a pulse pushes
   a coincident enemy along the player's facing.
+- A hit from exactly on the player still knocks the player away:
+  `hurtPlayer()` used the same `hypot || 1` fallback, so a contact hit or
+  bloom blast from a coincident source produced a (0, 0) knockback and
+  left the player overlapped. The knockback now falls back to a
+  deterministic east push (matching the coincident-enemy drift), so the
+  hit separates the two.
 - Movement input is normalised for any non-zero vector, not just
   diagonals: a fractional input such as `{ dx: 0.5 }` walks at full
   speed and records a unit `lastDx/lastDy`, so the next stationary dash

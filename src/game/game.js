@@ -286,9 +286,17 @@ export class Game {
     this.player.hp = Math.max(0, this.player.hp - amount);
     this.player.charge = Math.max(0, this.player.charge - 8);
     this.player.invuln = CONTACT_INVULN;
-    const len = Math.hypot(this.player.x - fromX, this.player.y - fromY) || 1;
-    this.player.x = clamp(this.player.x + ((this.player.x - fromX) / len) * 14, this.player.radius, ARENA_W - this.player.radius);
-    this.player.y = clamp(this.player.y + ((this.player.y - fromY) / len) * 14, this.player.radius, ARENA_H - this.player.radius);
+    // A source exactly on the player has no away direction: dividing by
+    // `hypot || 1` produced a (0, 0) knockback and left the player overlapped
+    // with the enemy/bloom. Fall back to a deterministic east push, matching
+    // the coincident-enemy drift in the enemy loop.
+    const kx = this.player.x - fromX;
+    const ky = this.player.y - fromY;
+    const len = Math.hypot(kx, ky);
+    const pushX = len > 0 ? (kx / len) * 14 : 14;
+    const pushY = len > 0 ? (ky / len) * 14 : 0;
+    this.player.x = clamp(this.player.x + pushX, this.player.radius, ARENA_W - this.player.radius);
+    this.player.y = clamp(this.player.y + pushY, this.player.radius, ARENA_H - this.player.radius);
     this.burst(this.player.x, this.player.y, 8, '#ff5a6a', 100);
     this.emit('hurt', { hp: this.player.hp });
     if (this.player.hp <= 0) {
