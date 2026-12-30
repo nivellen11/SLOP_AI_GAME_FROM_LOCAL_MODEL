@@ -90,6 +90,10 @@ export const BOSS_WAVE_ADD_FRACTION = 0.55;
 // still gives the player a beat before contact can land.
 export const BOSS_SUMMON_RADIUS = 60;
 export const BOSS_SUMMON_MIN_PLAYER_DIST = 80;
+// Edge spawns re-roll up to 12 times to stay at least this far from the
+// player so entry is readable (like boss summons); on all-miss the
+// furthest try is used, not the last one.
+export const SPAWN_MIN_PLAYER_DIST = 160;
 // Seconds between a boss's summons, counted from that boss's own spawn
 // (per-enemy summonTimer), not from the global tick: a tick-phase check
 // summoned a pair on the first step for a boss spawned just before a

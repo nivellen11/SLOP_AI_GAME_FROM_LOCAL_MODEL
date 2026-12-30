@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 140 automated tests (96 game + 8 input-queue + 17 render + 15 main/overlay
+- 141 automated tests (97 game + 8 input-queue + 17 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -267,6 +267,13 @@ score, best wave, and settings.
   fallback averaged 60.7px (worst 40px) from the player; best-of-tried
   averages 78.4px (worst 62.9px). A first try meeting the minimum still
   wins immediately, so the common case and RNG consumption are unchanged.
+- Edge spawns likewise keep the furthest of their 12 tries when none
+  reaches `SPAWN_MIN_PLAYER_DIST` (160px), instead of falling back to
+  the last try — a corner-hugging player could otherwise be spawned
+  point-blank with only `spawnGrace` for notice. A 10,000-spawn probe
+  (corners + centre, 2,000 seeds each) never triggered the all-miss
+  fallback (min 160.2px), so the common case and RNG consumption are
+  unchanged; the fallback is pinned by a stubbed-RNG test.
 - Bosses draw a pulsing red warning ring when their `summonTimer` is
   within `BOSS_SUMMON_WARNING` (0.5 s) of expiring, so an incoming
   summon pair is visible before it appears on the 60px ring — like the

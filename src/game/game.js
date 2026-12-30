@@ -9,6 +9,7 @@ import {
   PYRE_HP_PER_EXTRA_BOSS_WAVE,
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
   BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES,
+  SPAWN_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
@@ -197,14 +198,26 @@ export class Game {
         x = bestX; y = bestY;
       }
     } else {
-      // Spawn on an edge, at least 160px from the player so entry is readable.
+      // Spawn on an edge, at least SPAWN_MIN_PLAYER_DIST from the player so
+      // entry is readable. Keep the furthest try: when the player hugs a
+      // corner all 12 tries can miss, and falling back to the last try
+      // spawned an enemy point-blank (the same all-miss hole boss summons
+      // fixed by keeping the furthest ring angle tried). A try meeting the
+      // minimum still wins immediately, so the common case and the RNG
+      // consumption are unchanged.
+      let bestX = 0, bestY = 0, bestDist = -1;
       for (let tries = 0; tries < 12; tries++) {
         const edge = Math.floor(this.rng() * 4);
         if (edge === 0) { x = randRange(this.rng, 30, ARENA_W - 30); y = 24; }
         else if (edge === 1) { x = randRange(this.rng, 30, ARENA_W - 30); y = ARENA_H - 24; }
         else if (edge === 2) { x = 24; y = randRange(this.rng, 30, ARENA_H - 30); }
         else { x = ARENA_W - 24; y = randRange(this.rng, 30, ARENA_H - 30); }
-        if (Math.hypot(x - this.player.x, y - this.player.y) >= 160) break;
+        const d = Math.hypot(x - this.player.x, y - this.player.y);
+        if (d >= SPAWN_MIN_PLAYER_DIST) break;
+        if (d > bestDist) { bestDist = d; bestX = x; bestY = y; }
+      }
+      if (bestDist >= 0 && Math.hypot(x - this.player.x, y - this.player.y) < SPAWN_MIN_PLAYER_DIST) {
+        x = bestX; y = bestY;
       }
     }
     // Edge spawn coordinates (24px) sit inside large enemy radii (bosses

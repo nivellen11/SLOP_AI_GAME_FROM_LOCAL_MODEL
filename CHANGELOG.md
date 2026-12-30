@@ -3444,3 +3444,56 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 76 - Edge spawns keep the furthest try on all-miss - 2026-12-30
+- **Selected improvement:** `spawnEnemy()`'s edge-spawn fallback now
+  keeps the furthest of the 12 tries when none reaches the player
+  minimum, instead of falling back to the last try — the same
+  all-miss fix boss summons got in iteration 52.
+- **Reason:** Baseline was restored and green first (`npm run verify`
+  140/140 on the committed tree, after the previous iteration's
+  reported failure), and the uncommitted `ralph.ps1` hardening was
+  left untouched. Auditing `spawnEnemy()` found the last remaining
+  spawn path with a last-try fallback: when the player hugs a corner
+  all 12 tries can miss the 160px minimum, and the last try can be
+  ~19px away — point-blank with only `spawnGrace` for notice.
+  Honest scoping: a 10,000-spawn probe (four corners + centre,
+  2,000 seeds each, player at the edge) never triggered the all-miss
+  fallback (minimum observed 160.2px), so this is a robustness fix
+  for a rare case, not a balance change. No simulation tuning,
+  balance, or rendering behaviour in the common case changed.
+- **Changes implemented:**
+  - `src/game/constants.js`: extracted the magic `160` into
+    `SPAWN_MIN_PLAYER_DIST`.
+  - `src/game/game.js`: edge-spawn loop tracks the furthest try and
+    falls back to it only when the final try still misses the
+    minimum; a try meeting the minimum still wins immediately and
+    the same number of RNG draws are consumed in every path.
+  - One new test in `tests/game.test.mjs` (140 -> 141 total) with a
+    stubbed RNG forcing all 12 tries onto the top edge near a
+    corner player (furthest try x=170, last try x=30), plus a
+    control that a first successful try is still used unchanged.
+    Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (140/140); the new test before the fix (96 pass / 1 fail, spawn at
+  the last try (30, 24)) and after (`node --test tests/game.test.mjs`
+  97/97); full `npm run verify` after; `npm run test:ralph` (42/42,
+  confirming the pre-existing uncommitted runner work is intact).
+  The 10,000-spawn probe ran before and after the change with
+  identical results. The temporary probe scripts lived in
+  `C:\Temp\opencode` (outside the repo).
+- **Verification results:** Pass, 141/141 (syntax check + full suite
+  incl. the 180-second headless smoke test). A headless Chrome
+  screenshot of the menu was inspected during orientation (menu
+  renders correctly), but gameplay rendering was not inspected in a
+  browser — no CDP/input injection was set up — and the change is
+  simulation-only, so no visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

@@ -1079,6 +1079,38 @@ test('spawned enemies are always inside the arena', () => {
   }
 });
 
+test('edge spawn keeps the furthest try when no try reaches the player minimum', () => {
+  // Regression pin: edge spawns re-roll up to 12 times to stay >=160px
+  // from the player, but on all-miss the old code fell back to the LAST
+  // try — when the player hugged a corner, that could be ~19px away,
+  // point-blank with only spawnGrace for notice (boss summons already
+  // keep the furthest angle tried, iteration 52). Stub the RNG so every
+  // try lands on the top edge near the player: try 1 at x=30, try 2 at
+  // x=170 (156px away — still a miss, but the furthest), then x=30 again.
+  // The spawn must be the furthest try, not the last.
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.spawnQueue = ['shade']; g.spawnTimer = 0;
+  g.player.x = 14; g.player.y = 14;
+  const seq = [0.1, 0, 0.1, 140 / 900, ...Array.from({ length: 10 }, () => [0.1, 0]).flat()];
+  let i = 0;
+  g.rng = () => (i < seq.length ? seq[i++] : 0.5);
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 1, 'one queued shade spawned');
+  const e = g.enemies[0];
+  assert.ok(Math.abs(e.x - 170) < 1e-9 && e.y === 24,
+    `spawn uses the furthest try (170, 24), not the last (30, 24): got (${e.x}, ${e.y})`);
+  assert.ok(Math.hypot(e.x - 14, e.y - 14) > 150, 'spawn is not point-blank');
+  // Control: a first try meeting the minimum still wins immediately.
+  const g2 = new Game(1); g2.startGame();
+  g2.enemies = []; g2.spawnQueue = ['shade']; g2.spawnTimer = 0;
+  g2.player.x = 14; g2.player.y = 14;
+  const seq2 = [0.1, 570 / 900]; // top edge, x=600 — well away
+  let j = 0;
+  g2.rng = () => (j < seq2.length ? seq2[j++] : 0.5);
+  g2.update(1 / 60, {});
+  assert.equal(g2.enemies[0].x, 600, 'first successful try is used, unchanged');
+});
+
 test('dead enemies do not act in the enemy loop: no summons, no movement', () => {
   // Regression pin: the enemy loop processed every enemy in this.enemies
   // without skipping dead ones, so a Warden killed by a pulse with an
