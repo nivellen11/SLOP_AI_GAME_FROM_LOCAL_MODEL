@@ -6791,3 +6791,38 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Reprisal has no evolution/boon yet and
   no dedicated visual flash; balance (cost vs. hit frequency) is
   unprobed by human playtest.
+
+## Iteration 147 - Counterflare, the Ember Reprisal evolution - 2026-12-30
+- **Selected improvement:** Counterflare, a Hearth-unlocked boon that
+  evolves Ember Reprisal (iteration 146) into a wider burst, continuing
+  the P0b attack-changing direction.
+- **Reason:** Reprisal was the only auto-attack without a boon evolution
+  (Pulse/Echo, Flare/Sunburst, Spark/Arc Web, Dash/Ember Trail,
+  Lash/Sunpiercer all had one); widening its radius changes which
+  nearby enemies a landed hit punishes without touching damage or
+  pacing.
+- **Changes implemented:**
+  - `src/game/constants.js`: `REPRISAL_RADIUS_PER_STACK` 25 and a
+    `counterflare` one-time 🔥 30 Hearth unlock (maxRank 1, `boon`
+    field, like Sunburst).
+  - `src/game/boons.js`: Counterflare Epic boon, gated on that unlock.
+  - `src/game/game.js`: `derivedStats().reprisalRadius` (base + 25 per
+    stack); `doReprisal()` uses it for both the in-range gate and the
+    damage loop. Same cost, cooldown, damage, knockback and no RNG draw.
+  - Tests: one game test pins no-stack vs one-stack radius and that an
+    enemy at 140px is untouched without a stack and hit with one; unlock
+    pins added to the boon-pool, meta, and main Hearth tests (card count
+    17 -> 18, vow-card index 15 -> 16).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (217/217); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 337/337, `VERIFY OK`. No visual
+  verification claimed: headless only; no render change (burst radius
+  only).
+- **Remaining limitations:** Counterflare has no audio distinction
+  (the `reprisal` event already has a cue, but widened bursts sound
+  the same); late-game burst coverage is unprobed by playtest.

@@ -172,6 +172,11 @@ with no meta bonuses.
   and Spark. No manual key, no RNG draw. HUD chip mirrors the
   cooldown/charge gate; a distinct `reprisal` audio cue layers on the
   hurt tone.
+- Counterflare, the Ember Reprisal evolution (iteration 147): a Hearth
+  🔥 30 Epic boon. Each stack widens the Reprisal burst by
+  `REPRISAL_RADIUS_PER_STACK` 25px (`derivedStats().reprisalRadius`),
+  at the same cost, cooldown, damage and knockback. No stack means the
+  original 130px burst; no RNG change.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

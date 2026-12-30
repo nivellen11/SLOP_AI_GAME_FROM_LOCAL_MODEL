@@ -27,6 +27,7 @@ export const BOONS = [
   { id: 'deep-coat',    icon: '◍', name: 'Deep Coat',        desc: 'Dashes leave a light puddle at their end that slows enemies standing in it. Extra stacks lengthen the puddle.', rarity: 'epic', unlock: 'deep-coat' },
   { id: 'sunpiercer',   icon: '☀', name: 'Sunpiercer',       desc: 'Solar Lash strikes one more weakened enemy per stack, weakest first.', rarity: 'epic', unlock: 'sunpiercer' },
   { id: 'sunburst',     icon: '✴', name: 'Sunburst',         desc: 'Flare cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunburst' },
+  { id: 'counterflare', icon: '✹', name: 'Counterflare',     desc: 'Ember Reprisal burst radius grows by 25px per stack.', rarity: 'epic', unlock: 'counterflare' },
 ];
 
 export function boonById(id) {

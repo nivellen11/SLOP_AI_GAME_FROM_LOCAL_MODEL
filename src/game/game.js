@@ -8,7 +8,7 @@ import {
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
-  REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
+  REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -207,6 +207,8 @@ export class Game {
       lashTargets: LASH_TARGETS + n('sunpiercer'),
       // Sunburst: each stack widens the Flare cone by a fixed angle.
       flareHalfAngle: FLARE_HALF_ANGLE + FLARE_HALF_ANGLE_PER_STACK * n('sunburst'),
+      // Counterflare: each stack widens the Ember Reprisal burst by a fixed radius.
+      reprisalRadius: REPRISAL_RADIUS + REPRISAL_RADIUS_PER_STACK * n('counterflare'),
     };
   }
 
@@ -652,14 +654,15 @@ export class Game {
   doReprisal() {
     const p = this.player;
     if (p.reprisalCd > 0 || p.charge < REPRISAL_COST) return false;
-    if (!this.enemies.some((e) => !e.dead && dist(e, p) <= REPRISAL_RADIUS + e.radius)) return false;
+    const radius = this.derivedStats().reprisalRadius;
+    if (!this.enemies.some((e) => !e.dead && dist(e, p) <= radius + e.radius)) return false;
     p.charge -= REPRISAL_COST;
     p.reprisalCd = REPRISAL_COOLDOWN;
     let hit = 0;
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       if (this.state !== 'playing') break; // lethal bloom explosion mid-burst
-      if (dist(e, p) <= REPRISAL_RADIUS + e.radius) {
+      if (dist(e, p) <= radius + e.radius) {
         hit++;
         const knockDx = dist(e, p) > 0 ? e.x - p.x : p.facing;
         const knockDy = dist(e, p) > 0 ? e.y - p.y : 0;

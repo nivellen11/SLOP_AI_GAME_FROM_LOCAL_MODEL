@@ -176,6 +176,7 @@ export const LASH_TARGETS = 1;
 export const REPRISAL_COST = 6;
 export const REPRISAL_COOLDOWN = 5;
 export const REPRISAL_RADIUS = 130;
+export const REPRISAL_RADIUS_PER_STACK = 25; // Counterflare: +burst radius per stack
 export const REPRISAL_DAMAGE = 2;
 export const REPRISAL_KNOCKBACK = 25;
 
@@ -572,6 +573,7 @@ export const META_UPGRADES = [
   { id: 'deep-coat', name: 'Deep Coat', maxRank: 1, costs: [30], boon: 'deep-coat', desc: 'Unlocks the Deep Coat boon: dashes leave a light puddle that slows enemies' },
   { id: 'sunpiercer', name: 'Sunpiercer', maxRank: 1, costs: [30], boon: 'sunpiercer', desc: 'Unlocks the Sunpiercer boon: Solar Lash strikes one more weakened enemy per stack' },
   { id: 'sunburst', name: 'Sunburst', maxRank: 1, costs: [30], boon: 'sunburst', desc: 'Unlocks the Sunburst boon: Flare cones widen per stack' },
+  { id: 'counterflare', name: 'Counterflare', maxRank: 1, costs: [30], boon: 'counterflare', desc: 'Unlocks the Counterflare boon: Ember Reprisal bursts reach further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
