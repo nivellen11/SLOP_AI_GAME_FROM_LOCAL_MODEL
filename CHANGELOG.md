@@ -4292,3 +4292,60 @@ Append-only history. Newest entries at the bottom.
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted; temp capture artifacts were removed before commit.
+
+## Iteration 92 — Browser smoke test: boon choice → game over → restart — 2026-12-30
+- **Selected improvement:** Extend `tests/browser.test.mjs` with a
+  second real-browser test covering the two flows previously verified
+  only headlessly: a boon-card click advancing to wave 2, a natural
+  contact game over, and restart from the game-over screen.
+  (The loop prompt said "iteration 8", but the changelog/git history
+  was already at iteration 91, so this entry continues the sequence
+  as 92.)
+- **Reason:** PROGRESS.md opportunity 1 named this explicitly. The
+  boon overlay and game-over persistence had only stubbed-DOM
+  coverage; a real-Chrome pass pins overlay visibility, card clicks
+  and the restart button against actual CSS/event wiring, closing
+  the last unexercised path in the menu → play → boon → game over
+  loop in a browser.
+- **Changes implemented:**
+  - New test `browser: boon choice -> natural game over -> restart`
+    (timeout 120 s): starts a run, clears wave 1 by emptying
+    `game.enemies`/`game.spawnQueue` through the module's exported
+    `game` (dynamic `import('/src/main.js')` returns the
+    already-loaded module — the same technique `tests/main.test.mjs`
+    uses), asserts `#boon` shows with its title and 3 cards, clicks
+    the first card, waits for the HUD to read Wave 2, then drops the
+    player to 1 HP and stands still so the first wave-2 contact ends
+    the run through the normal enemy loop, asserts the final-stats
+    line, and restarts via `#restart-btn-2` back to Wave 1. Any
+    page/console error fails the test. Captures `boon.png` and
+    `gameover.png` alongside the existing shots.
+  - No production code, tuning, or simulation change.
+- **Files affected:** `tests/browser.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** A headless probe script (in `C:\Temp\opencode`,
+  deleted after use) first confirmed the dynamic-import handle and
+  the full flow, and a stationary pulse-spam probe showed why the
+  clear is arranged rather than played: pulsing from t=0 exhausts
+  the lantern (~11 s) before any shade reaches pulse range, so a
+  blind browser bot dies on wave 1. `node --test
+  tests/browser.test.mjs` run repeatedly; baseline `npm run verify`
+  (168/168) before the change and full `npm run verify` after.
+- **Verification results:** Pass, 169/169. The first version of the
+  new test flaked (1 failure in 3 runs: `#gameover` never appeared
+  within 60 s) — the captured `boon.png` showed Thorn Glow as the
+  first card, whose passive burn kills shades inside the lantern
+  before contact. The death-arrangement step now also zeroes
+  `boonCounts['thorn-glow']`; the browser file then passed 4
+  consecutive runs (2 tests each). The boon overlay was visually
+  inspected from the captured `boon.png` (gold icon badges, card
+  layout, "Wave 1 cleared" title); the game-over screenshot was
+  asserted non-trivial/PNG but not visually inspected.
+- **Remaining limitations:** Wave 1 itself is not played to
+  completion in the real browser (arranged clear, as above); the
+  keyboard/numpad boon-pick path is still headless-only. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted; probe scripts and the temporary screenshot copy were
+  removed before commit.

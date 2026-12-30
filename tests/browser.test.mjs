@@ -1,6 +1,7 @@
-// Browser smoke test: drives the real game in headless Chrome (via
+// Browser smoke tests: drive the real game in headless Chrome (via
 // playwright-core, no browser download) through menu -> play -> pulse/dash
-// -> pause/resume, asserting on the live DOM and collecting page errors.
+// -> pause/resume and through a boon choice -> natural game over -> restart,
+// asserting on the live DOM and collecting page errors.
 // The game is served by a throwaway Node static server on 127.0.0.1 with an
 // ephemeral port, so no Python dev server or fixed port is needed.
 // Skips cleanly when no Chrome/Edge executable is found, so `npm run verify`
@@ -143,6 +144,88 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     await page.locator('#pause').waitFor({ state: 'visible' });
     await page.locator('#resume-btn').click();
     await page.locator('#pause').waitFor({ state: 'hidden' });
+
+    assert.deepEqual(pageErrors, [], 'no uncaught page errors');
+    assert.deepEqual(consoleErrors, [], 'no console errors');
+  });
+
+test('browser: boon choice -> natural game over -> restart, no page errors',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 120_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+
+    const page = await browser.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+
+    const shotDir = path.join(os.tmpdir(), 'emberlight-browser-test');
+    mkdirSync(shotDir, { recursive: true });
+
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').waitFor({ state: 'visible' });
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    assert.equal(await page.locator('#wave').textContent(), 'Wave 1');
+
+    // Clear wave 1 the same way tests/main.test.mjs does: empty the field and
+    // the spawn queue through the module's exported `game` (dynamic import
+    // returns the already-loaded module, no re-execution). A blind
+    // pulse-only bot cannot clear wave 1 in a real browser — pulsing from
+    // t=0 drains the lantern before any enemy reaches pulse range — so the
+    // clear itself is arranged here; what this test pins is the real
+    // browser overlay, card click and wave advance that follow it.
+    await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.enemies.length = 0;
+      game.spawnQueue.length = 0;
+    });
+    await page.locator('#boon').waitFor({ state: 'visible', timeout: 5_000 });
+    assert.equal(await page.locator('#boon-title').textContent(), 'Wave 1 cleared — choose a boon');
+    assert.equal(await page.locator('.boon-card').count(), 3, 'boon overlay offers three cards');
+    const boonShot = await page.screenshot({ path: path.join(shotDir, 'boon.png') });
+    assert.ok(boonShot.length > 5000, 'boon screenshot is non-trivial');
+    assert.equal(boonShot[0], 0x89, 'boon screenshot is a PNG');
+
+    // Mouse boon choice hides the overlay and starts wave 2.
+    await page.locator('.boon-card').first().click();
+    await page.locator('#boon').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.getElementById('wave').textContent === 'Wave 2',
+      { timeout: 5_000 });
+
+    // Game over by real contact: drop to 1 HP and stand still, so the first
+    // wave-2 enemy to reach the player ends the run through the normal
+    // enemy-loop path (no state is forced to 'gameover'). Clear any
+    // Thorn Glow picked above first: its passive burn kills shades inside
+    // the lantern long before they can touch the player, so a Thorn Glow
+    // first card would make this wait time out (seen in a real run).
+    await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.boonCounts['thorn-glow'] = 0;
+      game.player.hp = 1;
+      game.player.invuln = 0;
+    });
+    await page.locator('#gameover').waitFor({ state: 'visible', timeout: 60_000 });
+    assert.match(await page.locator('#final-stats').textContent(),
+      /Score \d+ · Wave 2 · \d+ shades banished · Best score \d+ · Best wave 2/);
+    const overShot = await page.screenshot({ path: path.join(shotDir, 'gameover.png') });
+    assert.ok(overShot.length > 5000, 'game-over screenshot is non-trivial');
+    assert.equal(overShot[0], 0x89, 'game-over screenshot is a PNG');
+
+    // Restart from the game-over screen starts a fresh wave 1.
+    await page.locator('#restart-btn-2').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    await page.waitForFunction(() => document.getElementById('wave').textContent === 'Wave 1',
+      { timeout: 5_000 });
+    assert.ok(await page.locator('#gameover').isHidden());
+    assert.ok(await page.locator('#boon').isHidden());
 
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no console errors');

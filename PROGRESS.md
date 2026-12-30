@@ -19,16 +19,17 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 168 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 4 audio tests + 4 UI/DOM-CSS contract tests + 1 real-browser smoke test) including
+- 169 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 4 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
-  (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
-  (`tests/browser.test.mjs`, `npm run test:browser`) drives the real game
+  (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
+  (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
   in headless Chrome via playwright-core (dev-only dependency, no browser
   download; skips cleanly without a Chrome/Edge executable) through
-  menu → start → pulse/dash → keyboard and HUD pause/resume, asserting on
-  the live DOM and failing on any page/console error; screenshots land in
-  `%TEMP%\emberlight-browser-test\`.
+  menu → start → pulse/dash → keyboard and HUD pause/resume, and through a
+  boon-card click → natural contact game over at 1 HP → game-over restart,
+  asserting on the live DOM and failing on any page/console error;
+  screenshots land in `%TEMP%\emberlight-browser-test\`.
 - The headless smoke test is a progression regression gate, not just a
   crash check: a fleeing bot that pulses/dashes every step, refuels at
   the nearest brazier below 25 charge, and prefers damaging boons must
@@ -575,8 +576,9 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 ## Potential improvement opportunities
 1. ~~Playwright/Chromium headless smoke test + screenshot capture~~ — done:
    `tests/browser.test.mjs` (playwright-core + installed Chrome, skips
-   without a browser). Next: extend it to boon selection and game-over
-   restart in the real browser.
+   without a browser). Boon selection (card click) and game-over restart
+   are also covered in the real browser now (iteration 92); the keyboard
+   boon-pick path remains headless-only (`tests/main.test.mjs`).
 2. Balance pass from smoke-test survival data — single-knob probes
    (drain +12%/tier, denser spawning, enemy speed +10%/tier) were all
    noise or counterproductive for a kiting bot, and the structural
