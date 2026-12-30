@@ -147,6 +147,8 @@ export class AudioEngine {
       case 'wake': this.tone(260, 540, 0.18, 'triangle', 0.3); break;
       // Ember Pincer: a twin forward/rear snap, distinct from the wake swell.
       case 'pincer': this.tone(700, 260, 0.14, 'square', 0.26); break;
+      // Ember Diamond: a four-cornered chime, distinct from the pincer snap.
+      case 'diamond': this.tone(660, 990, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

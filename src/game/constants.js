@@ -493,6 +493,22 @@ export const PINCER_DAMAGE = 2;
 export const PINCER_KNOCKBACK = 24;
 export const PINCER_FLASH_DURATION = 0.22; // render.js pincer flash value
 
+// Ember Diamond: a rotated-square (Manhattan-distance) band beyond the
+// pulse radius out to DIAMOND_RANGE. Unlike the circular Ring annulus its
+// outer edge reaches DIAMOND_RANGE on the cardinal axes but only
+// DIAMOND_RANGE / sqrt(2) diagonally, so it covers axis-aligned crowds
+// the round band wastes reach on. It fires only when at least DIAMOND_MIN
+// living enemies fall inside it. Not pulse-family: acolyte-shielded
+// enemies take it like Flare and Spark. No RNG draw.
+export const DIAMOND_COST = 7;
+export const DIAMOND_COOLDOWN = 4.5;
+export const DIAMOND_RANGE = 200;
+export const DIAMOND_RANGE_PER_STACK = 20; // Sundiamond: +band range per stack
+export const DIAMOND_MIN = 2;
+export const DIAMOND_DAMAGE = 2;
+export const DIAMOND_KNOCKBACK = 24;
+export const DIAMOND_FLASH_DURATION = 0.22; // render.js diamond flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

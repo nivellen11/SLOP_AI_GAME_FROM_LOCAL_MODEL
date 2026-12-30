@@ -8186,3 +8186,49 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Twin-cone widening balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 184 - Ember Diamond auto-attack - 2026-12-30
+- **Selected improvement:** Ember Diamond, a new auto-attack between
+  pulses (dispatched last, after Pincer) hitting every living enemy
+  beyond the pulse radius whose Manhattan distance is within
+  `DIAMOND_RANGE` (200) when at least `DIAMOND_MIN` (2) fall inside it
+  (`DIAMOND_DAMAGE` 2, knockback 24, cost 7, 4.5 s `diamondCd`).
+- **Reason:** Iteration 183 finished the last evolution, so the next
+  P0b step is a new attack. The Ring annulus is circular; a
+  rotated-square (Manhattan) band reaches full range on the cardinal
+  axes but only `DIAMOND_RANGE / sqrt(2)` diagonally, covering
+  axis-aligned crowds the round band wastes reach on.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DIAMOND_COST/COOLDOWN/RANGE/
+    RANGE_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`DIAMOND_RANGE_PER_STACK` reserved for a future Sundiamond
+    evolution).
+  - `src/game/game.js`: `doDiamond()` (Euclidean pulse-radius inner
+    edge, Manhattan outer edge, death-step guard), `diamondCd`
+    init/decay, `diamondFlash` render state, `derivedStats().diamondRange`
+    pre-wired for Sundiamond; dispatched last in the between-pulses
+    chain.
+  - `src/render.js`: playing-only, after-darkness rotated-square flash
+    at the derived range. `src/audio.js`: distinct `diamond` cue.
+    `index.html` / `src/main.js`: `diamond-cd` HUD chip mirroring the
+    cooldown/charge gate, no key to press.
+  - Tests: two Diamond cases (axis pair hit sparing close, diagonal,
+    and out-of-range enemies; gate waits for pulse-ready, cooldown,
+    low charge, too few enemies, and a diagonal-only pair). The
+    Suntail and Sunwake evolution setups gained `diamondCd = 99` -
+    their off-axis pairs fall inside the Manhattan band (isolation,
+    per AGENT_LESSONS 2026-12-30).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Ember Diamond|Ember Pincer|Sunpincer"`
+  (5/5), full `tests/game.test.mjs` (225/225), and
+  `main`/`render`/`audio` suites (103/103), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 396/396, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Manhattan-band balance is unprobed by
+  human playtest; no Sundiamond evolution yet
+  (`DIAMOND_RANGE_PER_STACK` is reserved for it).
