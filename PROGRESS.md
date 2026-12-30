@@ -341,6 +341,18 @@ with no meta bonuses.
   RNG draw. HUD chip mirrors the gate; a splash ring draws after the
   darkness while playing; a distinct `farfall` audio cue. Evolution:
   Sunfarfall (iteration 175).
+- Ember Scour, a new auto-attack (iteration 176, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step), it scours
+  every living enemy at or below `SCOUR_MAX_HP` (2) in the band beyond
+  the pulse radius out to `SCOUR_RANGE` (220) — only when at least
+  `SCOUR_MIN` (2) are wounded — for `SCOUR_DAMAGE` (2, knockback 22,
+  cost 7, 4.5 s `scourCd`). Unlike Lash's single weakest target it
+  finishes several wounded enemies at once, at longer range; ignores
+  the acolyte shield like Flare and Spark. No manual key, no RNG draw.
+  HUD chip mirrors the gate; a range ring draws after the darkness
+  while playing; a distinct `scour` audio cue. Evolution: Sunscour
+  (next iteration, `SCOUR_RANGE_PER_STACK` reserved).
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

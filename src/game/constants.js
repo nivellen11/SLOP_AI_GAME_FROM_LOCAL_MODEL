@@ -420,6 +420,24 @@ export const FARFALL_DAMAGE = 2;
 export const FARFALL_KNOCKBACK = 22;
 export const FARFALL_FLASH_DURATION = 0.22; // render.js splash flash value
 
+// Ember Scour: a wounded-enemy finisher fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Unlike Lash, which
+// strikes only the weakest enemy within LASH_RANGE, it scours every
+// living enemy at or below SCOUR_MAX_HP in the band beyond the pulse
+// radius out to SCOUR_RANGE — and only when at least SCOUR_MIN such
+// enemies are wounded, so it never spends charge on a single finish
+// Lash already owns. Not pulse-family: acolyte-shielded enemies take
+// it like Flare and Spark. No RNG draw.
+export const SCOUR_COST = 7;
+export const SCOUR_COOLDOWN = 4.5;
+export const SCOUR_RANGE = 220;
+export const SCOUR_RANGE_PER_STACK = 20; // Sunscour: +range per stack
+export const SCOUR_MAX_HP = 2;
+export const SCOUR_MIN = 2;
+export const SCOUR_DAMAGE = 2;
+export const SCOUR_KNOCKBACK = 22;
+export const SCOUR_FLASH_DURATION = 0.22; // render.js scour flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

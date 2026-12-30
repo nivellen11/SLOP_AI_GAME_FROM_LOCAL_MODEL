@@ -23,6 +23,7 @@ import {
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
   BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
   FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_RADIUS_PER_STACK, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
+  SCOUR_COST, SCOUR_COOLDOWN, SCOUR_RANGE, SCOUR_MAX_HP, SCOUR_MIN, SCOUR_DAMAGE, SCOUR_KNOCKBACK, SCOUR_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -135,6 +136,7 @@ export class Game {
     this.breakerX = 0; this.breakerY = 0; // target position of the last Lantern Breaker
     this.farfallFlash = 0; // Ember Farfall splash flash (render only, decays in update())
     this.farfallX = 0; this.farfallY = 0; // blast centre of the last Ember Farfall
+    this.scourFlash = 0; // Ember Scour ring flash (render only, decays in update())
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -149,7 +151,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1485,6 +1487,36 @@ export class Game {
     return true;
   }
 
+  // Ember Scour: a wounded-enemy finisher. The caller (update()) fires it
+  // only between pulses — pulse on cooldown — and only when no earlier
+  // auto-attack fired this step. Every living enemy at or below
+  // SCOUR_MAX_HP in the band beyond the pulse radius out to SCOUR_RANGE
+  // takes SCOUR_DAMAGE, knocked away from the player; it fires only when
+  // at least SCOUR_MIN such enemies are wounded. Not pulse-family:
+  // acolyte-shielded enemies take it. Returns false without consuming
+  // charge or cooldown when the gate fails or too few are wounded.
+  doScour() {
+    const p = this.player;
+    if (p.scourCd > 0 || p.pulseCd <= 0 || p.charge < SCOUR_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    const wounded = this.enemies.filter((e) => !e.dead && e.hp <= SCOUR_MAX_HP
+      && dist(e, p) > pulseR + e.radius && dist(e, p) <= SCOUR_RANGE + e.radius);
+    if (wounded.length < SCOUR_MIN) return false;
+    p.charge -= SCOUR_COST;
+    p.scourCd = SCOUR_COOLDOWN;
+    this.scourFlash = SCOUR_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-scour
+      if (e.hp > SCOUR_MAX_HP || dist(e, p) <= pulseR + e.radius || dist(e, p) > SCOUR_RANGE + e.radius) continue;
+      hit++;
+      this.damageEnemy(e, SCOUR_DAMAGE, e.x - p.x, e.y - p.y, SCOUR_KNOCKBACK * this.derivedStats().knockbackMult);
+    }
+    this.emit('scour', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1539,6 +1571,7 @@ export class Game {
     p.envelopCd = Math.max(0, p.envelopCd - dt);
     p.breakerCd = Math.max(0, p.breakerCd - dt);
     p.farfallCd = Math.max(0, p.farfallCd - dt);
+    p.scourCd = Math.max(0, p.scourCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1554,6 +1587,7 @@ export class Game {
     this.envelopFlash = Math.max(0, this.envelopFlash - dt);
     this.breakerFlash = Math.max(0, this.breakerFlash - dt);
     this.farfallFlash = Math.max(0, this.farfallFlash - dt);
+    this.scourFlash = Math.max(0, this.scourFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1773,7 +1807,12 @@ export class Game {
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doFarfall() rechecks cooldown/charge and that the
     // farthest in-range enemy is crowded.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && p.pulseCd > 0) this.doFarfall();
+    const farfalled = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && p.pulseCd > 0 && this.doFarfall();
+
+    // Ember Scour fills the wounded-enemy gap between pulses: only
+    // while the pulse is on cooldown and no earlier auto-attack fired
+    // this step. doScour() rechecks cooldown/charge and the wounded count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && p.pulseCd > 0) this.doScour();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

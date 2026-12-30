@@ -7873,3 +7873,45 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Splash-radius balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 176 - Ember Scour auto-attack - 2026-12-30
+- **Selected improvement:** Ember Scour, a new auto-attack between
+  pulses scouring every living enemy at or below `SCOUR_MAX_HP` (2) in
+  the band beyond the pulse radius out to `SCOUR_RANGE` (220), only
+  when at least `SCOUR_MIN` (2) are wounded (`SCOUR_DAMAGE` 2,
+  knockback 22, cost 7, 4.5 s `scourCd`).
+- **Reason:** Iteration 175 finished the last evolution, so the next
+  P0b step is a new attack. Lash finishes only the single weakest
+  enemy within 150px; Scour finishes several wounded enemies at once
+  at longer range, keying on vulnerability count rather than shape,
+  cluster, or toughness.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SCOUR_COST/COOLDOWN/RANGE/
+    RANGE_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`SCOUR_RANGE_PER_STACK` reserved for a future evolution).
+  - `src/game/game.js`: `doScour()` (wounded-band check, rechecked
+    per-target in the damage loop, death-step guard), `scourCd` init/
+    decay and `scourFlash` state; dispatched last in the between-
+    pulses chain, capturing the Farfall result so it never
+    double-fires with it.
+  - `src/render.js`: playing-only, after-darkness ring at
+    `SCOUR_RANGE` around the player. `src/audio.js`: distinct
+    `scour` cue. `index.html` / `src/main.js`: `scour-cd` HUD chip
+    mirroring the cooldown/charge gate, no key to press.
+  - Tests: two Scour cases (multi-wounded hit sparing healthy,
+    close and out-of-range enemies; gate waits for pulse-ready,
+    cooldown, low charge, too few wounded, and out-of-range pairs).
+    No existing isolating setup needed a `scourCd = 99` hold: all
+    setups holding earlier attacks use full-HP enemies.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern=
+  "Ember Scour|Ember Farfall|Sunfarfall"` (5/5), then `npm test`
+  (384/384), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 384/384, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range/cost/cooldown balance is unprobed
+  by human playtest; no Sunscour evolution yet
+  (`SCOUR_RANGE_PER_STACK` is reserved for it).
