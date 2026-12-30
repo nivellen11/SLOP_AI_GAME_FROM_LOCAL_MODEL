@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -861,6 +861,54 @@ test('boss summons run on a per-boss timer, not the global tick phase', () => {
   step(g, 1);
   assert.equal(g.enemies.filter((e) => e.type === 'shade').length, 2, 'summons when the boss timer expires');
   assert.ok(Math.abs(warden.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'timer resets for the next interval');
+});
+
+test('warden enrages once at half HP and summons on the halved interval', () => {
+  const make = (hp) => {
+    const g = new Game(99); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate the enrage check from auto-attacks
+    const w = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+    g.enemies = [w];
+    return { g, w };
+  };
+  const above = make(31);
+  step(above.g, 1);
+  assert.equal(above.w.enraged, undefined, 'above the fraction: no enrage');
+  const at = make(30);
+  step(at.g, 1);
+  assert.equal(at.w.enraged, true, 'at WARDEN_ENRAGE_FRACTION: enraged');
+  assert.equal(at.g.events.filter((e) => e.type === 'enrage').length, 1, 'one enrage event');
+  assert.equal(at.g.enemies.filter((e) => e.type === 'shade').length, 2, 'enraged summon lands');
+  assert.ok(Math.abs(at.w.summonTimer - WARDEN_ENRAGE_SUMMON_INTERVAL) < 1e-9, 'enraged summon resets to the halved interval');
+  step(at.g, 1);
+  assert.equal(at.g.events.filter((e) => e.type === 'enrage').length, 1, 'enrage fires exactly once');
+  const full = make(60);
+  step(full.g, 1);
+  assert.ok(Math.abs(full.w.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'calm warden keeps the normal interval');
+  // Husk at low HP does not enrage (L-026 is Warden-first).
+  const g = new Game(99); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  const h = { type: 'husk', x: g.player.x + 200, y: g.player.y, radius: 28, hp: 10, maxHp: 75, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  g.enemies = [h];
+  step(g, 1);
+  assert.ok(!h.enraged, 'husk does not enrage');
+  assert.ok(Math.abs(h.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'husk keeps the normal interval');
+});
+
+test('enraged warden moves at WARDEN_ENRAGE_SPEED_MULT', () => {
+  const make = (hp) => {
+    const g = new Game(99); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate speed from auto-attacks
+    const w = { type: 'warden', x: g.player.x + 300, y: g.player.y, radius: 30, hp, maxHp: 60, speed: 60, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 };
+    g.enemies = [w];
+    return { g, w, x0: w.x };
+  };
+  const calm = make(31);
+  step(calm.g, 1);
+  assert.ok(Math.abs(calm.x0 - calm.w.x - 1) < 1e-9, 'calm warden moves at base speed');
+  const enraged = make(30);
+  step(enraged.g, 1);
+  assert.ok(Math.abs(enraged.x0 - enraged.w.x - WARDEN_ENRAGE_SPEED_MULT) < 1e-9, 'enraged warden moves faster');
 });
 
 test('a summon blocked by the field cap retries instead of losing its turn', () => {

@@ -455,6 +455,13 @@ with no meta bonuses.
   pulse is never wasted on a shielded crowd. No charge, cooldown, or
   RNG draw of its own. Rendered violet with a pale halo core and a
   faint aura ring at the real radius. L-025 is complete.
+- Warden enrage (iteration 136, roadmap L-026 first boss): once a Warden's
+  HP falls to `WARDEN_ENRAGE_FRACTION` (0.5) of maxHp it enrages exactly
+  once (`enrage` event), moving at `WARDEN_ENRAGE_SPEED_MULT` (1.5×) and
+  summoning shades every `WARDEN_ENRAGE_SUMMON_INTERVAL` (2 s, halved).
+  Checked in the enemy loop on any HP-loss path; Husk/Pyre unaffected
+  (their enrages land in later iterations). Rendered with a steady red
+  ring. No charge, cooldown, or RNG draw.
 - Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
   charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
   (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is
@@ -1078,6 +1085,8 @@ contact hits with attenuated light-fear; see Implemented above.
 L-025 is done: Splitter (iteration 134, wave 10+ burst into two
 splitlings) and Acolyte (iteration 135, pulse-shield aura — other
 enemies within 110px take no pulse/echo damage or knockback).
+L-026 is in progress: Warden enrage done (iteration 136, 50% HP →
+1.5× speed, 2 s summons); Husk and Pyre enrages remain.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

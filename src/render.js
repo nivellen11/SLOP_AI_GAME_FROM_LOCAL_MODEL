@@ -568,6 +568,15 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    if (e.type === 'warden' && e.enraged) {
+      // Enrage telegraph (L-026): a steady red ring marks the faster,
+      // faster-summing Warden, distinct from the summon-warning pulse.
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 60, 60, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     if (e.type === 'acolyte') {
       // Pulse-shield aura (L-025): a faint violet ring at the exact
       // ACOLYTE_AURA_RADIUS, so allies inside it read as pulse-shielded

@@ -6413,3 +6413,35 @@ Append-only history. Newest entries at the bottom.
   spark/thorn counter-play still breaks. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 136 - Warden enrage (L-026 first boss) - 2026-12-30
+- **Selected improvement:** Warden enrage at 50% HP, first of three
+  L-026 boss enrages (Husk, then Pyre, in later iterations).
+- **Reason:** L-025 completed in iteration 135; L-026 is next and the
+  Warden pattern (speed + summon cadence) is the smallest headless-
+  testable move-set change, with no new key, charge cost, or RNG draw.
+- **Changes implemented:**
+  - `src/game/constants.js`: `WARDEN_ENRAGE_FRACTION` (0.5),
+    `WARDEN_ENRAGE_SPEED_MULT` (1.5), `WARDEN_ENRAGE_SUMMON_INTERVAL` (2).
+  - `src/game/game.js`: `enraged` flag on spawn; enemy-loop check sets
+    it once when HP <= fraction of maxHp (any damage path, incl.
+    hand-built enemies) and emits `enrage`; movement multiplies speed
+    and the summon reset uses the halved interval while enraged.
+  - `src/render.js`: steady red ring around an enraged Warden.
+  - Tests: threshold (31/60 calm, 30/60 enraged, event exactly once),
+    halved summon reset vs normal interval, Husk at low HP unaffected,
+    1.5x movement vs base speed. Auto-attacks held on cooldown in the
+    new tests (Chain Spark had dealt 2 damage and flipped the threshold
+    during development).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (200/200); full `npm run verify`.
+- **Verification results:** Pass - 317/317, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only.
+- **Remaining limitations:** Enrage fires on the first enemy-loop step
+  at/below the threshold, not mid-damage; Husk/Pyre enrages not yet
+  implemented. Pre-existing uncommitted user changes were left
+  untouched; only this iteration's files were staged.

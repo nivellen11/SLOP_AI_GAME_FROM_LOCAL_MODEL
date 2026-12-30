@@ -334,6 +334,13 @@ export const SPAWN_MIN_PLAYER_DIST = 160;
 // multiple of 240, and made the next boss wait up to 4 s for the same
 // first summon.
 export const BOSS_SUMMON_INTERVAL = 4;
+// Warden enrage (L-026 first boss): once a Warden's HP falls to this
+// fraction of its maxHp it enrages exactly once — it moves faster and
+// summons twice as often for the rest of the fight. Husk/Pyre enrages
+// land in later iterations; non-Warden bosses never enrage.
+export const WARDEN_ENRAGE_FRACTION = 0.5;
+export const WARDEN_ENRAGE_SPEED_MULT = 1.5;
+export const WARDEN_ENRAGE_SUMMON_INTERVAL = 2;
 // Render-only telegraph: render.js pulses a ring around a boss when its
 // summonTimer is within this many seconds of expiring, so an incoming
 // summon pair is visible before it appears on the 60px ring (like the
