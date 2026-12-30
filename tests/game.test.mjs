@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_RADIUS, JAVELIN_LIFE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -666,6 +666,50 @@ test('Sunsnipe: each stack extends the Sunshot range', () => {
   assert.equal(g.player.sunshotCd, SUNSHOT_COOLDOWN, 'sunshot sets its cooldown with Sunsnipe');
 });
 
+test('Ember Javelin launches at the nearest enemy beyond the pulse radius and hits on contact', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99;
+  const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const near = mk(200, 99), far = mk(260, 99), out = mk(JAVELIN_RANGE + 40, 99);
+  g.enemies.push(near, far, out);
+  g.update(1 / 60, {});
+  assert.equal(g.player.javelinCd, JAVELIN_COOLDOWN, 'javelin sets its cooldown');
+  assert.ok(g.player.charge <= 100 - JAVELIN_COST, 'javelin spends JAVELIN_COST');
+  assert.equal(g.javelins.length, 1, 'one javelin in flight');
+  assert.equal(g.javelins[0].vx, JAVELIN_SPEED, 'javelin travels east at JAVELIN_SPEED');
+  assert.equal(g.javelins[0].vy, 0);
+  assert.equal(g.javelins[0].radius, JAVELIN_RADIUS);
+  assert.equal(near.hp, 99, 'launch alone damages nobody');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'javelin'), 'javelin emits its launch event');
+  // Travel: 200px at 460px/s is ~26 steps; step until the javelin is spent.
+  for (let i = 0; i < 40 && g.javelins.length > 0; i++) g.update(1 / 60, {});
+  assert.equal(g.javelins.length, 0, 'javelin is spent on contact');
+  assert.equal(near.hp, 99 - JAVELIN_DAMAGE, 'nearest enemy hit on contact');
+  assert.equal(far.hp, 99, 'farthest enemy untouched: first contact only');
+  assert.equal(out.hp, 99, 'out-of-range enemy untouched');
+});
+
+test('Ember Javelin waits while the pulse is ready, on cooldown, below JAVELIN_COST, or within the pulse radius', () => {
+  const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; return g; };
+  let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 200));
+  g.update(1 / 60, {});
+  assert.equal(g.player.javelinCd, 0, 'javelin waits while the pulse is ready');
+  assert.equal(g.javelins.length, 0, 'no javelin launched while the pulse is ready');
+  g = fresh(); g.player.pulseCd = 1; g.player.javelinCd = 1; g.enemies.push(mk(g, 200));
+  g.update(1 / 60, {});
+  assert.equal(g.javelins.length, 0, 'no javelin on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = JAVELIN_COST - 1; g.enemies.push(mk(g, 200));
+  g.update(1 / 60, {});
+  assert.equal(g.player.javelinCd, 0, 'javelin waits below JAVELIN_COST');
+  assert.equal(g.javelins.length, 0, 'no javelin below JAVELIN_COST');
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 120)); // inside pulse radius 130 + 13
+  g.update(1 / 60, {});
+  assert.equal(g.player.javelinCd, 0, 'javelin waits for an enemy beyond the pulse radius');
+  assert.equal(g.javelins.length, 0, 'no javelin for an in-pulse-radius enemy');
+});
+
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
@@ -877,7 +921,7 @@ test('Echo Pulse: hits current positions, so knockback out of range protects (L-
   assert.equal(g.doPulse(), true, 'pulse still reaches 140px');
   assert.equal(e.hp, 96);
   assert.ok(Math.abs(e.x - g.player.x) > 130 + 13, 'knockback pushed the enemy out of range');
-  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sunshotCd = 99;
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; // hold Javelin: isolate the echo
   step(g, 30);
   assert.equal(e.hp, 96, 'echo misses an enemy knocked out of range');
 });

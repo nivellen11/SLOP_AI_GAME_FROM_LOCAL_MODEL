@@ -13,6 +13,7 @@ import {
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
+  JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_RADIUS, JAVELIN_LIFE,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -116,13 +117,14 @@ export class Game {
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
     this.projectiles = []; // Spitter (L-023) shots: {x, y, vx, vy, life, radius, damage}
+    this.javelins = []; // Ember Javelin shots: {x, y, vx, vy, life, radius, damage, knockback}
     this.relics = []; // Relics v1 (L-018) unpicked: {id, x, y, radius}
     this.ownedRelics = new Set(); // picked relic ids, for the whole run
     this.placeRelics();
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -319,6 +321,7 @@ export class Game {
 
   startWave(n) {
     this.projectiles = []; // leftover spitter shots do not carry into the next wave
+    this.javelins = []; // in-flight javelins do not carry into the next wave
     this.wave = n;
     this.spawnQueue = buildWave(n);
     this.spawnTimer = 0.5;
@@ -1039,6 +1042,39 @@ export class Game {
     return true;
   }
 
+  // Ember Javelin: a travelling projectile fired between pulses when no
+  // earlier auto-attack fired this step. It launches at the nearest
+  // living enemy beyond the pulse radius but within JAVELIN_RANGE and
+  // travels at JAVELIN_SPEED (see the javelin pass after the enemy loop),
+  // hitting the first living enemy it touches. Returns false without
+  // consuming charge or cooldown when the gate fails or no such enemy
+  // is in range; the launch itself damages nobody.
+  doJavelin() {
+    const p = this.player;
+    if (p.javelinCd > 0 || p.pulseCd <= 0 || p.charge < JAVELIN_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    let target = null, targetD = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = dist(e, p);
+      if (d > pulseR + e.radius && d <= JAVELIN_RANGE + e.radius && d < targetD) { target = e; targetD = d; }
+    }
+    if (!target) return false;
+    p.charge -= JAVELIN_COST;
+    p.javelinCd = JAVELIN_COOLDOWN;
+    const len = targetD || 1;
+    this.javelins.push({
+      x: p.x, y: p.y,
+      vx: ((target.x - p.x) / len) * JAVELIN_SPEED,
+      vy: ((target.y - p.y) / len) * JAVELIN_SPEED,
+      life: JAVELIN_LIFE, radius: JAVELIN_RADIUS,
+      damage: JAVELIN_DAMAGE,
+      knockback: JAVELIN_KNOCKBACK * this.derivedStats().knockbackMult,
+    });
+    this.emit('javelin', { x: p.x, y: p.y });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1083,6 +1119,7 @@ export class Game {
     p.sunfallCd = Math.max(0, p.sunfallCd - dt);
     p.tetherCd = Math.max(0, p.tetherCd - dt);
     p.sunshotCd = Math.max(0, p.sunshotCd - dt);
+    p.javelinCd = Math.max(0, p.javelinCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1255,7 +1292,12 @@ export class Game {
     // Sunshot fills the farthest-enemy gap between pulses: only while the
     // pulse is on cooldown and no flare, lash, sunfall or tether fired
     // this step. doSunshot() rechecks cooldown/charge/range.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && p.pulseCd > 0) this.doSunshot();
+    const sunshotted = !pulsed && !flared && !lashed && !sunfalled && !tethered && p.pulseCd > 0 && this.doSunshot();
+
+    // Ember Javelin fills the nearest mid-range gap between pulses: only
+    // while the pulse is on cooldown and no earlier auto-attack fired
+    // this step. doJavelin() rechecks cooldown/charge/range.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && p.pulseCd > 0) this.doJavelin();
 
     if (this.state !== 'playing') {
       // A sunshot killed a bloom whose explosion ended the run: same
@@ -1697,6 +1739,34 @@ export class Game {
       this.projectiles = this.projectiles.filter((proj) =>
         proj.life > 0 && proj.x >= proj.radius && proj.x <= ARENA_W - proj.radius
         && proj.y >= proj.radius && proj.y <= ARENA_H - proj.radius);
+      if (this.state !== 'playing') return;
+    }
+
+    // Ember Javelins travel after the enemy loop, at their final
+    // positions like spitter shots. A javelin hits the first living
+    // enemy it touches, then is spent; shots leaving the arena or
+    // expiring are dropped. A lethal bloom blast ends the step through
+    // the same guard as the projectile pass above (no spawn after death).
+    if (this.javelins.length > 0) {
+      for (const jav of this.javelins) {
+        jav.life -= dt;
+        jav.x += jav.vx * dt;
+        jav.y += jav.vy * dt;
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (dist(jav, e) < jav.radius + e.radius) {
+            jav.life = 0;
+            this.damageEnemy(e, jav.damage, jav.vx, jav.vy, jav.knockback);
+            break;
+          }
+        }
+      }
+      this.javelins = this.javelins.filter((jav) =>
+        jav.life > 0 && jav.x >= jav.radius && jav.x <= ARENA_W - jav.radius
+        && jav.y >= jav.radius && jav.y <= ARENA_H - jav.radius);
+      // A javelin can kill after the dead-filter above ran, so filter
+      // again: a dead enemy must never be observable at a step's end.
+      this.enemies = this.enemies.filter((e) => !e.dead);
       if (this.state !== 'playing') return;
     }
 

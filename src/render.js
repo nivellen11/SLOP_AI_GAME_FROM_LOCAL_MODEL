@@ -212,6 +212,7 @@ export class Renderer {
     for (const e of game.embers) this.drawEmber(ctx, e);
     for (const e of game.enemies) this.drawEnemy(ctx, e, game);
     for (const proj of game.projectiles ?? []) this.drawProjectile(ctx, proj);
+    for (const jav of game.javelins ?? []) this.drawJavelin(ctx, jav);
     this.drawPlayer(ctx, game);
     for (const p of game.particles) this.drawParticle(ctx, p);
     // Draw the darkness inside the shake transform, before restore: the
@@ -845,6 +846,26 @@ export class Renderer {
       ctx.fillStyle = '#ffcf6b';
       ctx.fillRect(e.x - e.radius, barY, (e.radius * 2) * (e.hp / e.maxHp), 4);
     }
+  }
+
+  drawJavelin(ctx, jav) {
+    // Player Ember Javelin: a longer, brighter streak than a spitter
+    // shot, so its travel direction and friendly origin read at a glance.
+    const len = Math.hypot(jav.vx, jav.vy) || 1;
+    ctx.beginPath();
+    ctx.moveTo(jav.x - (jav.vx / len) * 18, jav.y - (jav.vy / len) * 18);
+    ctx.lineTo(jav.x, jav.y);
+    ctx.strokeStyle = 'rgba(255, 200, 90, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(jav.x, jav.y, jav.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(jav.x, jav.y, jav.radius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
   }
 
   drawProjectile(ctx, proj) {

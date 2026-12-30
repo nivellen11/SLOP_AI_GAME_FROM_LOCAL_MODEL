@@ -116,6 +116,8 @@ export class AudioEngine {
       case 'tether': this.tone(420, 760, 0.16, 'sine', 0.3); break;
       // Sunshot: a single bright snap, distinct from the lance zap.
       case 'sunshot': this.tone(1900, 900, 0.1, 'square', 0.28); break;
+      // Ember Javelin: a swift whoosh distinct from the sunshot snap.
+      case 'javelin': this.tone(1400, 2400, 0.12, 'sine', 0.3); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

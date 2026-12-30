@@ -245,6 +245,23 @@ export const SUNSHOT_DAMAGE = 3;
 export const SUNSHOT_KNOCKBACK = 18;
 export const SUNSHOT_FLASH_DURATION = 0.2; // render.js tracer flash value
 
+// Ember Javelin: the first travelling projectile auto-attack. Fired
+// between pulses (pulse on cooldown, no earlier auto-attack fired this
+// step) at the nearest living enemy beyond the pulse radius but within
+// JAVELIN_RANGE; unlike the instant Sunshot/Lance hits it travels at
+// JAVELIN_SPEED, so an enemy that moves can dodge it and it hits the
+// first living enemy it touches. Life covers the full range plus an
+// enemy radius. Not pulse-family: acolyte-shielded enemies take it.
+// No RNG draw.
+export const JAVELIN_COST = 6;
+export const JAVELIN_COOLDOWN = 3;
+export const JAVELIN_RANGE = 230;
+export const JAVELIN_DAMAGE = 2;
+export const JAVELIN_KNOCKBACK = 20;
+export const JAVELIN_SPEED = 460;
+export const JAVELIN_RADIUS = 6;
+export const JAVELIN_LIFE = 0.6;
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 283 automated tests (124 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 354 automated tests (183 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -210,6 +210,19 @@ with no meta bonuses.
   the same cost, cooldown, damage and knockback. No stack means the
   original 70px splash; no RNG change; the splash flash still draws at
   the base radius.
+- Ember Javelin, a new auto-attack (iteration 156, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it launches a travelling projectile at
+  the nearest living enemy beyond the pulse radius but within
+  `JAVELIN_RANGE` (230) — the first player projectile, unlike every
+  instant-hit auto-attack. The javelin travels at `JAVELIN_SPEED` (460)
+  for `JAVELIN_LIFE` (0.6 s), hits the first living enemy it touches for
+  `JAVELIN_DAMAGE` 2 with knockback 20, cost 6, 3 s cooldown, and is
+  spent on contact or expiry. A javelin kill after the dead-filter is
+  filtered again so no dead enemy is observable at a step's end. Not
+  pulse-family (acolyte shield ignored). No manual key, no RNG draw.
+  HUD chip mirrors the gate; the javelin draws as a bright streak
+  before the player; a distinct `javelin` audio cue.
 - Sunshot, a new auto-attack (iteration 154, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash, sunfall or tether fired this step), it snipes the farthest

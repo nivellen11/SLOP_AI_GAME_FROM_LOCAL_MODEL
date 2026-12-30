@@ -7135,3 +7135,50 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 156 - Ember Javelin, travelling projectile auto-attack - 2026-12-30
+- **Selected improvement:** Ember Javelin, a new auto-attack continuing
+  the P0b attack-expansion direction, the first new attack after every
+  existing auto-attack had gained a boon evolution.
+- **Reason:** Every existing auto-attack is an instant hit (radial,
+  cone, chain, line, splash, snipe) or a pull; nothing travels, so an
+  enemy that moves toward the player after being targeted is hit
+  regardless. A projectile adds travel-time dodging and a distinct
+  visual/audio identity.
+- **Changes implemented:**
+  - `src/game/constants.js`: `JAVELIN_COST` 6, `JAVELIN_COOLDOWN` 3,
+    `JAVELIN_RANGE` 230, `JAVELIN_DAMAGE` 2, `JAVELIN_KNOCKBACK` 20,
+    `JAVELIN_SPEED` 460, `JAVELIN_RADIUS` 6, `JAVELIN_LIFE` 0.6.
+  - `src/game/game.js`: `javelinCd` on the player and a `javelins`
+    array (cleared in `reset()`/`startWave()`); `doJavelin()` fires
+    only on a pulse-on-cooldown step where no earlier auto-attack
+    fired, launches at the nearest living enemy beyond the pulse
+    radius within range, and emits `javelin` on launch. A travel pass
+    after the enemy loop moves each javelin and damages the first
+    living enemy it touches, then filters dead enemies again (a
+    javelin kill happens after the main dead-filter, which otherwise
+    left a dead enemy observable at the step's end — caught by the
+    invariant fuzz). Not pulse-family, no RNG draw.
+  - Presentation: `javelin-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a bright-streak `drawJavelin`
+    before the player (`src/render.js`), and a distinct `javelin`
+    audio cue (`src/audio.js`).
+  - Tests: two game tests pin launch targeting/cost/cooldown/travel
+    contact (first-contact-only, out-of-range untouched) and the
+    pulse-ready/cooldown/charge/within-pulse-radius gates; a
+    `javelinCd = 99` hold was added to the Echo Pulse test, whose
+    knocked-out enemy the javelin would otherwise hit.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (183/183 after fixing the dead-filter bug and the Echo isolation
+  hold); a temporary probe replicating the smoke bot measured
+  seed 123: 107 kills, seed 3: 89 kills with Javelin vs 67/99
+  without; full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test) — see verification result.
+- **Verification results:** Pass - 354/354, `VERIFY OK`. No visual
+  verification claimed: headless only; the javelin streak is pinned
+  by code inspection, not inspected in a browser.
+- **Remaining limitations:** Javelin has no boon evolution yet;
+  range/speed/damage balance is unprobed by human playtest.
