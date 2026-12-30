@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 122 automated tests (88 game + 8 input-queue + 14 render + 12 main/overlay
+- 123 automated tests (88 game + 8 input-queue + 14 render + 13 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -42,6 +42,10 @@ score and settings.
   not drop a live press), so a pulse/dash queued while paused or choosing
   a boon cannot fire on the first step after a button transition either —
   the `frame()` guard only sees transitions made inside a frame.
+- A step that leaves `playing` mid-frame (wave clear / death) drops the
+  leftover fixed-step `accumulator` instead of carrying it into the next
+  state: a 50 ms frame clearing the wave used to leave `accumulator >= STEP`,
+  bursting up to 3 steps on the first frame back in play.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.

@@ -220,6 +220,12 @@ export function frame(now) {
       accumulator -= STEP;
       if (game.state !== 'playing') break;
     }
+    if (game.state !== 'playing') {
+      // A step left 'playing' mid-frame (wave clear / death): any leftover
+      // time belonged to the finished state. Dropping it prevents it from
+      // bursting into up to 3 steps on the first frame back in play.
+      accumulator = 0;
+    }
   }
   // A press queued while not playing must not fire when play resumes.
   if (game.state !== 'playing') input.consumeActions();

@@ -332,6 +332,30 @@ test('a pulse queued while paused does not fire when a restart button is clicked
   assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
 });
 
+test('a wave clear mid-frame does not burst steps on the next frame into play', () => {
+  // Regression pin: the fixed-step loop breaks as soon as a step leaves
+  // 'playing' (wave clear / death), but it used to leave `accumulator`
+  // at >= STEP. That stale time then burst into up to 3 steps on the
+  // first frame back in play (a 50ms frame clearing the wave left 2
+  // extra steps for the next 1/60 frame). The leftover belonged to the
+  // finished state and must be dropped.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.spawnQueue = [];
+  game.enemies = [];
+  const tBefore = game.time;
+  fakeNow += 50; // dt capped at 0.05: three steps' worth, wave clears on step 1
+  frame(fakeNow);
+  assert.equal(game.state, 'boon', 'wave clears on the first step');
+  assert.equal(Math.round((game.time - tBefore) * 60), 1, 'only one step ran');
+  byId.get('boon-cards').children[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+  const t0 = game.time;
+  fakeNow += 1000 / 60;
+  frame(fakeNow);
+  assert.equal(Math.round((game.time - t0) * 60), 1,
+    'next 1/60 frame runs exactly one step, not the stale accumulator burst');
+});
+
 test('a pulse queued while choosing a boon does not fire when a card is clicked', () => {
   // Same between-frame hole via the boon-card click: a Space queued while
   // state is 'boon', then a card click, used to fire on the first step of

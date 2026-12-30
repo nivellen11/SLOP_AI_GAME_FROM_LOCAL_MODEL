@@ -2821,3 +2821,50 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 63 — No step burst after a mid-frame wave clear / death — 2026-12-30
+- **Selected improvement:** `frame()` now drops the leftover fixed-step
+  `accumulator` when a step leaves `playing` mid-frame, instead of
+  carrying it into the next state.
+- **Reason:** Baseline was green (122/122) with no recorded known bugs.
+  A probe driving the real `frame()` loop confirmed the defect: a 50 ms
+  frame (dt capped at 0.05, three steps' worth) that cleared the wave on
+  its first step broke out of the loop with `accumulator` still at
+  0.033 s, so the next ordinary 1/60 frame ran 3 steps instead of 1 —
+  enemies, timers, and player movement advanced 3× for one rendered
+  frame, on every slow frame that happened to clear a wave or kill the
+  player. The same stale-time class as the queued-action leaks fixed in
+  iterations 57 and 62, but for time instead of input. No simulation,
+  tuning, or balance behaviour changed.
+- **Changes implemented:**
+  - `src/main.js`: after the fixed-step `while` loop, if the state is no
+    longer `playing`, set `accumulator = 0`. A normally completed loop
+    (state still `playing`) keeps its sub-step leftover as before, so
+    60 Hz cadence is unchanged.
+  - One new test in `tests/main.test.mjs` (122 → 123 total) driving the
+    real `frame()` loop: a 50 ms frame clears the wave in exactly one
+    step, and the next 1/60 frame after picking a boon card runs exactly
+    one step. Verified fail-before (3 steps) / pass-after (1 step).
+  - Docs updated (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (122/122); temporary probe in the workspace (deleted before commit:
+  3 steps on the next 1/60 frame before, 1 step after); the new test
+  before the fix (12 pass / 1 fail in `tests/main.test.mjs`) and after
+  (13/13); full `npm run verify` after. No balance probe: presentation/
+  loop timing only, the simulation is untouched. Note: the loop prompt
+  said "iteration 57", but the changelog/git history was already at
+  iteration 62, so this entry continues the sequence as 63.
+- **Verification results:** Pass, 123/123 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so real frame timing was not exercised in a browser; the accumulator
+  behaviour is pinned headlessly through the real `frame()` loop. No
+  visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
