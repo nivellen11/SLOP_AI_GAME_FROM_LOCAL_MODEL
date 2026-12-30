@@ -382,6 +382,25 @@ export const ELITE_SCORE_MULT = 5;
 export const ELITE_EMBER_DROPS = 2;
 export const ELITE_RING_OFFSET = 4;
 
+// Elite affixes (L-027): a naturally rolled elite (not a forced
+// eliteOverride spawn) draws one more seeded roll and carries exactly one
+// affix, in ELITE_AFFIX_IDS order. Forced spawns get affix null so tests
+// can pin each branch without hunting for a lucky seed. Swift speeds the
+// spawn, Armored halves incoming damage, Vampiric heals on a survived hit,
+// and Explosive detonates on death like a bloom (blooms already explode,
+// so an explosive bloom explodes only once). ELITE_AFFIXES is the
+// bestiary-ready record (name/desc) alongside ENEMY_TYPES.
+export const ELITE_AFFIX_IDS = ['swift', 'armored', 'vampiric', 'explosive'];
+export const ELITE_AFFIXES = {
+  swift: { name: 'Swift', desc: 'Moves faster.' },
+  armored: { name: 'Armored', desc: 'Takes half damage.' },
+  vampiric: { name: 'Vampiric', desc: 'Heals on a hit it survives.' },
+  explosive: { name: 'Explosive', desc: 'Detonates on death like a bloom.' },
+};
+export const ELITE_SWIFT_MULT = 1.35;
+export const ELITE_ARMORED_MULT = 0.5;
+export const ELITE_VAMPIRIC_HEAL = 1;
+
 // Bloom death blast (explode()): hurts the player within
 // BLOOM_BLAST_PLAYER_RADIUS and damages neighbouring enemies within
 // BLOOM_BLAST_ENEMY_RADIUS (strict <). render.js draws a ring at the

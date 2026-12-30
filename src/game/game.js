@@ -19,7 +19,8 @@ import {
   HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL,
   PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL,
   ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS,
-  ELITE_SCORE_MULT,
+  ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT,
+  ELITE_VAMPIRIC_HEAL,
   SPAWN_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
@@ -370,6 +371,12 @@ export class Game {
     const elite = !def.boss && (eliteOverride !== undefined
       ? eliteOverride
       : !near && this.wave >= ELITE_MIN_WAVE && this.rng() < ELITE_CHANCE);
+    // Elite affix (L-027): one more seeded roll, only for a naturally
+    // rolled elite — a forced eliteOverride spawn stays affix-free so
+    // tests pin affixes explicitly, and non-elite streams draw nothing.
+    const affix = elite && eliteOverride === undefined
+      ? ELITE_AFFIX_IDS[Math.floor(this.rng() * ELITE_AFFIX_IDS.length)]
+      : null;
     const radius = def.radius + (elite ? ELITE_RADIUS_BONUS : 0);
     let x = 0, y = 0;
     if (near) {
@@ -436,11 +443,11 @@ export class Game {
     // Elites carry triple the tier-scaled HP of their base type.
     const hp = elite ? baseHp * ELITE_HP_MULT : baseHp;
     this.enemies.push({
-      type, x, y, radius, hp, maxHp: hp, elite,
+      type, x, y, radius, hp, maxHp: hp, elite, affix,
       // Restless dark: spawns during the wave move faster. Applied at
       // spawn (all of a wave's enemies spawn during that wave, so the
       // stored speed carries the event without a per-step check).
-      speed: def.speed * randRange(this.rng, 0.9, 1.1) * (this.event === 'restless-dark' ? RESTLESS_SPEED_MULT : 1), damage: def.damage,
+      speed: def.speed * randRange(this.rng, 0.9, 1.1) * (this.event === 'restless-dark' ? RESTLESS_SPEED_MULT : 1) * (affix === 'swift' ? ELITE_SWIFT_MULT : 1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
       charmTimer: 0, // Glass Bloom (L-014): seconds of charm left on a bloom
       // Dart burst cycle (0 = resting, 1 = winding up, 2 = bursting).
@@ -515,7 +522,13 @@ export class Game {
   }
 
   damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
+    // Armored elite (L-027): incoming damage is halved.
+    if (enemy.affix === 'armored') amount *= ELITE_ARMORED_MULT;
     enemy.hp -= amount;
+    // Vampiric elite (L-027): a hit it survives heals it, capped at maxHp.
+    if (enemy.affix === 'vampiric' && enemy.hp > 0 && !enemy.dead) {
+      enemy.hp = Math.min(enemy.maxHp, enemy.hp + ELITE_VAMPIRIC_HEAL);
+    }
     // The Husk resists knockback, so pulses/dashes cannot hold it at range
     // the way they hold a Warden; its speed does the rest of the closing.
     if (enemy.type === 'husk') knockForce *= HUSK_KNOCKBACK_RESIST;
@@ -538,6 +551,9 @@ export class Game {
       // explosion would keep damaging and scoring after the run ended.
       // While the run is playing, chains propagate as before.
       if (enemy.type === 'bloom' && this.state === 'playing') this.explode(enemy);
+      // Explosive elite (L-027): detonates like a bloom, but a bloom
+      // already exploded above, so only non-blooms detonate here.
+      if (enemy.type !== 'bloom' && enemy.affix === 'explosive' && this.state === 'playing') this.explode(enemy);
       if (enemy.type === 'thief' && (enemy.hoard ?? 0) > 0) {
         // The hoard drops as embers at the death position (fixed offsets,
         // no RNG draw), so a thief killed after a steal pays back.
@@ -569,7 +585,7 @@ export class Game {
         // drop roll entirely), instead of the usual 55% chance.
         this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
       }
-      this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y, elite: !!enemy.elite });
+      this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y, elite: !!enemy.elite, affix: enemy.affix ?? null });
     }
   }
 

@@ -6608,3 +6608,41 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** The Ming art integration is complete (all
   three stages); walk still uses the single walk-down strip for all
   directions.
+
+## Iteration 142 - Elite affixes (L-027) - 2026-12-30
+- **Selected improvement:** L-027 elite affixes: one seeded affix roll on
+  naturally rolled elites (Swift / Armored / Vampiric / Explosive), with
+  render iconography and bestiary data.
+- **Reason:** Next undone P2 roadmap item after the Ming art stages;
+  extends the iteration-99 elite system with target variety without
+  touching tuning, RNG streams for non-elites, or balance of ordinary
+  spawns.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ELITE_AFFIX_IDS`, `ELITE_AFFIXES`
+    (bestiary-ready name/desc), `ELITE_SWIFT_MULT` (1.35),
+    `ELITE_ARMORED_MULT` (0.5), `ELITE_VAMPIRIC_HEAL` (1).
+  - `src/game/game.js`: `spawnEnemy()` draws one extra seeded roll only
+    for a naturally rolled elite (forced `eliteOverride` spawns stay
+    affix-free) and stores `affix`; Swift multiplies spawn speed.
+    `damageEnemy()` halves Armored damage, heals Vampiric on a survived
+    hit (capped at maxHp), and detonates Explosive non-blooms via
+    `explode()` on death while playing. Kill events carry `affix`.
+  - `src/render.js`: elites with an affix draw a coloured letter badge
+    disc above the elite ring; unknown/missing affixes draw nothing.
+  - Tests: one game test pins the roll rules (forced/non-elite affix-free,
+    rng 0 → swift) and all four effects including the kill-event affix;
+    one render test pins the badge disc/letter and the plain-elite
+    no-badge control. Stub ctx now records `fillText`.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (214/214); full `npm run verify`.
+- **Verification results:** Pass - 331/331, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only; badge position/letter pinned by stubbed-canvas tests,
+  not human inspection.
+- **Remaining limitations:** Affixes apply to every elite type uniformly
+  (no per-type exclusions); Vampiric heals per hit, so thorn/burn dps
+  can sustain a vampiric elite — accepted for v1, tune if probes show
+  it stalling waves.

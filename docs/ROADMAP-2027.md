@@ -807,9 +807,12 @@ timing or area of attacks.
 - **L-026 Boss enrage phases.** DONE: Warden iteration 136, Husk
   iteration 137, Pyre iteration 138 — at 50% HP, 1.5× speed and summons
   every 2 s instead of 4, once only (shades / skitters / blooms).
-- **L-027 Elite affixes.** 1-affix seeded roll on elites (Swift/Armored/
-  Vampiric/Explosive), iconography, bestiary data. Extends iteration-99
-  elite system.
+- **L-027 Elite affixes.** DONE iteration 142: 1-affix seeded roll on
+  naturally rolled elites only (Swift ×1.35 speed, Armored half damage,
+  Vampiric +1 heal on a survived hit, Explosive detonates via
+  `explode()`); forced `eliteOverride` spawns stay affix-free. Letter
+  badge in render, `ELITE_AFFIXES` bestiary data, kill events carry
+  `affix`.
 - **L-028 The Drowned King + victory (Epic D core).** Wave-30 fused boss,
   victory state/screen (stats, build, seed, Ashes), Endless Nightfall
   flag post-victory. Bot gate: victory path probed headlessly (god-build

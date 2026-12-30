@@ -18,6 +18,7 @@ function makeCtx() {
   const order = [];
   const gradients = [];
   const images = [];
+  const texts = [];
   const ctx = {
     arcs,
     rotates,
@@ -28,6 +29,7 @@ function makeCtx() {
     order,
     gradients,
     images,
+    texts,
     save() { order.push('save'); },
     restore() { order.push('restore'); },
     translate(x, y) { order.push(`translate(${x},${y})`); },
@@ -51,6 +53,7 @@ function makeCtx() {
       return gradient;
     },
     arc(x, y, r, start = 0, end = Math.PI * 2) { arcs.push({ x, y, r, start, end }); order.push(`arc:${r}`); },
+    fillText(text, x, y) { texts.push({ text, x, y }); },
   };
   return ctx;
 }
@@ -415,6 +418,21 @@ test('elite draws a gold ring just outside its body; non-elite draws none', () =
   assert.deepEqual(ringArcs(), [], 'non-elite draws no gold ring');
   renderer.drawEnemy(mainCtx, makeEnemy('shade'), g); // elite undefined, as hand-built enemies
   assert.deepEqual(ringArcs(), [], 'enemy without an elite flag draws no gold ring');
+});
+
+test('elite with an affix draws a letter badge above the ring; plain elites do not', () => {
+  // L-027: the affix must read before contact, not just in the simulation.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  renderer.time = 0;
+  renderer.drawEnemy(mainCtx, makeEnemy('shade', { elite: true, affix: 'vampiric' }), g);
+  assert.deepEqual(mainCtx.texts, [{ text: 'V', x: 300, y: 300 - 13 - ELITE_RING_OFFSET - 12 + 0.5 }],
+    'vampiric elite draws its V badge above the ring');
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 - 13 - ELITE_RING_OFFSET - 12 && a.r === 7),
+    'badge disc drawn at the badge position');
+  mainCtx.texts.length = 0;
+  renderer.drawEnemy(mainCtx, makeEnemy('shade', { elite: true }), g);
+  assert.deepEqual(mainCtx.texts, [], 'elite without an affix draws no badge');
 });
 
 test('animation clock advances by real frame dt, defaulting to 1/60', () => {

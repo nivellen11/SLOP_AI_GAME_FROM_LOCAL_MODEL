@@ -783,6 +783,15 @@ with no meta bonuses.
   spawns makes a larger variant of any normal enemy — 3× HP, +5 radius,
   5× score, guaranteed 2 ember drops on kill — marked by a pulsing gold
   ring in render. Bosses, boss summons and waves 1–3 are never elite.
+- Elite affixes (iteration 142, roadmap L-027): a naturally rolled elite
+  draws one more seeded roll and carries exactly one affix — Swift
+  (speed ×1.35), Armored (half damage), Vampiric (heals 1 on a survived
+  hit, capped at maxHp), or Explosive (detonates on death like a bloom,
+  reusing `explode()`; explosive blooms explode only once). Forced
+  `eliteOverride` spawns stay affix-free so tests pin each branch, and
+  non-elite streams draw nothing. `ELITE_AFFIXES` in `constants.js` is
+  the bestiary-ready name/desc record; render draws a letter badge above
+  the elite ring, and kill events carry `affix`.
 - World events (from wave 4): a seeded 35% roll per wave gives one
   wave-long modifier, never stacked — fog surge (lantern radius ×0.8,
   via `lanternRadius()` so light-fear/Thorn Glow follow), ember storm
@@ -1128,7 +1137,9 @@ splitlings) and Acolyte (iteration 135, pulse-shield aura — other
 enemies within 110px take no pulse/echo damage or knockback).
 L-026 is done: Warden enrage (iteration 136), Husk enrage (iteration
 137) and Pyre enrage (iteration 138) — all at 50% HP, 1.5× speed, 2 s
-summons (shades / skitters / blooms).
+summons (shades / skitters / blooms). L-027 (elite affixes) is done
+(iteration 142): Swift / Armored / Vampiric / Explosive on naturally
+rolled elites, letter badge in render, bestiary data in `constants.js`.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

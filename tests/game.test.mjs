@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1571,6 +1571,71 @@ test('elite kill scores ELITE_SCORE_MULT x and always drops ELITE_EMBER_DROPS em
   assert.equal(plainKill.gained, ENEMY_TYPES.shade.score, 'plain kill scores base value');
   assert.equal(plainKill.g.embers.length, 0, 'plain kill with rng 0.99 drops no ember (55% roll)');
   assert.equal(plainKill.g.drainEvents().find((ev) => ev.type === 'kill').elite, false, 'plain kill reports non-elite');
+});
+
+test('elite affixes: seeded roll on natural elites only; swift/armored/vampiric/explosive effects', () => {
+  // Forced elites stay affix-free (no draw), natural elites draw one more
+  // seeded roll in ELITE_AFFIX_IDS order, non-elites draw nothing.
+  const g = new Game(31); g.startWave(ELITE_MIN_WAVE);
+  g.spawnEnemy('shade', null, true);
+  assert.equal(g.enemies.at(-1).affix, null, 'forced elite has no affix');
+  g.rng = () => 0; // elite roll, then affix index 0
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).affix, 'swift', 'rng 0 rolls the first affix');
+  g.rng = () => 0.99; // elite roll fails (0.99 >= ELITE_CHANCE)
+  g.spawnEnemy('shade');
+  assert.equal(g.enemies.at(-1).affix, null, 'non-elite has no affix');
+
+  const mk = (affix, over = {}) => {
+    const game = new Game(34); game.startGame(); game.embers = [];
+    const e = {
+      type: 'shade', x: game.player.x + 200, y: game.player.y, radius: 18,
+      hp: 10, maxHp: 10, speed: 0, damage: 1, seed: 0, spawnGrace: 0,
+      touchCd: 0, dashHitId: 0, elite: true, affix, ...over,
+    };
+    game.enemies.push(e);
+    return { game, e };
+  };
+  // Armored halves incoming damage; swift is a spawn-time speed mult
+  // (pinned by ratio against a forced non-elite twin below).
+  let { game, e } = mk('armored');
+  game.damageEnemy(e, 4);
+  assert.equal(e.hp, 10 - 4 * ELITE_ARMORED_MULT, 'armored halves damage');
+  // Vampiric heals ELITE_VAMPIRIC_HEAL on a survived hit, capped at maxHp,
+  // but not on a killing blow.
+  ({ game, e } = mk('vampiric'));
+  game.damageEnemy(e, 3);
+  assert.equal(e.hp, 10 - 3 + ELITE_VAMPIRIC_HEAL, 'vampiric heals on a survived hit');
+  game.damageEnemy(e, 100);
+  assert.ok(e.dead, 'lethal hit kills despite vampiric');
+  // Explosive detonates on death like a bloom: hurts the player in range
+  // and neighbouring enemies; a plain elite does not.
+  ({ game, e } = mk('explosive', { hp: 1, maxHp: 1, x: game.player.x + 40, y: game.player.y }));
+  const neighbour = { type: 'shade', x: game.player.x + 60, y: game.player.y, radius: 13, hp: 5, maxHp: 5, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, elite: false, affix: null };
+  game.enemies.push(neighbour);
+  const hp0 = game.player.hp;
+  game.damageEnemy(e, 1);
+  assert.ok(game.player.hp < hp0, 'explosive death hurts the player in range');
+  assert.ok(neighbour.hp < 5, 'explosive death damages neighbours');
+  assert.ok(game.drainEvents().some((ev) => ev.type === 'explode'), 'explosive death emits explode');
+  ({ game, e } = mk(null, { hp: 1, maxHp: 1, x: game.player.x + 40, y: game.player.y }));
+  const hpBefore = game.player.hp;
+  game.damageEnemy(e, 1);
+  assert.equal(game.player.hp, hpBefore, 'affix-free elite death is quiet');
+  // Kill events carry the affix.
+  ({ game, e } = mk('swift', { hp: 1, maxHp: 1 }));
+  game.damageEnemy(e, 1);
+  assert.equal(game.drainEvents().find((ev) => ev.type === 'kill').affix, 'swift', 'kill event reports the affix');
+  // Swift: same seed, forced elite-free twin vs natural swift elite —
+  // the swift speed exceeds the base draw's un-multiplied speed.
+  const g2 = new Game(35); g2.startWave(ELITE_MIN_WAVE);
+  g2.spawnEnemy('shade', null, false);
+  const baseSpeed = g2.enemies.at(-1).speed;
+  g2.rng = () => 0; // elite + swift; speed draw 0.9 factor
+  g2.spawnEnemy('shade');
+  assert.ok(Math.abs(g2.enemies.at(-1).speed - ENEMY_TYPES.shade.speed * 0.9 * ELITE_SWIFT_MULT) < 1e-9,
+    'swift elite speed is the base draw times ELITE_SWIFT_MULT');
+  assert.ok(baseSpeed > 0, 'twin spawned');
 });
 
 test('dart cycles rest -> wind-up -> burst -> rest, locking burst direction', () => {
