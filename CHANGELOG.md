@@ -3715,3 +3715,55 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 82 - Ember magnet pull-radius ring - 2026-12-30
+- **Selected improvement:** The player draws a faint ring at the real
+  `derivedStats().magnetRadius` while embers are on the field, so the
+  ember vacuum zone is visible instead of embers suddenly accelerating
+  toward the player.
+- **Reason:** Baseline was green (146/146) with no recorded known bugs.
+  Audits and throwaway probes (deleted before commit) found no live
+  simulation defect: pulse/ember/magnet/thorn/contact/light-fear
+  boundaries all behaved as coded, a damaging kiting bot's early deaths
+  were mostly bot naivety (a potential-field bot with bloom-blast
+  avoidance reached wave 10 on most of 10 seeds, so no balance knob was
+  justified), and extra fuzz invariants (dash/last vector unit length,
+  dartTimer/summonTimer bounds, hp <= maxHp, ember bounds, flash and
+  cooldown caps) all held. The one remaining readability gap was the
+  magnet radius: Ember Magnet stacks grow it past the lantern hole
+  (123.2px at 4 stacks vs 90px at zero charge), so embers were pulled
+  in from outside the visible light with no warning — the same class of
+  surprise the brazier/bloom/boss-warning rings already fixed.
+  Presentation only; the simulation is untouched. Note: the loop prompt
+  said "iteration 80", but the changelog/git history was already at
+  iteration 81, so this entry continues the sequence as 82.
+- **Changes implemented:**
+  - `src/render.js`: `drawPlayer()` draws a faint gold ring at
+    `game.derivedStats().magnetRadius` when `game.embers.length > 0`,
+    before the darkness overlay (like the brazier/bloom rings); its edge
+    is safe, matching the strict `<` pull check in `update()`.
+  - One new test in `tests/render.test.mjs` (146 -> 147 total) pinning
+    the base 56px ring, no ring with no embers, and the 123.2px stacked
+    radius at 4 Ember Magnet stacks. Docs updated (`PROGRESS.md`
+    implemented list and test count).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (146/146); the new test before the fix (`node --test
+  tests/render.test.mjs`: 18 pass / 1 fail) and after (19/19); full
+  `npm run verify` after. No balance probe: the simulation is
+  untouched, only a render telegraph. The temporary probe scripts were
+  deleted before commit.
+- **Verification results:** Pass, 147/147 (syntax check + full suite
+  incl. the 180-second headless smoke test). Presentation only; the
+  simulation is untouched. No browser is available, so the ring was not
+  visually inspected in a real browser; its radius and ember gating are
+  pinned headlessly through the real `Renderer.draw()` path. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

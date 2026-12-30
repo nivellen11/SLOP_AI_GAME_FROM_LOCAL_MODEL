@@ -447,3 +447,33 @@ test('health bar stays on-canvas at the top edge, below instead of above', () =>
   renderer.draw(g);
   assert.deepEqual(barYs(), [566, 566], 'bottom-edge bar stays above the body');
 });
+
+test('magnet ring shows the real pull radius while embers are on the field', () => {
+  // Embers are pulled only within derivedStats().magnetRadius (strict <).
+  // With Ember Magnet stacks that radius grows past the lantern hole
+  // (123.2px at 4 stacks, vs 90px at zero charge), so embers were vacuumed
+  // in from outside the visible light with no warning. A faint ring at the
+  // real radius — like the brazier/bloom telegraphs — makes the pull zone
+  // readable; it appears only while embers exist to be pulled.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.particles = [];
+  g.embers = [{ x: g.player.x + 40, y: g.player.y, radius: 6, value: 6 }];
+  renderer.draw(g);
+  assert.ok(playerArcRadii(mainCtx, g).includes(56),
+    `magnet ring at base 56px, got ${JSON.stringify(playerArcRadii(mainCtx, g))}`);
+  // Control: with no embers on the field there is nothing to pull, so no ring.
+  g.embers = [];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.deepEqual(playerArcRadii(mainCtx, g), [14], 'no magnet ring with no embers');
+  // Stacked radius: 4 Ember Magnet stacks -> 56 * (1 + 0.6 * 2) = 123.2.
+  for (let i = 0; i < 4; i++) g.applyBoon('ember-magnet');
+  g.embers = [{ x: g.player.x + 40, y: g.player.y, radius: 6, value: 6 }];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  const radii = playerArcRadii(mainCtx, g);
+  assert.ok(radii.some((r) => Math.abs(r - 123.2) < 1e-9),
+    `magnet ring grows with stacks (123.2), got ${JSON.stringify(radii)}`);
+  assert.ok(!radii.includes(56), 'magnet ring must not stay at the base radius');
+});

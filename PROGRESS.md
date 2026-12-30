@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 146 automated tests (97 game + 8 input-queue + 18 render + 19 main/overlay
+- 147 automated tests (97 game + 8 input-queue + 19 render + 19 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -237,6 +237,13 @@ score, best wave, and settings.
   standing in the 125px darkness glow but outside the refuel zone no
   longer looks like refuelling; the boundary is pinned by a game test
   (85px refuels, exactly 86px only drains).
+- The player draws a faint magnet ring at the real
+  `derivedStats().magnetRadius` (56px base, 123.2px at 4 Ember Magnet
+  stacks) while embers are on the field, so embers are no longer vacuumed
+  in from outside the lantern hole with no warning once stacked magnet
+  radius exceeds the lantern radius; like the brazier/bloom rings it is
+  drawn before the darkness overlay and its edge is safe, matching the
+  strict `<` pull check in `update()`.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move

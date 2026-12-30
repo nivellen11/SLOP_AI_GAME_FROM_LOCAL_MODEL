@@ -232,6 +232,21 @@ export class Renderer {
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.globalAlpha = 1;
+    if (game.embers.length > 0) {
+      // Magnet-pull telegraph: embers are drawn toward the player only
+      // within derivedStats().magnetRadius (strict < in update()), and
+      // Ember Magnet stacks grow that radius past the lantern hole
+      // (123.2px at 4 stacks vs 90px at zero charge), so without this ring
+      // embers were vacuumed in from outside the visible light. Like the
+      // brazier/bloom rings it is drawn before the darkness overlay and
+      // only while embers exist to be pulled; its edge is safe, matching
+      // the strict <.
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, game.derivedStats().magnetRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 207, 107, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
     // Lantern held to the side, facing direction. Clamp its centre to the
     // lantern radius (7) so it stays fully on-canvas at the arena edges:
     // unclamped, a player at the west edge facing west drew the lantern at
