@@ -33,6 +33,15 @@ export const ECHO_KNOCKBACK = 23;
 export const SOLAR_CROWD_MIN = 3;
 export const SOLAR_BONUS_DAMAGE = 1;
 
+// Glass Bloom boon (roadmap L-014): a pulse that hits a surviving bloom
+// charms it for GLASS_BLOOM_CHARM_TIME — it flees the player, cannot
+// touch, and its death blast spares the player (still hurts enemies).
+// Extra stacks lengthen the charm by GLASS_BLOOM_CHARM_PER_STACK
+// compounding. Echo/flare/spark/dash hits do not charm: it is a pulse
+// property, like Glass Lantern crits.
+export const GLASS_BLOOM_CHARM_TIME = 4;
+export const GLASS_BLOOM_CHARM_PER_STACK = 1.25;
+
 // Flare (roadmap L-056): a cone auto-fired into the densest pair of
 // enemies within range, only while the pulse is on cooldown, so it fills
 // the gap between pulses instead of competing with them. Requires at
@@ -347,6 +356,7 @@ export const META_UPGRADES = [
   { id: 'arc-web', name: 'Arc Web', maxRank: 1, costs: [30], boon: 'arc-web', desc: 'Unlocks the Arc Web boon: Chain Sparks arc to one more enemy per stack' },
   { id: 'ember-trail', name: 'Ember Trail', maxRank: 1, costs: [30], boon: 'ember-trail', desc: 'Unlocks the Ember Trail boon: dashes leave a lingering light trail that burns enemies' },
   { id: 'solar-crown', name: 'Solar Crown', maxRank: 1, costs: [30], boon: 'solar-crown', desc: 'Unlocks the Solar Crown boon: pulses hitting 3+ enemies deal bonus damage to each' },
+  { id: 'glass-bloom', name: 'Glass Bloom', maxRank: 1, costs: [30], boon: 'glass-bloom', desc: 'Unlocks the Glass Bloom boon: pulses charm blooms, making them flee and spare you on death' },
 ];
 
 // Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at

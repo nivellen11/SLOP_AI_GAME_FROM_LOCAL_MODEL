@@ -26,6 +26,7 @@ import {
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
   ECHO_DELAY, ECHO_DELAY_PER_STACK, ECHO_DAMAGE_MULT, ECHO_KNOCKBACK,
   SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE,
+  GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -128,6 +129,10 @@ export class Game {
       // Solar Crown (L-014): 0 without a stack means crowd pulses deal
       // only their normal damage; stacks scale with sqrt like damage boons.
       solarBonusDamage: SOLAR_BONUS_DAMAGE * Math.sqrt(n('solar-crown')),
+      // Glass Bloom (L-014): 0 without a stack means pulses never charm;
+      // extra stacks lengthen the charm compounding, like Echo Pulse.
+      glassBloomCharmTime: n('glass-bloom') > 0
+        ? GLASS_BLOOM_CHARM_TIME * Math.pow(GLASS_BLOOM_CHARM_PER_STACK, n('glass-bloom') - 1) : 0,
     };
   }
 
@@ -344,6 +349,7 @@ export class Game {
       // stored speed carries the event without a per-step check).
       speed: def.speed * randRange(this.rng, 0.9, 1.1) * (this.event === 'restless-dark' ? RESTLESS_SPEED_MULT : 1), damage: def.damage,
       seed: this.rng() * Math.PI * 2, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
+      charmTimer: 0, // Glass Bloom (L-014): seconds of charm left on a bloom
       // Dart burst cycle (0 = resting, 1 = winding up, 2 = bursting).
       // Initialised for every enemy so the update loop needs no branching
       // on type presence; only darts advance the cycle.
@@ -402,7 +408,9 @@ export class Game {
 
   explode(bloom) {
     // Bloom death damages the player if close and damages nearby enemies.
-    if (dist(bloom, this.player) < BLOOM_BLAST_PLAYER_RADIUS && this.player.invuln <= 0 && this.player.dashTime <= 0) {
+    // A Glass Bloom-charmed bloom is friendly: its blast still hurts
+    // neighbouring enemies, but never the player.
+    if ((bloom.charmTimer ?? 0) <= 0 && dist(bloom, this.player) < BLOOM_BLAST_PLAYER_RADIUS && this.player.invuln <= 0 && this.player.dashTime <= 0) {
       this.hurtPlayer(1, bloom.x, bloom.y);
     }
     for (const other of this.enemies) {
@@ -477,6 +485,11 @@ export class Game {
         const knockDx = d > 0 ? e.x - p.x : p.facing;
         const knockDy = d > 0 ? e.y - p.y : 0;
         this.damageEnemy(e, stats.pulseDamage * (isCrit ? stats.pulseCritMult : 1), knockDx, knockDy, 46 * stats.knockbackMult);
+        // Glass Bloom (L-014): a surviving bloom hit by a pulse is
+        // charmed; a killed one explodes normally (charm never applies).
+        if (this.state === 'playing' && !e.dead && e.type === 'bloom' && stats.glassBloomCharmTime > 0) {
+          e.charmTimer = stats.glassBloomCharmTime;
+        }
       }
     }
     // Solar Crown (L-014): a crowd pulse deals bonus damage to each
@@ -805,6 +818,10 @@ export class Game {
       if (e.dead) continue;
       if (e.spawnGrace > 0) e.spawnGrace -= dt;
       if (e.touchCd > 0) e.touchCd -= dt;
+      // Glass Bloom charm ticks down here (lazy: hand-built enemies may
+      // omit charmTimer, which reads as uncharmed).
+      if (e.charmTimer > 0) e.charmTimer -= dt;
+      const charmed = e.type === 'bloom' && (e.charmTimer ?? 0) > 0;
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
       const toPlayerLen = Math.hypot(toPlayer.x, toPlayer.y);
       const d = toPlayerLen || 1;
@@ -854,6 +871,8 @@ export class Game {
       // separation); a bursting dart keeps its locked direction.
       let moveX = inBurst ? e.dartDx : (toPlayerLen > 0 ? toPlayer.x / d : 1);
       let moveY = inBurst ? e.dartDy : (toPlayerLen > 0 ? toPlayer.y / d : 0);
+      // A charmed bloom flees instead of approaching.
+      if (charmed) { moveX = -moveX; moveY = -moveY; }
       if (e.type === 'skitter') {
         // Zigzag: steer by a sine wobble off the straight line to the player
         // (same phase as the speed pulsation above). Rotating the unit move
@@ -882,7 +901,7 @@ export class Game {
         this.damageEnemy(e, stats.thornDps * dt);
         thornBurned.add(e);
       }
-      if (!e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
+      if (!charmed && !e.dead && e.spawnGrace <= 0 && dNow < e.radius + p.radius) {
         // Only a landed hit consumes touchCd: setting it on a hit blocked
         // by invulnerability or a dash delayed the next hit past the
         // shield's expiry (touchCd 0.6 s outlasted the 0.18 s dash).
@@ -1025,7 +1044,7 @@ export class Game {
     // spawn step, like separation itself.
     for (const e of stepEnemies) {
       if (this.state !== 'playing') break;
-      if (e.dead || e.spawnGrace > 0 || e.touchCd > 0) continue;
+      if (e.dead || e.spawnGrace > 0 || e.touchCd > 0 || (e.charmTimer ?? 0) > 0) continue;
       if (dist(e, p) < e.radius + p.radius && this.hurtPlayer(e.damage, e.x, e.y)) {
         e.touchCd = CONTACT_TOUCH_CD;
       }

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom']]);
 });
 
 test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
@@ -470,6 +470,61 @@ test('Solar Crown: crowd pulses deal bonus damage, small pulses do not (L-014)',
   assert.ok(enemies.every((e) => e.hp === 96 - SOLAR_BONUS_DAMAGE * Math.sqrt(2)), 'bonus scales with sqrt(stacks)');
   // No stack derives 0.
   assert.equal(new Game(1).derivedStats().solarBonusDamage, 0, 'fresh game: no solar bonus');
+});
+
+test('Glass Bloom: pulses charm surviving blooms; charmed blooms flee, spare the player (L-014)', () => {
+  const setup = (stacks, bloomHp = 99) => {
+    const g = new Game(11); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 0; g.player.flareCd = 99; g.player.sparkCd = 99;
+    if (stacks > 0) g.boonCounts['glass-bloom'] = stacks;
+    const bloom = { type: 'bloom', x: g.player.x + 60, y: g.player.y, radius: 14, hp: bloomHp, maxHp: bloomHp, speed: 60, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, charmTimer: 0 };
+    g.enemies.push(bloom);
+    return { g, bloom };
+  };
+  // Charm time: 0 without a stack, base at one, compounding per stack.
+  assert.equal(new Game(1).derivedStats().glassBloomCharmTime, 0, 'fresh game: no charm');
+  let { g, bloom } = setup(1);
+  assert.equal(g.derivedStats().glassBloomCharmTime, GLASS_BLOOM_CHARM_TIME);
+  assert.equal(g.doPulse(), true);
+  assert.equal(bloom.charmTimer, GLASS_BLOOM_CHARM_TIME, 'pulse charms a surviving bloom');
+  assert.equal(bloom.hp, 96, 'pulse damage still lands');
+  // No stack: no charm.
+  ({ g, bloom } = setup(0));
+  g.doPulse();
+  assert.equal(bloom.charmTimer, 0, 'no stack: pulse does not charm');
+  // A killed bloom is never charmed (it explodes normally).
+  ({ g, bloom } = setup(1, 3));
+  g.doPulse();
+  assert.ok(bloom.dead && !bloom.charmTimer, 'killed bloom explodes uncharmed');
+  // Stacks compound the charm duration.
+  ({ g, bloom } = setup(2));
+  assert.ok(Math.abs(g.derivedStats().glassBloomCharmTime - GLASS_BLOOM_CHARM_TIME * GLASS_BLOOM_CHARM_PER_STACK) < 1e-9);
+  g.doPulse();
+  assert.equal(bloom.charmTimer, GLASS_BLOOM_CHARM_TIME * GLASS_BLOOM_CHARM_PER_STACK);
+  // Charmed bloom flees (east of the player, moves further east) and
+  // charm ticks down; an uncharmed one approaches.
+  const flee = setup(0); flee.bloom.charmTimer = 1; flee.g.player.pulseCd = 99;
+  const before = flee.bloom.x;
+  flee.g.update(1 / 60, {});
+  assert.ok(flee.bloom.x > before, 'charmed bloom flees the player');
+  assert.ok(flee.bloom.charmTimer < 1, 'charm ticks down');
+  const chase = setup(0); chase.g.player.pulseCd = 99;
+  const chaseBefore = chase.bloom.x;
+  chase.g.update(1 / 60, {});
+  assert.ok(chase.bloom.x < chaseBefore, 'uncharmed bloom approaches');
+  // Charmed bloom on top of the player deals no contact damage.
+  const touch = setup(0);
+  touch.bloom.x = touch.g.player.x; touch.bloom.charmTimer = 1; touch.g.player.pulseCd = 99;
+  touch.g.update(1 / 60, {});
+  assert.equal(touch.g.player.hp, touch.g.player.maxHp, 'charmed bloom cannot touch');
+  // A charmed blast spares the player but still hurts neighbouring enemies.
+  const blast = setup(0);
+  blast.bloom.charmTimer = 1; blast.g.player.invuln = 0; blast.g.player.dashTime = 0;
+  const neighbour = { type: 'shade', x: blast.bloom.x + 30, y: blast.bloom.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  blast.g.enemies.push(neighbour);
+  blast.g.explode(blast.bloom);
+  assert.equal(blast.g.player.hp, blast.g.player.maxHp, 'charmed blast spares the player');
+  assert.ok(neighbour.hp < 99, 'charmed blast still hurts enemies');
 });
 
 test('Ember Trail: a dash drops segments that burn a standing enemy once each (L-059)', () => {

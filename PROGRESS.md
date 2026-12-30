@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 276 automated tests (119 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 277 automated tests (120 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -140,6 +140,16 @@ with no meta bonuses.
   still playing and skipping enemies the main pass already killed. No
   charge, cooldown, or RNG draw; no stack means ordinary pulses. Three
   more L-014 boons remain.
+- Glass Bloom, the second L-014 build-defining epic (iteration 122): a
+  Hearth-unlocked 🔥 30 boon (Epic). A pulse hitting a surviving bloom
+  charms it for `GLASS_BLOOM_CHARM_TIME` (4 s, ×1.25 compounding per
+  extra stack): it flees the player, cannot touch (enemy loop and
+  post-separation contact both skip charmed blooms), and its death
+  blast spares the player while still hurting neighbouring enemies. A
+  killed bloom explodes normally; echo/flare/spark/dash hits do not
+  charm. No charge, cooldown, or RNG draw; no stack means ordinary
+  blooms. A gold ring marks a charmed bloom in render. Two more L-014
+  boons remain (Comet Heart, Deep Coat).
 - Trials vows (iteration 119, roadmap L-012): two free, toggleable
   Hearth modifiers — Faster Dark (lantern drain ×1.25) and Fragile
   Flame (−2 starting HP, floored at 2) — each multiplying score and

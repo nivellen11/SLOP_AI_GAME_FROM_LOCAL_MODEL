@@ -513,6 +513,15 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(255, 138, 194, 0.45)';
       ctx.lineWidth = 1;
       ctx.stroke();
+      // Glass Bloom charm: a gold ring marks a friendly bloom (flees,
+      // cannot touch, blast spares the player) until the charm expires.
+      if ((e.charmTimer ?? 0) > 0) {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffd94d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.fillStyle = '#ff8ac2';
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI * 2 * i) / 6 + this.time * 2;

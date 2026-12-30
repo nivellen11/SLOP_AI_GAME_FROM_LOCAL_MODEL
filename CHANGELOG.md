@@ -5880,3 +5880,45 @@ Append-only history. Newest entries at the bottom.
   no knockback and does not apply to echoes, flare or sparks.
   Pre-existing uncommitted user changes were left untouched; only
   this iteration's files were staged.
+
+## Iteration 122 - Glass Bloom, second L-014 build-defining epic - 2026-12-30
+- **Selected improvement:** Glass Bloom, a Hearth-unlocked Epic boon
+  that changes how pulses interact with blooms: a pulse hitting a
+  surviving bloom charms it so it flees, cannot touch, and its blast
+  spares the player.
+- **Reason:** L-014 is next after Solar Crown (iteration 121); standing
+  direction is one attack-changing upgrade per iteration. Charmed
+  blooms turn a danger into a friendly projectile without touching
+  charge or cooldown.
+- **Changes implemented:**
+  - `src/game/constants.js`: `GLASS_BLOOM_CHARM_TIME` (4) and
+    `GLASS_BLOOM_CHARM_PER_STACK` (1.25); `glass-bloom` `META_UPGRADES`
+    unlock (🔥 30, maxRank 1).
+  - `src/game/boons.js`: `glass-bloom` Epic boon entry, unlock-gated
+    like the other Hearth boons (fresh pool unchanged).
+  - `src/game/game.js`: `derivedStats().glassBloomCharmTime` (0 without
+    a stack, compounding per stack); spawns gain `charmTimer: 0`;
+    `doPulse()` charms surviving blooms hit; the enemy loop ticks
+    charm, reverses charmed blooms' movement and skips their contact
+    (post-separation contact too); `explode()` spares the player from
+    a charmed bloom but still hurts neighbouring enemies. No RNG draw.
+  - `src/render.js`: gold ring around a charmed bloom.
+  - Tests: game (charm time scaling, pulse charm / no-stack / killed
+    bloom, flee vs approach, contact immunity, friendly blast;
+    unlock-pool pin), meta (30-Ash buy, `unlockedBoons`, save-shape
+    fixtures), main (Hearth card count 12, vow card index shifted).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` game+meta+main+render
+  (209/209); full `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass - 277/277, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  no rendered output was inspected; the gold charm ring uses existing
+  draw paths.
+- **Remaining limitations:** Glass Bloom is two of four L-014 boons;
+  Comet Heart and Deep Coat remain. Charm applies only to pulse hits,
+  not echoes, flare, sparks or dash strikes. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.
