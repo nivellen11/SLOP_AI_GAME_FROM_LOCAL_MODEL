@@ -53,10 +53,13 @@ globalThis.window = { AudioContext: FakeAudioContext };
 const { AudioEngine } = await import('../src/audio.js');
 
 const makeEngine = () => {
-  oscillators.length = 0;
-  gains.length = 0;
   const engine = new AudioEngine();
   engine.unlock();
+  // Clear after unlock(): unlock() starts the ambient drone, whose
+  // sustained oscillators/gain belong to the drone tests below, not to
+  // the one-shot cues these tests count.
+  oscillators.length = 0;
+  gains.length = 0;
   return engine;
 };
 
@@ -114,9 +117,9 @@ test('a pulse that hits enemies adds a simultaneous thud', () => {
   assert.equal(oscillators[1].frequency.start, 144);
   assert.equal(oscillators[1].frequency.end, 52);
   assert.equal(oscillators[1].type, 'triangle');
-  // gains[0] is the master gain from unlock(), gains[1] the whoosh, so
-  // the thud's gain node is gains[2].
-  assert.equal(gains[2].gain.start, 0.45, 'hit-3 thud is louder than a single hit');
+  // makeEngine() clears after unlock(), so gains[0] is the whoosh and
+  // the thud's gain node is gains[1].
+  assert.equal(gains[1].gain.start, 0.45, 'hit-3 thud is louder than a single hit');
   assert.equal(oscillators[1].startedAt, oscillators[0].startedAt,
     'thud sounds with the whoosh, not as a delayed echo');
   engine.setMuted(true);
@@ -166,6 +169,39 @@ test('a dash strike plays a short high tick, distinct from the dash whoosh', () 
   engine.setMuted(true);
   engine.play('dashhit', { enemyType: 'shade', x: 400, y: 300 });
   assert.equal(oscillators.length, 1, 'muted dash strike stays silent');
+});
+
+test('unlock() starts a sustained ambient drone exactly once', () => {
+  // The ambient drone is sustained (no stop), unlike the one-shot cues:
+  // a low root + fifth through a quiet ambient gain into the master.
+  oscillators.length = 0;
+  gains.length = 0;
+  const engine = new AudioEngine();
+  engine.unlock();
+  const drone = oscillators.filter((o) => o.stoppedAt === null);
+  assert.equal(drone.length, 2, 'root + fifth sustained oscillators on first unlock');
+  assert.deepEqual(drone.map((o) => o.frequency.start), [55, 82.41]);
+  assert.deepEqual(drone.map((o) => o.type), ['sine', 'triangle']);
+  assert.equal(gains[1].gain.value, 0.06, 'drone sits on its own quiet ambient gain');
+  engine.unlock(); // already unlocked: resume path, no second drone
+  assert.equal(oscillators.filter((o) => o.stoppedAt === null).length, 2,
+    're-unlock does not duplicate the drone');
+  engine.play('wave');
+  assert.equal(oscillators.length, 3, 'one-shot cues still play alongside the drone');
+});
+
+test('unlock() applies a mute set before the context exists', () => {
+  // setMuted() before unlock() has no master gain to silence; unlock()
+  // must honour the flag when creating it, or a sustained drone (which
+  // bypasses play()/tone()'s muted checks) would leak through a mute.
+  oscillators.length = 0;
+  gains.length = 0;
+  const engine = new AudioEngine();
+  engine.setMuted(true);
+  engine.unlock();
+  assert.equal(gains[0].gain.value, 0, 'master gain starts muted');
+  engine.setMuted(false);
+  assert.equal(gains[0].gain.value, 0.25, 'unmuting restores the master gain');
 });
 
 test('muted and unknown events produce no sound', () => {

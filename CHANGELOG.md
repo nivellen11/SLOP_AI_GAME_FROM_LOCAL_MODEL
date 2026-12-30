@@ -4508,3 +4508,55 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 96 — Ambient drone, and mute applied at unlock — 2026-12-30
+- **Selected improvement:** The first piece of improvement opportunity 6
+  (music ambience): a sustained low root + fifth drone started on the
+  first `unlock()`, plus applying a pre-set mute to the master gain
+  when the context is created. (The loop prompt said "iteration 15",
+  but the changelog/git history was already at iteration 95, so this
+  entry continues the sequence as 96.)
+- **Reason:** Baseline was green (175/175) with no recorded known bugs
+  and the simulation/render layers were already hardened by the
+  zero-vector/final-position passes in iterations 65–95, so this
+  iteration took the next open opportunity from PROGRESS.md instead of
+  another scalar or cosmetic tweak. A sustained drone needs to respect
+  mute through the master gain, but `unlock()` created the master at
+  0.25 without applying `this.muted` — harmless for one-shot cues (they
+  check `muted` in `play()`/`tone()`), but a sustained drone bypasses
+  those checks and would leak through a mute set before the first
+  gesture. No simulation, tuning, or balance behaviour changed.
+- **Changes implemented:**
+  - `src/audio.js`: new `startAmbient()` creates a sine root (55 Hz) and
+    triangle fifth (82.41 Hz) sustained (no `stop()`) through a quiet
+    ambient gain (0.06) into the master, guarded by `this.ambient` so
+    re-`unlock()` (resume path) does not duplicate it; `unlock()` now
+    calls `this.setMuted(this.muted)` right after creating the master.
+  - `tests/audio.test.mjs`: `makeEngine()` now clears the oscillator/
+    gain records *after* `unlock()` (so the drone does not pollute the
+    one-shot cue counts; the hit-3 thud gain index shifts from
+    `gains[2]` to `gains[1]` accordingly). Two new tests (175 → 177):
+    the drone starts exactly once with the root/fifth types and
+    frequencies and its own ambient gain, and a mute set before unlock
+    starts the master at gain 0 (unmuting restores 0.25). Docs updated
+    (`PROGRESS.md` implemented list and test count, `GAME_DESIGN.md`
+    current systems).
+- **Files affected:** `src/audio.js`, `tests/audio.test.mjs`,
+  `PROGRESS.md`, `GAME_DESIGN.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (175/175); the new tests before the fix (`node --test
+  tests/audio.test.mjs`: 7 pass / 3 fail — both new tests plus the
+  gain-index shift in the thud test caused by the harness change) and
+  after (10/10); full `npm run verify` after (177/177, incl. the
+  180-second headless smoke test and the browser tests).
+- **Verification results:** Pass, 177/177 (syntax check + full suite).
+  Headless only: the drone's oscillators and gains are pinned via the
+  stubbed `AudioContext`; no browser was used to hear it and no
+  listening quality is claimed.
+- **Remaining limitations:** The drone is a static two-tone bed — no
+  melody, tempo or state-dependent variation yet (the rest of
+  opportunity 6); the dash tick still does not scale with strike count
+  (each strike ticks separately, by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

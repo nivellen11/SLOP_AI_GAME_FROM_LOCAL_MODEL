@@ -1,10 +1,19 @@
 // Synthesized WebAudio effects — no audio assets, no network. The context is
 // created lazily on the first user gesture (browser autoplay policy).
+// Ambient drone: a low root + fifth, sustained through a quiet ambient gain
+// into the master, so setMuted() (master gain 0) silences it for free —
+// unlike one-shot cues, it bypasses play()/tone()'s muted checks, which is
+// why unlock() must apply a pre-set mute to the master when creating it.
+const AMBIENT_ROOT_HZ = 55; // A1
+const AMBIENT_FIFTH_HZ = 82.41; // E2
+const AMBIENT_GAIN = 0.06;
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.muted = false;
+    this.ambient = null;
   }
 
   unlock() {
@@ -15,6 +24,28 @@ export class AudioEngine {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.25;
     this.master.connect(this.ctx.destination);
+    // A mute set before the first unlock (menu button, M key) has no
+    // master gain to silence yet; apply it now or the drone leaks.
+    this.setMuted(this.muted);
+    this.startAmbient();
+  }
+
+  startAmbient() {
+    if (this.ambient || !this.ctx || !this.master) return;
+    const gain = this.ctx.createGain();
+    gain.gain.value = AMBIENT_GAIN;
+    gain.connect(this.master);
+    const root = this.ctx.createOscillator();
+    root.type = 'sine';
+    root.frequency.setValueAtTime(AMBIENT_ROOT_HZ, this.ctx.currentTime);
+    root.connect(gain);
+    root.start();
+    const fifth = this.ctx.createOscillator();
+    fifth.type = 'triangle';
+    fifth.frequency.setValueAtTime(AMBIENT_FIFTH_HZ, this.ctx.currentTime);
+    fifth.connect(gain);
+    fifth.start();
+    this.ambient = { gain, oscillators: [root, fifth] };
   }
 
   setMuted(muted) {
