@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunstar, the Ember Star evolution (iteration 195): a Hearth 🔥 30
+  Epic boon. Each stack widens each spoke by
+  `STAR_HALF_WIDTH_PER_STACK` 4px (`derivedStats().starHalfWidth`),
+  at the same cost, cooldown, damage, knockback and range. No stack
+  means the original 16px half-width; no RNG change; the spoke flash
+  already draws at the derived half-width.
 - Ember Star, a new auto-attack (iteration 194, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Shell, between pulses (pulse on cooldown, no earlier
@@ -33,7 +39,7 @@ with no meta bonuses.
   key, no RNG draw. HUD chip mirrors the gate; three spoke lines
   draw after the darkness while playing; a distinct `star` audio
   cue. `STAR_HALF_WIDTH_PER_STACK` and `derivedStats().starHalfWidth`
-  are pre-wired for a Sunstar evolution (next iteration).
+  are wired to the Sunstar evolution (iteration 195).
 - Sunshell, the Ember Shell evolution (iteration 193): a Hearth 🔥 30
   Epic boon. Each stack extends the Shell outer edge by
   `SHELL_OUTER_PER_STACK` 15px (`derivedStats().shellOuter`), at the

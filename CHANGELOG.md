@@ -8510,3 +8510,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Ember Star" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (240/240), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 411/411, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Spoke balance is unprobed by human playtest; Sunstar evolution not yet implemented (pre-wired only).
+
+## Iteration 195 - Sunstar boon - Ember Star evolution - 2026-12-30
+- **Selected improvement:** Sunstar, the Ember Star evolution: a Hearth 🔥 30 Epic boon (one-time unlock) whose stacks widen each spoke by `STAR_HALF_WIDTH_PER_STACK` (4px) via `derivedStats().starHalfWidth`.
+- **Reason:** Iteration 194 reserved `STAR_HALF_WIDTH_PER_STACK` for exactly this evolution and pre-wired `doStar()` (and the render flash) to the derived half-width; completing it finishes the attack/evolution pair started last iteration with the smallest possible slice, on the Sunshell precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunstar` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunstar` `META_UPGRADES` unlock (maxRank 1, costs [30]); the half-width constant and the `derivedStats()` wiring already existed from iteration 194.
+  - Tests: one Sunstar scaling case (0/1/2 stacks; a perp-distance-31 pair fires only with a stack), fresh-pool and unlock-map pins, meta unlock pins; sanitized-save fixtures gained `'sunstar': 0` (and the all-maxed fixture `'sunstar': 99`); Hearth card count 41 -> 42 and the vow-card index 39 -> 40.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Sunstar|Ember Star|unlock-gated|Hearth|default save|corrupt saves"` (11/11), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 412/412, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Spoke-widening balance is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
