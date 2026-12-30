@@ -17,6 +17,7 @@ function makeCtx() {
   const segments = [];
   const order = [];
   const gradients = [];
+  const images = [];
   const ctx = {
     arcs,
     rotates,
@@ -26,6 +27,7 @@ function makeCtx() {
     segments,
     order,
     gradients,
+    images,
     save() { order.push('save'); },
     restore() { order.push('restore'); },
     translate(x, y) { order.push(`translate(${x},${y})`); },
@@ -36,7 +38,7 @@ function makeCtx() {
     closePath() {}, stroke() {}, fill() {},
     fillRect(x, y, w, h) { fillRects.push({ x, y, w, h }); },
     strokeRect() {}, clearRect() {},
-    drawImage() { order.push('drawImage'); },
+    drawImage(...args) { order.push('drawImage'); images.push(args); },
     rotate(a) { rotates.push(a); },
     ellipse(x, y, rx, ry) { ellipses.push({ x, y, rx, ry }); },
     quadraticCurveTo(cx, cy, x, y) { quads.push({ cx, cy, x, y }); },
@@ -995,4 +997,60 @@ test('dust motes drift inside the lantern and brazier light holes', () => {
   assert.ok(atZero.every(inLight), 'every mote stays inside a light hole (bob slack included)');
   assert.deepEqual(motesAt(0), atZero, 'same time draws the same motes');
   assert.notDeepEqual(motesAt(0.5), atZero, 'motes drift as the clock advances');
+});
+
+// Ming stage 1: hero strips replace the procedural body only when loaded.
+function loadedHeroRenderer() {
+  const { renderer, mainCtx } = makeRenderer();
+  renderer.heroSprites = {
+    idle: { complete: true, naturalWidth: 512, name: 'idle' },
+    walk: { complete: true, naturalWidth: 512, name: 'walk' },
+    dash: { complete: true, naturalWidth: 512, name: 'dash' },
+    pulse: { complete: true, naturalWidth: 512, name: 'pulse' },
+  };
+  return { renderer, mainCtx };
+}
+const heroDraws = (ctx) => ctx.images.filter((a) => typeof a[0] === 'object' && a[0] && a[0].name);
+
+test('loaded hero sprite draws idle frame anchored at feet, no procedural body', () => {
+  const { renderer, mainCtx } = loadedHeroRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.time = 0; // idle frame 0
+  renderer.draw(g, 0, 0);
+  const hero = heroDraws(mainCtx);
+  assert.equal(hero.length, 1, 'one hero sprite draw per frame');
+  assert.equal(hero[0][0].name, 'idle');
+  assert.deepEqual(hero[0].slice(1), [0, 0, 128, 128, -24, -48, 48, 48],
+    'frame 0, feet at p.y + 16 (translate in order, draw at -24/-48)');
+  assert.equal(mainCtx.arcs.filter((a) => a.r === 14 && a.x === g.player.x).length, 0,
+    'procedural body arc replaced by the sprite');
+});
+
+test('dash takes sprite priority and flips west; pulse frame follows pulseFlash', () => {
+  const { renderer, mainCtx } = loadedHeroRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.player.dashTime = 0.09; g.player.dashDx = -1; g.player.dashDy = 0; // halfway through DASH_TIME
+  renderer.draw(g, 0, 0);
+  const dash = heroDraws(mainCtx);
+  assert.equal(dash[0][0].name, 'dash');
+  assert.equal(dash[0][1], 256, 'mid-dash progress picks frame 2');
+  assert.ok(mainCtx.order.includes('scale(-1,1)'), 'west dash flips the right-facing strip');
+  g.player.dashTime = 0; g.pulseFlash = 0.11; // halfway through PULSE_FLASH_DURATION
+  mainCtx.images.length = 0; mainCtx.order.length = 0;
+  renderer.draw(g, 0, 0);
+  const pulse = heroDraws(mainCtx);
+  assert.equal(pulse[0][0].name, 'pulse');
+  assert.equal(pulse[0][1], 256, 'mid-flash picks frame 2');
+});
+
+test('unloaded hero sheets fall back to the procedural body', () => {
+  const { renderer, mainCtx } = loadedHeroRenderer();
+  renderer.heroSprites.idle.complete = false;
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g, 0, 0);
+  assert.equal(heroDraws(mainCtx).length, 0, 'incomplete sheet is not drawn');
+  assert.ok(mainCtx.arcs.some((a) => a.r === 14 && a.x === g.player.x), 'procedural body returns');
 });

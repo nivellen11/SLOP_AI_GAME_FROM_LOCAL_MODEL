@@ -6508,3 +6508,32 @@ Append-only history. Newest entries at the bottom.
   claimed: headless only; the Pyre ring reuses the Warden/Husk path.
   Pre-existing uncommitted user changes were left untouched; only this
   iteration's files were staged.
+
+## Iteration 139 - Ming hero sprites, stage 1 - 2026-12-30
+- **Selected improvement:** Restore-first check (`npm run verify` passed
+  321/321 before any edit), then Ming stage 1 per
+  `docs/MING_ART_HANDOFF.md`: hero sprite strips in `drawPlayer`.
+- **Reason:** Owner-commissioned art integration; presentation-only, no
+  simulation, tuning, or balance change.
+- **Changes implemented:**
+  - `src/render.js`: `loadHeroSprites()` loads the four strips once via
+    `new URL('../assets/ming/...', import.meta.url).href`, guarded by
+    `typeof Image === 'undefined'`; `drawHeroSprite()` picks
+    dash > pulse > walk > idle, frames from `dashTime`/`pulseFlash`/
+    distance-bob phase/render clock, feet anchored at `p.y + 16`, west
+    dashes flipped, `imageSmoothingEnabled = false` inside save/restore.
+    Unloaded sheets fall back to the existing procedural body; lantern,
+    magnet ring, dash trail and invulnerability blink unchanged.
+  - Tests: three render tests pin idle frame/anchor and body replacement,
+    dash priority/frame/flip and pulse frame, and the unloaded fallback.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/render.test.mjs`
+  (46/46); `npm run test:browser` (3/3, no page errors); full
+  `npm run verify`.
+- **Verification results:** Pass - 324/324, `VERIFY OK` (incl. the
+  180-second headless smoke test).
+  No visual verification claimed: headless only; sprite anchors/frames
+  are pinned by stubbed-canvas tests, not human inspection.
+- **Remaining limitations:** Stages 2 (enemies/props) and 3 (arena)
+  not yet done; walk uses the single walk-down strip for all directions.

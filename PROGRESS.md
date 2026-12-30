@@ -1,5 +1,9 @@
 # Progress — Emberlight
 
+## Następna praca graficzna zlecona przez właściciela
+
+Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Etap 1 (animacja bohatera) jest ukończony; następny jest etap 2 — przeciwnicy i rekwizyty.
+
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
 (with elite variants from wave 4, plus a boss every 5th wave — Warden, replaced by a Husk on waves
@@ -15,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ming hero sprites, stage 1 (iteration 139): `drawPlayer` draws the local
+  `assets/ming/` strips (idle / walk-down / dash-right / light-pulse, four
+  128px frames each) when loaded, priority dash > pulse > walk > idle, feet
+  anchored at `p.y + 16`, west dashes flipped; the procedural body remains
+  the fallback while loading, on error, and where `Image` is absent. The
+  lantern, magnet ring, dash trail and invulnerability blink are unchanged.
 - Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
   pulse/dash combat (dashing through an enemy strikes it once per dash),
   braziers, embers, particles, events.

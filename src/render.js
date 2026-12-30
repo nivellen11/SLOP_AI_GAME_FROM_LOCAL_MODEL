@@ -1,4 +1,4 @@
-import { ACOLYTE_AURA_RADIUS, ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
+import { ACOLYTE_AURA_RADIUS, ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DASH_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -24,6 +24,32 @@ function shadeHex(hex, target, amount) {
 const ENEMY_COLORS = {
   shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', splitter: '#4a7a9a', splitling: '#6a9ab8', acolyte: '#9a7ad9', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
+
+// Ming hero sprite strips (docs/MING_ART_HANDOFF.md stage 1): each PNG is
+// 512x128 with four 128x128 frames. Loaded once; the procedural body in
+// drawPlayer stays the fallback while an image is loading, on error, and
+// wherever `Image` does not exist (headless tests).
+const HERO_SPRITES = {
+  idle: 'hero_idle.png',
+  walk: 'hero_walk_down.png',
+  dash: 'hero_dash_right.png',
+  pulse: 'hero_light_pulse.png',
+};
+
+function loadHeroSprites() {
+  if (typeof Image === 'undefined') return null;
+  const sheets = {};
+  for (const [key, file] of Object.entries(HERO_SPRITES)) {
+    try {
+      const img = new Image();
+      img.src = new URL(`../assets/ming/${file}`, import.meta.url).href;
+      sheets[key] = img;
+    } catch {
+      return null;
+    }
+  }
+  return sheets;
+}
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
 // the given (device-pixel) size: the largest uniform scale that fits both
@@ -67,6 +93,7 @@ export class Renderer {
     // while idle, so movement is read from position change here instead.
     this._bobPhase = 0;
     this._prevPlayer = null;
+    this.heroSprites = loadHeroSprites();
   }
 
   // Resize the backing store to the canvas's CSS size at `dpr` and
@@ -874,11 +901,13 @@ export class Renderer {
     // up to 620px/s over one capped frame), so reset the phase there.
     // Dashing suppresses the bob — the dash trail below reads instead.
     let bobY = 0;
+    let movedThisDraw = false;
     if (this._prevPlayer) {
       const moved = Math.hypot(p.x - this._prevPlayer.x, p.y - this._prevPlayer.y);
       if (moved > 40) {
         this._bobPhase = 0;
       } else if (moved > 0.001 && p.dashTime <= 0) {
+        movedThisDraw = true;
         this._bobPhase += Math.min(moved, 5) * PLAYER_BOB_PHASE_PER_PX;
         bobY = Math.sin(this._bobPhase) * PLAYER_BOB_AMPLITUDE;
       }
@@ -903,6 +932,8 @@ export class Renderer {
     if (p.invuln > 0 && Math.floor(this.time * 14) % 2 === 0 && p.dashTime <= 0) {
       ctx.globalAlpha = 0.45;
     }
+    const spriteDrawn = this.drawHeroSprite(ctx, p, game, movedThisDraw);
+    if (!spriteDrawn) {
     // Ground shadow, then the cloak: a deep slate ellipse under the body
     // with a gold hem trim, so the keeper reads as a cloaked figure
     // rather than a plain disc. The cloak and hem are offset below the
@@ -948,6 +979,7 @@ export class Renderer {
     ctx.fillStyle = '#fff8e0';
     ctx.fill();
     ctx.globalAlpha = 1;
+    } // end procedural body (Ming sprite replaces it when loaded)
     if (game.embers.length > 0) {
       // Magnet-pull telegraph: embers are drawn toward the player only
       // within derivedStats().magnetRadius (strict < in update()), and
@@ -1000,6 +1032,39 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(lx, ly, 8, Math.PI, Math.PI * 2);
     ctx.stroke();
+  }
+
+  // Ming hero strip for the current pose (dash > pulse > walk > idle).
+  // Returns true when a loaded frame was drawn (feet anchored at p.y + 16,
+  // the cloak bottom, so frames do not bob), false to fall back to the
+  // procedural body. Pixelated, inside save/restore so no smoothing or
+  // transform state leaks to the lantern/magnet drawing that follows.
+  drawHeroSprite(ctx, p, game, movedThisDraw) {
+    const sheets = this.heroSprites;
+    if (!sheets) return false;
+    let key = 'idle';
+    let frame = Math.floor(this.time * 3) % 4;
+    let flip = (p.lastDx || p.facing) < 0;
+    if (p.dashTime > 0 && (p.dashDx || p.dashDy)) {
+      key = 'dash';
+      frame = Math.min(3, Math.floor(Math.max(0, 1 - p.dashTime / DASH_TIME) * 4));
+      flip = p.dashDx < 0;
+    } else if (game.pulseFlash > 0) {
+      key = 'pulse';
+      frame = Math.min(3, Math.floor(Math.max(0, 1 - game.pulseFlash / PULSE_FLASH_DURATION) * 4));
+    } else if (movedThisDraw) {
+      key = 'walk';
+      frame = Math.floor(this._bobPhase / (Math.PI / 2)) % 4;
+    }
+    const sheet = sheets[key];
+    if (!sheet || !sheet.complete || !sheet.naturalWidth) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(p.x, p.y + 16);
+    ctx.scale(flip ? -1 : 1, 1);
+    ctx.drawImage(sheet, frame * 128, 0, 128, 128, -24, -48, 48, 48);
+    ctx.restore();
+    return true;
   }
 
   drawParticle(ctx, p) {
