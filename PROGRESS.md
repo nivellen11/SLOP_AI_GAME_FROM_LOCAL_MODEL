@@ -22,6 +22,13 @@ score and settings.
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
+- The headless smoke test is a progression regression gate, not just a
+  crash check: a fleeing bot that pulses/dashes every step, refuels at
+  the nearest brazier below 25 charge, and prefers damaging boons must
+  reach wave ≥4 with ≥50 kills in 180 s on seeds 123 and 3 (measured
+  wave 5, 85–91 kills). The previous direction-cycling bot ended 180 s
+  still on wave 1 with 3 kills, so broken pulse/spawn/boon progression
+  would have passed undetected.
 - Pulse/dash presses are queued as simulation actions, not frame-level
   edge triggers: a press arriving on a sub-step frame (routine at 120 Hz)
   survives until a fixed 60 Hz step consumes it, instead of being cleared

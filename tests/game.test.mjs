@@ -1308,22 +1308,48 @@ test('bloom blast radii are strict and deal 3 damage to neighbours', () => {
   }
 });
 
-test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
-  const g = new Game(123); g.startGame();
-  const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
-  for (let i = 0; i < 60 * 180; i++) {
-    const input = { dx: 0, dy: 0 };
-    if (g.state === 'playing') {
-      Object.assign(input, dirs[Math.floor(i / 60) % 4]);
-      input.pulse = i % 120 === 0;
-      input.dash = i % 150 === 0;
-    } else if (g.state === 'boon' && g.offeredBoons[0]) {
-      g.chooseBoon(g.offeredBoons[0]);
+test('headless smoke: 180 simulated seconds progress through waves, never crash', () => {
+  // Regression gate, not just a crash check: the old direction-cycling bot
+  // ended 180 s still on wave 1 with 3 kills, so a broken pulse, spawn
+  // queue, or boon loop would have passed. A fleeing bot that pulses and
+  // dashes every step (both gated by cooldown/charge in update()), refuels
+  // at the nearest brazier when light runs low, and prefers damaging
+  // boons reaches wave 5 with 85+ kills in 180 s on both seeds below.
+  // The thresholds leave margin for minor tuning while still failing if
+  // core progression breaks.
+  const runBot = (seed) => {
+    const g = new Game(seed); g.startGame();
+    for (let i = 0; i < 60 * 180; i++) {
+      if (g.state === 'boon') {
+        const pick = ['bright-pulse', 'thorn-glow']
+          .find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0];
+        g.chooseBoon(pick);
+        continue;
+      }
+      if (g.state !== 'playing') break;
+      let dx = 0, dy = 0;
+      if (g.player.charge < 25) {
+        const b = BRAZIERS.reduce((a, c) =>
+          Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(c.x - g.player.x, c.y - g.player.y) ? a : c);
+        dx = Math.sign(b.x - g.player.x); dy = Math.sign(b.y - g.player.y);
+      } else if (g.enemies.length) {
+        const e = g.enemies.reduce((a, b) =>
+          Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b);
+        dx = Math.sign(g.player.x - e.x); dy = Math.sign(g.player.y - e.y);
+        if (dx === 0) dx = 1;
+      }
+      g.update(1 / 60, { dx, dy, pulse: true, dash: true });
+      assert.ok(Number.isFinite(g.player.x) && Number.isFinite(g.player.y));
+      assert.ok(Number.isFinite(g.score));
     }
-    g.update(1 / 60, input);
-    assert.ok(Number.isFinite(g.player.x) && Number.isFinite(g.player.y));
-    assert.ok(Number.isFinite(g.score));
-    if (g.state === 'gameover') break;
+    return g;
+  };
+  for (const seed of [123, 3]) {
+    const g = runBot(seed);
+    assert.ok(['playing', 'gameover'].includes(g.state),
+      `seed ${seed}: run ends in play or game over, not stuck in ${g.state}`);
+    assert.ok(g.wave >= 4, `seed ${seed}: bot progresses past wave 1 (wave ${g.wave})`);
+    assert.ok(g.kills >= 50, `seed ${seed}: bot banishes enemies (kills ${g.kills})`);
+    assert.ok(g.score > 0, `seed ${seed}: kills score points`);
   }
-  assert.ok(g.wave >= 1 && g.score >= 0);
 });

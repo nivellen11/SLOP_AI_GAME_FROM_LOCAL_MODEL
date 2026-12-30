@@ -2183,3 +2183,51 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 50 - Headless smoke test is a progression gate - 2026-12-30
+- **Selected improvement:** Replaced the vacuous 180-second smoke test
+  bot with a fleeing, pulsing/dashing bot that refuels at braziers and
+  prefers damaging boons, and asserted real progression (wave ≥4,
+  ≥50 kills, positive score, terminal state playing/gameover) on
+  seeds 123 and 3 instead of only `wave >= 1 && score >= 0`.
+- **Reason:** Baseline was green (105/105) with no recorded known
+  bugs, and an invariant probe over 30 bot runs (idle, kite,
+  pulse/dash spam, thorn build × 6 seeds × 300 s) found no bounds,
+  HP, charge, field-cap, or dead-enemy violations; chained bloom
+  explosions and pulse/dash-plus-blast double hits were also probed
+  and are simultaneous effects by design (the blast pass is kept,
+  per iterations 48–49), so no gameplay bug was available to fix.
+  The one demonstrable weakness was the acceptance gate itself: the
+  old direction-cycling bot ended 180 s still on wave 1 with 3 kills
+  (seed 123, probed), so a regression breaking pulse, spawning, or
+  boon progression would have passed `npm run verify` undetected.
+  The new bot reaches wave 5 with 85–91 kills in 180 s on both seeds
+  (probed), so the thresholds leave margin for minor tuning while
+  failing on broken core progression.
+- **Changes implemented:**
+  - `tests/game.test.mjs`: the smoke test now runs a `runBot(seed)`
+    helper for seeds 123 and 3 — flee the nearest enemy, pulse/dash
+    every step (both gated by cooldown/charge in `update()`), steer
+    to the nearest brazier below 25 charge, prefer Bright Pulse /
+    Thorn Glow boons — keeping the finite player/score asserts per
+    step, and asserting the terminal state, wave, kills, and score.
+    No game code, tuning, or balance changed; test count stays 105.
+- **Files affected:** `tests/game.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (105/105); temporary probes before (old bot: wave 1, 3 kills;
+  new bot: seeds 123/3 wave 5, 91/85 kills in 180 s, and wave 15
+  on seed 1 in 600 s); `node --test tests/game.test.mjs` after
+  (78/78); full `npm run verify` after. The temporary probe scripts
+  were deleted before commit.
+- **Verification results:** Pass, 105/105 (syntax check + full
+  suite incl. the strengthened 180-second headless smoke test). No
+  browser is available, so no visual verification was performed or
+  claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.
