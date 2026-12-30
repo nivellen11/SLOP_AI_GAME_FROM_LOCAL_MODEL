@@ -199,7 +199,11 @@ export function frame(now) {
   }
   if (input.wasPressed('Enter') && (game.state === 'menu' || game.state === 'gameover')) startGame();
   if (game.state === 'boon') {
-    const idx = ['Digit1', 'Digit2', 'Digit3'].findIndex((c) => input.wasPressed(c));
+    // e.code distinguishes the top row from the numpad (Digit1 vs
+    // Numpad1), so both must be matched — the top-row-only check left
+    // numpad 1/2/3 silently doing nothing in a boon choice.
+    const boonCodes = [['Digit1', 'Numpad1'], ['Digit2', 'Numpad2'], ['Digit3', 'Numpad3']];
+    const idx = boonCodes.findIndex(([a, b]) => input.wasPressed(a, b));
     if (idx >= 0 && game.offeredBoons[idx]) {
       audio.unlock();
       if (game.chooseBoon(game.offeredBoons[idx])) showOverlay(null);

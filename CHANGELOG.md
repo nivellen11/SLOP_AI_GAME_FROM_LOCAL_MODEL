@@ -3488,8 +3488,50 @@ Append-only history. Newest entries at the bottom.
   incl. the 180-second headless smoke test). A headless Chrome
   screenshot of the menu was inspected during orientation (menu
   renders correctly), but gameplay rendering was not inspected in a
-  browser — no CDP/input injection was set up — and the change is
+  browser - no CDP/input injection was set up - and the change is
   simulation-only, so no visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
+
+## Iteration 77 - Numpad 1/2/3 choose a boon - 2026-12-30
+- **Selected improvement:** `frame()` in `src/main.js` now also accepts
+  `Numpad1`–`Numpad3` for boon choices, alongside the top-row
+  `Digit1`–`Digit3`.
+- **Reason:** Baseline was green (141/141) with no recorded known bugs,
+  and a balance re-check was ruled out by the iteration-74 probe
+  (kiting bots dying on waves 4–9, not surviving too easily). Auditing
+  the keyboard paths found a real input gap: `e.code` distinguishes the
+  numpad from the top row, so the `Digit`-only check silently ignored
+  numpad 1/2/3 in a boon choice — numpad players had to reach for the
+  top row or the mouse. No simulation, tuning, or balance behaviour
+  changed. Note: the loop prompt said "iteration 75", but the
+  changelog/git history was already at iteration 76, so this entry
+  continues the sequence as 77.
+- **Changes implemented:**
+  - `src/main.js`: the boon-choice lookup now maps each slot to both
+    its `DigitN` and `NumpadN` codes; unmapped codes (e.g. `Numpad4`)
+    still pick nothing, and the existing `offeredBoons[idx]` guard and
+    stale-press handling are unchanged.
+  - One new test in `tests/main.test.mjs` (141 -> 142 total) driving
+    the real `frame()` loop: `Numpad4` picks nothing, then `Numpad2`
+    starts the next wave and applies the second offered boon. Docs
+    updated (`PROGRESS.md` implemented list and test count,
+    `GAME_DESIGN.md` boon row).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `GAME_DESIGN.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (141/141); the new test before the fix (`node --test
+  tests/main.test.mjs`: 15 pass / 1 fail, state stayed `boon` after
+  `Numpad2`) and after (16/16); full `npm run verify` after.
+- **Verification results:** Pass, 142/142 (syntax check + full suite
+  incl. the 180-second headless smoke test). Presentation-only input
+  handling in `main.js`; the simulation is untouched. No browser is
+  available, so no visual verification was performed or claimed.
 - **Remaining limitations:** Dash-strike damage and Dart burst
   pressure remain unvalidated by human feel; no Playwright/browser
   verification exists yet; `spawnGrace` still does not gate

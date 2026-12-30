@@ -442,3 +442,30 @@ test('game over persists the best wave, and a shorter run does not lower it', ()
   drive(1);
   assert.equal(byId.get('best-wave').textContent, 'Best wave 7', 'HUD shows the stored best wave');
 });
+
+test('numpad 1/2/3 choose a boon, like the top-row number keys', () => {
+  // frame() matched only Digit1-3: e.code distinguishes the numpad, so
+  // Numpad1-3 fell through silently and numpad players had to reach for
+  // the top row or the mouse to pick a boon.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon');
+  const waveBefore = game.wave;
+  const offered = [...game.offeredBoons];
+  const keydown = (code) => windowHandlers.keydown({ code, preventDefault() {} });
+  const keyup = (code) => windowHandlers.keyup({ code });
+
+  // Control: an unmapped numpad key must not pick anything.
+  keydown('Numpad4'); keyup('Numpad4');
+  drive(1);
+  assert.equal(game.state, 'boon', 'Numpad4 picks no boon');
+  assert.equal(game.wave, waveBefore);
+
+  keydown('Numpad2'); keyup('Numpad2');
+  drive(1);
+  assert.equal(game.state, 'playing', 'Numpad2 starts the next wave');
+  assert.equal(game.wave, waveBefore + 1, 'Numpad2 chose the second offer');
+  assert.equal(game.boonCounts[offered[1]] ?? 0, 1, 'second offered boon was applied');
+});

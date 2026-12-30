@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 141 automated tests (97 game + 8 input-queue + 17 render + 15 main/overlay
+- 142 automated tests (97 game + 8 input-queue + 17 render + 16 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -91,6 +91,9 @@ score, best wave, and settings.
 - Boon cards show current stack counts ("Already held ×N") when the
   player already owns the boon, so diminishing-returns picks between a
   fresh boon and a 4th stack are made with the stack count visible.
+- Numpad 1/2/3 choose a boon, like the top-row keys: `frame()` matched
+  only `Digit1`–`Digit3`, but `e.code` distinguishes the numpad, so
+  `Numpad1`–`Numpad3` silently did nothing in a boon choice.
 - The HUD shows live boss HP ("Boss · Warden 33/60") while a boss is
   alive, so boss-fight progress is always visible — the in-world health
   bar alone dims to 12% under the darkness overlay outside the lantern.
