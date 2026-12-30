@@ -96,8 +96,11 @@ export const BOSS_SUMMON_MIN_PLAYER_DIST = 80;
 // multiple of 240, and made the next boss wait up to 4 s for the same
 // first summon.
 export const BOSS_SUMMON_INTERVAL = 4;
-// Hard cap on enemies on the field. Boss summons fill only the slots
-// actually free, so a summon at 29 enemies adds one, not a pair to 31.
+// Hard cap on enemies on the field, enforced for queued wave spawns and
+// for boss summons alike. Boss summons fill only the slots actually free,
+// so a summon at 29 enemies adds one, not a pair to 31; queued spawns wait
+// (timer kept expired, as with a blocked summon) instead of flooding the
+// field past the cap when the player is not killing fast enough.
 export const MAX_ENEMIES = 30;
 
 // Dart (from wave 6): a fast, fragile chaser that periodically winds up

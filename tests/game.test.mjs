@@ -1103,6 +1103,40 @@ test('no queued spawn is consumed on the step the player dies in the enemy loop'
   assert.deepEqual(g.spawnQueue, ['skitter'], 'queued spawn not consumed after death');
 });
 
+test('queued spawns wait at MAX_ENEMIES instead of flooding the field', () => {
+  // Regression pin: MAX_ENEMIES was enforced only for boss summons, so a
+  // player who was not killing fast enough accumulated every queued
+  // spawn (all 52 on wave 20 in a probe) and the O(n^2) separation pass
+  // grew with it. The queued spawn must wait at the cap, keeping its
+  // expired timer, and land once a slot frees up.
+  const g = new Game(87); g.startGame(); g.spawnQueue = [];
+  const fillers = Array.from({ length: 30 }, (_, i) => ({ type: 'shade', x: 100 + (i % 6) * 60, y: 100 + Math.floor(i / 6) * 60, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }));
+  g.enemies = fillers;
+  g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 30, 'no spawn past the cap');
+  assert.deepEqual(g.spawnQueue, ['skitter'], 'queued spawn is not consumed at the cap');
+  assert.ok(g.spawnTimer <= 0, 'blocked spawn keeps its expired timer so it retries');
+  g.enemies.pop(); // one slot frees up
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 30, 'held spawn lands once there is room');
+  assert.equal(g.enemies.at(-1).type, 'skitter');
+  assert.deepEqual(g.spawnQueue, [], 'queue drains after the held spawn lands');
+  assert.ok(g.spawnTimer > 0, 'timer resets only on an actual spawn');
+});
+
+test('queued spawn below MAX_ENEMIES still spawns on schedule', () => {
+  // Control for the cap guard: 29 enemies leaves one slot, so an expired
+  // timer spawns immediately (as it did before the guard existed).
+  const g = new Game(87); g.startGame(); g.spawnQueue = [];
+  const fillers = Array.from({ length: 29 }, (_, i) => ({ type: 'shade', x: 100 + (i % 6) * 60, y: 100 + Math.floor(i / 6) * 60, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }));
+  g.enemies = fillers;
+  g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 30, 'spawn lands at 29 enemies');
+  assert.equal(g.enemies.at(-1).type, 'skitter');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];

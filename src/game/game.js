@@ -530,7 +530,12 @@ export class Game {
     // so no spawn is consumed on the step the player dies.
     if (this.spawnQueue.length > 0) {
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0) {
+      // Respect MAX_ENEMIES like boss summons do: at the cap the queued
+      // spawn waits and the timer stays expired, so it lands on the first
+      // step with room instead of flooding the field past the cap (a
+      // non-killing player on wave 20 otherwise accumulates all 52
+      // queued spawns). The timer resets only on an actual spawn.
+      if (this.spawnTimer <= 0 && this.enemies.length < MAX_ENEMIES) {
         this.spawnEnemy(this.spawnQueue.shift());
         this.spawnTimer = Math.max(0.35, 1.1 - this.wave * 0.06);
       }

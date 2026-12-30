@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 85 automated tests (69 game + 6 input-queue + 6 render + 4 main/overlay
+- 87 automated tests (71 game + 6 input-queue + 6 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -128,6 +128,11 @@ score and settings.
   `spawnGrace` and spawn position (no movement or separation shove on
   its spawn step, as boss summons already had), and no queued spawn is
   consumed on the step the player dies in the enemy loop.
+- Queued spawns respect `MAX_ENEMIES` (30) like boss summons do: at the
+  cap the queued spawn waits with its timer kept expired (reset only on
+  an actual spawn) instead of flooding the field past the cap — a
+  non-killing player on wave 20 otherwise accumulated all 52 queued
+  spawns, now capped at 30 with 22 still queued.
 - The enemy loop stops on the step the player dies: a lethal contact (or a
   bloom explosion) sets `state` to `gameover`, and remaining enemies no
   longer move, burn, or summon that step. The post-loop tail stops too:
@@ -201,7 +206,8 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
 - Three bosses (Warden/Husk/Pyre) but no endgame.
-- Enemy separation is O(n²) — fine at current counts, re-check if waves grow.
+- Enemy separation is O(n²), now bounded by the `MAX_ENEMIES` (30) field
+  cap, which queued spawns as well as boss summons respect.
 - Permission rules in `opencode.json` restrict OpenCode, but are not OS
   isolation; `--auto` approves all non-denied asks. See `AGENTS.md`.
 
@@ -250,3 +256,10 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 8. Minor audit observations from iteration 34 are now resolved: the
    boss-summon cap overshoot at 29 enemies was fixed in iteration 35,
    and `facing` not following dash direction was fixed in iteration 36.
+9. Audit observation from iteration 38, left for later to keep that
+   iteration to the spawn cap: the `doPulse()` and dash-strike loops
+   keep damaging later enemies after a bloom killed by the same pulse/
+   dash explodes lethally on the player (probe: far shade took
+   explosion + pulse damage, 99 → 93). Debatable as simultaneous-action
+   semantics rather than a clear defect, unlike the death-step guards
+   on the phases that follow.

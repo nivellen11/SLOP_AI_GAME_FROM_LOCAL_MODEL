@@ -1597,3 +1597,49 @@ Append-only history. Newest entries at the bottom.
   The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 38 — Queued spawns respect the MAX_ENEMIES field cap — 2026-12-30
+- **Selected improvement:** Queued wave spawns now wait at
+  `MAX_ENEMIES` (30) like boss summons do, instead of flooding the
+  field past the cap.
+- **Reason:** Baseline was green (85/85) with no recorded known bugs.
+  A probe confirmed `MAX_ENEMIES` was enforced only for boss summons:
+  a non-killing (invulnerable) player on wave 20 accumulated all 52
+  queued spawns, growing the O(n²) separation pass with an unreadable
+  enemy blob, despite the constant being documented as a hard field
+  cap. Other probe hypotheses were left alone: darts are present on
+  every checked boss wave (10/15/20/25/30/35/40), and the
+  `doPulse()`/dash-strike loops continuing after a lethal bloom
+  explosion was recorded in PROGRESS.md as a debatable
+  simultaneous-action observation, not fixed here.
+- **Changes implemented:**
+  - `src/game/game.js`: the spawning block decrements `spawnTimer` as
+    before but spawns only when `this.enemies.length < MAX_ENEMIES`
+    (dead enemies are already filtered by then). A blocked spawn keeps
+    its expired timer — the same retry rule as a cap-blocked boss
+    summon — and the timer resets only on an actual spawn, so the held
+    spawn lands on the first step with room, one per step, never a burst.
+  - `src/game/constants.js`: `MAX_ENEMIES` comment now states the cap
+    is enforced for queued spawns and boss summons alike.
+  - Two new tests in `tests/game.test.mjs` (85 → 87 total): at 30
+    enemies a queued spawn is not consumed, the timer stays expired,
+    and it lands (timer reset) once a slot frees; a 29-enemy control
+    still spawns on schedule.
+- **Files affected:** `src/game/game.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (85/85); the new cap test before the fix (fails: 31 instead of 30,
+  via a temporary stash of `game.js`) and after (2/2); temporary
+  probe re-run after (wave 20 idle-invulnerable: max 30, queue 22
+  waiting); full `npm run verify` after. No balance probe: spawn
+  interval, HP, speeds, grace, and behaviour below the cap are
+  unchanged — waves only take longer when the field is full.
+- **Verification results:** Pass, 87/87. No browser is available, so
+  no visual verification was performed or claimed. The temporary
+  probe scripts were deleted before commit.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
