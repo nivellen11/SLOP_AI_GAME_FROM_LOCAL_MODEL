@@ -3625,3 +3625,50 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 80 - Numpad Enter starts a run - 2026-12-30
+- **Selected improvement:** `frame()` in `src/main.js` now also accepts
+  `NumpadEnter` for starting a run from the menu/game-over screen,
+  alongside top-row `Enter`.
+- **Reason:** Baseline was green (144/144) with no recorded known bugs.
+  Auditing the keyboard paths found the same `e.code` gap iteration 77
+  fixed for boon keys: `wasPressed('Enter')` only, so `NumpadEnter`
+  silently did nothing on the menu/game-over screen and numpad users
+  had to reach for the top row (or the mouse). A headless probe of other
+  un-audited hypotheses (dashTime lingering negative after a dash,
+  full-charge ember pickup, pulse inclusive boundary, direct-API
+  `doPulse()` while paused, cap-blocked boss summon timer, dart
+  wind-up timing, triple-coincident separation) confirmed no
+  player-visible defect, so this input gap was the one fixable issue.
+  No simulation, tuning, or balance behaviour changed. Note: the loop
+  prompt said "iteration 78", but the changelog/git history was already
+  at iteration 79, so this entry continues the sequence as 80.
+- **Changes implemented:**
+  - `src/main.js`: the start check now uses
+    `input.wasPressed('Enter', 'NumpadEnter')` with the existing
+    menu/game-over state guard; mid-run presses still do nothing.
+  - `index.html`: menu control hint notes Enter includes numpad.
+  - One new test in `tests/main.test.mjs` (144 -> 145 total) driving
+    the real `frame()` loop: `NumpadEnter` from the menu starts a
+    fresh run, `NumpadEnter` mid-run does not restart, and top-row
+    `Enter` still starts from game over. Docs updated (`PROGRESS.md`
+    implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `index.html`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (144/144); the new test before the fix (`node --test
+  tests/main.test.mjs`: 17 pass / 1 fail, state stayed `menu` after
+  `NumpadEnter`) and after (18/18); full `npm run verify` after. No
+  balance probe: the simulation is untouched, only start-key handling.
+  The temporary probe script was deleted before commit.
+- **Verification results:** Pass, 145/145 (syntax check + full suite
+  incl. the 180-second headless smoke test). Presentation-only input
+  handling in `main.js`; the simulation is untouched. No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

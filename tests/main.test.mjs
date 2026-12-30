@@ -509,3 +509,31 @@ test('a new wave banner cancels the previous banner hide timer', () => {
     globalThis.clearTimeout = realClearTimeout;
   }
 });
+
+test('numpad Enter starts a run like top-row Enter, and neither restarts mid-run', () => {
+  // Same e.code gap as the numpad boon keys (iteration 77): frame()
+  // matched only 'Enter', so NumpadEnter on the menu/game-over screen
+  // silently did nothing and numpad users had to reach for the top row.
+  const keydown = (code) => windowHandlers.keydown({ code, preventDefault() {} });
+  const keyup = (code) => windowHandlers.keyup({ code });
+
+  game.state = 'menu';
+  keydown('NumpadEnter'); keyup('NumpadEnter');
+  drive(1);
+  assert.equal(game.state, 'playing', 'NumpadEnter starts a run from the menu');
+  assert.equal(game.wave, 1, 'NumpadEnter started a fresh run');
+
+  // Control: Enter mid-run must not restart the run.
+  const waveMidRun = game.wave;
+  keydown('NumpadEnter'); keyup('NumpadEnter');
+  drive(1);
+  assert.equal(game.state, 'playing', 'NumpadEnter mid-run does not leave play');
+  assert.equal(game.wave, waveMidRun, 'NumpadEnter mid-run does not restart');
+
+  // Top-row Enter still works, from the game-over state.
+  game.state = 'gameover';
+  keydown('Enter'); keyup('Enter');
+  drive(1);
+  assert.equal(game.state, 'playing', 'top-row Enter still starts a run');
+  assert.equal(game.wave, 1, 'top-row Enter started a fresh run');
+});

@@ -205,7 +205,10 @@ export function frame(now) {
     audio.unlock();
     togglePause();
   }
-  if (input.wasPressed('Enter') && (game.state === 'menu' || game.state === 'gameover')) startGame();
+  // e.code distinguishes the numpad Enter from the top row, so both must
+  // be matched — the Enter-only check left NumpadEnter silently doing
+  // nothing on the menu/game-over screen (same gap as numpad boon keys).
+  if (input.wasPressed('Enter', 'NumpadEnter') && (game.state === 'menu' || game.state === 'gameover')) startGame();
   if (game.state === 'boon') {
     // e.code distinguishes the top row from the numpad (Digit1 vs
     // Numpad1), so both must be matched — the top-row-only check left
