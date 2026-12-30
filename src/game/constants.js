@@ -751,6 +751,26 @@ export const OCTRING_DAMAGE = 2;
 export const OCTRING_KNOCKBACK = 24;
 export const OCTRING_FLASH_DURATION = 0.22; // render.js octring flash value
 
+// Ember Decagon: a thin decagonal annulus — an enemy is hit when its
+// decagon distance (the max projection on five axes 36 degrees apart)
+// falls between DECAGON_INNER and the derived DECAGON_OUTER. Like
+// Ember Octring's outer edge this cuts both diagonal corners a Square
+// covers, but unlike Octring's four strips the extra 36-degree axes
+// keep near-diagonal points (e.g. (110,110)) inside the ring. It
+// spares the inner band the pulse already covers and fires only when
+// at least DECAGON_MIN living enemies crowd the ring. Not pulse-family:
+// hits acolyte-shielded enemies like Flare and Spark. No RNG draw.
+// Evolution: Sundecagon (DECAGON_OUTER_PER_STACK pre-wired).
+export const DECAGON_COST = 7;
+export const DECAGON_COOLDOWN = 4.5;
+export const DECAGON_INNER = 140;
+export const DECAGON_OUTER = 190;
+export const DECAGON_OUTER_PER_STACK = 15; // Sundecagon: +decagon outer range per stack
+export const DECAGON_MIN = 2;
+export const DECAGON_DAMAGE = 2;
+export const DECAGON_KNOCKBACK = 24;
+export const DECAGON_FLASH_DURATION = 0.22; // render.js decagon flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

@@ -8760,3 +8760,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunoctring"` (1/1) and Hearth-pattern `tests/main.test.mjs`, then `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (314/314), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 436/436, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 212 - Ember Decagon auto-attack - 2026-12-30 21:56
+- **Selected improvement:** Ember Decagon, a new auto-attack: a thin decagonal annulus - decagon distance (max projection on five axes 36 degrees apart) between `DECAGON_INNER` (140) and the derived `DECAGON_OUTER` (190, body-touching outer edge) - dispatched last after Octring between pulses. `DECAGON_DAMAGE` 2, knockback 24, cost 7, 4.5 s `decagonCd`, fires only with at least `DECAGON_MIN` (2) living enemies in the ring. `DECAGON_OUTER_PER_STACK` (15px) and `derivedStats().decagonOuter` are pre-wired for a Sundecagon evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; the Decagon's five-strip metric with Shell/Frame/Hexring/Octring's inner cutoff is a geometry none of them has (both diagonal corners cut off, near-diagonal points kept), on the Octring precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DECAGON_*` tuning constants.
+  - `src/game/game.js`: `decagonCd`/`decagonFlash` state, `derivedStats().decagonOuter`, `doEmberDecagon()` with pulse-cooldown/no-earlier-attack dispatch last (the Octring result is now captured as `octringed` so Decagon never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two decagon-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `decagon` cue; `src/main.js` + `index.html`: Decagon HUD chip mirroring the gate.
+  - Tests: two Ember Decagon cases (dec-annulus hits vs inner/diagonal-corner/out-of-range sparing, including the (110,110) near-diagonal hit Octring spares, and all gate waits). Seven pre-existing setups (four ring tests and the Envelop-waits, Sunpincer and Sunbroadside setups) now also hold `decagonCd = 99` - Decagon legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/game.test.mjs` (267/267), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 438/438, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Decagon balance is unprobed by human playtest; Sundecagon evolution not yet implemented (pre-wired only).
