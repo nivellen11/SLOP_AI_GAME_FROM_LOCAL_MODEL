@@ -1504,3 +1504,46 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 36 — Lantern follows dash direction — 2026-12-30
+- **Selected improvement:** `doDash()` now updates `facing` from the
+  resolved dash direction, so the lantern is drawn on the dash side.
+- **Reason:** Baseline was green (81/81) with no recorded known bugs.
+  The one remaining probe-confirmed observation from the iteration-34
+  audit (the other, the boss-summon cap overshoot, was fixed in
+  iteration 35) was that `facing` was only updated on the walk branch:
+  a west dash kept the lantern east for the whole dash, so the player's
+  one directional visual contradicted the motion the player had just
+  commanded. Small, pure, and headless-testable — preferred over
+  another balance probe, whose single-knob variants have repeatedly
+  come back noise.
+- **Changes implemented:**
+  - `src/game/game.js`: after `doDash()` resolves `dashDx/dashDy`
+    (explicit input or the `lastDx/lastDy` stationary fallback), a
+    non-zero `dashDx` sets `facing` to its sign, exactly as walking
+    does; a vertical dash keeps the last horizontal facing. No tuning
+    numbers, speeds, durations, or cadences changed, and `update()`'s
+    dash branch is untouched — the facing change happens at dash start.
+  - Two new tests (81 → 83 total): a game test pinning west-dash
+    facing immediately and after the dash, vertical-dash facing
+    retention, and stationary-dash facing via the fallback; and a
+    render test driving a real west dash through `Game.update()` and
+    asserting the lantern arc is drawn at `player.x - 18`. Both failed
+    before the fix and pass after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (81/81); the two new tests before the fix (2 fail) and after
+  (`node --test tests/game.test.mjs tests/render.test.mjs`, 73/73);
+  full `npm run verify` after (syntax check for 15 files + 83 tests
+  incl. the 180-second headless smoke test). No balance probe: only
+  which side the lantern is drawn on changed, not any stat or motion.
+- **Verification results:** Pass, 83/83. No browser is available, so
+  the lantern's side was not visually inspected in a real browser; the
+  position it is drawn at is pinned headlessly through the real
+  `doDash()`/`Renderer.draw()` path. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

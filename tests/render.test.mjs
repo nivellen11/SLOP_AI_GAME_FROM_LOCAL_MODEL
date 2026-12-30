@@ -94,6 +94,20 @@ test('dart faces its locked burst direction, not the player, during a burst', ()
   assert.ok(eyes.every((a) => a.x < 300), `eyes face the burst direction west, got ${JSON.stringify(eyes)}`);
 });
 
+test('lantern is drawn on the dash side while dashing west', () => {
+  // Regression pin: facing only changed on the walk branch, so the
+  // lantern (drawn at p.x + facing * 18) stayed east during a west dash.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.update(1 / 60, { dx: -1, dash: true }); // dash west
+  renderer.draw(g);
+  const lantern = mainCtx.arcs.find((a) => a.r === 7);
+  assert.ok(lantern, 'lantern arc drawn');
+  assert.equal(lantern.x, g.player.x - 18, `lantern west of player, got x=${lantern.x} vs player x=${g.player.x}`);
+  assert.equal(lantern.y, g.player.y - 10);
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

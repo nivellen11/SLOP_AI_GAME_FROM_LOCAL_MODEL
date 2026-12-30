@@ -314,6 +314,10 @@ export class Game {
       p.dashDx = p.lastDx;
       p.dashDy = p.lastDy;
     }
+    // The lantern is drawn on the facing side, so a dash turns the
+    // player: horizontal dash direction sets facing, as walking does.
+    // A vertical dash (dashDx 0) keeps the last horizontal facing.
+    if (p.dashDx !== 0) p.facing = p.dashDx > 0 ? 1 : -1;
     p.dashTime = DASH_TIME;
     p.dashCd = this.derivedStats().dashCd;
     p.dashId += 1; // each dash may strike a given enemy at most once

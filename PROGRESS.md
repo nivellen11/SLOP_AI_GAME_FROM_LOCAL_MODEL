@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 81 automated tests (66 game + 6 input-queue + 5 render + 4 main/overlay
+- 83 automated tests (67 game + 6 input-queue + 6 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -29,6 +29,9 @@ score and settings.
 - A stationary dash continues in the last walking direction (initially
   east, matching `facing`), not the previous dash's direction — a first
   Shift press used to dash south from the seeded `dashDy: 1`.
+- `doDash()` updates `facing` from the resolved dash direction (horizontal
+  only, as walking does), so the lantern is drawn on the dash side instead
+  of staying on the previous walk side for the dash duration.
 - Movement input is normalised for any non-zero vector, not just
   diagonals: a fractional input such as `{ dx: 0.5 }` walks at full
   speed and records a unit `lastDx/lastDy`, so the next stationary dash
@@ -183,7 +186,9 @@ last walking direction (fixed in iteration 18), and the HUD said
 iteration 19), and separation/ember effects still ran on the death
 step after the enemy-loop break (fixed in iteration 28), and a
 contact blocked by invulnerability or a dash consumed `touchCd`,
-delaying the next hit past the shield's expiry (fixed in iteration 31).
+delaying the next hit past the shield's expiry (fixed in iteration 31),
+  and `facing` did not follow dash direction, so a west dash kept the
+  lantern east for the dash duration (fixed in iteration 36).
 
 ## Known limitations
 - No browser automation/screenshot verification yet (no Chromium/Playwright
@@ -237,9 +242,6 @@ delaying the next hit past the shield's expiry (fixed in iteration 31).
    instead of 10) but pulse AoE still clears ring summons, so the
    damaging bot's pulse + kiting remains the dominant strategy.
    Dash-strike damage (1) is also still unvalidated by human feel.
-8. Minor audit observation from iteration 34 (probe-confirmed, left
-   for a later iteration): `facing` — the lantern's side in
-   `render.js` — does not follow dash direction, so a west dash keeps
-   the lantern east for the dash duration. (The other observation from
-   that audit, the boss-summon cap overshoot at 29 enemies, was fixed
-   in iteration 35.)
+8. Minor audit observations from iteration 34 are now resolved: the
+   boss-summon cap overshoot at 29 enemies was fixed in iteration 35,
+   and `facing` not following dash direction was fixed in iteration 36.

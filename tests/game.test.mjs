@@ -549,6 +549,33 @@ test('stationary dash after a fractional walk goes at full dash speed', () => {
   assert.ok(Math.abs(g.player.y - y1) < 1e-9, 'did not drift');
 });
 
+test('dash updates facing from the dash direction, not the previous walk', () => {
+  // Regression pin: facing was only updated on the walk branch, so a
+  // west dash kept the lantern east (facing: 1) for the whole dash.
+  const g = new Game(4); g.startGame();
+  assert.equal(g.player.facing, 1, 'starts facing east');
+  assert.equal(g.doDash(-1, 0), true);
+  assert.equal(g.player.facing, -1, 'west dash faces west immediately');
+  const x0 = g.player.x;
+  step(g, 12, {});
+  assert.ok(g.player.x < x0 - 40, 'dashed west');
+  assert.equal(g.player.facing, -1, 'facing stays west after the dash');
+  // A vertical dash leaves facing unchanged, mirroring the walk rule.
+  g.player.dashCd = 0;
+  assert.equal(g.doDash(0, -1), true);
+  assert.equal(g.player.facing, -1, 'north dash keeps the last horizontal facing');
+  step(g, 12, {}); // let the dash finish before the next one
+  // A stationary dash follows lastDx/lastDy, and facing follows it too.
+  g.player.dashCd = 0;
+  step(g, 6, { dx: -1 }); // walk west (lastDx: -1)
+  assert.equal(g.doDash(1, 0), true); // explicit east dash
+  step(g, 12, {}); // let the dash finish before the next one
+  g.player.dashCd = 0;
+  g.update(1 / 60, { dash: true }); // stationary: back west
+  assert.equal(g.player.dashDx, -1);
+  assert.equal(g.player.facing, -1, 'stationary dash faces the fallback direction');
+});
+
 test('dash strikes enemies it passes through, once per dash', () => {
   const g = new Game(4); g.startGame();
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
