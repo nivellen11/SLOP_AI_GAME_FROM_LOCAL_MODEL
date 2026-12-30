@@ -1835,3 +1835,54 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 43 - Boss summon-warning ring - 2026-12-30
+- **Selected improvement:** Bosses now draw a pulsing red warning ring
+  when their `summonTimer` is within `BOSS_SUMMON_WARNING` (0.5 s) of
+  expiring, so an incoming summon pair is visible before it appears on
+  the 60px ring around the boss.
+- **Reason:** Baseline was green (94/94) with no recorded known bugs.
+  A probe audit found the invariant fuzz clean (12 seeds × 300 s) and
+  confirmed the remaining open observation (PROGRESS.md opportunity 9,
+  `doPulse()`/dash loops completing hits after a lethal bloom
+  explosion) is the simultaneous-action semantics already decided in
+  iterations 39-42, not a new defect. The one feedback gap left in the
+  boss cycle was that summons — a pressure mechanic the player is
+  meant to react to — arrived with only the summons' 0.35 s spawnGrace
+  as notice, unlike the dart wind-up telegraph (iteration 23) and the
+  bloom/brazier radius rings (iterations 40/42). A render-only warning
+  on the existing per-boss timer closes it without touching balance.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BOSS_SUMMON_WARNING` (0.5), documented
+    as render-only.
+  - `src/render.js`: `drawEnemy()` strokes a pulsing red ring at
+    `e.radius + 6 + 3·sin(time·12)` around any `ENEMY_TYPES[...].boss`
+    enemy with a numeric `summonTimer <= BOSS_SUMMON_WARNING` (an
+    expired, cap-blocked summon keeps warning until it lands; enemies
+    without a timer draw nothing, as before).
+  - One new test in `tests/render.test.mjs` (94 → 95 total) pinning
+    the ring at the warning boundary and inside the window, its
+    absence at 3 s, and a non-boss control with a low timer. Verified
+    to fail before the change (the constant did not exist) and pass
+    after. Docs updated (`PROGRESS.md`, `GAME_DESIGN.md`).
+- **Files affected:** `src/game/constants.js`, `src/render.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `GAME_DESIGN.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (94/94); temporary invariant-fuzz and lethal-explosion probes in the
+  workspace, deleted before commit (see Reason); the new render test
+  before the fix (fails) and after (`node --test
+  tests/render.test.mjs`, 9/9); full `npm run verify` after.
+- **Verification results:** Pass, 95/95. No browser is available, so
+  the ring was not visually inspected in a real browser; the radius,
+  window, and boss-only condition it is drawn under are pinned
+  headlessly. No visual quality is claimed. No balance probe: the
+  simulation is untouched, only a warning ring is drawn from the
+  existing `summonTimer`.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

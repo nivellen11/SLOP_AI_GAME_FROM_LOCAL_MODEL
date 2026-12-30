@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BRAZIER_RADIUS, PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_RADIUS, ENEMY_TYPES, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 const ENEMY_COLORS = {
@@ -134,6 +134,19 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.radius + 5 + 2 * Math.sin(this.time * 12), 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255, 207, 107, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (ENEMY_TYPES[e.type]?.boss && typeof e.summonTimer === 'number'
+        && e.summonTimer <= BOSS_SUMMON_WARNING) {
+      // Summon-warning telegraph: a pulsing ring warns a summon pair is
+      // about to appear on the ring around the boss, so the player can
+      // step away or pulse instead of meeting the summons at point-blank
+      // range. Render-only: game.js still expires summonTimer on its own
+      // schedule (a cap-blocked summon keeps warning until it lands).
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 6 + 3 * Math.sin(this.time * 12), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 90, 106, 0.9)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }

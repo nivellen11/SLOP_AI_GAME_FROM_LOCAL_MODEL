@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 94 automated tests (76 game + 6 input-queue + 8 render + 4 main/overlay
+- 95 automated tests (76 game + 6 input-queue + 9 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -148,6 +148,11 @@ score and settings.
   pulse/dash strike this step (filtered only after the enemy loop) or by
   Thorn Glow earlier in the loop, so a boss at a full field summoned
   nothing for a step even though kills had just freed living slots.
+- Bosses draw a pulsing red warning ring when their `summonTimer` is
+  within `BOSS_SUMMON_WARNING` (0.5 s) of expiring, so an incoming
+  summon pair is visible before it appears on the 60px ring — like the
+  dart wind-up telegraph, but render-only: the simulation's summon
+  schedule is unchanged (a cap-blocked summon keeps warning).
 - Queued spawns respect `MAX_ENEMIES` (30) like boss summons do: at the
   cap the queued spawn waits with its timer kept expired (reset only on
   an actual spawn) instead of flooding the field past the cap — a

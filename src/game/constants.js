@@ -96,6 +96,12 @@ export const BOSS_SUMMON_MIN_PLAYER_DIST = 80;
 // multiple of 240, and made the next boss wait up to 4 s for the same
 // first summon.
 export const BOSS_SUMMON_INTERVAL = 4;
+// Render-only telegraph: render.js pulses a ring around a boss when its
+// summonTimer is within this many seconds of expiring, so an incoming
+// summon pair is visible before it appears on the 60px ring (like the
+// dart wind-up ring). The simulation is unchanged: the timer still
+// expires on its own schedule, and a cap-blocked summon keeps warning.
+export const BOSS_SUMMON_WARNING = 0.5;
 // Hard cap on enemies on the field, enforced for queued wave spawns and
 // for boss summons alike. Boss summons fill only the slots actually free,
 // so a summon at 29 enemies adds one, not a pair to 31; queued spawns wait

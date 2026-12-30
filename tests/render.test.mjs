@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer } from '../src/render.js';
 import { Game } from '../src/game/game.js';
+import { BOSS_SUMMON_WARNING } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -148,6 +149,46 @@ test('braziers draw a refuel ring at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
   mainCtx.arcs.length = 0;
   renderer.draw(g);
   assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 86), 'shade draws no refuel ring');
+});
+
+test('boss draws a summon-warning ring only in the last BOSS_SUMMON_WARNING seconds', () => {
+  // Boss summons are danger with no telegraph of their own: a pair
+  // appeared on the 60px ring with only spawnGrace as notice. The ring
+  // around a boss whose summonTimer is inside the warning window makes
+  // the incoming summon readable, like the dart wind-up ring.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const makeBoss = (summonTimer) => ({
+    type: 'warden', x: 300, y: 300, radius: 30, hp: 60, maxHp: 60,
+    speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    summonTimer,
+  });
+  const warningArcs = () => mainCtx.arcs.filter(
+    (a) => a.x === 300 && a.y === 300 && a.r > 30 && a.r <= 39,
+  );
+  g.enemies = [makeBoss(BOSS_SUMMON_WARNING)];
+  renderer.draw(g);
+  assert.ok(warningArcs().length >= 1,
+    `warning ring at the warning boundary, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+  g.enemies = [makeBoss(BOSS_SUMMON_WARNING / 2)];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.ok(warningArcs().length >= 1, 'warning ring inside the window');
+  g.enemies = [makeBoss(3)];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.deepEqual(warningArcs(), [], 'no warning ring outside the window');
+  // Control: a non-boss with a low timer draws no warning ring.
+  g.enemies = [{
+    type: 'shade', x: 300, y: 300, radius: 13, hp: 3, maxHp: 3,
+    speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    summonTimer: 0.1,
+  }];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r > 13 && a.r <= 22),
+    'non-boss draws no summon-warning ring');
 });
 
 test('dart still faces the player during wind-up, before the burst locks', () => {
