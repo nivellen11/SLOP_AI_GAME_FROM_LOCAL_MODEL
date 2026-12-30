@@ -12,7 +12,7 @@ test('default save has no Ashes, no ranks, and version 1', () => {
   assert.equal(META_KEY, 'emberlight.meta.v1');
   assert.deepEqual(defaultMetaSave(), {
     version: META_VERSION, ashes: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunpolygon': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
     vows: { 'faster-dark': false, 'fragile-flame': false },
     runs: 0,
   });
@@ -53,7 +53,7 @@ test('corrupt saves fall back and ranks clamp to maxRank', () => {
   });
   assert.deepEqual(clean, {
     version: META_VERSION, ashes: 12, runs: 3,
-    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
+    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunpolygon': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
     vows: { 'faster-dark': false, 'fragile-flame': false },
   }, 'unknown ids dropped, ranks capped, counters floored');
 });
@@ -107,7 +107,7 @@ test('buyUpgrade deducts, raises rank, and rejects maxed, unknown and unaffordab
   const bought = buyUpgrade(rich, 'lantern-focus');
   assert.deepEqual(bought, {
     version: META_VERSION, ashes: 90, runs: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0, 'solar-crown': 0, 'glass-bloom': 0, 'comet-heart': 0, 'deep-coat': 0, 'sunpiercer': 0, 'sunburst': 0, 'counterflare': 0, 'sunlance': 0, 'sunshower': 0, 'suntether': 0, 'sunsnipe': 0, 'sunjavelin': 0, 'sunring': 0, 'suncross': 0, 'sunbackdraft': 0, 'sunflank': 0, 'sunarc': 0, 'sunx': 0, 'sunenvelop': 0, 'sunbreaker': 0, 'sunfarfall': 0, 'sunscour': 0, 'suntail': 0, 'sunwake': 0, 'sunpincer': 0, 'sundiamond': 0, 'sunsquare': 0, 'sunhex': 0, 'sunoctagon': 0, 'sunshell': 0, 'sunstar': 0, 'sunrhombus': 0, 'suncrescent': 0, 'suneclipse': 0, 'sundiagonal': 0, 'sunbroadside': 0, 'sunpolygon': 0, 'sunframe': 0, 'sunhexring': 0, 'sunoctring': 0, 'sundecagon': 0, 'sundodecagon': 0, 'suntetradecagon': 0, 'flicker-lantern': 0 },
     vows: { 'faster-dark': false, 'fragile-flame': false },
   }, 'buy deducts the rank-1 cost and raises only that upgrade');
   assert.equal(rich.ashes, 100, 'input save is untouched');
@@ -127,7 +127,7 @@ test('nextUnlock picks the cheapest unmaxed rank, or null when all maxed', () =>
   assert.deepEqual(nextUnlock({ upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 1 } }),
     { id: 'warm-braziers', name: 'Warm Braziers', rank: 2, cost: 25 },
     'cheapest remaining rank wins over a pricier later rank of another upgrade');
-  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99, 'glass-lantern': 99, 'ember-greed': 99, 'echo-pulse': 99, 'arc-web': 99, 'ember-trail': 99, 'solar-crown': 99, 'glass-bloom': 99, 'comet-heart': 99, 'deep-coat': 99, 'sunpiercer': 99, 'sunburst': 99, 'counterflare': 99, 'sunlance': 99, 'sunshower': 99, 'suntether': 99, 'sunsnipe': 99, 'sunjavelin': 99, 'sunring': 99, 'suncross': 99, 'sunbackdraft': 99, 'sunflank': 99, 'sunarc': 99, 'sunx': 99, 'sunenvelop': 99, 'sunbreaker': 99, 'sunfarfall': 99, 'sunscour': 99, 'suntail': 99, 'sunwake': 99, 'sunpincer': 99, 'sundiamond': 99, 'sunsquare': 99, 'sunhex': 99, 'sunoctagon': 99, 'sunshell': 99, 'sunstar': 99, 'sunrhombus': 99, 'suncrescent': 99, 'suneclipse': 99, 'sundiagonal': 99, 'sunbroadside': 99, 'sunframe': 99, 'sunhexring': 99, 'sunoctring': 99, 'sundecagon': 99, 'sundodecagon': 99, 'suntetradecagon': 99, 'flicker-lantern': 99 } }), null,
+  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99, 'glass-lantern': 99, 'ember-greed': 99, 'echo-pulse': 99, 'arc-web': 99, 'ember-trail': 99, 'solar-crown': 99, 'glass-bloom': 99, 'comet-heart': 99, 'deep-coat': 99, 'sunpiercer': 99, 'sunburst': 99, 'counterflare': 99, 'sunlance': 99, 'sunshower': 99, 'suntether': 99, 'sunsnipe': 99, 'sunjavelin': 99, 'sunring': 99, 'suncross': 99, 'sunbackdraft': 99, 'sunflank': 99, 'sunarc': 99, 'sunx': 99, 'sunenvelop': 99, 'sunbreaker': 99, 'sunfarfall': 99, 'sunscour': 99, 'suntail': 99, 'sunwake': 99, 'sunpincer': 99, 'sundiamond': 99, 'sunsquare': 99, 'sunhex': 99, 'sunoctagon': 99, 'sunshell': 99, 'sunstar': 99, 'sunrhombus': 99, 'suncrescent': 99, 'suneclipse': 99, 'sundiagonal': 99, 'sunbroadside': 99, 'sunpolygon': 99, 'sunframe': 99, 'sunhexring': 99, 'sunoctring': 99, 'sundecagon': 99, 'sundodecagon': 99, 'suntetradecagon': 99, 'flicker-lantern': 99 } }), null,
     'all maxed (ranks clamped) means no next unlock');
   assert.deepEqual(nextUnlock('corrupt'), nextUnlock(null), 'corrupt saves fall back like the other rules');
 });
@@ -194,12 +194,14 @@ test('Hearth boon unlocks are one-time buys that unlockedBoons() reports', () =>
   assert.deepEqual(unlockedBoons({ upgrades: { 'sunpincer': 1 } }), ['sunpincer']);
   assert.equal(nextUpgradeCost(null, 'sundiamond'), 30, 'Sundiamond unlock is a one-time 30-Ash buy');
   assert.deepEqual(unlockedBoons({ upgrades: { 'sundiamond': 1 } }), ['sundiamond']);
-  assert.equal(nextUpgradeCost(null, 'sunsquare'), 30, 'Sunsquare unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunsquare': 1 } }), ['sunsquare']);
-  assert.equal(nextUpgradeCost(null, 'sunhex'), 30, 'Sunhex unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunhex': 1 } }), ['sunhex']);
-  assert.equal(nextUpgradeCost(null, 'sunoctagon'), 30, 'Sunoctagon unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunoctagon': 1 } }), ['sunoctagon']);
+  // Q08: Sunsquare/Sunhex/Sunoctagon are retired; one Sunpolygon buy
+  // replaces them, and any legacy purchase still grants Sunpolygon.
+  assert.equal(nextUpgradeCost(null, 'sunpolygon'), 30, 'Sunpolygon unlock is a one-time 30-Ash buy');
+  assert.deepEqual(unlockedBoons({ upgrades: { 'sunpolygon': 1 } }), ['sunpolygon']);
+  for (const legacy of ['sunsquare', 'sunhex', 'sunoctagon']) {
+    assert.equal(nextUpgradeCost(null, legacy), null, `${legacy} is no longer buyable`);
+    assert.deepEqual(unlockedBoons({ upgrades: { [legacy]: 1 } }), ['sunpolygon'], `${legacy} purchase maps to Sunpolygon`);
+  }
   assert.equal(nextUpgradeCost(null, 'sunshell'), 30, 'Sunshell unlock is a one-time 30-Ash buy');
   assert.deepEqual(unlockedBoons({ upgrades: { 'sunshell': 1 } }), ['sunshell']);
   assert.equal(nextUpgradeCost(null, 'sunstar'), 30, 'Sunstar unlock is a one-time 30-Ash buy');
@@ -214,18 +216,18 @@ test('Hearth boon unlocks are one-time buys that unlockedBoons() reports', () =>
   assert.deepEqual(unlockedBoons({ upgrades: { 'sundiagonal': 1 } }), ['sundiagonal']);
   assert.equal(nextUpgradeCost(null, 'sunbroadside'), 30, 'Sunbroadside unlock is a one-time 30-Ash buy');
   assert.deepEqual(unlockedBoons({ upgrades: { 'sunbroadside': 1 } }), ['sunbroadside']);
-  assert.equal(nextUpgradeCost(null, 'sunframe'), 30, 'Sunframe unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunframe': 1 } }), ['sunframe']);
-  assert.equal(nextUpgradeCost(null, 'sunhexring'), 30, 'Sunhexring unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunhexring': 1 } }), ['sunhexring']);
-  assert.equal(nextUpgradeCost(null, 'sunoctring'), 30, 'Sunoctring unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sunoctring': 1 } }), ['sunoctring']);
-  assert.equal(nextUpgradeCost(null, 'sundecagon'), 30, 'Sundecagon unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sundecagon': 1 } }), ['sundecagon']);
-  assert.equal(nextUpgradeCost(null, 'sundodecagon'), 30, 'Sundodecagon unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'sundodecagon': 1 } }), ['sundodecagon']);
-  assert.equal(nextUpgradeCost(null, 'suntetradecagon'), 30, 'Suntetradecagon unlock is a one-time 30-Ash buy');
-  assert.deepEqual(unlockedBoons({ upgrades: { 'suntetradecagon': 1 } }), ['suntetradecagon']);
+  // Q08: the six thin-annulus evolutions likewise map to Sunpolygon.
+  for (const legacy of ['sunframe', 'sunhexring', 'sunoctring', 'sundecagon', 'sundodecagon', 'suntetradecagon']) {
+    assert.equal(nextUpgradeCost(null, legacy), null, `${legacy} is no longer buyable`);
+    assert.deepEqual(unlockedBoons({ upgrades: { [legacy]: 1 } }), ['sunpolygon'], `${legacy} purchase maps to Sunpolygon`);
+  }
+  // Several legacy purchases (plus the new one) still unlock once.
+  assert.deepEqual(unlockedBoons({ upgrades: { 'sunframe': 1, 'sundecagon': 1, 'sunpolygon': 1 } }), ['sunpolygon'],
+    'legacy + new purchases dedupe to one Sunpolygon unlock');
+  // Old saves keep legacy ranks through sanitize (clamped to 1) and
+  // unrelated unlocks are unchanged.
+  assert.equal(sanitizeMetaSave({ upgrades: { 'sunframe': 99, 'sunsquare': 1 } }).upgrades.sunframe, 1);
+  assert.deepEqual(unlockedBoons({ upgrades: { 'sunframe': 1, 'glass-lantern': 1 } }), ['glass-lantern', 'sunpolygon']);
   assert.deepEqual(unlockedBoons({ upgrades: { 'echo-pulse': 1 } }), ['echo-pulse']);
   assert.deepEqual(unlockedBoons({ upgrades: { 'arc-web': 1 } }), ['arc-web']);
   assert.deepEqual(unlockedBoons({ upgrades: { 'ember-trail': 1 } }), ['ember-trail']);

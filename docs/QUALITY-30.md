@@ -71,7 +71,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q07 **Collapse duplicate triggers.** Give redundant polygon rings one
   active family slot and one cooldown. Keep old IDs readable. Compare charge
   and survival against Q04 and test that aliases cannot fire twice.
-- [ ] Q08 **Clean the draft.** Consolidate obsolete ring offers into one
+- [x] Q08 **Clean the draft.** Consolidate obsolete ring offers into one
   meaningful choice. Map legacy stacks, descriptions and effects consistently.
   Test old data, no duplicate choices and unchanged unrelated unlocks.
 

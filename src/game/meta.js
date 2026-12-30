@@ -12,7 +12,7 @@
 // nothing.
 import {
   ASHES_PER_BOSS_BANISH, ASHES_PER_ELITE_BANISH, ASHES_PER_KILL,
-  ASHES_PER_THIEF_BANISH,
+  ASHES_PER_THIEF_BANISH, LEGACY_POLYGON_UNLOCKS,
   ASHES_PER_WAVE_CLEARED, EMBER_GREED_SCORE_PER_ASH, META_UPGRADES,
   TRIAL_VOWS,
 } from './constants.js';
@@ -32,7 +32,9 @@ export function defaultMetaSave() {
   return {
     version: META_VERSION,
     ashes: 0,
-    upgrades: Object.fromEntries(META_UPGRADES.map(({ id }) => [id, 0])),
+    // Q08: retired polygon unlock ids keep a slot at 0 so old saves
+    // round-trip unchanged through sanitizeMetaSave().
+    upgrades: Object.fromEntries([...META_UPGRADES.map(({ id }) => [id, 0]), ...LEGACY_POLYGON_UNLOCKS.map((id) => [id, 0])]),
     vows: Object.fromEntries(TRIAL_VOWS.map(({ id }) => [id, false])),
     runs: 0,
   };
@@ -49,6 +51,9 @@ export function sanitizeMetaSave(save) {
   for (const def of META_UPGRADES) {
     upgrades[def.id] = Math.min(def.maxRank, cleanCount(save.upgrades?.[def.id]));
   }
+  // Q08: preserve retired polygon unlock ranks (one-time buys, maxRank 1)
+  // instead of dropping them as unknown ids.
+  for (const id of LEGACY_POLYGON_UNLOCKS) upgrades[id] = Math.min(1, cleanCount(save.upgrades?.[id]));
   return {
     version: META_VERSION,
     ashes: cleanCount(save.ashes),
@@ -181,7 +186,12 @@ export function toggleVow(save, id) {
 // or corrupt save unlocks nothing, so rollBoons() sees today's pool.
 export function unlockedBoons(save) {
   const { upgrades } = sanitizeMetaSave(save);
-  return META_UPGRADES.filter((def) => def.boon && (upgrades[def.id] ?? 0) >= 1).map((def) => def.boon);
+  // Q08: buying any retired per-shape polygon unlock once grants the
+  // consolidated `sunpolygon` boon (once, at its META_UPGRADES slot);
+  // a fresh or corrupt save unlocks nothing.
+  const legacyPolygon = LEGACY_POLYGON_UNLOCKS.some((id) => (upgrades[id] ?? 0) >= 1);
+  return META_UPGRADES.filter((def) => def.boon
+    && ((upgrades[def.id] ?? 0) >= 1 || (def.boon === 'sunpolygon' && legacyPolygon))).map((def) => def.boon);
 }
 
 // Lantern ids unlocked by Hearth purchases (roadmap L-019): a

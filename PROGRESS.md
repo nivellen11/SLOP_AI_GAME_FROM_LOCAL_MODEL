@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q08 done (2026-12-31): the nine per-shape polygon evolution offers
+(Sunsquare/Sunhex/Sunoctagon and the six Frame→Tetradecagon thin-annulus
+evolutions) are one draft offer — `sunpolygon` (Epic, unlock
+`sunpolygon`), growing every polygon ring/band outer edge by its
+existing per-stack amount (bands 20px, thin annuli 15px). Legacy stacks
+still count alongside `sunpolygon` in `derivedStats()` (via `poly()`),
+`boonById()` resolves legacy ids to Sunpolygon, pause detail folds
+legacy stacks into one entry, and old saves keep legacy unlock ranks
+(`LEGACY_POLYGON_UNLOCKS`) mapping any one to the `sunpolygon` unlock;
+unrelated unlocks unchanged. `attack-redundancy` seeds 1–20 × 180 s
+identical before/after (default no-unlock pool; zero-stack stats
+unchanged): ring 572 fires / 1,233 hits / 4,004 charge, deaths 7,
+median kills 127, wave 6, low-charge 53.6 s. Next: Q09.
 Q07 done (2026-12-31): the ten polygon rings now share one family slot
 and one cooldown — `player.polygonRingCd` (`POLYGON_RING_COOLDOWN` 4.5 s,
 decayed with the other cooldowns) gates every `firePolygonRing` shape,

@@ -6,13 +6,17 @@ import {
   SQUARE_AXES, HEX_AXES, OCTAGON_AXES,
 } from '../src/game/game.js';
 import {
-  SQUARE_COST, SQUARE_COOLDOWN, SQUARE_DAMAGE, SQUARE_FLASH_DURATION,
-  HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COST, FRAME_COOLDOWN, FRAME_DAMAGE, FRAME_FLASH_DURATION,
-  HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN,
-  TETRADECAGON_COOLDOWN,
+  SQUARE_COST, SQUARE_COOLDOWN, SQUARE_DAMAGE, SQUARE_FLASH_DURATION, SQUARE_RANGE, SQUARE_RANGE_PER_STACK,
+  HEX_COOLDOWN, OCTAGON_COOLDOWN, HEX_RANGE, HEX_RANGE_PER_STACK, OCTAGON_RANGE, OCTAGON_RANGE_PER_STACK,
+  FRAME_COST, FRAME_COOLDOWN, FRAME_DAMAGE, FRAME_FLASH_DURATION, FRAME_OUTER, FRAME_OUTER_PER_STACK,
+  HEXRING_COOLDOWN, HEXRING_OUTER, HEXRING_OUTER_PER_STACK, OCTRING_COOLDOWN, OCTRING_OUTER, OCTRING_OUTER_PER_STACK,
+  DECAGON_COOLDOWN, DECAGON_OUTER, DECAGON_OUTER_PER_STACK, DODECAGON_COOLDOWN, DODECAGON_OUTER, DODECAGON_OUTER_PER_STACK,
+  TETRADECAGON_COOLDOWN, TETRADECAGON_OUTER, TETRADECAGON_OUTER_PER_STACK,
   HEXADECAOGON_COST, HEXADECAOGON_COOLDOWN, HEXADECAOGON_DAMAGE, HEXADECAOGON_FLASH_DURATION,
-  POLYGON_RING_COOLDOWN,
+  HEXADECAOGON_OUTER, HEXADECAOGON_OUTER_PER_STACK, POLYGON_RING_COOLDOWN,
 } from '../src/game/constants.js';
+import { BOONS, boonById, groupHeldBoons, rollBoons } from '../src/game/boons.js';
+import { mulberry32 } from '../src/game/rng.js';
 
 const at = (x, y, radius = 10) => ({ x, y, radius });
 const origin = { x: 0, y: 0 };
@@ -124,4 +128,60 @@ test('Q05 inPolygonAnnulus: strict inner edge, inclusive body-touching outer edg
   assert.equal(inPolygonAnnulus(at(200, 0), origin, axes, 140, 190), true, 'outer + radius (190+10): hit');
   assert.equal(inPolygonAnnulus(at(201, 0), origin, axes, 140, 190), false);
   assert.equal(inPolygonAnnulus(at(200, 0, 9), origin, axes, 140, 190), false, 'smaller body: outer + 9 < 200');
+});
+
+const POLYGON_FIELDS = [
+  ['squareRange', SQUARE_RANGE, SQUARE_RANGE_PER_STACK, 'sunsquare'],
+  ['hexRange', HEX_RANGE, HEX_RANGE_PER_STACK, 'sunhex'],
+  ['octagonRange', OCTAGON_RANGE, OCTAGON_RANGE_PER_STACK, 'sunoctagon'],
+  ['frameOuter', FRAME_OUTER, FRAME_OUTER_PER_STACK, 'sunframe'],
+  ['hexringOuter', HEXRING_OUTER, HEXRING_OUTER_PER_STACK, 'sunhexring'],
+  ['octringOuter', OCTRING_OUTER, OCTRING_OUTER_PER_STACK, 'sunoctring'],
+  ['decagonOuter', DECAGON_OUTER, DECAGON_OUTER_PER_STACK, 'sundecagon'],
+  ['dodecagonOuter', DODECAGON_OUTER, DODECAGON_OUTER_PER_STACK, 'sundodecagon'],
+  ['tetradecagonOuter', TETRADECAGON_OUTER, TETRADECAGON_OUTER_PER_STACK, 'suntetradecagon'],
+  ['hexadecagonOuter', HEXADECAOGON_OUTER, HEXADECAOGON_OUTER_PER_STACK, 'sunhexadecagon'],
+];
+
+test('Q08 Sunpolygon grows every polygon ring/band; legacy stacks keep their exact effect', () => {
+  const g = new Game(31); g.startGame();
+  for (const [field, base] of POLYGON_FIELDS) assert.equal(g.derivedStats()[field], base, `${field} base`);
+  g.boonCounts.sunpolygon = 1;
+  for (const [field, base, perStack] of POLYGON_FIELDS) {
+    assert.equal(g.derivedStats()[field], base + perStack, `one Sunpolygon stack grows ${field} by its per-stack amount`);
+  }
+  // Legacy per-shape stacks still count, and add to Sunpolygon stacks.
+  g.boonCounts.sunpolygon = 0; g.boonCounts.sunframe = 2;
+  assert.equal(g.derivedStats().frameOuter, FRAME_OUTER + 2 * FRAME_OUTER_PER_STACK, 'legacy Sunframe stacks preserved');
+  assert.equal(g.derivedStats().hexringOuter, HEXRING_OUTER, 'other shapes untouched by a legacy stack');
+  g.boonCounts.sunpolygon = 1;
+  assert.equal(g.derivedStats().frameOuter, FRAME_OUTER + 3 * FRAME_OUTER_PER_STACK, 'legacy + Sunpolygon stacks add');
+});
+
+test('Q08 draft offers only sunpolygon for polygons, once, with no legacy duplicates', () => {
+  const legacy = POLYGON_FIELDS.map(([, , , id]) => id).filter((id) => id !== 'sunhexadecagon');
+  assert.ok(!BOONS.some((b) => legacy.includes(b.id)), 'retired per-shape boons are not in BOONS');
+  assert.equal(BOONS.filter((b) => b.id === 'sunpolygon').length, 1, 'exactly one Sunpolygon offer');
+  assert.equal(boonById('sunframe').id, 'sunpolygon', 'legacy id resolves to Sunpolygon');
+  assert.equal(boonById('sunhexadecagon'), null, 'phantom hexadecagon boon never existed');
+  const allUnlocks = BOONS.filter((b) => b.unlock).map((b) => b.unlock);
+  let sawSunpolygon = false;
+  for (let seed = 0; seed < 200; seed++) {
+    const rolled = rollBoons(mulberry32(seed), 3, allUnlocks, 5);
+    assert.equal(new Set(rolled).size, rolled.length, `no duplicate draft picks seed ${seed}`);
+    assert.ok(!rolled.some((id) => legacy.includes(id)), `no legacy polygon offer seed ${seed}: ${rolled}`);
+    sawSunpolygon ||= rolled.includes('sunpolygon');
+  }
+  assert.ok(sawSunpolygon, 'Sunpolygon actually rolls when unlocked');
+  for (let seed = 0; seed < 50; seed++) {
+    assert.ok(!rollBoons(mulberry32(seed), 3, allUnlocks.filter((u) => u !== 'sunpolygon')).includes('sunpolygon'),
+      'Sunpolygon stays locked without its unlock');
+  }
+});
+
+test('Q08 pause detail folds legacy polygon stacks into one Sunpolygon entry', () => {
+  const groups = groupHeldBoons({ sunframe: 1, sunhexring: 2, sunpolygon: 1, 'wide-lantern': 1 });
+  const evolutions = groups.find((g) => g.id === 'evolutions');
+  assert.deepEqual(evolutions.items, [{ boon: boonById('sunpolygon'), stacks: 4 }],
+    'legacy + new stacks show as one Sunpolygon entry');
 });

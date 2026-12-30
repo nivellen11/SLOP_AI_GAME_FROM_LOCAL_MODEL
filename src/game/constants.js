@@ -845,6 +845,15 @@ export const HEXADECAOGON_FLASH_DURATION = 0.22; // render.js hexadecagon flash 
 // into the firing shape's own field so old IDs remain inspectable.
 export const POLYGON_RING_COOLDOWN = 4.5;
 
+// Q08: the ten per-shape polygon evolution unlocks (Square/Hex/Octagon
+// bands and the Frame->Hexadecagon thin annuli) are retired from the
+// draft and the Hearth in favour of one `sunpolygon` offer. These ids
+// are no longer META_UPGRADES entries, but old saves keep their ranks:
+// sanitizeMetaSave() preserves them (maxRank 1) and unlockedBoons()
+// maps any one of them to the unified `sunpolygon` unlock, so buying
+// any legacy shape once still grants the consolidated boon.
+export const LEGACY_POLYGON_UNLOCKS = ['sunsquare', 'sunhex', 'sunoctagon', 'sunframe', 'sunhexring', 'sunoctring', 'sundecagon', 'sundodecagon', 'suntetradecagon'];
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
@@ -1258,9 +1267,9 @@ export const META_UPGRADES = [
   { id: 'sunwake', name: 'Sunwake', maxRank: 1, costs: [30], boon: 'sunwake', desc: 'Unlocks the Sunwake boon: Ember Wake sector widens per stack' },
   { id: 'sunpincer', name: 'Sunpincer', maxRank: 1, costs: [30], boon: 'sunpincer', desc: 'Unlocks the Sunpincer boon: Ember Pincer cones widen per stack' },
   { id: 'sundiamond', name: 'Sundiamond', maxRank: 1, costs: [30], boon: 'sundiamond', desc: 'Unlocks the Sundiamond boon: Ember Diamond band reaches further per stack' },
-  { id: 'sunsquare', name: 'Sunsquare', maxRank: 1, costs: [30], boon: 'sunsquare', desc: 'Unlocks the Sunsquare boon: Ember Square band reaches further per stack' },
-  { id: 'sunhex', name: 'Sunhex', maxRank: 1, costs: [30], boon: 'sunhex', desc: 'Unlocks the Sunhex boon: Ember Hex band reaches further per stack' },
-  { id: 'sunoctagon', name: 'Sunoctagon', maxRank: 1, costs: [30], boon: 'sunoctagon', desc: 'Unlocks the Sunoctagon boon: Ember Octagon band reaches further per stack' },
+  // Q08: one Sunpolygon unlock replaces the nine per-shape polygon
+  // evolution unlocks (see LEGACY_POLYGON_UNLOCKS above).
+  { id: 'sunpolygon', name: 'Sunpolygon', maxRank: 1, costs: [30], boon: 'sunpolygon', desc: 'Unlocks the Sunpolygon boon: every polygon ring and band reaches further per stack' },
   { id: 'sunshell', name: 'Sunshell', maxRank: 1, costs: [30], boon: 'sunshell', desc: 'Unlocks the Sunshell boon: Ember Shell outer edge reaches further per stack' },
   { id: 'sunstar', name: 'Sunstar', maxRank: 1, costs: [30], boon: 'sunstar', desc: 'Unlocks the Sunstar boon: Ember Star spokes widen per stack' },
   { id: 'sunrhombus', name: 'Sunrhombus', maxRank: 1, costs: [30], boon: 'sunrhombus', desc: 'Unlocks the Sunrhombus boon: Ember Rhombus outer edge reaches further per stack' },
@@ -1268,12 +1277,6 @@ export const META_UPGRADES = [
   { id: 'suneclipse', name: 'Suneclipse', maxRank: 1, costs: [30], boon: 'suneclipse', desc: 'Unlocks the Suneclipse boon: Ember Eclipse outer edge reaches further per stack' },
   { id: 'sundiagonal', name: 'Sundiagonal', maxRank: 1, costs: [30], boon: 'sundiagonal', desc: 'Unlocks the Sundiagonal boon: Ember Diagonal outer edge reaches further per stack' },
   { id: 'sunbroadside', name: 'Sunbroadside', maxRank: 1, costs: [30], boon: 'sunbroadside', desc: 'Unlocks the Sunbroadside boon: Ember Broadside outer edge reaches further per stack' },
-  { id: 'sunframe', name: 'Sunframe', maxRank: 1, costs: [30], boon: 'sunframe', desc: 'Unlocks the Sunframe boon: Ember Frame outer edge reaches further per stack' },
-  { id: 'sunhexring', name: 'Sunhexring', maxRank: 1, costs: [30], boon: 'sunhexring', desc: 'Unlocks the Sunhexring boon: Ember Hexring outer edge reaches further per stack' },
-  { id: 'sunoctring', name: 'Sunoctring', maxRank: 1, costs: [30], boon: 'sunoctring', desc: 'Unlocks the Sunoctring boon: Ember Octring outer edge reaches further per stack' },
-  { id: 'sundecagon', name: 'Sundecagon', maxRank: 1, costs: [30], boon: 'sundecagon', desc: 'Unlocks the Sundecagon boon: Ember Decagon outer edge reaches further per stack' },
-  { id: 'sundodecagon', name: 'Sundodecagon', maxRank: 1, costs: [30], boon: 'sundodecagon', desc: 'Unlocks the Sundodecagon boon: Ember Dodecagon outer edge reaches further per stack' },
-  { id: 'suntetradecagon', name: 'Suntetradecagon', maxRank: 1, costs: [30], boon: 'suntetradecagon', desc: 'Unlocks the Suntetradecagon boon: Ember Tetradecagon outer edge reaches further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

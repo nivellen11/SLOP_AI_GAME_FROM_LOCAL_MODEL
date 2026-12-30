@@ -1,4 +1,12 @@
-import { RARITY_WEIGHTS, EPIC_EVERY } from './constants.js';
+import { RARITY_WEIGHTS, EPIC_EVERY, LEGACY_POLYGON_UNLOCKS } from './constants.js';
+
+// Q08: the nine per-shape polygon evolutions (Square/Hex/Octagon bands
+// and Frame->Hexadecagon thin annuli) are one draft offer now —
+// `sunpolygon`, which grows every polygon ring/band outer edge by its
+// existing per-stack amount. Legacy ids stay readable: boonById()
+// resolves them to the Sunpolygon entry and groupHeldBoons() folds
+// their stacks into one entry, so old counts are never dropped.
+export const LEGACY_POLYGON_BOONS = new Set(LEGACY_POLYGON_UNLOCKS);
 
 // Boons are chosen 1-of-3 between waves. Stacking is allowed; each entry
 // describes how Game.applyBoon() changes derived player stats.
@@ -47,9 +55,9 @@ export const BOONS = [
   { id: 'sunwake',      icon: '◁', name: 'Sunwake',           desc: 'Ember Wake sector widens by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunwake' },
   { id: 'sunpincer',    icon: '◃', name: 'Sunpincer',         desc: 'Ember Pincer cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunpincer' },
   { id: 'sundiamond',   icon: '◇', name: 'Sundiamond',        desc: 'Ember Diamond band range grows by 20px per stack.', rarity: 'epic', unlock: 'sundiamond' },
-  { id: 'sunsquare',    icon: '▣', name: 'Sunsquare',         desc: 'Ember Square band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunsquare' },
-  { id: 'sunhex',       icon: '⬡', name: 'Sunhex',            desc: 'Ember Hex band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunhex' },
-  { id: 'sunoctagon',   icon: '⬢', name: 'Sunoctagon',        desc: 'Ember Octagon band range grows by 20px per stack.', rarity: 'epic', unlock: 'sunoctagon' },
+  // Q08: one Sunpolygon offer replaces Sunsquare/Sunhex/Sunoctagon and
+  // the six Frame->Tetradecagon thin-annulus evolutions below.
+  { id: 'sunpolygon',   icon: '⬟', name: 'Sunpolygon',         desc: 'Every polygon ring and band outer edge grows per stack: bands by 20px, thin annuli by 15px.', rarity: 'epic', unlock: 'sunpolygon' },
   { id: 'sunshell',     icon: '○', name: 'Sunshell',           desc: 'Ember Shell outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunshell' },
   { id: 'sunstar',      icon: '✶', name: 'Sunstar',            desc: 'Ember Star spokes widen by 4px per stack.', rarity: 'epic', unlock: 'sunstar' },
   { id: 'sunrhombus',   icon: '◈', name: 'Sunrhombus',         desc: 'Ember Rhombus outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunrhombus' },
@@ -57,15 +65,12 @@ export const BOONS = [
   { id: 'suneclipse',   icon: '◐', name: 'Suneclipse',         desc: 'Ember Eclipse outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'suneclipse' },
   { id: 'sundiagonal',  icon: '╲', name: 'Sundiagonal',        desc: 'Ember Diagonal outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sundiagonal' },
   { id: 'sunbroadside', icon: '⊥', name: 'Sunbroadside',       desc: 'Ember Broadside outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunbroadside' },
-  { id: 'sunframe',     icon: '▢', name: 'Sunframe',           desc: 'Ember Frame outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunframe' },
-  { id: 'sunhexring',   icon: '⬡', name: 'Sunhexring',         desc: 'Ember Hexring outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunhexring' },
-  { id: 'sunoctring',   icon: '⬢', name: 'Sunoctring',         desc: 'Ember Octring outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sunoctring' },
-  { id: 'sundecagon',   icon: '⬟', name: 'Sundecagon',         desc: 'Ember Decagon outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sundecagon' },
-  { id: 'sundodecagon', icon: '⬣', name: 'Sundodecagon',       desc: 'Ember Dodecagon outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'sundodecagon' },
-  { id: 'suntetradecagon', icon: '⬢', name: 'Suntetradecagon', desc: 'Ember Tetradecagon outer edge grows by 15px per stack.', rarity: 'epic', unlock: 'suntetradecagon' },
 ];
 
 export function boonById(id) {
+  // Q08: retired per-shape polygon ids resolve to the consolidated
+  // Sunpolygon entry so old ids stay readable wherever they surface.
+  if (LEGACY_POLYGON_BOONS.has(id)) return BOONS.find((b) => b.id === 'sunpolygon') ?? null;
   return BOONS.find((b) => b.id === id) ?? null;
 }
 
@@ -83,8 +88,14 @@ const BOON_GROUPS = [
 export const BOON_GROUP_TITLES = Object.fromEntries(BOON_GROUPS.map((g) => [g.id, g.title]));
 
 export function groupHeldBoons(counts) {
-  const held = Object.entries(counts ?? {})
-    .filter(([, n]) => (n ?? 0) > 0)
+  // Q08: fold retired per-shape polygon stacks into one Sunpolygon
+  // entry before lookup, so a run holding e.g. sunframe + sunhexring
+  // shows a single Sunpolygon ×2 instead of two duplicate names.
+  const folded = {};
+  for (const [id, n] of Object.entries(counts ?? {})) {
+    if ((n ?? 0) > 0) folded[LEGACY_POLYGON_BOONS.has(id) ? 'sunpolygon' : id] = (folded[LEGACY_POLYGON_BOONS.has(id) ? 'sunpolygon' : id] ?? 0) + n;
+  }
+  const held = Object.entries(folded)
     .map(([id, stacks]) => ({ boon: boonById(id), stacks }))
     .filter((entry) => entry.boon);
   const byGroup = new Map(BOON_GROUPS.map((g) => [g.id, []]));

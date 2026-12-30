@@ -291,6 +291,10 @@ export class Game {
   derivedStats() {
     const c = this.boonCounts;
     const n = (id) => c[id] ?? 0;
+    // Q08: a polygon shape's growth stacks count its retired per-shape
+    // boon plus the consolidated Sunpolygon, so legacy stacks keep
+    // their exact effect and one draft pick grows every shape.
+    const poly = (legacyId) => n(legacyId) + n('sunpolygon');
     // Damage boons scale with sqrt(stacks), not linearly: the first stack
     // keeps its full advertised value, but stacking one damaging boon to
     // 10+ (possible because a damaging boon is guaranteed every wave)
@@ -404,12 +408,13 @@ export class Game {
       pincerHalfAngle: PINCER_HALF_ANGLE + PINCER_HALF_ANGLE_PER_STACK * n('sunpincer'),
       // Sundiamond: each stack extends the Ember Diamond band's outer range.
       diamondRange: DIAMOND_RANGE + DIAMOND_RANGE_PER_STACK * n('sundiamond'),
-      // Sunsquare: each stack extends the Ember Square band's outer range.
-      squareRange: SQUARE_RANGE + SQUARE_RANGE_PER_STACK * n('sunsquare'),
-      // Sunhex: each stack extends the Ember Hex band's outer range.
-      hexRange: HEX_RANGE + HEX_RANGE_PER_STACK * n('sunhex'),
-      // Sunoctagon: each stack extends the Ember Octagon band's outer range.
-      octagonRange: OCTAGON_RANGE + OCTAGON_RANGE_PER_STACK * n('sunoctagon'),
+      // Q08 Sunpolygon: each stack (legacy Sunsquare + Sunpolygon)
+      // extends the Ember Square band's outer range.
+      squareRange: SQUARE_RANGE + SQUARE_RANGE_PER_STACK * poly('sunsquare'),
+      // Q08 Sunpolygon: legacy Sunhex + Sunpolygon stacks.
+      hexRange: HEX_RANGE + HEX_RANGE_PER_STACK * poly('sunhex'),
+      // Q08 Sunpolygon: legacy Sunoctagon + Sunpolygon stacks.
+      octagonRange: OCTAGON_RANGE + OCTAGON_RANGE_PER_STACK * poly('sunoctagon'),
       // Sunshell: each stack extends the Ember Shell annulus's outer range.
       shellOuter: SHELL_OUTER + SHELL_OUTER_PER_STACK * n('sunshell'),
       // Sunstar: each stack widens every Ember Star spoke.
@@ -424,20 +429,21 @@ export class Game {
       diagonalOuter: DIAGONAL_OUTER + DIAGONAL_OUTER_PER_STACK * n('sundiagonal'),
       // Sunbroadside: each stack extends the Ember Broadside sectors' outer range.
       broadsideOuter: BROADSIDE_OUTER + BROADSIDE_OUTER_PER_STACK * n('sunbroadside'),
-      // Sunframe: each stack extends the Ember Frame ring's outer range.
-      frameOuter: FRAME_OUTER + FRAME_OUTER_PER_STACK * n('sunframe'),
-      // Sunhexring: each stack extends the Ember Hexring ring's outer range.
-      hexringOuter: HEXRING_OUTER + HEXRING_OUTER_PER_STACK * n('sunhexring'),
-      // Sunoctring: each stack extends the Ember Octring ring's outer range.
-      octringOuter: OCTRING_OUTER + OCTRING_OUTER_PER_STACK * n('sunoctring'),
-      // Sundecagon: each stack extends the Ember Decagon ring's outer range.
-      decagonOuter: DECAGON_OUTER + DECAGON_OUTER_PER_STACK * n('sundecagon'),
-      // Sundodecagon: each stack extends the Ember Dodecagon ring's outer range.
-      dodecagonOuter: DODECAGON_OUTER + DODECAGON_OUTER_PER_STACK * n('sundodecagon'),
-      // Suntetradecagon: each stack extends the Ember Tetradecagon ring's outer range.
-      tetradecagonOuter: TETRADECAGON_OUTER + TETRADECAGON_OUTER_PER_STACK * n('suntetradecagon'),
-      // Sunhexadecagon: each stack extends the Ember Hexadecagon ring's outer range.
-      hexadecagonOuter: HEXADECAOGON_OUTER + HEXADECAOGON_OUTER_PER_STACK * n('sunhexadecagon'),
+      // Q08 Sunpolygon: legacy Sunframe + Sunpolygon stacks.
+      frameOuter: FRAME_OUTER + FRAME_OUTER_PER_STACK * poly('sunframe'),
+      // Q08 Sunpolygon: legacy Sunhexring + Sunpolygon stacks.
+      hexringOuter: HEXRING_OUTER + HEXRING_OUTER_PER_STACK * poly('sunhexring'),
+      // Q08 Sunpolygon: legacy Sunoctring + Sunpolygon stacks.
+      octringOuter: OCTRING_OUTER + OCTRING_OUTER_PER_STACK * poly('sunoctring'),
+      // Q08 Sunpolygon: legacy Sundecagon + Sunpolygon stacks.
+      decagonOuter: DECAGON_OUTER + DECAGON_OUTER_PER_STACK * poly('sundecagon'),
+      // Q08 Sunpolygon: legacy Sundodecagon + Sunpolygon stacks.
+      dodecagonOuter: DODECAGON_OUTER + DODECAGON_OUTER_PER_STACK * poly('sundodecagon'),
+      // Q08 Sunpolygon: legacy Suntetradecagon + Sunpolygon stacks.
+      tetradecagonOuter: TETRADECAGON_OUTER + TETRADECAGON_OUTER_PER_STACK * poly('suntetradecagon'),
+      // Q08 Sunpolygon: no legacy boon existed; Sunpolygon stacks only
+      // (the phantom 'sunhexadecagon' count still counts if present).
+      hexadecagonOuter: HEXADECAOGON_OUTER + HEXADECAOGON_OUTER_PER_STACK * poly('sunhexadecagon'),
     };
   }
 
