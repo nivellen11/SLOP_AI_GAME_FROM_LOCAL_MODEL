@@ -196,6 +196,10 @@ export const BRAZIER_FLAME_INNER_HEIGHT = 14;
 export const BRAZIER_SPARK_COUNT = 5;
 export const BRAZIER_SPARK_HEIGHT = 20;
 export const BRAZIER_SPARK_SIZE = 1.6;
+// Ming arena (docs/MING_ART_HANDOFF.md stage 3, render.js): the arena PNG
+// bakes its own corner torches ~26px from the real BRAZIERS positions; the
+// mask radius hides each decorative flame and its glow (render-only).
+export const ARENA_DECOR_TORCH_MASK_RADIUS = 50;
 export const MAGNET_BASE_RADIUS = 56;
 
 // Render-only particle dressing (render.js): simulation particles draw as

@@ -2,7 +2,7 @@
 
 ## Następna praca graficzna zlecona przez właściciela
 
-Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Etapy 1 (animacja bohatera) i 2 (przeciwnicy i rekwizyty) są ukończone; następny jest etap 3 — arena.
+Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Wszystkie trzy etapy są ukończone: 1 (animacja bohatera), 2 (przeciwnicy i rekwizyty) i 3 (arena).
 
 ## Current playable experience
 A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
@@ -19,6 +19,16 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ming arena sprite, stage 3 (iteration 141): `drawFloor` draws the local
+  `assets/ming/arena_8x5.png` (640×400, same 8:5 fit) as the lowest layer,
+  pixelated, when loaded; the baked procedural floor remains the fallback
+  while loading, on error, and where `Image` is absent. The PNG's decorative
+  corner torches sit ~26px from the real `BRAZIERS`, so `maskArenaTorches`
+  covers each measured flame core with a dark radial patch
+  (`ARENA_DECOR_TORCH_MASK_RADIUS` 50) before `drawBraziers` draws the real
+  bowls, flames and refuel rings on top — screenshot-verified as one
+  brazier per corner. Layer order, viewport transform and darkness are
+  unchanged.
 - Ming enemies/props sprites, stage 2 (iteration 140): `drawEnemy` draws
   the local `assets/ming/` strips for shade/bloom/warden (centred, 4×
   radius, west-facing flip) replacing only the shaded body + details —

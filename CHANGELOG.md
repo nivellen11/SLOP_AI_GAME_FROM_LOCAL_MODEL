@@ -6573,3 +6573,38 @@ Append-only history. Newest entries at the bottom.
   inspection.
 - **Remaining limitations:** Stage 3 (arena background, including the
   baked-brazier double-fire check) not yet done.
+
+## Iteration 141 - Ming arena sprite, stage 3 - 2026-12-30
+- **Selected improvement:** Ming stage 3 per `docs/MING_ART_HANDOFF.md`:
+  `arena_8x5.png` as the lowest floor layer, with the PNG's decorative
+  corner torches masked so they do not double the real braziers.
+- **Reason:** Owner-commissioned art integration, final stage after the
+  hero (iteration 139) and enemies/props (iteration 140); presentation-
+  only, no simulation, tuning, or balance change.
+- **Changes implemented:**
+  - `src/render.js`: `loadArenaSprite()` loads the single 640x400 scene
+    once (guarded by `typeof Image === 'undefined'`); `drawFloor` draws
+    it pixelated, stretched to 960x600, when loaded, falling back to the
+    baked procedural floor otherwise. `maskArenaTorches` covers each
+    decorative torch — flame cores measured from the PNG and scaled
+    x1.5 to world coords (131,94 / 827,94 / 132,495 / 828,494), ~26px
+    from the real `BRAZIERS` — with a dark radial patch opaque at the
+    core and fading out at `ARENA_DECOR_TORCH_MASK_RADIUS` (50, new
+    constant in `src/game/constants.js`), before `drawBraziers` draws
+    the real bowls/flames/rings on top.
+  - Tests: two render tests pin the full-arena draw, the hidden baked
+    floor, and the four masks at their measured cores, plus the
+    unloaded fallback to the procedural bake.
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/render.test.mjs`
+  (51/51); `npm run test:browser` (3/3, no page errors); full
+  `npm run verify` (syntax check + full suite incl. 180-second
+  headless smoke test).
+- **Verification results:** Pass - 329/329, `VERIFY OK`. Visual check:
+  headless-Chrome screenshot (`scripts/capture-shots.mjs`) inspected —
+  one brazier per corner, no double fires, stone border and refuel
+  rings intact.
+- **Remaining limitations:** The Ming art integration is complete (all
+  three stages); walk still uses the single walk-down strip for all
+  directions.

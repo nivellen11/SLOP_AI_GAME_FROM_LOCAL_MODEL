@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
+import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -1106,4 +1106,29 @@ test('loaded ember and brazier flames draw sprites; unloaded sheets fall back', 
   renderer.drawEmber(mainCtx, { x: 200, y: 200, radius: 6 });
   assert.equal(mainCtx.images.length, 0, 'incomplete ember sheet is not drawn');
   assert.ok(mainCtx.arcs.some((a) => a.x === 200 && a.y === 200 && a.r === 6), 'procedural ember dot returns');
+});
+
+// Ming stage 3: the arena PNG is the lowest layer, decorative torches masked.
+test('loaded arena sprite draws full-arena and masks its four decorative torches', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  renderer.arenaSprite = { complete: true, naturalWidth: 640, name: 'arena' };
+  renderer.drawFloor(mainCtx);
+  const arenaDraws = mainCtx.images.filter((a) => a[0] && a[0].name === 'arena');
+  assert.equal(arenaDraws.length, 1, 'one arena draw per floor');
+  assert.deepEqual(arenaDraws[0].slice(1), [0, 0, 960, 600], 'PNG stretched to the arena');
+  assert.equal(mainCtx.images.length, 1, 'baked procedural floor hidden under the PNG');
+  const masks = mainCtx.arcs.filter((a) => a.r === ARENA_DECOR_TORCH_MASK_RADIUS);
+  assert.equal(masks.length, 4, 'one mask per decorative torch');
+  assert.ok(masks.some((a) => a.x === 131 && a.y === 94), 'top-left torch masked at its measured core');
+  assert.ok(masks.some((a) => a.x === 828 && a.y === 494), 'bottom-right torch masked at its measured core');
+  assert.equal(mainCtx.gradients.length, 4, 'each mask is a radial fade, not a hard disc');
+});
+
+test('unloaded arena sprite falls back to the baked procedural floor', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  renderer.arenaSprite = { complete: false, naturalWidth: 0, name: 'arena' };
+  renderer.drawFloor(mainCtx);
+  assert.equal(mainCtx.images.length, 1, 'one floor draw');
+  assert.equal(mainCtx.images[0][0], renderer.floor, 'procedural bake drawn while the PNG loads');
+  assert.equal(mainCtx.arcs.length, 0, 'no torch masks without the PNG');
 });

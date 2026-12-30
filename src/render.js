@@ -1,4 +1,4 @@
-import { ACOLYTE_AURA_RADIUS, ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DASH_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
+import { ACOLYTE_AURA_RADIUS, ARENA_DECOR_TORCH_MASK_RADIUS, ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DASH_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -48,6 +48,29 @@ const PROP_SPRITES = {
   brazier: 'brazier_flame.png',
   ember: 'ember_twinkle.png',
 };
+
+// Ming arena background (stage 3): a single 640x400 scene, not a strip.
+// Loaded once; the baked procedural floor in buildFloor stays the fallback
+// while it loads, on error, and wherever `Image` does not exist.
+function loadArenaSprite() {
+  if (typeof Image === 'undefined') return null;
+  try {
+    const img = new Image();
+    img.src = new URL('../assets/ming/arena_8x5.png', import.meta.url).href;
+    return img;
+  } catch {
+    return null;
+  }
+}
+
+// Decorative torch flame cores in the arena PNG, measured from the file and
+// scaled from its 640x400 canvas to arena coordinates (x1.5). They sit
+// ~26px from the real BRAZIERS (110px from the edges), so drawing the PNG
+// unmasked would show two pairs of fires; maskArenaTorches covers each one.
+const ARENA_DECOR_TORCHES = [
+  { x: 131, y: 94 }, { x: 827, y: 94 },
+  { x: 132, y: 495 }, { x: 828, y: 494 },
+];
 
 function loadMingSprites(map) {
   if (typeof Image === 'undefined') return null;
@@ -109,6 +132,7 @@ export class Renderer {
     this.heroSprites = loadMingSprites(HERO_SPRITES);
     this.enemySprites = loadMingSprites(ENEMY_SPRITES);
     this.propSprites = loadMingSprites(PROP_SPRITES);
+    this.arenaSprite = loadArenaSprite();
   }
 
   // Resize the backing store to the canvas's CSS size at `dpr` and
@@ -331,7 +355,37 @@ export class Renderer {
   }
 
   drawFloor(ctx) {
+    const arena = this.arenaSprite;
+    if (arena && arena.complete && arena.naturalWidth) {
+      // Ming arena as the lowest layer, stretched uniformly to the arena
+      // (its 640x400 scene is the same 8:5 fit). The baked procedural
+      // floor is hidden underneath and stays the fallback. Decorative
+      // torches are masked before drawBraziers draws the real ones.
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(arena, 0, 0, ARENA_W, ARENA_H);
+      ctx.restore();
+      this.maskArenaTorches(ctx);
+      return;
+    }
     ctx.drawImage(this.floor, 0, 0);
+  }
+
+  // Cover each decorative torch baked into the arena PNG with a dark
+  // radial patch opaque at the flame core and fading to nothing at the
+  // mask radius, so the surrounding stone tiles stay visible. The real
+  // braziers draw afterwards, on top of the patch.
+  maskArenaTorches(ctx) {
+    for (const t of ARENA_DECOR_TORCHES) {
+      const mask = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, ARENA_DECOR_TORCH_MASK_RADIUS);
+      mask.addColorStop(0, 'rgba(17, 20, 46, 1)');
+      mask.addColorStop(0.6, 'rgba(17, 20, 46, 1)');
+      mask.addColorStop(1, 'rgba(17, 20, 46, 0)');
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, ARENA_DECOR_TORCH_MASK_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = mask;
+      ctx.fill();
+    }
   }
 
   drawBraziers(ctx, game) {
