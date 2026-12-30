@@ -189,6 +189,24 @@ test('HUD sits in stage layout flow above the canvas, not over the playfield (L-
     'a HUD visibility change re-sizes the canvas to its new CSS height');
 });
 
+test('Q01: live HUD shows only pulse/dash timers; passive auto-attack timers are gone', () => {
+  // The live strip once listed 42 ability chips in one non-wrapping group,
+  // overflowing the stage (document width 2221px at 1280/1366/1920). Only
+  // the player-driven pulse/dash readouts belong in the live strip; passive
+  // auto-attack cooldowns are detail for pause (Q02), not live timers.
+  const hud = html.slice(html.indexOf('id="hud"'), html.indexOf('id="wave-banner"'));
+  const abilities = hud.slice(hud.indexOf('hud-group--abilities'), hud.indexOf('hud-group--field'));
+  assert.deepEqual([...abilities.matchAll(/id="([^"]+)"/g)].map((m) => m[1]), ['pulse-cd', 'dash-cd'],
+    'abilities group contains only pulse and dash');
+  for (const id of ['hp', 'charge', 'wave', 'boss', 'pulse-cd', 'dash-cd', 'pause-btn']) {
+    assert.ok(hud.includes(`id="${id}"`), `live HUD still shows #${id}`);
+  }
+  assert.ok(!main.includes("els.flareCd") && !main.includes("els.hexadecagonCd"),
+    'updateHUD no longer writes passive auto-attack chips');
+  assert.match(css, /\.hud-group\s*\{[^}]*flex-wrap:\s*wrap/, 'HUD groups wrap inside the stage instead of overflowing');
+  assert.match(css, /\.hud-group\s*\{[^}]*min-width:\s*0/, 'HUD groups may shrink below their content width');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

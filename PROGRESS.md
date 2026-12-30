@@ -2,6 +2,13 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q01 done (2026-12-30): the live HUD now shows only pulse/dash timers —
+the 40 passive auto-attack chips were removed from `index.html`/`main.js`
+and HUD groups wrap inside the stage. Browser-measured: document width
+2221px → viewport width at 1280×720, 1366×768 and 1920×1080, HUD
+131px → 44px, canvas taller by ~90px, HP/charge/pulse/dash/wave/boss
+visible inside the stage and HUD above the canvas. Next: Q02.
+
 Start at the first unchecked Q item. All older "next iteration" notes,
 including Sunhexadecagon, are historical. P0b is closed. No new attacks
 or evolutions. The checklist is the single source of task status.

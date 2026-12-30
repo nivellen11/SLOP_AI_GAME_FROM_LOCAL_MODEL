@@ -49,7 +49,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 01–03 | Make the arena readable
 
-- [ ] Q01 **Fit the live HUD.** Keep HP, charge, dash, pulse, wave and boss
+- [x] Q01 **Fit the live HUD.** Keep HP, charge, dash, pulse, wave and boss
   danger visible. Remove passive timers from the live strip. Assert document
   width ≤ viewport, HUD inside stage and arena unobstructed during combat.
 - [ ] Q02 **Move detail to pause.** Group relevant abilities and boons by

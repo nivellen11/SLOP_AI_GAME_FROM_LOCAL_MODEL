@@ -8863,6 +8863,38 @@ Append-only history. Newest entries at the bottom.
 - Verification: npm run verify passed (447 passed, 0 skipped). No game or
   runner changes. Queue selection and creating STOP depend on agent compliance.
 
+## 2026-12-30 — Q01 Fit the live HUD
+- **Selected improvement (Q01):** Live HUD showed 42 ability chips in one
+  non-wrapping group: measured document width 2221px at 1280×720,
+  1366×768 and 1920×1080, HUD 131px tall, squeezing the canvas.
+- **Reason:** HP/charge/dash/pulse/wave/boss danger were crowded by 40
+  passive auto-attack cooldown timers the player cannot act on.
+- **Changes implemented:**
+  - `index.html` / `src/main.js`: abilities group keeps only `pulse-cd`
+    and `dash-cd`; the 40 passive chips and their `updateHUD()` writes
+    (plus now-unused cost imports) are removed. Auto-attack behaviour
+    in the simulation is unchanged.
+  - `styles.css`: `.hud-group` wraps with `min-width: 0` and empty spans
+    collapse, so longest texts wrap inside the stage instead of
+    overflowing; no overflow hiding.
+  - Tests: Q01 contract in `tests/ui.test.mjs`; three-viewport browser
+    test in `tests/browser.test.mjs` asserting document width ≤ viewport,
+    HUD inside stage and above the canvas, only pulse/dash chips, and
+    HP/charge/pulse/dash/wave/boss visible with an injected boss.
+- **Files affected:** `index.html`, `src/main.js`, `styles.css`,
+  `tests/ui.test.mjs`, `tests/browser.test.mjs`, `docs/QUALITY-30.md`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/ui.test.mjs
+  tests/main.test.mjs` (48/48) and Q01/menu browser tests (2/2), then
+  full `npm run verify`.
+- **Verification results:** Pass — 449/449, 0 skipped, `VERIFY OK`.
+  Browser-measured after the change: HUD 44px, document width equal to
+  viewport at all three sizes, canvas ~90px taller. Screenshots saved
+  under `%TEMP%\emberlight-browser-test\q01-play-*.png`; automated
+  measurements only, no human visual inspection claimed.
+- **Remaining limitations:** Passive auto-attack detail is not yet
+  shown in pause — that is Q02's task; no pause detail was added here.
+
 ## 2026-12-30 23:40 +01:00 — Autonomous follow-up queue
 
 - Extended docs/QUALITY-30.md and its PROGRESS.md pointer. Q30 hands off to

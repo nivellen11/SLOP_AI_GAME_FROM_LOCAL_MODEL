@@ -319,3 +319,52 @@ test('browser: keyboard start and Digit/Numpad boon picks, no page errors',
     assert.deepEqual(pageErrors, [], 'no uncaught page errors');
     assert.deepEqual(consoleErrors, [], 'no console errors');
   });
+
+test('browser: Q01 live HUD fits at 1280x720, 1366x768 and 1920x1080', { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 }, async (t) => {
+  const server = await startServer();
+  const port = server.address().port;
+  const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+  t.after(async () => {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  });
+  const shotDir = path.join(os.tmpdir(), 'emberlight-browser-test');
+  mkdirSync(shotDir, { recursive: true });
+  for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    await page.waitForTimeout(200);
+    // Inject a boss so the boss-danger readout is exercised, not just empty.
+    await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.enemies.push({ type: 'warden', x: game.player.x + 200, y: game.player.y, radius: 30, hp: 60, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+      game.player.pulseCd = 99; game.player.flareCd = 99; game.player.sparkCd = 99; game.player.sunshotCd = 99; game.player.breakerCd = 99;
+    });
+    await page.waitForFunction(() => document.getElementById('boss').textContent.startsWith('Boss · Warden'));
+    const m = await page.evaluate(() => {
+      const rect = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+      const hud = rect('hud'); const stage = rect('stage'); const canvas = rect('game');
+      const visible = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom <= stage.bottom && r.right <= stage.right + 0.5; };
+      return {
+        innerWidth, docWidth: document.documentElement.scrollWidth,
+        hud, stage, canvas,
+        chips: [...document.querySelectorAll('.hud-group--abilities span')].map((e) => e.id),
+        visible: ['hp', 'charge', 'pulse-cd', 'dash-cd', 'wave', 'boss'].map((id) => [id, visible(id)]),
+      };
+    });
+    assert.ok(m.docWidth <= m.innerWidth, `${width}x${height}: document width ${m.docWidth} fits viewport ${m.innerWidth}`);
+    assert.ok(m.hud.left >= m.stage.left - 0.5 && m.hud.right <= m.stage.right + 0.5 && m.hud.top >= m.stage.top - 0.5 && m.hud.bottom <= m.stage.bottom,
+      `${width}x${height}: HUD inside stage`);
+    assert.ok(m.hud.bottom <= m.canvas.top + 0.5 && m.canvas.height > 0, `${width}x${height}: HUD above canvas, arena unobstructed`);
+    assert.deepEqual(m.chips, ['pulse-cd', 'dash-cd'], `${width}x${height}: only pulse/dash timers in live strip`);
+    for (const [id, ok] of m.visible) assert.ok(ok, `${width}x${height}: #${id} visible inside stage`);
+    const shot = await page.screenshot({ path: path.join(shotDir, `q01-play-${width}x${height}.png`) });
+    assert.ok(shot.length > 5000, `${width}x${height}: play screenshot is non-trivial`);
+    assert.deepEqual(pageErrors, [], `${width}x${height}: no page errors`);
+    await page.close();
+  }
+});
