@@ -384,6 +384,23 @@ export const ENVELOP_DAMAGE = 2;
 export const ENVELOP_KNOCKBACK = 26;
 export const ENVELOP_FLASH_DURATION = 0.22; // render.js envelop flash value
 
+// Lantern Breaker: a heavy single-target auto-attack fired between
+// pulses (pulse on cooldown, no earlier auto-attack fired this step).
+// Unlike every other auto-attack it keys on toughness, not shape or
+// target count: it strikes the highest-HP living enemy (at least
+// BREAKER_MIN_HP) in the band beyond the pulse radius out to
+// BREAKER_RANGE for BREAKER_DAMAGE, ties broken by nearest. Not
+// pulse-family: acolyte-shielded enemies take it like Flare and
+// Spark. No RNG draw.
+export const BREAKER_COST = 9;
+export const BREAKER_COOLDOWN = 5;
+export const BREAKER_RANGE = 210;
+export const BREAKER_MIN_HP = 3;
+export const BREAKER_DAMAGE = 4;
+export const BREAKER_DAMAGE_PER_STACK = 1; // Sunbreaker: each stack adds damage
+export const BREAKER_KNOCKBACK = 30;
+export const BREAKER_FLASH_DURATION = 0.22; // render.js breaker flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

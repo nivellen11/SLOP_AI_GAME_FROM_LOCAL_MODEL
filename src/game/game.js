@@ -21,6 +21,7 @@ import {
   ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
   X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION,
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
+  BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -129,6 +130,8 @@ export class Game {
     this.xFlash = 0; // Ember X diagonal flash (render only, decays in update())
     this.xDx = 1; this.xDy = 0; // movement axis of the last Ember X (render only)
     this.envelopFlash = 0; // Ember Envelop band flash (render only, decays in update())
+    this.breakerFlash = 0; // Lantern Breaker strike flash (render only, decays in update())
+    this.breakerX = 0; this.breakerY = 0; // target position of the last Lantern Breaker
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -143,7 +146,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1403,6 +1406,37 @@ export class Game {
     return true;
   }
 
+  // Lantern Breaker: a heavy single-target auto-attack. The caller
+  // (update()) fires it only between pulses — pulse on cooldown — and
+  // only when no earlier auto-attack fired this step. It strikes the
+  // highest-HP living enemy with at least BREAKER_MIN_HP in the band
+  // beyond the pulse radius out to BREAKER_RANGE, ties broken by
+  // nearest. Not pulse-family: acolyte-shielded enemies take it.
+  // Returns false without consuming charge or cooldown when the gate
+  // fails or no tough enemy is in the band.
+  doLanternBreaker() {
+    const p = this.player;
+    if (p.breakerCd > 0 || p.pulseCd <= 0 || p.charge < BREAKER_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    let target = null, targetD = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead || e.hp < BREAKER_MIN_HP) continue;
+      const d = dist(e, p);
+      if (d > pulseR + e.radius && d <= BREAKER_RANGE + e.radius
+        && (!target || e.hp > target.hp || (e.hp === target.hp && d < targetD))) {
+        target = e; targetD = d;
+      }
+    }
+    if (!target) return false;
+    p.charge -= BREAKER_COST;
+    p.breakerCd = BREAKER_COOLDOWN;
+    this.breakerX = target.x; this.breakerY = target.y;
+    this.breakerFlash = BREAKER_FLASH_DURATION;
+    this.damageEnemy(target, BREAKER_DAMAGE, target.x - p.x, target.y - p.y, BREAKER_KNOCKBACK * this.derivedStats().knockbackMult);
+    this.emit('breaker', { hit: 1 });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1455,6 +1489,7 @@ export class Game {
     p.arcCd = Math.max(0, p.arcCd - dt);
     p.xCd = Math.max(0, p.xCd - dt);
     p.envelopCd = Math.max(0, p.envelopCd - dt);
+    p.breakerCd = Math.max(0, p.breakerCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1468,6 +1503,7 @@ export class Game {
     this.arcFlash = Math.max(0, this.arcFlash - dt);
     this.xFlash = Math.max(0, this.xFlash - dt);
     this.envelopFlash = Math.max(0, this.envelopFlash - dt);
+    this.breakerFlash = Math.max(0, this.breakerFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1664,18 +1700,24 @@ export class Game {
     // Ember Arc fills the front-arc gap between pulses: only while the
     // pulse is on cooldown and no earlier auto-attack fired this step.
     // doEmberArc() rechecks cooldown/charge and the arc count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0) this.doEmberArc();
+    const arced = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0 && this.doEmberArc();
 
     // Ember X fills the diagonal gap between pulses: only while the
     // pulse is on cooldown and no earlier auto-attack fired this step.
     // doEmberX() rechecks cooldown/charge and the arm count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0) this.doEmberX();
+    const xed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && p.pulseCd > 0 && this.doEmberX();
 
     // Ember Envelop fills the encirclement gap between pulses: only
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doEmberEnvelop() rechecks cooldown/charge and that all
     // four quadrants of its band are occupied.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0) this.doEmberEnvelop();
+    const enveloped = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && p.pulseCd > 0 && this.doEmberEnvelop();
+
+    // Lantern Breaker fills the toughest-enemy gap between pulses:
+    // only while the pulse is on cooldown and no earlier auto-attack
+    // fired this step. doLanternBreaker() rechecks cooldown/charge and
+    // the toughest in-band enemy.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && p.pulseCd > 0) this.doLanternBreaker();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose
@@ -2118,6 +2160,10 @@ export class Game {
       this.projectiles = this.projectiles.filter((proj) =>
         proj.life > 0 && proj.x >= proj.radius && proj.x <= ARENA_W - proj.radius
         && proj.y >= proj.radius && proj.y <= ARENA_H - proj.radius);
+      // A projectile hit can trigger Ember Reprisal, which may kill
+      // enemies after the dead-filter above ran — filter again so a
+      // dead enemy is never observable at a step's end (as javelins do).
+      this.enemies = this.enemies.filter((e) => !e.dead);
       if (this.state !== 'playing') return;
     }
 

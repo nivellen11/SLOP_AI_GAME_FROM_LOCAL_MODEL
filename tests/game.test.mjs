@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE, RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION, CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION, BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION, FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION, ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION, X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION, ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT, ELITE_VAMPIRIC_HEAL, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, FLARE_HALF_ANGLE, FLARE_HALF_ANGLE_PER_STACK, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL, REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE, RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION, CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION, BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION, FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION, ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION, X_COST, X_COOLDOWN, X_RANGE, X_HALF_WIDTH, X_HALF_WIDTH_PER_STACK, X_MIN, X_DAMAGE, X_KNOCKBACK, X_FLASH_DURATION, ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION, BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -669,7 +669,7 @@ test('Sunsnipe: each stack extends the Sunshot range', () => {
 test('Ember Javelin launches at the nearest enemy beyond the pulse radius and hits on contact', () => {
   const g = new Game(31); g.startGame(); g.spawnQueue = [];
   g.player.charge = 100; g.player.pulseCd = 1;
-  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99;
   const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   const near = mk(200, 99), far = mk(260, 99), out = mk(JAVELIN_RANGE + 40, 99);
   g.enemies.push(near, far, out);
@@ -755,7 +755,7 @@ test('Radiant Ring hits every enemy in the band beyond the pulse radius, sparing
 
 test('Radiant Ring waits while the pulse is ready, on cooldown, below RING_COST, or the band is sparse', () => {
   const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 160), mk(g, -170));
   g.update(1 / 60, {});
   assert.equal(g.player.ringCd, 0, 'ring waits while the pulse is ready');
@@ -816,7 +816,7 @@ test('Ember Cross hits enemies on both arms in both directions, sparing off-arm 
 
 test('Ember Cross waits while the pulse is ready, on cooldown, below CROSS_COST, or fewer than CROSS_MIN touch an arm', () => {
   const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 150), mk(g, -150));
   g.update(1 / 60, {});
   assert.equal(g.player.crossCd, 0, 'cross waits while the pulse is ready');
@@ -879,7 +879,7 @@ test('Backdraft hits rear-cone enemies beyond the pulse, sparing front, wide, cl
 
 test('Backdraft waits while the pulse is ready, on cooldown, below BACKDRAFT_COST, or fewer than BACKDRAFT_MIN crowd the cone', () => {
   const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, -150), mk(g, -160));
   g.update(1 / 60, {});
   assert.equal(g.player.backdraftCd, 0, 'backdraft waits while the pulse is ready');
@@ -944,7 +944,7 @@ test('Ember Flank hits side-cone enemies beyond the pulse, sparing front, rear, 
 
 test('Ember Flank waits while the pulse is ready, on cooldown, below FLANK_COST, or fewer than FLANK_MIN crowd the side cones', () => {
   const mk = (g, dy) => ({ type: 'shade', x: g.player.x, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, -150), mk(g, 150));
   g.update(1 / 60, {});
   assert.equal(g.player.flankCd, 0, 'flank waits while the pulse is ready');
@@ -1008,7 +1008,7 @@ test('Ember Arc hits front-arc enemies beyond the pulse, sparing wide, close, re
 
 test('Ember Arc waits while the pulse is ready, on cooldown, below ARC_COST, or fewer than ARC_MIN crowd the arc', () => {
   const mk = (g, dx) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.sparkCd = 99; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 170), mk(g, 190));
   g.update(1 / 60, {});
   assert.equal(g.player.arcCd, 0, 'arc waits while the pulse is ready');
@@ -1071,7 +1071,7 @@ test('Ember X hits diagonal-arm enemies beyond the pulse, sparing axis, close an
 
 test('Ember X waits while the pulse is ready, on cooldown, below X_COST, or fewer than X_MIN touch an arm', () => {
   const mk = (g, dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.breakerCd = 99; return g; };
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 120, 120), mk(g, 120, -120));
   g.update(1 / 60, {});
   assert.equal(g.player.xCd, 0, 'x waits while the pulse is ready');
@@ -1139,7 +1139,7 @@ test('Ember Envelop hits the whole band when all four quadrants are occupied, sp
 
 test('Ember Envelop waits while the pulse is ready, on cooldown, below ENVELOP_COST, or a quadrant is empty', () => {
   const mk = (g, dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.breakerCd = 99; return g; };
   const allFour = (g) => [mk(g, 150, 100), mk(g, 150, -100), mk(g, -150, -100), mk(g, -150, 100)];
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(...allFour(g));
   g.update(1 / 60, {});
@@ -1178,6 +1178,45 @@ test('Sunenvelop: each stack extends the Ember Envelop band range', () => {
   assert.equal(g.derivedStats().envelopRange, ENVELOP_RANGE + ENVELOP_RANGE_PER_STACK, 'one stack extends the range');
   g.update(1 / 60, {});
   assert.equal(far.hp, 99 - ENVELOP_DAMAGE, 'extended range reaches the on-axis enemy');
+});
+
+test('Lantern Breaker strikes the toughest in-band enemy, sparing close, far and weak enemies', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99;
+  const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const nearWeak = mk(160, 5), tough = mk(190, 99), far = mk(300, 99), weak = mk(180, BREAKER_MIN_HP - 1), close = mk(60, 99);
+  const toughX = tough.x; // knockback moves the target after the strike
+  g.enemies.push(nearWeak, tough, far, weak, close);
+  g.update(1 / 60, {});
+  assert.equal(g.player.breakerCd, BREAKER_COOLDOWN, 'breaker sets its cooldown');
+  assert.ok(g.player.charge <= 100 - BREAKER_COST, 'breaker spends BREAKER_COST');
+  assert.equal(g.breakerFlash, BREAKER_FLASH_DURATION, 'breaker sets its flash');
+  assert.equal(g.breakerX, toughX, 'breaker records the struck target');
+  assert.equal(tough.hp, 99 - BREAKER_DAMAGE, 'highest-HP in-band enemy takes BREAKER_DAMAGE');
+  assert.equal(nearWeak.hp, 5, 'weaker in-band enemy untouched');
+  assert.equal(far.hp, 99, 'enemy beyond BREAKER_RANGE untouched');
+  assert.equal(weak.hp, BREAKER_MIN_HP - 1, 'enemy below BREAKER_MIN_HP untouched');
+  assert.equal(close.hp, 99, 'enemy inside the pulse radius untouched');
+  const ev = g.drainEvents().find((e) => e.type === 'breaker');
+  assert.equal(ev?.hit, 1, 'breaker reports one hit');
+});
+
+test('Lantern Breaker waits while the pulse is ready, on cooldown, below BREAKER_COST, or no tough enemy is in the band', () => {
+  const mk = (g, dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: hp, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; return g; };
+  let g = fresh(); g.player.pulseCd = 0; g.enemies.push(mk(g, 180, 99));
+  g.update(1 / 60, {});
+  assert.equal(g.player.breakerCd, 0, 'breaker waits while the pulse is ready');
+  g = fresh(); g.player.pulseCd = 1; g.player.breakerCd = 1; g.enemies.push(mk(g, 180, 99));
+  g.update(1 / 60, {});
+  assert.equal(g.player.breakerCd, 1 - 1 / 60, 'breaker waits on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = BREAKER_COST - 1; g.enemies.push(mk(g, 180, 99));
+  g.update(1 / 60, {});
+  assert.equal(g.player.breakerCd, 0, 'breaker waits below BREAKER_COST');
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 180, BREAKER_MIN_HP - 1));
+  g.update(1 / 60, {});
+  assert.equal(g.player.breakerCd, 0, 'breaker waits when no enemy reaches BREAKER_MIN_HP');
 });
 
 test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
@@ -1391,7 +1430,7 @@ test('Echo Pulse: hits current positions, so knockback out of range protects (L-
   assert.equal(g.doPulse(), true, 'pulse still reaches 140px');
   assert.equal(e.hp, 96);
   assert.ok(Math.abs(e.x - g.player.x) > 130 + 13, 'knockback pushed the enemy out of range');
-  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; // hold Javelin: isolate the echo
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.breakerCd = 99; // hold Javelin/Breaker: isolate the echo
   step(g, 30);
   assert.equal(e.hp, 96, 'echo misses an enemy knocked out of range');
 });
@@ -2635,7 +2674,7 @@ test('dart wind-up crawls in light but its burst ignores light-fear', () => {
       hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0,
       touchCd: 0, dashHitId: 0, dartPhase, dartTimer: 10, dartDx: -1, dartDy: 0,
     };
-    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; // hold auto-attacks so only the dart moves
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99; // hold auto-attacks so only the dart moves
     g.enemies.push(e);
     step(g, 12);
     return 200 - (e.x - g.player.x);
@@ -2921,6 +2960,7 @@ test('dash strike emits a dashhit event once per dash, not for enemies behind', 
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only dash strikes count
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
   g.player.sunshotCd = 99; // hold Sunshot: it would hit the enemy once the dash carries the player away
+  g.player.breakerCd = 99; // hold Breaker: it would hit the tough enemy in its band
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -2972,6 +3012,7 @@ test('dash does not strike enemies behind it', () => {
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike can damage
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
   g.player.sunshotCd = 99; // hold Sunshot: it would hit the enemy once the dash carries the player away
+  g.player.breakerCd = 99; // hold Breaker: hp 3 meets its minimum and the dash carries it into its band
   const e = { type: 'shade', x: g.player.x - 40, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);

@@ -312,6 +312,23 @@ with no meta bonuses.
   (20px, `derivedStats().envelopRange`), at the same cost, cooldown, damage
   and knockback. No stack means the original 210px band; no RNG change;
   the band-edge flash now draws at the widened range.
+- Lantern Breaker, a new auto-attack (iteration 172, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step — the Arc/X/
+  Envelop results are now captured so Breaker never double-fires with
+  them), it strikes the highest-HP living enemy (at least
+  `BREAKER_MIN_HP` 3, ties by nearest) in the band beyond the pulse
+  radius out to `BREAKER_RANGE` (210) for `BREAKER_DAMAGE` 4 with
+  knockback 30, cost 9, 5 s `breakerCd` — a toughness targeting profile
+  no other attack uses. Not pulse-family, so acolyte-shielded enemies
+  take it like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; a ring at the struck enemy draws after the darkness
+  while playing; a distinct `breaker` audio cue. `BREAKER_DAMAGE_PER_STACK`
+  is reserved for a future Sunbreaker evolution. Also fixed a latent
+  leak the new attack's fuzz run exposed: a spitter projectile hit
+  triggering Ember Reprisal after the dead-filter could leave a corpse
+  observable at a step's end — the projectile pass now re-filters, as
+  the javelin pass does.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),

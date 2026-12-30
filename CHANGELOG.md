@@ -7719,3 +7719,46 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 172 - Lantern Breaker auto-attack - 2026-12-30
+- **Selected improvement:** Lantern Breaker, a new auto-attack between
+  pulses striking the highest-HP enemy (at least `BREAKER_MIN_HP` 3)
+  in the band beyond the pulse radius out to `BREAKER_RANGE` 210 for
+  `BREAKER_DAMAGE` 4, knockback 30, cost 9, 5 s `breakerCd`.
+- **Reason:** Every auto-attack now has an evolution (iteration 171),
+  so the next P0b step is a new attack; no existing attack targets by
+  toughness (Sunshot picks farthest, Solar Lash weakest, Ember Javelin
+  nearest), so Breaker fills a distinct targeting profile.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BREAKER_COST/COOLDOWN/RANGE/MIN_HP/
+    DAMAGE/DAMAGE_PER_STACK/KNOCKBACK/FLASH_DURATION`
+    (`BREAKER_DAMAGE_PER_STACK` reserved for a future evolution).
+  - `src/game/game.js`: `doLanternBreaker()` (highest-HP, nearest
+    tie-break, non-pulse-family), `breakerCd` init/decay and
+    `breakerFlash`/`breakerX`/`breakerY` state; dispatched last in the
+    between-pulses chain with Arc/X/Envelop results captured so it
+    never double-fires with them; the projectile pass now re-filters
+    dead enemies after it (a projectile-triggered Ember Reprisal could
+    otherwise leave a corpse observable at a step's end, caught by the
+    invariant fuzz).
+  - `src/render.js`: playing-only, after-darkness ring at the struck
+    enemy. `src/audio.js`: distinct deep `breaker` cue.
+  - `index.html` / `src/main.js`: `breaker-cd` HUD chip mirroring the
+    cooldown/charge gate, no key to press.
+  - Tests: two Lantern Breaker cases (hit/highest-HP choice sparing
+    close/far/weak, and gate waits); existing isolating setups gained
+    `breakerCd = 99` where the new always-on attack would otherwise
+    fire.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Lantern Breaker"`
+  (2/2), then game + main + render + audio suites (310/310), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 378/378, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Damage/range/cost balance is unprobed by
+  human playtest; no Sunbreaker evolution yet
+  (`BREAKER_DAMAGE_PER_STACK` is reserved for it).
