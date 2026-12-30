@@ -631,6 +631,28 @@ export const CRESCENT_DAMAGE = 2;
 export const CRESCENT_KNOCKBACK = 24;
 export const CRESCENT_FLASH_DURATION = 0.22; // render.js crescent flash value
 
+// Ember Eclipse: a rear thin Euclidean annulus sector — an enemy is
+// hit when its Euclidean distance falls between ECLIPSE_INNER and the
+// derived ECLIPSE_OUTER and it lies within ECLIPSE_HALF_ANGLE of the
+// rear axis (opposite the last movement direction). The rear mirror of
+// Ember Crescent: unlike the forward Crescent it covers only the back,
+// and unlike Ember Wake's wide rear fan it spares the inner band the
+// pulse already covers. It fires only when at least ECLIPSE_MIN living
+// enemies crowd the eclipse. Not pulse-family: hits acolyte-shielded
+// enemies like Flare and Spark. No RNG draw.
+// Evolution: Suneclipse (ECLIPSE_OUTER_PER_STACK pre-wired, like
+// Suncrescent was).
+export const ECLIPSE_COST = 7;
+export const ECLIPSE_COOLDOWN = 4.5;
+export const ECLIPSE_INNER = 140;
+export const ECLIPSE_OUTER = 190;
+export const ECLIPSE_OUTER_PER_STACK = 15; // Suneclipse: +eclipse outer range per stack
+export const ECLIPSE_HALF_ANGLE = 0.85;
+export const ECLIPSE_MIN = 2;
+export const ECLIPSE_DAMAGE = 2;
+export const ECLIPSE_KNOCKBACK = 24;
+export const ECLIPSE_FLASH_DURATION = 0.22; // render.js eclipse flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

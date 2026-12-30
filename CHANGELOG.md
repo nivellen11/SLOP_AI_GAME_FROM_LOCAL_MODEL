@@ -8604,3 +8604,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Suncrescent|Ember Crescent|Sunrhombus|unlock-gated|fresh" tests/game.test.mjs tests/meta.test.mjs` (6/6), `node --test tests/meta.test.mjs` (14/14), `node --test --test-name-pattern="Hearth" tests/main.test.mjs` (4/4 after the vow-card index shift), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 418/418, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 200 - Ember Eclipse auto-attack - 2026-12-30
+- **Selected improvement:** Ember Eclipse, a new auto-attack: a rear thin Euclidean annulus sector between `ECLIPSE_INNER` (140) and the derived `ECLIPSE_OUTER` (190, body-touching outer edge) within `ECLIPSE_HALF_ANGLE` (0.85 rad) of the rear axis (`-lastDx`/`-lastDy`, initially west), dispatched last after Crescent between pulses. `ECLIPSE_DAMAGE` 2, knockback 24, cost 7, 4.5 s `eclipseCd`, fires only with at least `ECLIPSE_MIN` (2) living enemies in the eclipse. `ECLIPSE_OUTER_PER_STACK` (15px) and `derivedStats().eclipseOuter` are pre-wired for a Suneclipse evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; a rear thin annulus sector is the mirror of Crescent's forward one and combines Shell's inner cutoff with the rear facing neither Shell nor Wake has, on the Crescent precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ECLIPSE_*` tuning constants.
+  - `src/game/game.js`: `eclipseCd`/`eclipseFlash`/`eclipseDx`/`eclipseDy` state, `derivedStats().eclipseOuter`, `doEmberEclipse()` with pulse-cooldown/no-earlier-attack dispatch last (the Crescent result is now captured as `crescented` so Eclipse never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two rear sector-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `eclipse` cue; `src/main.js` + `index.html`: Eclipse HUD chip mirroring the gate.
+  - Tests: two Ember Eclipse cases (rear-annulus hits vs inner/front/side/out-of-range sparing, and all gate waits). One pre-existing setup (Suntail) now also holds `eclipseCd`/`crescentCd` out of the new rear sector - Eclipse legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Eclipse|Ember Crescent" tests/game.test.mjs` (5/5), full `node --test tests/game.test.mjs` (249/249), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 420/420, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Eclipse balance is unprobed by human playtest; Suneclipse evolution not yet implemented (pre-wired only).

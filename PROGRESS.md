@@ -19,6 +19,23 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Eclipse, a new auto-attack (iteration 200, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Crescent, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  Euclidean distance falls between `ECLIPSE_INNER` (140) and the
+  derived `ECLIPSE_OUTER` (190, body-touching outer edge) and whose
+  projection on the rear axis (`-lastDx`/`-lastDy`, initially west)
+  reaches at least `cos(ECLIPSE_HALF_ANGLE)` (0.85 rad) of that
+  distance — a rear thin annulus sector, the mirror of Crescent and
+  unlike Wake's wide rear fan — when at least `ECLIPSE_MIN` (2) crowd
+  it. `ECLIPSE_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `eclipseCd`.
+  Not pulse-family, so acolyte-shielded enemies take it like Flare
+  and Spark. No manual key, no RNG draw. HUD chip mirrors the gate;
+  two rear sector outlines draw after the darkness while playing; a
+  distinct `eclipse` audio cue. `ECLIPSE_OUTER_PER_STACK` and
+  `derivedStats().eclipseOuter` are pre-wired for a Suneclipse
+  evolution (iteration 201).
 - Ember Crescent, a new auto-attack (iteration 198, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Rhombus, between pulses (pulse on cooldown, no earlier

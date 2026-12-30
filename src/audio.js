@@ -163,6 +163,8 @@ export class AudioEngine {
       case 'rhombus': this.tone(277, 415, 0.14, 'triangle', 0.28); break;
       // Ember Crescent: a forward-sector chime, a step below the rhombus's.
       case 'crescent': this.tone(247, 370, 0.14, 'triangle', 0.28); break;
+      // Ember Eclipse: a rear-sector chime, a step below the crescent's.
+      case 'eclipse': this.tone(233, 349, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

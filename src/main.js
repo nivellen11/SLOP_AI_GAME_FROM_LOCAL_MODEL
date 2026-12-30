@@ -2,7 +2,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, LASH_COST, REPRISAL_COST, LANCE_COST, SUNFALL_COST, TETHER_COST, SUNSHOT_COST, JAVELIN_COST, RING_COST, CROSS_COST, BACKDRAFT_COST, FLANK_COST, ARC_COST, X_COST, ENVELOP_COST, BREAKER_COST, FARFALL_COST, SCOUR_COST, TAIL_COST, WAKE_COST, PINCER_COST, DIAMOND_COST, SQUARE_COST, HEX_COST, OCTAGON_COST, SHELL_COST, STAR_COST, RHOMBUS_COST, CRESCENT_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, LASH_COST, REPRISAL_COST, LANCE_COST, SUNFALL_COST, TETHER_COST, SUNSHOT_COST, JAVELIN_COST, RING_COST, CROSS_COST, BACKDRAFT_COST, FLANK_COST, ARC_COST, X_COST, ENVELOP_COST, BREAKER_COST, FARFALL_COST, SCOUR_COST, TAIL_COST, WAKE_COST, PINCER_COST, DIAMOND_COST, SQUARE_COST, HEX_COST, OCTAGON_COST, SHELL_COST, STAR_COST, RHOMBUS_COST, CRESCENT_COST, ECLIPSE_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
 import { activeSynergies, boonById, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
@@ -16,7 +16,7 @@ const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), lashCd: $('lash-cd'), reprisalCd: $('reprisal-cd'), lanceCd: $('lance-cd'), sunfallCd: $('sunfall-cd'), tetherCd: $('tether-cd'), sunshotCd: $('sunshot-cd'), javelinCd: $('javelin-cd'), ringCd: $('ring-cd'), crossCd: $('cross-cd'), backdraftCd: $('backdraft-cd'), flankCd: $('flank-cd'), arcCd: $('arc-cd'), xCd: $('emberx-cd'), envelopCd: $('envelop-cd'), breakerCd: $('breaker-cd'), farfallCd: $('farfall-cd'), scourCd: $('scour-cd'), tailCd: $('tail-cd'), wakeCd: $('wake-cd'), pincerCd: $('pincer-cd'), diamondCd: $('diamond-cd'), squareCd: $('square-cd'), hexCd: $('hex-cd'), octagonCd: $('octagon-cd'), shellCd: $('shell-cd'), starCd: $('star-cd'), rhombusCd: $('rhombus-cd'), crescentCd: $('crescent-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), lashCd: $('lash-cd'), reprisalCd: $('reprisal-cd'), lanceCd: $('lance-cd'), sunfallCd: $('sunfall-cd'), tetherCd: $('tether-cd'), sunshotCd: $('sunshot-cd'), javelinCd: $('javelin-cd'), ringCd: $('ring-cd'), crossCd: $('cross-cd'), backdraftCd: $('backdraft-cd'), flankCd: $('flank-cd'), arcCd: $('arc-cd'), xCd: $('emberx-cd'), envelopCd: $('envelop-cd'), breakerCd: $('breaker-cd'), farfallCd: $('farfall-cd'), scourCd: $('scour-cd'), tailCd: $('tail-cd'), wakeCd: $('wake-cd'), pincerCd: $('pincer-cd'), diamondCd: $('diamond-cd'), squareCd: $('square-cd'), hexCd: $('hex-cd'), octagonCd: $('octagon-cd'), shellCd: $('shell-cd'), starCd: $('star-cd'), rhombusCd: $('rhombus-cd'), crescentCd: $('crescent-cd'), eclipseCd: $('eclipse-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
@@ -847,6 +847,14 @@ function updateHUD() {
       : p.charge < CRESCENT_COST
         ? `Crescent needs ${Math.ceil(CRESCENT_COST - p.charge)}% more light`
         : 'Crescent ready';
+  // Mirror the auto-eclipse gate, as with Crescent. No key to press.
+  els.eclipseCd.textContent = p.eclipseCd > 0
+    ? `Eclipse ${p.eclipseCd.toFixed(1)}s`
+    : p.pulseCd <= 0
+      ? 'Eclipse armed'
+      : p.charge < ECLIPSE_COST
+        ? `Eclipse needs ${Math.ceil(ECLIPSE_COST - p.charge)}% more light`
+        : 'Eclipse ready';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
   // boss is outside the lantern, leaving no always-visible progress
