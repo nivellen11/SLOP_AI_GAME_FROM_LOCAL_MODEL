@@ -80,7 +80,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q09 **Lock priority rules.** Test simultaneous targets, insufficient
   charge, cooldown expiry and lethal reactions. Assert exact firing order,
   skipped costs and at most one winner per exclusive dispatch.
-- [ ] Q10 **Replace the boolean chain.** Use ordered short-circuit dispatch
+- [x] Q10 **Replace the boolean chain.** Use ordered short-circuit dispatch
   for competing attacks. Preserve independent reactions and Q09 traces.
   Run the first whole-loop audit and record the baseline.
 - [ ] Q11 **Unify readiness.** Share pure eligibility checks between the

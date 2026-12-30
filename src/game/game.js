@@ -2591,233 +2591,68 @@ export class Game {
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }
-
-    // Flare fills the gap between pulses (roadmap L-056): it auto-fires
-    // only while the pulse is on cooldown, so a cluster never takes both
-    // on the same step and a pulse-ready step stays pulse-only. The
-    // `!pulsed` gate is what keeps a pulse fired this step from arming
-    // flare immediately (its cooldown is now > 0). doFlare() rechecks
-    // cooldown/charge and requires ≥2 enemies in range.
-    const flared = !pulsed && this.doFlare();
-
-    if (this.state !== 'playing') {
-      // A flare killed a bloom whose explosion ended the run: same
-      // stop-the-step rule as after the auto-pulse above.
-      this.enemies = this.enemies.filter((e) => !e.dead);
-      return;
+    // Q10 ordered short-circuit dispatch: the between-pulse attacks
+    // are tried in priority order and the first one that fires wins
+    // the step. Each do*() still rechecks its own cooldown, charge,
+    // pulseCd and target gates, so a failed entry falls through to the
+    // next one and spends nothing. Tether is the one exception: it may
+    // co-fire with sunfall (but with nothing else). Death guards
+    // after flare/lash/sunfall and one after the whole chain preserve
+    // the pre-Q10 stop-the-step behaviour.
+    const betweenPulse = [
+      ['flare', () => this.doFlare(), true],
+      ['lash', () => this.doLash(), true],
+      ['sunfall', () => this.doSunfall(), true],
+      ['tether', () => this.doTether()],
+      ['sunshot', () => this.doSunshot()],
+      ['javelin', () => this.doJavelin()],
+      ['radiantring', () => this.doRadiantRing()],
+      ['embercross', () => this.doEmberCross()],
+      ['backdraft', () => this.doBackdraft()],
+      ['emberflank', () => this.doEmberFlank()],
+      ['emberarc', () => this.doEmberArc()],
+      ['emberx', () => this.doEmberX()],
+      ['emberenvelop', () => this.doEmberEnvelop()],
+      ['lanternbreaker', () => this.doLanternBreaker()],
+      ['farfall', () => this.doFarfall()],
+      ['scour', () => this.doScour()],
+      ['tail', () => this.doTail()],
+      ['wake', () => this.doWake()],
+      ['pincer', () => this.doPincer()],
+      ['diamond', () => this.doDiamond()],
+      ['square', () => this.doSquare()],
+      ['hex', () => this.doHex()],
+      ['octagon', () => this.doOctagon()],
+      ['shell', () => this.doShell()],
+      ['star', () => this.doStar()],
+      ['rhombus', () => this.doRhombus()],
+      ['embercrescent', () => this.doEmberCrescent()],
+      ['embereclipse', () => this.doEmberEclipse()],
+      ['emberdiagonal', () => this.doEmberDiagonal()],
+      ['emberbroadside', () => this.doEmberBroadside()],
+      ['emberframe', () => this.doEmberFrame()],
+      ['emberhexring', () => this.doEmberHexring()],
+      ['emberoctring', () => this.doEmberOctring()],
+      ['emberdecagon', () => this.doEmberDecagon()],
+      ['emberdodecagon', () => this.doEmberDodecagon()],
+      ['embertetradecagon', () => this.doEmberTetradecagon()],
+      ['emberhexadecagon', () => this.doEmberHexadecagon()],
+    ];
+    let firedAny = pulsed;
+    let firedOther = pulsed; // any fire except sunfall
+    for (const [name, fire, stopOnDeath] of betweenPulse) {
+      if ((name === 'tether' ? firedOther : firedAny) || p.pulseCd <= 0) continue;
+      if (fire()) {
+        firedAny = true;
+        if (name !== 'sunfall') firedOther = true;
+      }
+      if (stopOnDeath && this.state !== 'playing') {
+        // A flare, lash or sunfall killed a bloom whose explosion
+        // ended the run: stop the step, as before Q10.
+        this.enemies = this.enemies.filter((e) => !e.dead);
+        return;
+      }
     }
-
-    // Solar Lash fills the mop-up gap between pulses: it fires only
-    // while the pulse is on cooldown and no flare fired this step, at
-    // the weakest enemy within LASH_RANGE. doLash() rechecks
-    // cooldown/charge/weakness.
-    const lashed = !pulsed && !flared && p.pulseCd > 0 && this.doLash();
-
-    if (this.state !== 'playing') {
-      // A lash killed a bloom whose explosion ended the run: same
-      // stop-the-step rule as after the auto-pulse above.
-      this.enemies = this.enemies.filter((e) => !e.dead);
-      return;
-    }
-
-    // Sunfall fills the lone-tough-enemy gap between pulses: only while
-    // the pulse is on cooldown and no flare or lash fired this step.
-    // doSunfall() rechecks cooldown/charge/range.
-    const sunfalled = !pulsed && !flared && !lashed && p.pulseCd > 0 && this.doSunfall();
-
-    if (this.state !== 'playing') {
-      // A sunfall killed a bloom whose explosion ended the run: same
-      // stop-the-step rule as after the auto-pulse above.
-      this.enemies = this.enemies.filter((e) => !e.dead);
-      return;
-    }
-
-    // Lantern Tether fills the positioning gap between pulses: only
-    // while the pulse is on cooldown and no flare/lash fired this step
-    // (Sunfall may or may not have fired; tether rechecks its own
-    // cooldown/charge/min-count gates). It deals no damage, so no
-    // death-step guard is needed after it.
-    const tethered = !pulsed && !flared && !lashed && p.pulseCd > 0 && this.doTether();
-
-    // Sunshot fills the farthest-enemy gap between pulses: only while the
-    // pulse is on cooldown and no flare, lash, sunfall or tether fired
-    // this step. doSunshot() rechecks cooldown/charge/range.
-    const sunshotted = !pulsed && !flared && !lashed && !sunfalled && !tethered && p.pulseCd > 0 && this.doSunshot();
-
-    // Ember Javelin fills the nearest mid-range gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doJavelin() rechecks cooldown/charge/range.
-    const javelined = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && p.pulseCd > 0 && this.doJavelin();
-
-    // Radiant Ring fills the crowded-band gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doRadiantRing() rechecks cooldown/charge and the band count.
-    const ringed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && p.pulseCd > 0 && this.doRadiantRing();
-
-    // Ember Cross fills the crossroads gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doEmberCross() rechecks cooldown/charge and the arm count.
-    const crossed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && p.pulseCd > 0 && this.doEmberCross();
-
-    // Backdraft fills the rear-cone gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doBackdraft() rechecks cooldown/charge and the cone count.
-    const backdrafted = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && p.pulseCd > 0 && this.doBackdraft();
-
-    // Ember Flank fills the side-cone gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doEmberFlank() rechecks cooldown/charge and the cone count.
-    const flanked = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && p.pulseCd > 0 && this.doEmberFlank();
-
-    // Ember Arc fills the front-arc gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doEmberArc() rechecks cooldown/charge and the arc count.
-    const arced = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && p.pulseCd > 0 && this.doEmberArc();
-
-    // Ember X fills the diagonal gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doEmberX() rechecks cooldown/charge and the arm count.
-    const xed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && p.pulseCd > 0 && this.doEmberX();
-
-    // Ember Envelop fills the encirclement gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doEmberEnvelop() rechecks cooldown/charge and that all
-    // four quadrants of its band are occupied.
-    const enveloped = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && p.pulseCd > 0 && this.doEmberEnvelop();
-
-    // Lantern Breaker fills the toughest-enemy gap between pulses:
-    // only while the pulse is on cooldown and no earlier auto-attack
-    // fired this step. doLanternBreaker() rechecks cooldown/charge and
-    // the toughest in-band enemy.
-    const broken = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && p.pulseCd > 0 && this.doLanternBreaker();
-
-    // Ember Farfall fills the far-cluster gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doFarfall() rechecks cooldown/charge and that the
-    // farthest in-range enemy is crowded.
-    const farfalled = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && p.pulseCd > 0 && this.doFarfall();
-
-    // Ember Scour fills the wounded-enemy gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doScour() rechecks cooldown/charge and the wounded count.
-    const scoured = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && p.pulseCd > 0 && this.doScour();
-
-    // Ember Tail fills the rear-corridor gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doTail() rechecks cooldown/charge and the corridor count.
-    const tailed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && p.pulseCd > 0 && this.doTail();
-
-    // Ember Wake fills the broad rear-fan gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doWake() rechecks cooldown/charge and the sector count.
-    const waked = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && p.pulseCd > 0 && this.doWake();
-
-    // Ember Pincer fills the split front/rear gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doPincer() rechecks cooldown/charge and the combined
-    // twin-cone count.
-    const pincered = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && p.pulseCd > 0 && this.doPincer();
-
-    // Ember Diamond fills the axis-aligned-band gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doDiamond() rechecks cooldown/charge and the band count.
-    const diamonded = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && p.pulseCd > 0 && this.doDiamond();
-
-    // Ember Square fills the corner-crowd gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doSquare() rechecks cooldown/charge and the band count.
-    const squared = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && p.pulseCd > 0 && this.doSquare();
-
-    // Ember Hex fills the cut-corner gap between pulses: only while the
-    // pulse is on cooldown and no earlier auto-attack fired this step.
-    // doHex() rechecks cooldown/charge and the band count.
-    const hexed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && p.pulseCd > 0 && this.doHex();
-
-    // Ember Octagon fills the both-corners-cut gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doOctagon() rechecks cooldown/charge and the band count.
-    const octagoned = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && p.pulseCd > 0 && this.doOctagon();
-
-    // Ember Shell fills the thin-annulus gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doShell() rechecks cooldown/charge and the shell count.
-    const shelled = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && p.pulseCd > 0 && this.doShell();
-
-    // Ember Star fills the six-spoke gap between pulses: only while
-    // the pulse is on cooldown and no earlier auto-attack fired this
-    // step. doStar() rechecks cooldown/charge and the spoke count.
-    const starred = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && p.pulseCd > 0 && this.doStar();
-
-    // Ember Rhombus fills the Manhattan-annulus gap between pulses: only
-    // while the pulse is on cooldown and no earlier auto-attack fired
-    // this step. doRhombus() rechecks cooldown/charge and the ring count.
-    const rhombused = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && p.pulseCd > 0 && this.doRhombus();
-
-    // Ember Crescent fills the forward thin-annulus gap between pulses:
-    // only while the pulse is on cooldown and no earlier auto-attack
-    // fired this step. doEmberCrescent() rechecks cooldown/charge and
-    // the crescent count.
-    const crescented = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && p.pulseCd > 0 && this.doEmberCrescent();
-
-    // Ember Eclipse fills the rear thin-annulus gap between pulses:
-    // only while the pulse is on cooldown and no earlier auto-attack
-    // fired this step. doEmberEclipse() rechecks cooldown/charge and
-    // the eclipse count.
-    const eclipsed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && p.pulseCd > 0 && this.doEmberEclipse();
-
-    // Ember Diagonal fills the diagonal thin-annulus gap between
-    // pulses: only while the pulse is on cooldown and no earlier
-    // auto-attack fired this step. doEmberDiagonal() rechecks
-    // cooldown/charge and the diagonal count.
-    const diagonaled = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && p.pulseCd > 0 && this.doEmberDiagonal();
-
-    // Ember Broadside fills the perpendicular thin-annulus gap
-    // between pulses: only while the pulse is on cooldown and no
-    // earlier auto-attack fired this step. doEmberBroadside()
-    // rechecks cooldown/charge and the perpendicular count.
-    const broadside = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && p.pulseCd > 0 && this.doEmberBroadside();
-
-    // Ember Frame fills the Chebyshev thin-annulus gap between pulses:
-    // only while the pulse is on cooldown and no earlier auto-attack
-    // fired this step. doEmberFrame() rechecks cooldown/charge and the
-    // frame count.
-    const framed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && this.doEmberFrame();
-
-    // Ember Hexring fills the hexagonal thin-annulus gap between
-    // pulses: only while the pulse is on cooldown and no earlier
-    // auto-attack fired this step. doEmberHexring() rechecks
-    // cooldown/charge and the ring count.
-    const hexringed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && this.doEmberHexring();
-
-    // Ember Octring fills the octagonal thin-annulus gap between
-    // pulses: only while the pulse is on cooldown and no earlier
-    // auto-attack fired this step. doEmberOctring() rechecks
-    // cooldown/charge and the ring count.
-    const octringed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && this.doEmberOctring();
-
-    // Ember Decagon fills the decagonal thin-annulus gap between
-    // pulses: only while the pulse is on cooldown and no earlier
-    // auto-attack fired this step. doEmberDecagon() rechecks
-    // cooldown/charge and the ring count.
-    const decagoned = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && this.doEmberDecagon();
-
-    // Ember Dodecagon fills the dodecagonal thin-annulus gap between
-    // pulses: only while the pulse is on cooldown and no earlier
-    // auto-attack fired this step. doEmberDodecagon() rechecks
-    // cooldown/charge and the ring count.
-    const dodecagoned = (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned) && this.doEmberDodecagon();
-
-    // Ember Tetradecagon fills the tetradecagonal thin-annulus gap
-    // between pulses: only while the pulse is on cooldown and no
-    // earlier auto-attack fired this step. doEmberTetradecagon()
-    // rechecks cooldown/charge and the ring count.
-    const tetradecagoned = (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned && !dodecagoned) && this.doEmberTetradecagon();
-
-    // Ember Hexadecagon fills the hexadecagonal thin-annulus gap
-    // between pulses: only while the pulse is on cooldown and no
-    // earlier auto-attack fired this step. doEmberHexadecagon()
-    // rechecks cooldown/charge and the ring count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed && !octringed && !decagoned && !dodecagoned && !tetradecagoned) this.doEmberHexadecagon();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose
@@ -2827,24 +2662,23 @@ export class Game {
       return;
     }
 
-    // Chain Spark fills the just-outside-pulse-radius gap (roadmap
-    // L-058): it fires only on a pulse-ready step where no pulse fired
-    // (an enemy within SPARK_RANGE but beyond pulseRadius), so it never
-    // competes with a pulse. doSpark() rechecks cooldown/charge/range.
-    const sparked = !pulsed && p.pulseCd <= 0 && this.doSpark();
-
-    if (this.state !== 'playing') {
-      // A spark killed a bloom whose explosion ended the run: same
-      // stop-the-step rule as after the auto-pulse above.
-      this.enemies = this.enemies.filter((e) => !e.dead);
-      return;
+    // Pulse-ready dispatch (Q10): spark, then lance, in order, only
+    // when no pulse fired this step. Spark fills the
+    // just-outside-pulse-radius gap; lance is the long-range beam
+    // past it. Each do*() rechecks cooldown/charge and its target
+    // gates, so the first fire wins and the second is skipped. A
+    // death-ending bloom explosion stops the step after either.
+    if (!pulsed && p.pulseCd <= 0) {
+      let firedReady = false;
+      for (const fire of [() => this.doSpark(), () => this.doLance()]) {
+        if (firedReady) break;
+        if (fire()) firedReady = true;
+        if (this.state !== 'playing') {
+          this.enemies = this.enemies.filter((e) => !e.dead);
+          return;
+        }
+      }
     }
-
-    // Radiant Lance fills the long-range gap past Chain Spark: a beam
-    // along the last movement direction, only on a pulse-ready step
-    // where no pulse or spark fired. doLance() rechecks cooldown/charge
-    // and the corridor.
-    if (!pulsed && !sparked && p.pulseCd <= 0) this.doLance();
 
     if (this.state !== 'playing') {
       // A lance killed a bloom whose explosion ended the run: same

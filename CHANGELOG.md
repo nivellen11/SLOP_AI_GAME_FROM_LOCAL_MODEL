@@ -9233,3 +9233,40 @@ Append-only history. Newest entries at the bottom.
   each group, not every adjacent pair in the 40-attack chain;
   Q10 replaces the boolean chain with ordered short-circuit dispatch
   and must preserve these traces.
+
+## 2026-12-31 - Q10 Replace the boolean chain
+- **Selected improvement (Q10):** Replace the boolean dispatch chain
+  with ordered short-circuit dispatch; preserve independent
+  reactions and Q09 traces; run the first whole-loop audit.
+- **Reason:** Dispatch was about 45 hand-written negated-guard
+  chains in `update()`; priority was pinned by Q09 tests but the
+  structure invited silent drift.
+- **Changes implemented:**
+  - `update()` now iterates one ordered `betweenPulse` table
+    (37 entries, flare through hexadecagon) with a single
+    `firedAny`/`firedOther` flag pair: first fire wins, losers are
+    skipped, each `do*()` still rechecks cooldown/charge/pulseCd/
+    target gates. Tether remains the sole exception, co-firing
+    only with sunfall. Death guards after flare/lash/sunfall and
+    one after the whole chain preserved.
+  - Pulse-ready spark > lance is a second ordered short-circuit
+    loop with its per-attack death guards. Pulse, echo, brazier
+    and enemy passes untouched.
+  - Whole-loop audit recorded in `docs/Q10-audit.md`.
+- **Files affected:** `src/game/game.js`, `docs/Q10-audit.md`,
+  `docs/QUALITY-30.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/priority.test.mjs`
+  (10/10); `node scripts/attack-redundancy.mjs` before (HEAD
+  5d3602d) and after; `npm run verify`.
+- **Verification results:** Pass - 478/478, 0 skipped,
+  `VERIFY OK`. Redundancy tallies identical before/after (pulse
+  622/700/8,708; ring 572/1,233/4,004; deaths 7, median kills
+  127, median wave 6, median low-charge 53.6 s). Chrome present,
+  so the browser suite ran inside verify (no UI/render change).
+  No human playtest claimed.
+- **Remaining limitations:** Dispatch order itself unchanged -
+  late entries still starve (ring conversion 0.0127); that is a
+  Q13-Q17 build question. `docs/Q04-baseline.json`, regenerated
+  by the script during comparison, was restored to the committed
+  Q04 file.
+

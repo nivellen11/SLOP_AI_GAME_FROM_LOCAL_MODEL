@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q10 done (2026-12-31): the ~45 boolean-guard dispatch lines are now
+two ordered short-circuit loops (`betweenPulse` 37 entries, then
+spark > lance) — first fire wins, each `do*()` still rechecks its
+own gates, tether still co-fires only with sunfall, and the
+flare/lash/sunfall + end-of-chain death guards are preserved.
+`attack-redundancy` seeds 1–20 × 180 s byte-identical to Q04/Q08
+(ring 572/1,233/4,004; deaths 7, median kills 127, wave 6,
+low-charge 53.6 s). First whole-loop audit in `docs/Q10-audit.md`.
+`npm run verify` 478/478, 0 skipped (browser suite ran). Next: Q11.
 Q09 done (2026-12-31): priority locked by 10 tests in
 `tests/priority.test.mjs` (test-only, no simulation change). Pulse >
 flare > lash > sunfall on pulse-cooldown steps and spark > lance on
