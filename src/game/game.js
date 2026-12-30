@@ -16,6 +16,7 @@ import {
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
   RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
   CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
+  BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -115,6 +116,8 @@ export class Game {
     this.ringFlash = 0; // Radiant Ring annulus flash (render only, decays in update())
     this.crossFlash = 0; // Ember Cross plus flash (render only, decays in update())
     this.crossDx = 1; this.crossDy = 0; // axis of the last Ember Cross (render only)
+    this.backdraftFlash = 0; // Backdraft cone flash (render only, decays in update())
+    this.backdraftDx = -1; this.backdraftDy = 0; // rear axis of the last Backdraft (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -129,7 +132,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1163,6 +1166,45 @@ export class Game {
     return true;
   }
 
+  // Backdraft: a rear-cone auto-attack. The caller (update()) fires it
+  // only between pulses — pulse on cooldown — and only when no earlier
+  // auto-attack fired this step. The cone aims opposite lastDx/lastDy
+  // (initially west), beyond the pulse radius (the pulse already covers
+  // close range) out to BACKDRAFT_RANGE, within BACKDRAFT_HALF_ANGLE of
+  // the rear axis. It fires only when at least BACKDRAFT_MIN living
+  // enemies crowd the cone. Not pulse-family: acolyte-shielded enemies
+  // take it. Returns false without consuming charge or cooldown when
+  // the gate fails or too few enemies crowd the cone.
+  doBackdraft() {
+    const p = this.player;
+    if (p.backdraftCd > 0 || p.pulseCd <= 0 || p.charge < BACKDRAFT_COST) return false;
+    const { pulseRadius: pulseR } = this.derivedStats();
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const rx = -p.lastDx / len, ry = -p.lastDy / len;
+    const cosLimit = Math.cos(BACKDRAFT_HALF_ANGLE);
+    const inCone = (e) => {
+      const d = dist(e, p);
+      if (d <= pulseR + e.radius || d > BACKDRAFT_RANGE + e.radius) return false;
+      return ((e.x - p.x) * rx + (e.y - p.y) * ry) / d >= cosLimit;
+    };
+    if (this.enemies.filter((e) => !e.dead && inCone(e)).length < BACKDRAFT_MIN) return false;
+    p.charge -= BACKDRAFT_COST;
+    p.backdraftCd = BACKDRAFT_COOLDOWN;
+    this.backdraftFlash = BACKDRAFT_FLASH_DURATION;
+    this.backdraftDx = rx; this.backdraftDy = ry;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-backdraft
+      if (inCone(e)) {
+        hit++;
+        this.damageEnemy(e, BACKDRAFT_DAMAGE, e.x - p.x, e.y - p.y, BACKDRAFT_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('backdraft', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1210,6 +1252,7 @@ export class Game {
     p.javelinCd = Math.max(0, p.javelinCd - dt);
     p.ringCd = Math.max(0, p.ringCd - dt);
     p.crossCd = Math.max(0, p.crossCd - dt);
+    p.backdraftCd = Math.max(0, p.backdraftCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1218,6 +1261,7 @@ export class Game {
     this.sunshotFlash = Math.max(0, this.sunshotFlash - dt);
     this.ringFlash = Math.max(0, this.ringFlash - dt);
     this.crossFlash = Math.max(0, this.crossFlash - dt);
+    this.backdraftFlash = Math.max(0, this.backdraftFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1401,8 +1445,13 @@ export class Game {
     // doEmberCross() rechecks cooldown/charge and the arm count.
     if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && p.pulseCd > 0) this.doEmberCross();
 
+    // Backdraft fills the rear-cone gap between pulses: only while the
+    // pulse is on cooldown and no earlier auto-attack fired this step.
+    // doBackdraft() rechecks cooldown/charge and the cone count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && p.pulseCd > 0) this.doBackdraft();
+
     if (this.state !== 'playing') {
-      // A sunshot, radiant ring or ember cross killed a bloom whose
+      // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose
       // explosion ended the run: same stop-the-step rule as after the
       // auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);

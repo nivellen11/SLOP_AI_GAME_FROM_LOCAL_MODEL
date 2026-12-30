@@ -7357,3 +7357,45 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Half-width balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 162 - Backdraft rear-cone auto-attack - 2026-12-30
+- **Selected improvement:** Backdraft, a new auto-attack continuing
+  the P0b direction past L-059, the first new attack since iteration
+  159 completed every existing auto-attack's evolution.
+- **Reason:** Every existing directional shape faced forward or both
+  ways (Flare cone, Lance beam, Cross plus); a cone opposite the last
+  movement direction punishes enemies closing from behind while the
+  player advances.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BACKDRAFT_COST` 7, `BACKDRAFT_COOLDOWN`
+    4, `BACKDRAFT_RANGE` 180, `BACKDRAFT_HALF_ANGLE` 0.6,
+    `BACKDRAFT_MIN` 2, `BACKDRAFT_DAMAGE` 2, `BACKDRAFT_KNOCKBACK`
+    24, `BACKDRAFT_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `backdraftCd` on the player and
+    `backdraftFlash` / `backdraftDx` / `backdraftDy` fields;
+    `doBackdraft()` fires only on a pulse-on-cooldown step where no
+    earlier auto-attack fired, hits every living enemy beyond the
+    pulse radius inside the rear cone when at least BACKDRAFT_MIN
+    crowd it, knocking each radially outward. Not pulse-family
+    (acolyte shield ignored); death-step guard shared with the
+    Cross phase. No manual key, no RNG draw.
+  - Presentation: `backdraft-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a rear wedge flash at the recorded
+    axis after the darkness while playing (`src/render.js`), and a
+    distinct `backdraft` audio cue (`src/audio.js`).
+  - Tests: two game tests pin rear-cone hits (front, wide, close and
+    out-of-range spared, cost/cooldown/flash/event) and the
+    pulse-ready/cooldown/charge/sparse-cone gates.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (192/192), then game + main + render + audio targeted runs;
+  full `npm run verify` (syntax check + full suite incl. the
+  180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 363/363, `VERIFY OK`. No visual
+  verification claimed: headless only; the wedge flash is pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Backdraft has no boon evolution yet;
+  range, half-angle, cost and cooldown balance are unprobed by
+  human playtest.

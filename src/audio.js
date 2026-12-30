@@ -123,6 +123,8 @@ export class AudioEngine {
       case 'ring': this.tone(980, 520, 0.16, 'triangle', 0.3); break;
       // Ember Cross: a double clang, distinct from the ring chime.
       case 'cross': this.tone(1200, 700, 0.14, 'square', 0.28); break;
+      // Backdraft: a low backward whoosh, distinct from the cross clang.
+      case 'backdraft': this.tone(700, 180, 0.18, 'sawtooth', 0.3); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

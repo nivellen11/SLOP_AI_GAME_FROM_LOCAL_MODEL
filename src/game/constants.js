@@ -297,6 +297,22 @@ export const CROSS_DAMAGE = 2;
 export const CROSS_KNOCKBACK = 24;
 export const CROSS_FLASH_DURATION = 0.22; // render.js cross flash value
 
+// Backdraft: a rear-cone auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Unlike the forward
+// Flare cone it aims opposite the last movement direction, so enemies
+// closing from behind take it while the player advances; it hits only
+// beyond the pulse radius out to BACKDRAFT_RANGE and only when at least
+// BACKDRAFT_MIN living enemies crowd the cone. Not pulse-family:
+// acolyte-shielded enemies take it like Flare and Spark. No RNG draw.
+export const BACKDRAFT_COST = 7;
+export const BACKDRAFT_COOLDOWN = 4;
+export const BACKDRAFT_RANGE = 180;
+export const BACKDRAFT_HALF_ANGLE = 0.6;
+export const BACKDRAFT_MIN = 2;
+export const BACKDRAFT_DAMAGE = 2;
+export const BACKDRAFT_KNOCKBACK = 24;
+export const BACKDRAFT_FLASH_DURATION = 0.22; // render.js backdraft flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
