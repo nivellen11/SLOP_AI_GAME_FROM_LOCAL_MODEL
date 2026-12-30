@@ -36,6 +36,7 @@ export const BOONS = [
   { id: 'sunring',      icon: '◍', name: 'Sunring',           desc: 'Radiant Ring range grows by 20px per stack.', rarity: 'epic', unlock: 'sunring' },
   { id: 'suncross',     icon: '✛', name: 'Suncross',          desc: 'Ember Cross arms widen by 4px per stack.', rarity: 'epic', unlock: 'suncross' },
   { id: 'sunbackdraft', icon: '↩', name: 'Sunbackdraft',      desc: 'Backdraft cone widens by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunbackdraft' },
+  { id: 'sunflank',     icon: '↔', name: 'Sunflank',          desc: 'Ember Flank cones widen by 0.12 rad per stack.', rarity: 'epic', unlock: 'sunflank' },
 ];
 
 export function boonById(id) {

@@ -17,7 +17,7 @@ import {
   RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
   CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
   BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
-  FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
+  FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -250,6 +250,8 @@ export class Game {
       crossHalfWidth: CROSS_HALF_WIDTH + CROSS_HALF_WIDTH_PER_STACK * n('suncross'),
       // Sunbackdraft: each stack widens the Backdraft rear cone.
       backdraftHalfAngle: BACKDRAFT_HALF_ANGLE + BACKDRAFT_HALF_ANGLE_PER_STACK * n('sunbackdraft'),
+      // Sunflank: each stack widens the Ember Flank side cones.
+      flankHalfAngle: FLANK_HALF_ANGLE + FLANK_HALF_ANGLE_PER_STACK * n('sunflank'),
     };
   }
 
@@ -1215,7 +1217,8 @@ export class Game {
   // auto-attack fired this step. The cones aim along both perpendiculars
   // to lastDx/lastDy (initially north and south), beyond the pulse radius
   // (the pulse already covers close range) out to FLANK_RANGE, within
-  // FLANK_HALF_ANGLE of either side axis. It fires only when at least
+  // derivedStats().flankHalfAngle of either side axis (Sunflank widens
+  // it). It fires only when at least
   // FLANK_MIN living enemies crowd the two cones combined. Not
   // pulse-family: acolyte-shielded enemies take it. Returns false
   // without consuming charge or cooldown when the gate fails or too
@@ -1227,7 +1230,7 @@ export class Game {
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const ux = p.lastDx / len, uy = p.lastDy / len;
     const px = -uy, py = ux; // one perpendicular; the other is its opposite
-    const cosLimit = Math.cos(FLANK_HALF_ANGLE);
+    const cosLimit = Math.cos(this.derivedStats().flankHalfAngle);
     const inFlank = (e) => {
       const d = dist(e, p);
       if (d <= pulseR + e.radius || d > FLANK_RANGE + e.radius) return false;
