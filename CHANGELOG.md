@@ -7915,3 +7915,40 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/cost/cooldown balance is unprobed
   by human playtest; no Sunscour evolution yet
   (`SCOUR_RANGE_PER_STACK` is reserved for it).
+
+## Iteration 177 - Sunscour boon - Ember Scour evolution - 2026-12-30
+- **Selected improvement:** Sunscour, the Ember Scour evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the
+  Scour band by `SCOUR_RANGE_PER_STACK` (20px) via
+  `derivedStats().scourRange`.
+- **Reason:** Iteration 176 reserved `SCOUR_RANGE_PER_STACK` for
+  exactly this evolution; completing it finishes the attack/evolution
+  pair started last iteration with the smallest possible slice, on the
+  Sunfarfall/Sunenvelop precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `sunscour` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `sunscour` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the range constant itself was already
+    reserved in iteration 176.
+  - `src/game/game.js`: `derivedStats().scourRange`; `doScour()` now
+    uses it for both the wounded-count gate and the damage loop instead
+    of the base `SCOUR_RANGE`. Cost, cooldown, damage and knockback
+    unchanged; no RNG draw. The range flash still draws at the base
+    range, like Sunfarfall's splash flash.
+  - Tests: one Sunscour scaling case (0/1/2 stacks; a wounded enemy
+    235px out fires only with a stack), fresh-pool and unlock-map pins,
+    meta unlock pins; sanitized-save fixtures gained `'sunscour': 0`
+    (and the all-maxed fixture `'sunscour': 99`); Hearth card count
+    32 -> 33 and the vow-card index 30 -> 31.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Sunscour|Ember Scour|Sunfarfall|unlock-gated"`
+  (6/6), then full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 385/385, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Range balance is unprobed by human
+  playtest; every auto-attack now has an evolution again, so the next
+  P0b step is a new attack rather than another evolution.

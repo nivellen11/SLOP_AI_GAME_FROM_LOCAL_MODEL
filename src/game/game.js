@@ -23,7 +23,7 @@ import {
   ENVELOP_COST, ENVELOP_COOLDOWN, ENVELOP_RANGE, ENVELOP_RANGE_PER_STACK, ENVELOP_DAMAGE, ENVELOP_KNOCKBACK, ENVELOP_FLASH_DURATION,
   BREAKER_COST, BREAKER_COOLDOWN, BREAKER_RANGE, BREAKER_MIN_HP, BREAKER_DAMAGE, BREAKER_DAMAGE_PER_STACK, BREAKER_KNOCKBACK, BREAKER_FLASH_DURATION,
   FARFALL_COST, FARFALL_COOLDOWN, FARFALL_RANGE, FARFALL_RADIUS, FARFALL_RADIUS_PER_STACK, FARFALL_MIN, FARFALL_DAMAGE, FARFALL_KNOCKBACK, FARFALL_FLASH_DURATION,
-  SCOUR_COST, SCOUR_COOLDOWN, SCOUR_RANGE, SCOUR_MAX_HP, SCOUR_MIN, SCOUR_DAMAGE, SCOUR_KNOCKBACK, SCOUR_FLASH_DURATION,
+  SCOUR_COST, SCOUR_COOLDOWN, SCOUR_RANGE, SCOUR_RANGE_PER_STACK, SCOUR_MAX_HP, SCOUR_MIN, SCOUR_DAMAGE, SCOUR_KNOCKBACK, SCOUR_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -278,6 +278,8 @@ export class Game {
       breakerDamage: BREAKER_DAMAGE + BREAKER_DAMAGE_PER_STACK * n('sunbreaker'),
       // Sunfarfall: each stack widens the Ember Farfall splash.
       farfallRadius: FARFALL_RADIUS + FARFALL_RADIUS_PER_STACK * n('sunfarfall'),
+      // Sunscour: each stack extends the Ember Scour band's outer range.
+      scourRange: SCOUR_RANGE + SCOUR_RANGE_PER_STACK * n('sunscour'),
     };
   }
 
@@ -1490,8 +1492,9 @@ export class Game {
   // Ember Scour: a wounded-enemy finisher. The caller (update()) fires it
   // only between pulses — pulse on cooldown — and only when no earlier
   // auto-attack fired this step. Every living enemy at or below
-  // SCOUR_MAX_HP in the band beyond the pulse radius out to SCOUR_RANGE
-  // takes SCOUR_DAMAGE, knocked away from the player; it fires only when
+  // SCOUR_MAX_HP in the band beyond the pulse radius out to the
+  // Sunscour-scaled range takes SCOUR_DAMAGE, knocked away from the player;
+  // it fires only when
   // at least SCOUR_MIN such enemies are wounded. Not pulse-family:
   // acolyte-shielded enemies take it. Returns false without consuming
   // charge or cooldown when the gate fails or too few are wounded.
@@ -1499,8 +1502,9 @@ export class Game {
     const p = this.player;
     if (p.scourCd > 0 || p.pulseCd <= 0 || p.charge < SCOUR_COST) return false;
     const pulseR = this.derivedStats().pulseRadius;
+    const scourR = this.derivedStats().scourRange;
     const wounded = this.enemies.filter((e) => !e.dead && e.hp <= SCOUR_MAX_HP
-      && dist(e, p) > pulseR + e.radius && dist(e, p) <= SCOUR_RANGE + e.radius);
+      && dist(e, p) > pulseR + e.radius && dist(e, p) <= scourR + e.radius);
     if (wounded.length < SCOUR_MIN) return false;
     p.charge -= SCOUR_COST;
     p.scourCd = SCOUR_COOLDOWN;
@@ -1509,7 +1513,7 @@ export class Game {
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       if (this.state !== 'playing') break; // lethal bloom explosion mid-scour
-      if (e.hp > SCOUR_MAX_HP || dist(e, p) <= pulseR + e.radius || dist(e, p) > SCOUR_RANGE + e.radius) continue;
+      if (e.hp > SCOUR_MAX_HP || dist(e, p) <= pulseR + e.radius || dist(e, p) > scourR + e.radius) continue;
       hit++;
       this.damageEnemy(e, SCOUR_DAMAGE, e.x - p.x, e.y - p.y, SCOUR_KNOCKBACK * this.derivedStats().knockbackMult);
     }

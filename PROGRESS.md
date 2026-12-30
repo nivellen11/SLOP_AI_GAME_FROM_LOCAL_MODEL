@@ -352,7 +352,13 @@ with no meta bonuses.
   the acolyte shield like Flare and Spark. No manual key, no RNG draw.
   HUD chip mirrors the gate; a range ring draws after the darkness
   while playing; a distinct `scour` audio cue. Evolution: Sunscour
-  (next iteration, `SCOUR_RANGE_PER_STACK` reserved).
+  (iteration 177).
+- Sunscour, the Ember Scour evolution (iteration 177): a Hearth 🔥 30
+  Epic boon. Each stack extends the Scour band by
+  `SCOUR_RANGE_PER_STACK` (20px, `derivedStats().scourRange`), at the
+  same cost, cooldown, damage and knockback. No stack means the
+  original 220px band; no RNG change; the range ring still draws at the
+  base range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the
