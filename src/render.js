@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -25,6 +25,19 @@ const ENEMY_COLORS = {
   shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
+// Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
+// the given (device-pixel) size: the largest uniform scale that fits both
+// axes, centred with offsets on the slack axis. All world drawing happens
+// in arena coordinates under this transform, so the world never distorts
+// when the window is not exactly 8:5 (roadmap L-007). Input uses the same
+// fit, in CSS pixels, to map pointer positions back to arena coordinates.
+export function computeViewport(width, height) {
+  const w = Number.isFinite(width) && width > 0 ? width : ARENA_W;
+  const h = Number.isFinite(height) && height > 0 ? height : ARENA_H;
+  const scale = Math.min(w / ARENA_W, h / ARENA_H);
+  return { width: w, height: h, scale, offsetX: (w - ARENA_W * scale) / 2, offsetY: (h - ARENA_H * scale) / 2 };
+}
+
 // Draws the world (floor, braziers, pickups, entities, particles) and then a
 // darkness overlay with light "holes" punched in it, so the lantern radius is
 // the central visual. No DOM here; main.js owns the HUD.
@@ -44,12 +57,31 @@ export class Renderer {
     this.floor.height = ARENA_H;
     this.buildFloor(this.floor.getContext('2d'));
     this.time = 0;
+    // Full-window viewport (roadmap L-007): identity until main.js calls
+    // resize() with the canvas's CSS size and devicePixelRatio. The
+    // darkness/floor offscreen canvases stay at arena size regardless.
+    this.viewport = computeViewport(ARENA_W, ARENA_H);
     // Render-only walk-bob state: the previous draw's player position and
     // the bob phase advanced from the distance travelled between draws.
     // The simulation has no "moving" flag, and lastDx/lastDy persist
     // while idle, so movement is read from position change here instead.
     this._bobPhase = 0;
     this._prevPlayer = null;
+  }
+
+  // Resize the backing store to the canvas's CSS size at `dpr` and
+  // recompute the letterbox viewport. Called by main.js on load, on
+  // window resize and on fullscreenchange; a non-positive CSS size
+  // (headless stubs) falls back to the arena size so draws still work.
+  resize(cssWidth, cssHeight, dpr = 1) {
+    const w = Number.isFinite(cssWidth) && cssWidth > 0 ? cssWidth : ARENA_W;
+    const h = Number.isFinite(cssHeight) && cssHeight > 0 ? cssHeight : ARENA_H;
+    // Cap at MAX_RENDER_DPR: a 3x+ display would only multiply the
+    // darkness-overlay fill cost for no visible gain.
+    const ratio = Math.min(Number.isFinite(dpr) && dpr > 0 ? dpr : 1, MAX_RENDER_DPR);
+    this.viewport = computeViewport(Math.round(w * ratio), Math.round(h * ratio));
+    this.canvas.width = this.viewport.width;
+    this.canvas.height = this.viewport.height;
   }
 
   draw(game, shake = 0, dt = 1 / 60) {
@@ -61,6 +93,15 @@ export class Renderer {
     // its capped frame dt; the 1/60 default keeps headless draws at the
     // simulation step.
     this.time += Number.isFinite(dt) && dt >= 0 ? dt : 1 / 60;
+    // Letterbox the world into the (possibly larger) backing store at a
+    // uniform scale; the slack bars are painted in the page background
+    // colour so a non-8:5 window shows bars, not a stretched arena.
+    // Everything below draws in arena coordinates under this transform.
+    ctx.save();
+    ctx.fillStyle = '#0b0f1e';
+    ctx.fillRect(0, 0, this.viewport.width, this.viewport.height);
+    ctx.translate(this.viewport.offsetX, this.viewport.offsetY);
+    ctx.scale(this.viewport.scale, this.viewport.scale);
     ctx.save();
     if (shake > 0) {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
@@ -103,6 +144,7 @@ export class Renderer {
       ctx.stroke();
       this.drawPulseDebris(ctx, game);
     }
+    ctx.restore();
     ctx.restore();
   }
 

@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 251 automated tests (108 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 32 main/overlay
-  integration tests + 14 audio tests + 10 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 257 automated tests (108 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+  integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -848,4 +848,16 @@ supersedes them. New file justified in CHANGELOG iteration 101 per
 working backlog; mark tasks done there and mirror status here.
 L-007 (full-window canvas + fullscreen) and L-008 (HUD bar must not
 cover the playfield) were added as P0 user-brief tasks on 2026-12-30;
-both are presentation-only (simulation untouched).
+both are presentation-only (simulation untouched). L-009 (auto-trigger
+pulse, no Space activation) and the P0b attack build-out L-056–L-059
+(new auto-abilities and attack-changing upgrades/evolutions, ahead of
+P1) were added as user-brief tasks the same day.
+L-007 (full-window canvas + fullscreen) is done (iteration 111): the
+canvas fills the viewport and its backing store follows the CSS box at
+`window.devicePixelRatio` capped at `MAX_RENDER_DPR` (2), with the
+960x600 world letterboxed undistorted via `Renderer.resize()` /
+`computeViewport()` in `src/render.js`; pointer mapping inverts the
+same fit. F or the menu button toggles stage fullscreen (denied
+requests swallowed). Presentation only — simulation bounds unchanged;
+screenshot-verified at 1000x760, 1280x720, 800x600 and in fullscreen.
+Next: L-008 (HUD bar must not cover the playfield).

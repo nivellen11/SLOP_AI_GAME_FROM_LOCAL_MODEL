@@ -1,4 +1,5 @@
 import { ARENA_W, ARENA_H, GAMEPAD_DEADZONE } from './game/constants.js';
+import { computeViewport } from './render.js';
 
 // Tracks held keys and pointer position. Frame-level actions (pause, mute,
 // boon choice, start) are edge-triggered and consumed by main.js each frame
@@ -20,9 +21,13 @@ export class Input {
     this.padDy = 0;
     this._padPrevButtons = new Set(); // button indices held on the last poll
     canvas.addEventListener('pointermove', (e) => {
+      // Invert the renderer's letterbox fit (CSS pixels here): the canvas
+      // may be wider/taller than the 8:5 arena, and the slack bars map
+      // outside the arena rather than stretching it.
       const r = canvas.getBoundingClientRect();
-      this.mouse.x = ((e.clientX - r.left) / r.width) * ARENA_W;
-      this.mouse.y = ((e.clientY - r.top) / r.height) * ARENA_H;
+      const v = computeViewport(r.width, r.height);
+      this.mouse.x = (e.clientX - r.left - v.offsetX) / v.scale;
+      this.mouse.y = (e.clientY - r.top - v.offsetY) / v.scale;
     });
     window.addEventListener('keydown', (e) => {
       if (!this.keys.has(e.code)) {

@@ -5422,3 +5422,70 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted; this iteration's own docs
   edits are included.
+
+## Iteration 111 — Full-window canvas + fullscreen toggle (roadmap L-007) — 2026-12-30
+- **Selected improvement:** Complete L-007: the canvas fills the browser
+  window at any size (letterboxed, undistorted) and F / a menu button
+  toggles stage fullscreen, instead of the fixed 960x600 box. This
+  iteration first restored a green baseline: the previous iteration's
+  uncommitted letterbox work in `src/render.js` crashed all 52 render
+  tests (`ctx.scale is not a function` — canvas stubs lacked `scale()`)
+  and `src/main.js` never called `Renderer.resize()`.
+- **Reason:** L-007 is the P0 user-brief prerequisite for L-008 (HUD
+  layout) and for any window-size-dependent work; a half-wired
+  letterbox was also the only thing keeping `npm run verify` red.
+- **Changes implemented:**
+  - `src/game/constants.js`: `MAX_RENDER_DPR = 2` tuning constant.
+  - `src/render.js`: `Renderer.resize()` caps the device pixel ratio
+    at `MAX_RENDER_DPR` (a 3x+ display only multiplied darkness-overlay
+    fill cost); `draw()` applies the `computeViewport()` letterbox
+    transform (translate + scale) around world drawing.
+  - `src/main.js`: exported `resizeCanvas()` sizes the backing store
+    from the canvas CSS box (clientWidth/Height, bounding-rect
+    fallback, arena fallback) at `window.devicePixelRatio`; called on
+    load, `window` resize and `fullscreenchange`. Exported
+    `toggleFullscreen()` enters/exits stage fullscreen via the
+    Fullscreen API with guarded optional calls and a swallowed
+    rejection; F toggles it (except while typing a seed) and the new
+    `#fullscreen-btn` does the same; label updates on
+    `fullscreenchange`.
+  - `src/input.js`: pointer mapping inverts the renderer's letterbox
+    fit via `computeViewport()` instead of stretching the arena across
+    the full canvas.
+  - `index.html` / `styles.css`: stage gets `id="stage"`, fullscreen
+    button and F hint; the wrap fills the viewport (`100dvh`), the
+    stage flexes to the remaining height, and the canvas is
+    `width: 100%; height: 100%`; `:fullscreen` drops the page frame.
+    Simulation bounds untouched — presentation only.
+- **Files affected:** `src/game/constants.js`, `src/render.js`,
+  `src/main.js`, `src/input.js`, `index.html`, `styles.css`,
+  `tests/render.test.mjs`, `tests/main.test.mjs`,
+  `tests/input.test.mjs`, `tests/ui.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests added/updated:** `tests/render.test.mjs` — `scale()` stub,
+  viewport-aware floor/darkness order pins, `computeViewport`
+  letterboxing cases, `Renderer.resize()` backing-store and DPR-cap
+  tests, draw-under-resized-viewport test; `tests/main.test.mjs` —
+  `scale()` stub and a resize/fullscreen-toggle test driving the real
+  `resizeCanvas()`/`toggleFullscreen()` headlessly;
+  `tests/input.test.mjs` — letterbox-inverting pointer test;
+  `tests/ui.test.mjs` — full-window/fullscreen wiring contract.
+- **Tests executed:** targeted `node --test` over render/main/input/ui
+  (95/95); full `npm run verify` (syntax check + full suite); a
+  temporary headless-Chrome probe (deleted before commit) at
+  1000x760, 1280x720 and 800x600 reading the live canvas client vs
+  backing-store sizes, plus a real fullscreen request confirming
+  `fullscreenElement` is the stage and the label flips.
+- **Verification results:** Pass, 257/257 (syntax check + full suite,
+  incl. the 180-second headless smoke test and the 3 real-browser
+  smoke tests). Screenshots confirmed the world undistorted and the
+  HUD readable at all three window sizes; in fullscreen the stage
+  owned the whole 1280x720 window (client 1280x720, backing store
+  1280x720 at DPR 1).
+- **Remaining limitations:** Fullscreen was verified headlessly, not
+  by human feel; the HUD bar still covers part of the playfield at
+  some sizes (that is L-008, next). The pre-existing uncommitted
+  changes to `AGENTS.md`, `RALPH_PROMPT.md`, `opencode.json`,
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`,
+  `docs/ROADMAP-2027.md`, and `tests/ralph-runner.test.ps1` were
+  left untouched and uncommitted.

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // test are the real ones, not fakes.
 function makeCtx() {
   return {
-    save() {}, restore() {}, translate() {}, beginPath() {}, moveTo() {},
+    save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, moveTo() {},
     lineTo() {}, closePath() {}, stroke() {}, fill() {}, fillRect() {},
     strokeRect() {}, clearRect() {}, drawImage() {}, arc() {},
     ellipse() {}, quadraticCurveTo() {}, rotate() {},
@@ -79,7 +79,7 @@ globalThis.requestAnimationFrame = (fn) => { rafCallback = fn; return 1; };
 import { dailyDateKey, dailySeed } from '../src/game/daily.js';
 import { formatShareText } from '../src/game/seed.js';
 
-const { game, frame } = await import('../src/main.js');
+const { game, frame, resizeCanvas, toggleFullscreen } = await import('../src/main.js');
 assert.equal(typeof rafCallback, 'function', 'main.js schedules its frame loop');
 
 const drive = (frames) => {
@@ -1059,4 +1059,35 @@ test('Hearth buys a boon unlock, which then reaches the next normal run', () => 
   byId.get('daily-btn')._handlers.click();
   assert.deepEqual([...game.unlockedBoons], [], 'Daily runs keep the classic pool');
   localStorage.setItem('emberlight.meta.v1', 'null');
+});
+
+test('full-window resize sizes the backing store; fullscreen toggles the stage', () => {
+  // L-007: main.js must size the canvas from its CSS box at load and on
+  // resize (the renderer's letterbox keeps the world undistorted), and
+  // F / the button must enter and exit stage fullscreen.
+  const canvas = byId.get('game');
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 600 });
+  resizeCanvas();
+  assert.equal(canvas.width, 960, 'arena-sized CSS box gives the arena backing store');
+  assert.equal(canvas.height, 600);
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1920, height: 600 });
+  window.devicePixelRatio = 2;
+  resizeCanvas();
+  assert.equal(canvas.width, 3840, 'wide CSS box at DPR 2 gives a 3840x1200 backing store');
+  assert.equal(canvas.height, 1200);
+  window.devicePixelRatio = undefined;
+
+  const stage = byId.get('stage');
+  let requested = false;
+  stage.requestFullscreen = () => { requested = true; globalThis.document.fullscreenElement = stage; return Promise.resolve(); };
+  globalThis.document.fullscreenElement = null;
+  toggleFullscreen();
+  assert.ok(requested, 'fullscreen request goes to the stage');
+  assert.ok(byId.get('fullscreen-btn').textContent.includes('Exit fullscreen'), 'label flips while fullscreen');
+  let exited = false;
+  globalThis.document.exitFullscreen = () => { exited = true; globalThis.document.fullscreenElement = null; return Promise.resolve(); };
+  toggleFullscreen();
+  assert.ok(exited, 'second toggle exits fullscreen');
+  globalThis.document.exitFullscreen = undefined;
+  globalThis.document.fullscreenElement = undefined;
 });

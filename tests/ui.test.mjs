@@ -149,6 +149,25 @@ test('Hall of Records is shown on game over and behind a menu toggle', () => {
   assert.match(css, /\.records\s*\{[^}]*white-space: pre-line/, 'records render as separate rows');
 });
 
+test('full-window canvas and fullscreen toggle are wired (L-007)', () => {
+  // The stage fills the viewport (flex height, canvas height 100%) and
+  // main.js sizes the backing store on load/resize/fullscreenchange;
+  // F and the menu button toggle stage fullscreen with a denied-request
+  // fallback. Simulation bounds are untouched — this is presentation.
+  assert.ok(html.includes('id="stage"'), 'stage has an id for fullscreen targeting');
+  assert.ok(html.includes('id="fullscreen-btn"'), 'fullscreen button is on the menu');
+  assert.ok(main.includes('function resizeCanvas()'), 'main.js sizes the canvas from its CSS box');
+  assert.ok(main.includes("window.addEventListener('resize', resizeCanvas)"), 'resize re-sizes the backing store');
+  assert.ok(main.includes("document.addEventListener('fullscreenchange'"), 'fullscreen changes re-size and refresh the label');
+  assert.ok(main.includes('requestFullscreen?.()') && main.includes('exitFullscreen?.()'),
+    'fullscreen enters and exits through the Fullscreen API, guarded');
+  assert.ok(main.includes("input.wasPressed('KeyF')"), 'F toggles fullscreen');
+  assert.match(css, /\.wrap\s*\{[^}]*height:\s*100dvh/, 'wrap fills the viewport height');
+  assert.match(css, /\.stage\s*\{[^}]*flex:\s*1/, 'stage takes the remaining viewport height');
+  assert.match(css, /canvas\s*\{[^}]*height:\s*100%/, 'canvas fills the stage');
+  assert.match(css, /\.stage:fullscreen canvas\s*\{[^}]*border:\s*0/, 'fullscreen canvas drops the page frame');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

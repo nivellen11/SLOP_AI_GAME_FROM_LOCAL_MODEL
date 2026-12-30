@@ -24,16 +24,23 @@ function makeInput() {
         : [null]),
     },
   });
-  const input = new Input({ addEventListener: () => {} });
+  const canvasHandlers = {};
+  let canvasRect = { left: 0, top: 0, width: 960, height: 600 };
+  const input = new Input({
+    addEventListener: (type, fn) => { canvasHandlers[type] = fn; },
+    getBoundingClientRect: () => canvasRect,
+  });
   const setPad = (next) => { pad = next; };
   const keydown = (code) => handlers.keydown({ code, preventDefault() {} });
   const keyup = (code) => handlers.keyup({ code });
   const blur = () => handlers.blur();
+  const pointermove = (clientX, clientY) => canvasHandlers.pointermove?.({ clientX, clientY });
+  const setCanvasRect = (rect) => { canvasRect = rect; };
   const setVisibility = (state) => {
     globalThis.document.visibilityState = state;
     docHandlers.visibilitychange?.();
   };
-  return { input, keydown, keyup, blur, setVisibility, setPad };
+  return { input, keydown, keyup, blur, pointermove, setCanvasRect, setVisibility, setPad };
 }
 
 test('frame-level presses are edge-triggered and cleared by consume()', () => {
@@ -46,6 +53,25 @@ test('frame-level presses are edge-triggered and cleared by consume()', () => {
   keydown('Digit1');
   assert.equal(input.wasPressed('Digit1'), true);
   assert.equal(input.wasPressed('KeyM'), false);
+});
+
+test('pointer position inverts the letterbox fit (L-007)', () => {
+  // The canvas may be wider/taller than the 8:5 arena; slack bars map
+  // outside the arena instead of stretching it, so a client point must
+  // be un-letterboxed with the same computeViewport the renderer uses.
+  const { input, pointermove, setCanvasRect } = makeInput();
+  setCanvasRect({ left: 0, top: 0, width: 1920, height: 600 }); // scale 1, offsetX 480
+  pointermove(960, 300);
+  assert.equal(input.mouse.x, 480, 'centre of a wide canvas is the arena centre');
+  assert.equal(input.mouse.y, 300);
+  setCanvasRect({ left: 0, top: 0, width: 960, height: 1200 }); // scale 1, offsetY 300
+  pointermove(480, 600);
+  assert.deepEqual({ x: input.mouse.x, y: input.mouse.y }, { x: 480, y: 300 },
+    'centre of a tall canvas is the arena centre');
+  setCanvasRect({ left: 10, top: 20, width: 1920, height: 1200 }); // scale 2
+  pointermove(10 + 960, 20 + 600);
+  assert.deepEqual({ x: input.mouse.x, y: input.mouse.y }, { x: 480, y: 300 },
+    'a doubled canvas still maps its centre to the arena centre');
 });
 
 test('pulse/dash presses queue as actions, not frame-level presses', () => {

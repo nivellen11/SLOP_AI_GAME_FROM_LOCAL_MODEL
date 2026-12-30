@@ -10,8 +10,6 @@ import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, ne
 import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
-canvas.width = ARENA_W;
-canvas.height = ARENA_H;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -21,7 +19,7 @@ const els = {
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
-  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
+  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), stage: $('stage'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
   hearth: $('hearth'), hearthBalance: $('hearth-balance'), hearthList: $('hearth-list'),
@@ -48,6 +46,40 @@ const renderer = new Renderer(canvas);
 const audio = new AudioEngine();
 const input = new Input(canvas);
 audio.setMuted(settings.muted);
+
+// Full-window canvas (roadmap L-007): the backing store follows the
+// canvas's CSS size (clientWidth/Height, falling back to its bounding
+// rect, then the arena size for headless stubs) at the device pixel
+// ratio, which Renderer.resize caps at MAX_RENDER_DPR. The 960x600
+// world is letterboxed into that store by the renderer, so the
+// simulation bounds never change. Exported so tests/main.test.mjs can
+// drive the real sizing path headlessly.
+export function resizeCanvas() {
+  const rect = typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : null;
+  renderer.resize(
+    canvas.clientWidth || rect?.width || ARENA_W,
+    canvas.clientHeight || rect?.height || ARENA_H,
+    window.devicePixelRatio ?? 1,
+  );
+}
+
+function updateFullscreenUI() {
+  els.fullscreenBtn.textContent = document.fullscreenElement ? '⛶ Exit fullscreen (F)' : '⛶ Fullscreen (F)';
+}
+
+// Toggle fullscreen on the stage (not the whole document) so the page
+// header drops out and the stage — canvas + overlays — fills the
+// window. A denied request is swallowed: the game stays playable at
+// the window size, as before.
+export function toggleFullscreen() {
+  const request = document.fullscreenElement
+    ? document.exitFullscreen?.()
+    : els.stage?.requestFullscreen?.() ?? document.documentElement?.requestFullscreen?.();
+  if (request?.catch) request.catch(() => { /* fullscreen denied: keep playing */ });
+  updateFullscreenUI();
+}
+
+resizeCanvas();
 
 let shake = 0;
 let lastTime = performance.now();
@@ -520,6 +552,9 @@ export function frame(now) {
     audio.setMuted(settings.muted);
     updateSettingsUI();
   }
+  // F toggles fullscreen (roadmap L-007), except while typing a seed,
+  // where the key must stay text input.
+  if (input.wasPressed('KeyF') && document.activeElement !== els.seedInput) toggleFullscreen();
   if (input.wasPressed('Escape', 'KeyP') && (game.state === 'playing' || game.state === 'paused')) {
     audio.unlock();
     togglePause();
@@ -614,6 +649,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.state === 'playing') togglePause();
 });
 
+// Full-window canvas (roadmap L-007): re-size the backing store when
+// the window (or the stage, in fullscreen) changes size.
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', () => {
+  updateFullscreenUI();
+  resizeCanvas();
+});
+
 $('start-btn').addEventListener('click', startGame);
 $('hearth-btn').addEventListener('click', () => {
   audio.unlock();
@@ -705,8 +748,16 @@ els.shakeBtn.addEventListener('click', () => {
   store.set('emberlight.shake', settings.shake);
   updateSettingsUI();
 });
+els.fullscreenBtn.addEventListener('click', () => {
+  // Blur like the other settings buttons so Enter/Space cannot re-fire
+  // the toggle, then toggle; fullscreenchange updates the label.
+  document.activeElement?.blur?.();
+  audio.unlock();
+  toggleFullscreen();
+});
 
 updateSettingsUI();
+updateFullscreenUI();
 renderAchievements();
 renderDailyInfo();
 renderMetaInfo();

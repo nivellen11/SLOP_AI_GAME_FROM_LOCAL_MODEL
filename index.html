@@ -11,7 +11,7 @@
     <h1>🕯 Emberlight</h1>
     <p class="tagline">Keeper of the Drowning Lanterns — keep the light alive.</p>
 
-    <div class="stage">
+    <div class="stage" id="stage">
       <canvas id="game" width="960" height="600" aria-label="Emberlight game canvas"></canvas>
 
       <div id="hud" class="hud hidden">
@@ -43,7 +43,7 @@
           <li><b>WASD / Arrows</b> — move</li>
           <li><b>Space</b> — lantern pulse (pushes back the dark)</li>
           <li><b>Shift</b> — dash through enemies (brief invulnerability, strike)</li>
-          <li><b>Enter</b> (incl. numpad) — start · <b>P / Esc</b> — pause · <b>M</b> — mute</li>
+          <li><b>Enter</b> (incl. numpad) — start · <b>P / Esc</b> — pause · <b>M</b> — mute · <b>F</b> — fullscreen</li>
           <li><b>1 / 2 / 3</b> — choose a boon between waves</li>
           <li><b>Gamepad</b> — stick / D-pad move · A pulse · B dash · Start pause / start</li>
         </ul>
@@ -65,6 +65,7 @@
         <div class="settings">
           <button id="mute-btn"></button>
           <button id="shake-btn"></button>
+          <button id="fullscreen-btn" type="button">⛶ Fullscreen (F)</button>
         </div>
         <div id="achievements-menu" class="achievements"></div>
       </section>

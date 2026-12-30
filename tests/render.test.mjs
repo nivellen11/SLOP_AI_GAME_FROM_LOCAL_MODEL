@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Renderer } from '../src/render.js';
+import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -29,6 +29,7 @@ function makeCtx() {
     save() { order.push('save'); },
     restore() { order.push('restore'); },
     translate(x, y) { order.push(`translate(${x},${y})`); },
+    scale(x, y) { order.push(`scale(${x},${y})`); },
     beginPath() {},
     moveTo(x, y) { segments.push({ kind: 'moveTo', x, y }); },
     lineTo(x, y) { segments.push({ kind: 'lineTo', x, y }); },
@@ -73,17 +74,65 @@ test('floor is prerendered once and drawn as a single drawImage before entities'
   // The old drawFloor stroked a uniform 48px grid every frame; the floor
   // is now baked once (varied tiles, cracks, moss, runes, scorch marks,
   // medallion, vignette) so draw() costs one drawImage. Pin the bake and
-  // its position: first after save(), before the player body arc.
+  // its position: inside the viewport transform, before the player body
+  // arc. The viewport transform (translate/scale) now sits between the
+  // outer save() and the floor draw.
   const { renderer, mainCtx } = makeRenderer();
   assert.equal(renderer.floor.width, 960, 'floor baked at arena width');
   assert.equal(renderer.floor.height, 600, 'floor baked at arena height');
   const g = new Game(1); g.startGame();
   g.enemies = []; g.embers = []; g.particles = [];
   renderer.draw(g);
-  assert.deepEqual(mainCtx.order.slice(0, 2), ['save', 'drawImage'],
-    `floor drawImage is the first draw, got ${mainCtx.order.slice(0, 4)}`);
+  assert.equal(mainCtx.order[0], 'save', 'draw opens with a save');
+  const scaleIdx = mainCtx.order.indexOf('scale(1,1)');
+  const floorIdx = mainCtx.order.indexOf('drawImage');
+  const bodyIdx = mainCtx.order.indexOf('arc:14');
+  assert.ok(scaleIdx >= 0 && floorIdx > scaleIdx, `floor drawn inside the viewport transform, got ${mainCtx.order.slice(0, 6)}`);
+  assert.ok(bodyIdx > floorIdx, 'floor drawImage comes before the player body arc');
   assert.equal(mainCtx.order.filter((c) => c === 'drawImage').length, 2,
     'only floor and darkness drawImages per frame');
+});
+
+// L-007: full-window letterboxing. computeViewport is a pure fit; the
+// renderer must apply it on draw and honour MAX_RENDER_DPR on resize.
+test('computeViewport letterboxes the arena without distortion', () => {
+  assert.deepEqual(computeViewport(960, 600), { width: 960, height: 600, scale: 1, offsetX: 0, offsetY: 0 },
+    'identity at the arena size');
+  assert.deepEqual(computeViewport(1920, 600), { width: 1920, height: 600, scale: 1, offsetX: 480, offsetY: 0 },
+    'wide canvas: height limits, slack centred horizontally');
+  assert.deepEqual(computeViewport(960, 1200), { width: 960, height: 1200, scale: 1, offsetX: 0, offsetY: 300 },
+    'tall canvas: width limits, slack centred vertically');
+  assert.deepEqual(computeViewport(1920, 1200), { width: 1920, height: 1200, scale: 2, offsetX: 0, offsetY: 0 },
+    'exact 8:5 double size scales uniformly');
+  assert.deepEqual(computeViewport(0, -10), { width: 960, height: 600, scale: 1, offsetX: 0, offsetY: 0 },
+    'non-positive sizes fall back to the arena');
+});
+
+test('Renderer.resize sizes the backing store and caps DPR', () => {
+  const { renderer } = makeRenderer();
+  renderer.resize(1200, 600, 2);
+  assert.equal(renderer.canvas.width, 2400, 'backing store is CSS size x DPR');
+  assert.equal(renderer.canvas.height, 1200);
+  assert.deepEqual(renderer.viewport, { width: 2400, height: 1200, scale: 2, offsetX: 240, offsetY: 0 },
+    'viewport letterboxes the device-pixel store');
+  renderer.resize(960, 600, 3);
+  assert.equal(renderer.canvas.width, 960 * MAX_RENDER_DPR, 'DPR above MAX_RENDER_DPR is capped');
+  assert.equal(renderer.viewport.scale, MAX_RENDER_DPR);
+  renderer.resize(0, 0);
+  assert.deepEqual(renderer.viewport, { width: 960, height: 600, scale: 1, offsetX: 0, offsetY: 0 },
+    'non-positive CSS size falls back to the arena');
+});
+
+test('draw applies the resized viewport transform before world drawing', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  renderer.resize(1920, 600, 1); // wide: scale 1, offsetX 480
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const translateIdx = mainCtx.order.indexOf('translate(480,0)');
+  const floorIdx = mainCtx.order.indexOf('drawImage');
+  assert.ok(translateIdx >= 0 && floorIdx > translateIdx,
+    `world drawn under the viewport translate, got ${mainCtx.order.slice(0, 6)}`);
 });
 
 test('pulse flash ring uses the base pulse radius with no Bright Pulse stacks', () => {
@@ -488,16 +537,23 @@ test('darkness overlay is drawn inside the shake transform', () => {
   g.enemies = []; g.embers = []; g.particles = [];
   renderer.draw(g, 10, 1 / 60);
   const order = mainCtx.order;
-  const translateIdx = order.findIndex((c) => c.startsWith('translate('));
-  const drawImageIdx = order.indexOf('drawImage');
+  // The viewport translate(0,0) always opens the draw (L-007); the shake
+  // translate is the second one, and the darkness (last drawImage) must
+  // come after it, before the matching restore.
+  const translates = order.filter((c) => c.startsWith('translate('));
+  const drawImageIdx = order.lastIndexOf('drawImage');
   const restoreIdx = order.lastIndexOf('restore');
-  assert.ok(translateIdx >= 0, `shake translate recorded, got ${order}`);
-  assert.ok(drawImageIdx > translateIdx, `darkness drawn after the shake translate, got ${order}`);
+  assert.ok(translates.length >= 2, `shake translate recorded after the viewport one, got ${translates}`);
+  assert.ok(drawImageIdx > order.lastIndexOf('translate('),
+    `darkness drawn after the shake translate, got ${order}`);
   assert.ok(drawImageIdx < restoreIdx, `darkness drawn before restore, got ${order}`);
-  // Control: with no shake there is no translate at all.
+  // Control: with no shake there is only the viewport translate(0,0).
   mainCtx.order.length = 0;
   renderer.draw(g, 0, 1 / 60);
-  assert.ok(!mainCtx.order.some((c) => c.startsWith('translate(')), 'no translate when shake is 0');
+  assert.deepEqual(
+    mainCtx.order.filter((c) => c.startsWith('translate(')), ['translate(0,0)'],
+    'no shake translate when shake is 0, only the viewport one',
+  );
 });
 
 test('pulse flash is not drawn outside playing: it would freeze behind the boon overlay', () => {

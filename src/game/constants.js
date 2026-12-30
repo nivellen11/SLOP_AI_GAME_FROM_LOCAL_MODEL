@@ -99,6 +99,14 @@ export const BRAZIER_DUST_MOTE_COUNT = 6;
 export const DUST_MOTE_MAX_RADIUS = 1.3;
 export const DUST_MOTE_MAX_ALPHA = 0.45;
 
+// Full-window rendering (roadmap L-007): the canvas backing store follows
+// the window at devicePixelRatio, capped here so a 3x+ display does not
+// multiply the fill cost of the darkness overlay for no visible gain. The
+// 960x600 world is letterboxed into it at a uniform scale (see
+// Renderer.resize / computeViewport in src/render.js); the simulation
+// bounds above are unchanged.
+export const MAX_RENDER_DPR = 2;
+
 export const ENEMY_TYPES = {
   shade:   { hp: 3,  speed: 58,  radius: 13, damage: 1, score: 10 },
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },
