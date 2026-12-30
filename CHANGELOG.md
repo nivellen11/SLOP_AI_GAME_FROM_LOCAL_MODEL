@@ -8470,3 +8470,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunoctagon|Octagon|unlock-gated|Hearth|default save|corrupt saves"` (11/11), then full `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (284/284), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 406/406, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Band-extension balance is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 192 - Ember Shell auto-attack - 2026-12-30
+- **Selected improvement:** Ember Shell, a new auto-attack: a thin annulus between `SHELL_INNER` (140) and the derived `SHELL_OUTER` (175, body-touching outer edge), dispatched last after Octagon between pulses. Unlike Radiant Ring's full annulus from the pulse radius, enemies closer than `SHELL_INNER` are spared. `SHELL_DAMAGE` 2, knockback 24, cost 7, 4.5 s `shellCd`, fires only with at least `SHELL_MIN` (2) living enemies in the shell. `SHELL_OUTER_PER_STACK` (15px) and `derivedStats().shellOuter` are pre-wired for a Sunshell evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; a thin shell is a genuinely distinct geometry (the strip-polygon bands Hex/Octagon reduce to the same Manhattan diamond as Diamond), on the Diamond/Square precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SHELL_*` tuning constants.
+  - `src/game/game.js`: `shellCd`/`shellFlash` state, `derivedStats().shellOuter`, `doShell()` with pulse-cooldown/no-earlier-attack dispatch last (the Octagon result is now captured as `octagoned`), cooldown and flash decay.
+  - `src/render.js`: thin-annulus flash after the darkness at the derived outer range, playing only.
+  - `src/audio.js`: distinct `shell` cue; `src/main.js` + `index.html`: Shell HUD chip mirroring the gate.
+  - Tests: two Ember Shell cases (shell hits vs inside-inner / out-of-range sparing, and all gate waits). Four pre-existing setups that hold earlier attacks but not Shell (Envelop waits, Suntail, Sunwake, Sunpincer) now also hold `shellCd = 99` — Shell legitimately fired there at ~155px enemy placements; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Shell|Ember Octagon|Sunhex|Sunoctagon"` (6/6), full `node --test tests/game.test.mjs` (237/237), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 408/408, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Shell balance is unprobed by human playtest; Sunshell evolution not yet implemented (pre-wired only).

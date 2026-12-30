@@ -155,6 +155,8 @@ export class AudioEngine {
       case 'hex': this.tone(440, 660, 0.14, 'triangle', 0.28); break;
       // Ember Octagon: an eight-sided chime, a step below the hex's.
       case 'octagon': this.tone(392, 587, 0.14, 'triangle', 0.28); break;
+      // Ember Shell: a thin-annulus chime, a step below the octagon's.
+      case 'shell': this.tone(349, 523, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

@@ -559,6 +559,23 @@ export const OCTAGON_DAMAGE = 2;
 export const OCTAGON_KNOCKBACK = 24;
 export const OCTAGON_FLASH_DURATION = 0.22; // render.js octagon flash value
 
+// Ember Shell: a thin annulus between SHELL_INNER and the derived
+// SHELL_OUTER — unlike Radiant Ring's full annulus from the pulse
+// radius, enemies closer than SHELL_INNER are spared. It fires only
+// when at least SHELL_MIN living enemies crowd the shell. Not
+// pulse-family: acolyte-shielded enemies take it like Flare and
+// Spark. No RNG draw. Evolution: Sunshell (SHELL_OUTER_PER_STACK
+// pre-wired, like Sunoctagon was).
+export const SHELL_COST = 7;
+export const SHELL_COOLDOWN = 4.5;
+export const SHELL_INNER = 140;
+export const SHELL_OUTER = 175;
+export const SHELL_OUTER_PER_STACK = 15; // Sunshell: +shell outer range per stack
+export const SHELL_MIN = 2;
+export const SHELL_DAMAGE = 2;
+export const SHELL_KNOCKBACK = 24;
+export const SHELL_FLASH_DURATION = 0.22; // render.js shell flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

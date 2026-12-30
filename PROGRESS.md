@@ -19,6 +19,21 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Shell, a new auto-attack (iteration 192, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Octagon, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  centre distance falls in the thin annulus beyond `SHELL_INNER` (140)
+  out to the derived `SHELL_OUTER` (175, body-touching outer edge) —
+  unlike Radiant Ring's full annulus from the pulse radius, enemies
+  closer than `SHELL_INNER` are spared — when at least `SHELL_MIN` (2)
+  crowd it. `SHELL_DAMAGE` 2 with knockback 24, cost 7, 4.5 s
+  `shellCd`. Not pulse-family, so acolyte-shielded enemies take it
+  like Flare and Spark. No manual key, no RNG draw. HUD chip mirrors
+  the gate; a thin-annulus flash draws after the darkness while
+  playing; a distinct `shell` audio cue. `SHELL_OUTER_PER_STACK` and
+  `derivedStats().shellOuter` are pre-wired for a Sunshell evolution
+  (next iteration).
 - Ming arena sprite, stage 3 (iteration 141): `drawFloor` draws the local
   `assets/ming/arena_8x5.png` (640×400, same 8:5 fit) as the lowest layer,
   pixelated, when loaded; the baked procedural floor remains the fallback

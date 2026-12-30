@@ -31,6 +31,7 @@ import {
   SQUARE_COST, SQUARE_COOLDOWN, SQUARE_RANGE, SQUARE_RANGE_PER_STACK, SQUARE_MIN, SQUARE_DAMAGE, SQUARE_KNOCKBACK, SQUARE_FLASH_DURATION,
   HEX_COST, HEX_COOLDOWN, HEX_RANGE, HEX_RANGE_PER_STACK, HEX_MIN, HEX_DAMAGE, HEX_KNOCKBACK, HEX_FLASH_DURATION,
   OCTAGON_COST, OCTAGON_COOLDOWN, OCTAGON_RANGE, OCTAGON_RANGE_PER_STACK, OCTAGON_MIN, OCTAGON_DAMAGE, OCTAGON_KNOCKBACK, OCTAGON_FLASH_DURATION,
+  SHELL_COST, SHELL_COOLDOWN, SHELL_INNER, SHELL_OUTER, SHELL_OUTER_PER_STACK, SHELL_MIN, SHELL_DAMAGE, SHELL_KNOCKBACK, SHELL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -153,6 +154,7 @@ export class Game {
     this.squareFlash = 0; // Ember Square band flash (render only, decays in update())
     this.hexFlash = 0; // Ember Hex band flash (render only, decays in update())
     this.octagonFlash = 0; // Ember Octagon band flash (render only, decays in update())
+    this.shellFlash = 0; // Ember Shell annulus flash (render only, decays in update())
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -167,7 +169,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -310,6 +312,8 @@ export class Game {
       hexRange: HEX_RANGE + HEX_RANGE_PER_STACK * n('sunhex'),
       // Sunoctagon: each stack extends the Ember Octagon band's outer range.
       octagonRange: OCTAGON_RANGE + OCTAGON_RANGE_PER_STACK * n('sunoctagon'),
+      // Sunshell: each stack extends the Ember Shell annulus's outer range.
+      shellOuter: SHELL_OUTER + SHELL_OUTER_PER_STACK * n('sunshell'),
     };
   }
 
@@ -1825,6 +1829,40 @@ export class Game {
     return true;
   }
 
+  // Ember Shell: a thin annulus between SHELL_INNER and the derived
+  // shellOuter (body-touching outer edge, like Radiant Ring), unlike
+  // the Ring's full annulus from the pulse radius — enemies closer
+  // than SHELL_INNER are spared. The caller (update()) fires it only
+  // between pulses — pulse on cooldown — and only when no earlier
+  // auto-attack fired this step. It fires only when at least SHELL_MIN
+  // living enemies crowd the shell. Not pulse-family: acolyte-shielded
+  // enemies take it. Returns false without consuming charge or
+  // cooldown when the gate fails.
+  doShell() {
+    const p = this.player;
+    if (p.shellCd > 0 || p.pulseCd <= 0 || p.charge < SHELL_COST) return false;
+    const outer = this.derivedStats().shellOuter;
+    const inShell = (e) => {
+      const d = dist(e, p);
+      return d > SHELL_INNER && d <= outer + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inShell(e)).length < SHELL_MIN) return false;
+    p.charge -= SHELL_COST;
+    p.shellCd = SHELL_COOLDOWN;
+    this.shellFlash = SHELL_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-shell
+      if (inShell(e)) {
+        hit++;
+        this.damageEnemy(e, SHELL_DAMAGE, e.x - p.x, e.y - p.y, SHELL_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('shell', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1887,6 +1925,7 @@ export class Game {
     p.squareCd = Math.max(0, p.squareCd - dt);
     p.hexCd = Math.max(0, p.hexCd - dt);
     p.octagonCd = Math.max(0, p.octagonCd - dt);
+    p.shellCd = Math.max(0, p.shellCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1910,6 +1949,7 @@ export class Game {
     this.squareFlash = Math.max(0, this.squareFlash - dt);
     this.hexFlash = Math.max(0, this.hexFlash - dt);
     this.octagonFlash = Math.max(0, this.octagonFlash - dt);
+    this.shellFlash = Math.max(0, this.shellFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2170,7 +2210,12 @@ export class Game {
     // Ember Octagon fills the both-corners-cut gap between pulses: only
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doOctagon() rechecks cooldown/charge and the band count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && p.pulseCd > 0) this.doOctagon();
+    const octagoned = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && p.pulseCd > 0 && this.doOctagon();
+
+    // Ember Shell fills the thin-annulus gap between pulses: only while
+    // the pulse is on cooldown and no earlier auto-attack fired this
+    // step. doShell() rechecks cooldown/charge and the shell count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && p.pulseCd > 0) this.doShell();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose
