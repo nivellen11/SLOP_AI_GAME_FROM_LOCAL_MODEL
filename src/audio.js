@@ -173,6 +173,8 @@ export class AudioEngine {
       case 'frame': this.tone(196, 294, 0.14, 'triangle', 0.28); break;
       // Ember Hexring: a hexagonal-ring chime, a step below the frame's.
       case 'hexring': this.tone(185, 278, 0.14, 'triangle', 0.28); break;
+      // Ember Octring: an octagonal-ring chime, a step below the hexring's.
+      case 'octring': this.tone(175, 262, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

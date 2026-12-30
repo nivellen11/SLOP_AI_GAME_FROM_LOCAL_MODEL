@@ -8734,3 +8734,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunhexring|Ember Hexring|unlock-gated" tests/game.test.mjs tests/meta.test.mjs` and Hearth-pattern `tests/main.test.mjs`, then `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (311/311), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 433/433, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 210 - Ember Octring auto-attack - 2026-12-30
+- **Selected improvement:** Ember Octring, a new auto-attack: a thin octagonal annulus - oct distance `max(|dx|, |dy|, |dx + dy|, |dx - dy|)` between `OCTRING_INNER` (140) and the derived `OCTRING_OUTER` (190, body-touching outer edge) - dispatched last after Hexring between pulses. `OCTRING_DAMAGE` 2, knockback 24, cost 7, 4.5 s `octringCd`, fires only with at least `OCTRING_MIN` (2) living enemies in the ring. `OCTRING_OUTER_PER_STACK` (15px) and `derivedStats().octringOuter` are pre-wired for a Sunoctring evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; the Octagon's four-strip metric with Shell/Frame/Hexring's inner cutoff is a geometry none of them has (both diagonal corners cut off), on the Hexring precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `OCTRING_*` tuning constants.
+  - `src/game/game.js`: `octringCd`/`octringFlash` state, `derivedStats().octringOuter`, `doEmberOctring()` with pulse-cooldown/no-earlier-attack dispatch last (the Hexring result is now captured as `hexringed` so Octring never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two octagon-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `octring` cue; `src/main.js` + `index.html`: Octring HUD chip mirroring the gate.
+  - Tests: two Ember Octring cases (oct-annulus hits vs inner/diagonal-corner/out-of-range sparing, and all gate waits). Four pre-existing setups (Suntail, Sunwake, Sunshell, Sunstar) now also hold `octringCd = 99` - Octring legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Octring|Ember Hexring" tests/game.test.mjs` (5/5), full `node --test tests/game.test.mjs` (264/264), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 435/435, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Octring balance is unprobed by human playtest; Sunoctring evolution not yet implemented (pre-wired only).

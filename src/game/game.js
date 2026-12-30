@@ -40,6 +40,7 @@ import {
   BROADSIDE_COST, BROADSIDE_COOLDOWN, BROADSIDE_INNER, BROADSIDE_OUTER, BROADSIDE_OUTER_PER_STACK, BROADSIDE_HALF_ANGLE, BROADSIDE_MIN, BROADSIDE_DAMAGE, BROADSIDE_KNOCKBACK, BROADSIDE_FLASH_DURATION,
   FRAME_COST, FRAME_COOLDOWN, FRAME_INNER, FRAME_OUTER, FRAME_OUTER_PER_STACK, FRAME_MIN, FRAME_DAMAGE, FRAME_KNOCKBACK, FRAME_FLASH_DURATION,
   HEXRING_COST, HEXRING_COOLDOWN, HEXRING_INNER, HEXRING_OUTER, HEXRING_OUTER_PER_STACK, HEXRING_MIN, HEXRING_DAMAGE, HEXRING_KNOCKBACK, HEXRING_FLASH_DURATION,
+  OCTRING_COST, OCTRING_COOLDOWN, OCTRING_INNER, OCTRING_OUTER, OCTRING_OUTER_PER_STACK, OCTRING_MIN, OCTRING_DAMAGE, OCTRING_KNOCKBACK, OCTRING_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -175,6 +176,7 @@ export class Game {
     this.broadsideDx = 1; this.broadsideDy = 0; // movement axis of the last Ember Broadside (render only)
     this.frameFlash = 0; // Ember Frame ring flash (render only, decays in update())
     this.hexringFlash = 0; // Ember Hexring ring flash (render only, decays in update())
+    this.octringFlash = 0; // Ember Octring ring flash (render only, decays in update())
     this.starDx = 1; this.starDy = 0; // movement axis of the last Ember Star (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
@@ -190,7 +192,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -351,6 +353,8 @@ export class Game {
       frameOuter: FRAME_OUTER + FRAME_OUTER_PER_STACK * n('sunframe'),
       // Sunhexring: each stack extends the Ember Hexring ring's outer range.
       hexringOuter: HEXRING_OUTER + HEXRING_OUTER_PER_STACK * n('sunhexring'),
+      // Sunoctring: each stack extends the Ember Octring ring's outer range.
+      octringOuter: OCTRING_OUTER + OCTRING_OUTER_PER_STACK * n('sunoctring'),
     };
   }
 
@@ -2233,6 +2237,43 @@ export class Game {
     return true;
   }
 
+  // Ember Octring: a thin octagonal annulus between OCTRING_INNER and
+  // the derived octringOuter. An enemy is hit when
+  // max(|dx|, |dy|, |dx + dy|, |dx - dy|) falls in that band - the
+  // Octagon's four strips with an inner cutoff, so both diagonal
+  // corners are cut off (unlike Hexring, which keeps the
+  // anti-diagonal) and the inner band the pulse covers is spared.
+  // The caller (update()) fires it only between pulses - pulse on
+  // cooldown - and only when no earlier auto-attack fired this step.
+  // Not pulse-family: acolyte-shielded enemies take it. Returns false
+  // without consuming charge or cooldown when the gate fails or too
+  // few enemies crowd the ring.
+  doEmberOctring() {
+    const p = this.player;
+    if (p.octringCd > 0 || p.pulseCd <= 0 || p.charge < OCTRING_COST) return false;
+    const outer = this.derivedStats().octringOuter;
+    const inOctring = (e) => {
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const o = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy), Math.abs(dx - dy));
+      return o > OCTRING_INNER && o <= outer + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inOctring(e)).length < OCTRING_MIN) return false;
+    p.charge -= OCTRING_COST;
+    p.octringCd = OCTRING_COOLDOWN;
+    this.octringFlash = OCTRING_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-octring
+      if (inOctring(e)) {
+        hit++;
+        this.damageEnemy(e, OCTRING_DAMAGE, e.x - p.x, e.y - p.y, OCTRING_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('octring', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -2304,6 +2345,7 @@ export class Game {
     p.broadsideCd = Math.max(0, p.broadsideCd - dt);
     p.frameCd = Math.max(0, p.frameCd - dt);
     p.hexringCd = Math.max(0, p.hexringCd - dt);
+    p.octringCd = Math.max(0, p.octringCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -2336,6 +2378,7 @@ export class Game {
     this.broadsideFlash = Math.max(0, this.broadsideFlash - dt);
     this.frameFlash = Math.max(0, this.frameFlash - dt);
     this.hexringFlash = Math.max(0, this.hexringFlash - dt);
+    this.octringFlash = Math.max(0, this.octringFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2647,7 +2690,13 @@ export class Game {
     // pulses: only while the pulse is on cooldown and no earlier
     // auto-attack fired this step. doEmberHexring() rechecks
     // cooldown/charge and the ring count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && p.pulseCd > 0) this.doEmberHexring();
+    const hexringed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && this.doEmberHexring();
+
+    // Ember Octring fills the octagonal thin-annulus gap between
+    // pulses: only while the pulse is on cooldown and no earlier
+    // auto-attack fired this step. doEmberOctring() rechecks
+    // cooldown/charge and the ring count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && !diagonaled && !broadside && p.pulseCd > 0 && !framed && !hexringed) this.doEmberOctring();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

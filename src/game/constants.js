@@ -741,6 +741,15 @@ export const HEXRING_MIN = 2;
 export const HEXRING_DAMAGE = 2;
 export const HEXRING_KNOCKBACK = 24;
 export const HEXRING_FLASH_DURATION = 0.22; // render.js hexring flash value
+export const OCTRING_COST = 7;
+export const OCTRING_COOLDOWN = 4.5;
+export const OCTRING_INNER = 140;
+export const OCTRING_OUTER = 190;
+export const OCTRING_OUTER_PER_STACK = 15; // Sunoctring: +octring outer range per stack
+export const OCTRING_MIN = 2;
+export const OCTRING_DAMAGE = 2;
+export const OCTRING_KNOCKBACK = 24;
+export const OCTRING_FLASH_DURATION = 0.22; // render.js octring flash value
 
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;

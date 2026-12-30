@@ -19,6 +19,23 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Octring, a new auto-attack (iteration 210, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Hexring, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose oct
+  distance (`max(|dx|, |dy|, |dx + dy|, |dx - dy|)`) falls between
+  `OCTRING_INNER` (140) and the derived `OCTRING_OUTER` (190,
+  body-touching outer edge) — the Octagon's four strips with an inner
+  cutoff, so both diagonal corners are cut off (unlike Hexring, which
+  keeps the anti-diagonal) and the inner band the pulse covers is
+  spared. `OCTRING_DAMAGE` 2 with knockback 24, cost 7, 4.5 s
+  `octringCd`, fires only with at least `OCTRING_MIN` (2) crowding the
+  ring. Not pulse-family, so acolyte-shielded enemies take it like
+  Flare and Spark. No manual key, no RNG draw. HUD chip mirrors the
+  gate; two octagon outlines draw after the darkness while playing; a
+  distinct `octring` audio cue. `OCTRING_OUTER_PER_STACK` and
+  `derivedStats().octringOuter` are pre-wired for a Sunoctring
+  evolution (next iteration).
 - Sunhexring, the Ember Hexring evolution (iteration 209): a Hearth 🔥 30
   Epic boon. Each stack extends the Hexring outer edge by
   `HEXRING_OUTER_PER_STACK` 15px (`derivedStats().hexringOuter`), at the
