@@ -459,8 +459,14 @@ export class Game {
         if (e.dartPhase === 1 && e.dartTimer <= 0) {
           // Lock the burst direction now: the burst is a straight line,
           // so stepping aside during the wind-up is the counter-play.
+          // A dart exactly on the player has no toward-player vector
+          // (`d` falls back to 1, which used to lock dartDx/dartDy = (0, 0)
+          // and freeze the burst); keep the previous non-zero direction
+          // instead of zeroing it.
           e.dartPhase = 2; e.dartTimer = DART_BURST_TIME;
-          e.dartDx = toPlayer.x / d; e.dartDy = toPlayer.y / d;
+          if (Math.hypot(toPlayer.x, toPlayer.y) > 0) {
+            e.dartDx = toPlayer.x / d; e.dartDy = toPlayer.y / d;
+          }
         }
         if (e.dartPhase === 2 && e.dartTimer <= 0) { e.dartPhase = 0; e.dartTimer = DART_REST_TIME; }
       }

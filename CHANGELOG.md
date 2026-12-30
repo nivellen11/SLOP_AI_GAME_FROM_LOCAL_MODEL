@@ -2912,3 +2912,48 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 65 — Dart coincident with the player keeps its burst direction — 2026-12-30
+- **Selected improvement:** When a dart's wind-up expires exactly on the
+  player, the burst lock now keeps the dart's previous non-zero
+  `dartDx`/`dartDy` instead of zeroing the vector.
+- **Reason:** Baseline was green (127/127) with no recorded known bugs.
+  An invariant probe over 8 seeds × 600 s (fleeing, pulsing/dashing bot)
+  found no bounds, HP, charge, field-cap, dead-filter, or timer
+  violations, so this iteration audited the dart cycle instead. A probe
+  confirmed the defect recorded as a measure-zero observation in
+  iteration 46: a dart at the player's exact position locked
+  `(0, 0)` (the lock divided by `hypot || 1`) and sat stationary through
+  its burst step instead of travelling at 2.6× speed. Small, pure, and
+  headless-testable; no tuning, cadence, or balance behaviour changes.
+  Note: the loop prompt said "iteration 59", but the changelog/git
+  history was already at iteration 64, so this entry continues the
+  sequence as 65.
+- **Changes implemented:**
+  - `src/game/game.js`: the wind-up → burst transition only overwrites
+    `dartDx`/`dartDy` when the toward-player vector is non-zero; a
+    coincidence keeps the previous direction (initially east from
+    `spawnEnemy()`, otherwise the last burst's lock).
+  - One new test in `tests/game.test.mjs` (127 → 128 total): a dart
+    exactly on the player with a previous west lock enters the burst
+    still heading west and moves 3.9 px (90 × 2.6 / 60) on that step.
+    Verified to fail before the fix (`dartDx` 0, not −1) and pass after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (127/127); temporary probes before (dart locked `(0, 0)`, stationary
+  through the burst) and after; the new test before the fix (1 fail)
+  and after (`node --test --test-name-pattern="dart"
+  tests/game.test.mjs`, 6/6); full `npm run verify` after. No balance
+  probe: only the zero-vector lock case changed; every dart with a
+  real toward-player vector locks exactly as before. The temporary
+  probe scripts were deleted before commit.
+- **Verification results:** Pass, 128/128 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst pressure
+  remain unvalidated by human feel; no Playwright/browser verification
+  exists yet; `spawnGrace` still does not gate player-initiated
+  pulse/dash hits (by design). The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

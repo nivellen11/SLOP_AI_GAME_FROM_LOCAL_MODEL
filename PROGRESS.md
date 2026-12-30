@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 127 automated tests (88 game + 8 input-queue + 14 render + 13 main/overlay
+- 128 automated tests (89 game + 8 input-queue + 14 render + 13 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -133,6 +133,10 @@ score and settings.
   direction, 2.6× speed, ignores light-fear) → rest. Waves 1–5 are
   unchanged; a first-pick kiting-bot probe (3 seeds × 600 s) went from
   waves 13–16 / no deaths to waves 14–15 with one death on wave 10.
+- A dart coincident with the player at wind-up expiry keeps its previous
+  non-zero burst direction instead of locking `(0, 0)`: the lock used
+  `toPlayer / (hypot || 1)`, so an exact coincidence zeroed the burst
+  vector and froze the dart on its burst step.
 - Boss summons appear on a 60px ring around the boss (re-rolled to stay
   ≥80px from the player, spawn grace intact) instead of on the arena edge
   like ordinary spawns, so they actually pressure the boss fight.

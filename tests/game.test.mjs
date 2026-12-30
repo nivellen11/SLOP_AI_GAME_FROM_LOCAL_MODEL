@@ -460,6 +460,28 @@ test('dart cycles rest -> wind-up -> burst -> rest, locking burst direction', ()
   assert.equal(e.dartPhase, 0, 'expired burst returns to rest');
 });
 
+test('dart coincident with the player keeps its previous burst direction', () => {
+  // Regression pin: locking used to divide by `d` with a `|| 1` fallback,
+  // so a dart exactly on the player locked dartDx/dartDy = (0, 0) and
+  // froze on its burst instead of moving. With no toward-player vector
+  // the previous (non-zero) direction must be kept, and the burst must
+  // travel along it (90 * 2.6 / 60 = 3.9 px this step, light ignored).
+  const g = new Game(34); g.startGame();
+  g.player.invuln = 10; // block the contact hit so the coincidence persists to the lock
+  const e = {
+    type: 'dart', x: g.player.x, y: g.player.y, radius: 11,
+    hp: 99, maxHp: 99, speed: 90, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0,
+    dashHitId: 0, dartPhase: 1, dartTimer: 0.001, dartDx: -1, dartDy: 0,
+  };
+  g.enemies.push(e);
+  step(g, 1);
+  assert.equal(e.dartPhase, 2, 'expired wind-up enters burst');
+  assert.equal(e.dartDx, -1, 'coincident lock keeps the previous direction, not (0, 0)');
+  assert.equal(e.dartDy, 0);
+  assert.ok(Math.abs((g.player.x - e.x) - 3.9) < 1e-9,
+    `burst moves along the kept direction, got x=${e.x} vs player ${g.player.x}`);
+});
+
 test('dart wind-up crawls in light but its burst ignores light-fear', () => {
   // At 100 px/s, 200px away for 0.2s in full light (short enough that
   // neither phase reaches the player): wind-up closes
