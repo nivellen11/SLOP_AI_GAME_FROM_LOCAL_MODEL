@@ -22,7 +22,7 @@ function shadeHex(hex, target, amount) {
 }
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', splitter: '#4a7a9a', splitling: '#6a9ab8', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
@@ -787,6 +787,23 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(pouch.x, pouch.y, r * (0.35 + 0.06 * Math.min(e.hoard ?? 0, 3)), 0, Math.PI * 2);
       ctx.fillStyle = '#ffcf6b';
+      ctx.fill();
+    } else if (e.type === 'splitter') {
+      // Two seam lobes either side of the body, so the burst into two
+      // children reads before it happens.
+      for (const side of [-1, 1]) {
+        const p = point(-r * 0.55, side * r * 0.55);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 0.42, 0, Math.PI * 2);
+        ctx.fillStyle = '#6a9ab8';
+        ctx.fill();
+      }
+    } else if (e.type === 'splitling') {
+      // Small child: a single pale notch on the forward edge.
+      const p = point(r * 0.8, 0);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = '#d9ecf7';
       ctx.fill();
     } else if (e.type === 'warden') {
       // Gold crown spikes along the forward edge.

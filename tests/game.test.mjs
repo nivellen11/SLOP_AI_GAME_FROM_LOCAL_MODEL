@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1255,6 +1255,51 @@ test('thief death drops its hoard as embers', () => {
   g.embers = [];
   g.damageEnemy(clean, 1);
   assert.equal(g.embers.length, 0, 'empty hoard drops no embers');
+});
+
+test('splitters appear from wave 10, not before', () => {
+  assert.ok(!buildWave(9).includes('splitter'), 'no splitters on wave 9');
+  const count = (n) => buildWave(n).filter((x) => x === 'splitter').length;
+  assert.equal(count(11), 2, 'wave 11: 1 + floor(11/8) splitters (non-boss wave)');
+  assert.deepEqual(buildWave(11), buildWave(11), 'splitter composition is seeded');
+});
+
+test('splitter HP follows the non-boss tier rule', () => {
+  const g = new Game(61);
+  g.startWave(1);
+  g.spawnEnemy('splitter', null, false);
+  assert.equal(g.enemies.at(-1).hp, 6, 'wave 1 splitter is base 6 HP');
+  g.startWave(11);
+  g.spawnEnemy('splitter', null, false);
+  assert.equal(g.enemies.at(-1).hp, 8, 'wave 11 splitter is base 6 + 2 tier HP');
+});
+
+test('a splitter bursts into two splitlings on death', () => {
+  const g = new Game(62); g.startGame(); g.spawnQueue = [];
+  const splitter = { type: 'splitter', x: g.player.x + 100, y: g.player.y, radius: 16, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [splitter];
+  g.rng = () => 0.99; // above the 55% drop roll
+  g.damageEnemy(splitter, 1);
+  assert.equal(splitter.dead, true);
+  const children = g.enemies.filter((e) => e.type === 'splitling');
+  assert.equal(children.length, SPLITTER_CHILD_COUNT, 'death spawns two splitlings');
+  assert.deepEqual(children.map((c) => c.x).sort((a, b) => a - b), [splitter.x - SPLITTER_CHILD_OFFSET, splitter.x + SPLITTER_CHILD_OFFSET], 'children sit on either side of the corpse');
+  assert.ok(children.every((c) => c.spawnGrace === 0.35 && c.hp === ENEMY_TYPES.splitling.hp && !c.elite), 'children get grace, base HP, no elite flag');
+  // Children never split again.
+  const before = g.enemies.length;
+  g.damageEnemy(children[0], 99);
+  assert.equal(g.enemies.length, before, 'killing a splitling spawns nothing');
+});
+
+test('a split respects MAX_ENEMIES', () => {
+  const g = new Game(63); g.startGame(); g.spawnQueue = [];
+  const splitter = { type: 'splitter', x: g.player.x + 100, y: g.player.y, radius: 16, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const filler = Array.from({ length: MAX_ENEMIES - 1 }, () => ({ type: 'shade', x: 400, y: 400, radius: 13, hp: 9, maxHp: 9, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }));
+  g.enemies = [splitter, ...filler];
+  g.rng = () => 0.99;
+  g.damageEnemy(splitter, 1);
+  assert.equal(g.enemies.filter((e) => e.type === 'splitling').length, 1, 'only one free slot, so only one child');
+  assert.equal(g.enemies.filter((e) => !e.dead).length, MAX_ENEMIES, 'field never exceeds the cap');
 });
 
 test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {

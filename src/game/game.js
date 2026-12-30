@@ -25,6 +25,7 @@ import {
   SPITTER_WINDUP_FACTOR, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_RADIUS,
   SPITTER_PROJECTILE_DAMAGE, SPITTER_PROJECTILE_LIFE,
   THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT,
+  SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
@@ -472,6 +473,32 @@ export class Game {
     if (stolen.length > 0) this.emit('steal', { x: thief.x, y: thief.y, count: stolen.length });
   }
 
+  // A splitter bursting on death (L-025): spawn up to SPLITTER_CHILD_COUNT
+  // splitlings beside the corpse, capped by MAX_ENEMIES like boss summons.
+  // Children are appended to the live array, so the enemy loop's snapshot
+  // keeps them from acting until the next step; no RNG draw.
+  splitSplitter(splitter) {
+    const live = this.enemies.filter((e) => !e.dead).length;
+    const room = Math.min(SPLITTER_CHILD_COUNT, MAX_ENEMIES - live);
+    if (room <= 0) return;
+    const def = ENEMY_TYPES.splitling;
+    const hp = def.hp + Math.max(0, Math.floor((this.wave - 1) / ENEMY_HP_TIER_WAVES)) * ENEMY_HP_PER_TIER;
+    for (let i = 0; i < room; i++) {
+      const side = i === 0 ? -1 : 1;
+      const x = clamp(splitter.x + side * SPLITTER_CHILD_OFFSET, def.radius, ARENA_W - def.radius);
+      const y = clamp(splitter.y, def.radius, ARENA_H - def.radius);
+      this.enemies.push({
+        type: 'splitling', x, y, radius: def.radius, hp, maxHp: hp, elite: false,
+        speed: def.speed, damage: def.damage,
+        seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
+        charmTimer: 0, dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
+        spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
+        hoard: 0, thiefFleeTimer: 0, summonTimer: 0,
+      });
+    }
+    this.emit('split', { x: splitter.x, y: splitter.y, count: room });
+  }
+
   damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
     enemy.hp -= amount;
     // The Husk resists knockback, so pulses/dashes cannot hold it at range
@@ -508,6 +535,7 @@ export class Game {
           });
         }
       }
+      if (enemy.type === 'splitter' && this.state === 'playing') this.splitSplitter(enemy);
       if (enemy.elite) {
         // Elites always drop ELITE_EMBER_DROPS embers (the second offset
         // so the two do not sit on top of each other), instead of the

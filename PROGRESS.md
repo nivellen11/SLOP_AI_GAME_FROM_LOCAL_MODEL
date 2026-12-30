@@ -437,6 +437,12 @@ with no meta bonuses.
   `ASHES_PER_THIEF_BANISH` (3) bonus Ashes. Rendered purple-grey with a
   hood point and a hoard-sized pouch; a `steal` event fires per steal.
   No charge, cooldown, or RNG draw of its own.
+- Splitter enemy (iteration 134, roadmap L-025 first half; waves 10+,
+  1 + ⌊wave/8⌋): a bloated chaser (hp 6, radius 16) that bursts on death
+  into 2 `splitling` children (hp 2, faster, tier-scaled) offset 14px
+  either side, with spawn grace; births respect MAX_ENEMIES and only
+  happen while playing, children never split. No charge, cooldown, or
+  RNG draw of its own. Rendered blue-grey with two seam lobes.
 - Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
   charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
   (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is
@@ -1057,6 +1063,9 @@ done (iteration 130): Hearth 🔥 30 unlock, breathing/bursting radius
 as a pure function of simulation time, menu selection, Daily = classic.
 L-022 (Leech enemy) is done (iteration 131): wave 6+ charge-draining
 contact hits with attenuated light-fear; see Implemented above.
+L-025 Splitter is done (iteration 134): wave 10+ burst into two
+splitlings. The Acolyte half (pulse-shield aura) remains for a later
+iteration.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

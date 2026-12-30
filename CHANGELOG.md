@@ -6337,3 +6337,38 @@ Append-only history. Newest entries at the bottom.
   the player); a thief with an empty hoard is an ordinary fast chaser.
   Pre-existing uncommitted user changes were left untouched; only
   this iteration's files were staged.
+
+## Iteration 134 - Splitter enemy (L-025 first half) - 2026-12-30
+- **Selected improvement:** The Splitter, first half of L-025 (Acolyte
+  follows in a later iteration).
+- **Reason:** L-022–L-024 landed in sequence; L-025 is next, and the
+  Splitter reuses the wave-gate / death-hook / render-detail patterns
+  with no new key, charge cost, or RNG draw.
+- **Changes implemented:**
+  - `src/game/constants.js`: `splitter` (hp 6, speed 50, radius 16,
+    score 30) and `splitling` child (hp 2, speed 84, radius 10,
+    score 5) in `ENEMY_TYPES`; `SPLITTER_CHILD_COUNT` (2),
+    `SPLITTER_CHILD_OFFSET` (14).
+  - `src/game/waves.js`: splitters from wave 10, `1 + floor(n/8)`;
+    waves 1-9 unchanged.
+  - `src/game/game.js`: new `splitSplitter()` called from
+    `damageEnemy()` only while playing; children get tier-scaled HP,
+    spawn grace, fixed ±offset positions, respect `MAX_ENEMIES`
+    (live count), are appended so the snapshot loop holds them to
+    the next step, and never split again. Emits `split`.
+  - `src/render.js`: blue-grey colours for splitter/splitling and
+    seam-lobe / notch detail.
+  - Tests: wave presence/counts, tier HP, two-child burst (offsets,
+    grace, non-recursive), MAX_ENEMIES cap.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`. (`docs/ROADMAP-2027.md` carries
+  pre-existing uncommitted user changes, so it was left untouched.)
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (192/192); full `npm run verify`.
+- **Verification results:** Pass - 309/309, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only.
+- **Remaining limitations:** Children use fixed horizontal offsets
+  regardless of knockback direction; an elite splitter's children
+  are ordinary non-elites.
