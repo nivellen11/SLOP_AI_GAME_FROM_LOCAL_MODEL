@@ -646,3 +646,57 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
    pulse/dash damage after death). The blast pass inside `explode()`
    itself is unchanged — the killing bloom's own explosion lands as a
    single simultaneous effect.
+
+## Roguelike depth ideas (user brief, 2026-12-30)
+
+Run-variety / depth ideas, added at the user's request. Not yet scoped
+or implemented — pick one per iteration, keep the seeded RNG, pure
+simulation, and `constants.js` tuning rules, and verify in the real
+browser where the change is presentation-facing. Order below is rough
+priority, not a commitment.
+
+1. **Procedurally generated maps.** Seeded layout per run instead of
+   the fixed courtyard: brazier positions, rubble/ruin obstacles,
+   light-blocking pillars, broken walls. Generation must stay
+   deterministic from the run seed (same seed → same map) and keep
+   spawns/braziers reachable. Pairs naturally with the bigger map below.
+2. **Bigger map.** Scale the arena beyond 960×600 with a camera that
+   follows the player (render-side viewport; simulation bounds stay in
+   `constants.js`). Braziers, spawns and light holes already take world
+   coordinates, so this is mostly camera + spawn-distribution work.
+   Alternative shape if a camera proves messy: multiple connected
+   rooms/zones instead of one large arena.
+3. **Findable items (relics/artifacts).** One-time pickups hidden in
+   dark corners or dropped by elites, distinct from between-wave boon
+   rolls: e.g. a Sunstone (pulse radius), a Dowsing Charm (ember
+   magnet), a Warding Bell (contact invulnerability window). Risk/reward:
+   they sit in places you would not normally go, and taking one costs
+   charge or time.
+4. **Random puzzles between waves.** Seeded, solvable-in-seconds
+   shrine puzzles: light three braziers in the shown rune order,
+   step on rune circles in sequence, or banish a shade while standing
+   in the light. Reward: a boon of choice, an ember cache, or score.
+   Keep them readable in the dark (telegraphs first, fail state forgiving).
+5. **Quests (run-scoped objectives).** One or two active at a time,
+   shown in the HUD: banish N brutes, clear a wave without taking a hit,
+   gather N embers, reach the far brazier before the wave ends.
+   Completion grants a boon pick or score bonus; expiry just fizzles.
+6. **Achievements.** Persistent `localStorage` list shown on the menu
+   and game-over screen: first boss of each type, reach wave 10/20/30,
+   no-damage wave, dash-only kill streak, first 100 kills, clear a
+   puzzle flawlessly. No gameplay effect by default; a small
+   "achievement" toast in the banner style is enough.
+7. **World events / weather.** Seeded mid-run modifiers: fog surge
+   (lantern radius shrinks), ember storm (extra drops), restless dark
+   (enemies faster, charge drains slower). One active event at a time,
+   announced by the wave banner, never stacked unfairly.
+8. **Elite enemies.** Rare, larger, glowing variants of existing types
+   with more HP and a guaranteed ember/relic drop — reuses enemy code,
+   adds target variety to kiting.
+9. **Meta-progression (small, opt-in).** Persistent unlocks between
+   runs (e.g. start with +1 HP or a wider lantern after certain
+   achievements) so runs compound without breaking the fresh-seed
+   identity. Keep it shallow; score/best-wave persistence already exists.
+10. **Endgame.** A final boss / endless mode after wave 30 (e.g. the
+    Pyre and Warden combined, or scaling "nightfall" waves) so the
+    current three-boss rotation has a destination.
