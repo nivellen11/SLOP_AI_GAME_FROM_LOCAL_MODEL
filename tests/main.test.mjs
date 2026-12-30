@@ -107,6 +107,10 @@ test('clearing a wave shows the boon overlay; clicking a card hides it', () => {
   const cards = byId.get('boon-cards').children;
   assert.equal(cards.length, 3, 'three boon cards rendered');
   assert.equal(cards.length, game.offeredBoons.length, 'cards match the offered boons');
+  for (const card of cards) {
+    assert.match(card.className, /boon-card--(common|rare|epic)/, 'card carries its rarity class');
+    assert.match(card.innerHTML, />\s*(common|rare|epic)\s*</i, 'card shows its rarity badge');
+  }
 
   cards[0]._handlers.click();
   assert.equal(game.state, 'playing', 'picking a card starts the next wave');

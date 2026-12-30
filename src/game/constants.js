@@ -72,6 +72,11 @@ export const DASH_TRAIL_RADIUS = 32;
 export const DASH_TRAIL_DAMAGE = 1;
 export const DASH_TRAIL_SPACING = 28;
 
+// Boon rarity (roadmap L-013): weights for the weighted-without-replacement
+// roll in boons.js; every EPIC_EVERY-th draft guarantees one Epic slot.
+export const RARITY_WEIGHTS = { common: 3, rare: 2, epic: 1 };
+export const EPIC_EVERY = 5;
+
 export const CONTACT_INVULN = 0.9;
 // Per-enemy contact cooldown, set only when a hit actually lands (see
 // hurtPlayer()'s return value): a hit blocked by invulnerability or a

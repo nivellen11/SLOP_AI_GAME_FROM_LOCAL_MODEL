@@ -197,4 +197,7 @@ test('boon cards get an icon badge, hover/focus lift, and aligned footers', () =
   assert.ok(main.includes('class="boon-stacks"'), 'renderBoons marks the stack count');
   assert.ok(main.includes('class="boon-key"'), 'renderBoons marks the key hint');
   assert.ok(main.includes('Already held ×${stacks}'), 'stack-count text is unchanged');
+  assert.match(css, /\.boon-card--epic/, 'Epic cards get a distinct treatment');
+  assert.match(css, /\.boon-rarity/, 'rarity badge is styled');
+  assert.ok(main.includes('class="boon-rarity"'), 'renderBoons marks the rarity badge');
 });

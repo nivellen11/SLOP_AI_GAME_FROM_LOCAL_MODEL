@@ -199,6 +199,11 @@ button.primary:hover { filter: brightness(1.08); }
   border: 1px solid rgba(255, 255, 255, .35);
   box-shadow: 0 4px 14px rgba(255, 179, 71, .35), inset 0 -3px 6px rgba(120, 60, 0, .35);
 }
+.boon-card--rare { border: 1px solid rgba(96, 165, 250, .55); }
+.boon-card--epic { border: 1px solid var(--gold); box-shadow: 0 0 18px rgba(255, 179, 71, .25); }
+.boon-rarity { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.boon-card--rare .boon-rarity { color: #93c5fd; }
+.boon-card--epic .boon-rarity { color: var(--gold); font-weight: bold; }
 .boon-desc { flex: 1; font-size: 14px; color: var(--dim); line-height: 1.45; }
 .boon-stacks { color: var(--gold); font-weight: bold; }
 .boon-key {

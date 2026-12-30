@@ -110,6 +110,36 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
     [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail']]);
 });
 
+test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
+  assert.ok(BOONS.every((b) => ['common', 'rare', 'epic'].includes(b.rarity)), 'every boon has a rarity');
+  assert.ok(BOONS.some((b) => !b.unlock && b.rarity === 'epic'), 'fresh pool has an Epic');
+  const epics = (ids) => ids.filter((id) => BOONS.find((b) => b.id === id).rarity === 'epic');
+  // Every 5th draft always carries an Epic, fresh and unlocked alike,
+  // while keeping 3 distinct picks and a damaging option.
+  for (let seed = 0; seed < 300; seed++) {
+    for (const unlocked of [[], ['glass-lantern', 'ember-greed', 'echo-pulse']]) {
+      const rolled = rollBoons(mulberry32(seed), 3, unlocked, 5);
+      assert.equal(new Set(rolled).size, 3, `distinct draft 5 seed ${seed}: ${rolled}`);
+      assert.ok(epics(rolled).length >= 1, `Epic on draft 5 seed ${seed}: ${rolled}`);
+      assert.ok(rolled.some((id) => ['bright-pulse', 'thorn-glow'].includes(id)), `damaging on draft 5 seed ${seed}: ${rolled}`);
+    }
+    const draft10 = rollBoons(mulberry32(seed), 3, [], 10);
+    assert.ok(epics(draft10).length >= 1, `Epic on draft 10 seed ${seed}: ${draft10}`);
+  }
+  // Non-guaranteed drafts are not always Epic, and Common wins most often.
+  let epicFree = false;
+  let epicCount = 0;
+  let commonCount = 0;
+  for (let seed = 0; seed < 500; seed++) {
+    const rolled = rollBoons(mulberry32(seed), 3, [], 1);
+    if (!epics(rolled).length) epicFree = true;
+    epicCount += epics(rolled).length;
+    commonCount += rolled.filter((id) => BOONS.find((b) => b.id === id).rarity === 'common').length;
+  }
+  assert.ok(epicFree, 'draft 1 is not always Epic');
+  assert.ok(commonCount > epicCount, 'Common out-rolls Epic on draft 1');
+});
+
 test('Glass Lantern: crit chance scales with sqrt(stacks) and caps', () => {
   const g = new Game(1); g.startGame();
   assert.equal(g.derivedStats().pulseCritChance, 0, 'no stack: no crit, no RNG draw');

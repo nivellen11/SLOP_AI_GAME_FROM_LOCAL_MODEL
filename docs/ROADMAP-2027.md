@@ -739,6 +739,8 @@ timing or area of attacks.
   drain/score/Ashes multipliers and HP delta; Daily runs ignore vows).
 - **L-013 Boon rarity.** Common/Rare/Epic weights + card styling/badges;
   Epic slot guaranteed every 5th draft. Distinct from pool filter.
+  — done iteration 120 (weighted Efraimidis–Spirakis roll, `RARITY_WEIGHTS`
+  3/2/1, `draft` = cleared wave; card badge + Rare/Epic CSS).
 - **L-014 New boons ×4 (build-defining epics).** e.g. Solar Crown, Comet
   Heart, Glass Bloom (pulse charms blooms friendly 4 s), Deep Coat
   (dash leaves light puddle). Each with derivedStats constant, tests,

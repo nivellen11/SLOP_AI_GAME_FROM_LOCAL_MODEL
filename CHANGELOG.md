@@ -5809,3 +5809,37 @@ Append-only history. Newest entries at the bottom.
   the Hearth sound). No visual verification claimed: no rendered
   output was inspected. Pre-existing uncommitted user changes were
   left untouched; only this iteration's files were staged.
+
+## Iteration 120 - Boon rarity (roadmap L-013) - 2026-12-30
+- **Selected improvement:** Common/Rare/Epic boon rarities with
+  weighted rolls and an Epic slot guaranteed every 5th draft.
+- **Reason:** P1 L-013, next after L-012. Flat uniform rolls gave
+  premium boons the same odds as stat sticks; rarity makes drafts
+  legible without changing any boon's effect.
+- **Changes implemented:**
+  - `src/game/constants.js`: `RARITY_WEIGHTS` (common 3, rare 2,
+    epic 1) and `EPIC_EVERY` 5.
+  - `src/game/boons.js`: `rarity` on all 13 boons (Thorn Glow is the
+    classic Epic; all Hearth unlocks are Epic); `rollBoons()` gains a
+    1-based `draft` param and uses weighted sampling without
+    replacement, guaranteeing one Epic on every 5th draft while
+    preserving the damaging guarantee (all-Epic edge handled).
+  - `src/game/game.js`: passes the cleared wave number as `draft`
+    (one draft per cleared wave).
+  - `src/main.js` + `styles.css`: rarity badge text and
+    `boon-card--common/rare/epic` classes with Rare/Epic styling.
+  - Tests: rarity validity, draft-5/10 Epic + distinct + damaging
+    over 300 seeds, non-guaranteed drafts not always Epic, Common
+    out-rolls Epic; main card class/badge pin; UI CSS pin.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/main.js`, `styles.css`, `tests/game.test.mjs`,
+  `tests/main.test.mjs`, `tests/ui.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run verify` (syntax check + full suite).
+- **Verification results:** Pass — 275/275, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  no rendered output was inspected for the rarity styling.
+- **Remaining limitations:** Rarity is descriptive only — weights
+  change draft odds but no boon effect, value, or price changes.
+  Pre-existing uncommitted user changes were left untouched; only
+  this iteration's files were staged.

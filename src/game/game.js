@@ -1070,7 +1070,9 @@ export class Game {
     // before separation/embers, and nothing below it calls hurtPlayer().
     if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
       this.state = 'boon';
-      this.offeredBoons = rollBoons(this.rng, 3, this.unlockedBoons);
+      // One draft per cleared wave, so the cleared wave number is the
+      // 1-based draft number (every EPIC_EVERY-th draft guarantees Epic).
+      this.offeredBoons = rollBoons(this.rng, 3, this.unlockedBoons, this.wave);
       this.emit('waveclear', { wave: this.wave });
     }
   }
