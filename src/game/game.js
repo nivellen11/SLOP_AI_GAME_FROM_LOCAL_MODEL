@@ -455,35 +455,6 @@ export class Game {
       if (e.type === 'skitter') {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
       }
-      // Bosses summon every BOSS_SUMMON_INTERVAL seconds of their own
-      // life while the field is not overcrowded: the Warden brings slow
-      // shades, the Husk brings fast skitters, and the Pyre brings
-      // exploding blooms. A blocked summon keeps its expired timer so it
-      // retries next step instead of losing the turn.
-      const summon = e.type === 'warden' ? 'shade'
-        : e.type === 'husk' ? 'skitter'
-        : e.type === 'pyre' ? 'bloom' : null;
-      if (summon) {
-        if (e.summonTimer === undefined) e.summonTimer = BOSS_SUMMON_INTERVAL;
-        e.summonTimer -= dt;
-        // Fill only the slots actually free among LIVING enemies: the
-        // array still holds corpses killed by a pulse/dash strike this
-        // step (filtered only after the enemy loop) or by Thorn Glow
-        // earlier in this loop, and counting them delayed a summon by a
-        // step even when the field had room. Dead are filtered out before
-        // the next step, so living + room never exceeds the cap on the
-        // field. (Checking `length < MAX_ENEMIES` before a pair also
-        // overshot the cap to 31 whenever one slot remained.)
-        // A truncated summon still resets the timer; a fully blocked one
-        // keeps its expired timer so it retries next step instead.
-        let live = 0;
-        for (const other of this.enemies) if (!other.dead) live++;
-        const room = Math.min(2, MAX_ENEMIES - live);
-        if (e.summonTimer <= 0 && room > 0) {
-          for (let i = 0; i < room; i++) this.spawnEnemy(summon, e);
-          e.summonTimer = BOSS_SUMMON_INTERVAL;
-        }
-      }
       let moveX = inBurst ? e.dartDx : toPlayer.x / d;
       let moveY = inBurst ? e.dartDy : toPlayer.y / d;
       if (e.type === 'skitter') {
@@ -510,6 +481,40 @@ export class Game {
         // by invulnerability or a dash delayed the next hit past the
         // shield's expiry (touchCd 0.6 s outlasted the 0.18 s dash).
         if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y)) e.touchCd = CONTACT_TOUCH_CD;
+      }
+      // Boss summons run LAST in this enemy's step, after movement,
+      // Thorn Glow and contact: a boss Thorn Glow kills this step, or
+      // whose contact ends the run, must not summon on its death step.
+      // (Summoning before the move let a thorn-killed boss spawn a pair
+      // first — dead enemies do not act, including by summoning.)
+      // Bosses summon every BOSS_SUMMON_INTERVAL seconds of their own
+      // life while the field is not overcrowded: the Warden brings slow
+      // shades, the Husk brings fast skitters, and the Pyre brings
+      // exploding blooms. A blocked summon keeps its expired timer so it
+      // retries next step instead of losing the turn.
+      const summon = e.type === 'warden' ? 'shade'
+        : e.type === 'husk' ? 'skitter'
+        : e.type === 'pyre' ? 'bloom' : null;
+      if (summon && !e.dead && this.state === 'playing') {
+        if (e.summonTimer === undefined) e.summonTimer = BOSS_SUMMON_INTERVAL;
+        e.summonTimer -= dt;
+        // Fill only the slots actually free among LIVING enemies: the
+        // array still holds corpses killed by a pulse/dash strike this
+        // step (filtered only after the enemy loop) or by Thorn Glow
+        // earlier in this loop, and counting them delayed a summon by a
+        // step even when the field had room. Dead are filtered out before
+        // the next step, so living + room never exceeds the cap on the
+        // field. (Checking `length < MAX_ENEMIES` before a pair also
+        // overshot the cap to 31 whenever one slot remained.)
+        // A truncated summon still resets the timer; a fully blocked one
+        // keeps its expired timer so it retries next step instead.
+        let live = 0;
+        for (const other of this.enemies) if (!other.dead) live++;
+        const room = Math.min(2, MAX_ENEMIES - live);
+        if (e.summonTimer <= 0 && room > 0) {
+          for (let i = 0; i < room; i++) this.spawnEnemy(summon, e);
+          e.summonTimer = BOSS_SUMMON_INTERVAL;
+        }
       }
     }
     if (this.state !== 'playing') {

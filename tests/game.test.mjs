@@ -1044,6 +1044,44 @@ test('a boss does not summon on the step the player dies', () => {
   assert.equal(g.enemies.length, 2, 'boss summoned nothing on the death step');
 });
 
+test('a boss killed by Thorn Glow does not summon on its death step', () => {
+  // Regression pin: the summon check ran before movement/Thorn Glow, so a
+  // boss whose hp fell to one step of Thorn Glow (3 dps * 1/60 = 0.05)
+  // with an expired summonTimer still spawned a pair first. Dead enemies
+  // do not act, including by summoning; the summon check now runs last
+  // in the enemy's step, after Thorn Glow and contact.
+  const g = new Game(99); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  const boss = { type: 'warden', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 0.04, maxHp: 60, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+  g.enemies = [boss];
+  g.update(1 / 60, {});
+  assert.ok(boss.dead, 'thorn glow kills the boss this step');
+  assert.equal(g.enemies.length, 0, 'thorn-killed boss summoned nothing and is filtered out');
+  // Control: a boss that survives the same step still summons.
+  const g2 = new Game(99); g2.startGame(); g2.spawnQueue = []; g2.applyBoon('thorn-glow');
+  g2.enemies = [{ type: 'warden', x: g2.player.x + 50, y: g2.player.y, radius: 30, hp: 99, maxHp: 99, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 }];
+  g2.update(1 / 60, {});
+  assert.equal(g2.enemies.length, 3, 'living boss still summons its pair');
+});
+
+test('a boss whose contact ends the run does not summon on that step', () => {
+  // Companion pin via the boss's own contact hit (the previous test has
+  // a different enemy kill the player first). The summon check now runs
+  // after contact, so a lethal contact ends the step before any summon;
+  // a non-lethal contact still summons, as before.
+  const g = new Game(96); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.enemies = [{ type: 'warden', x: g.player.x + 20, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 }];
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'boss contact ends the run');
+  assert.equal(g.enemies.length, 1, 'boss summoned nothing on the death step');
+  const g2 = new Game(96); g2.startGame(); g2.spawnQueue = [];
+  g2.player.hp = 6; g2.player.invuln = 0; g2.player.dashTime = 0;
+  g2.enemies = [{ type: 'warden', x: g2.player.x + 20, y: g2.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 }];
+  g2.update(1 / 60, {});
+  assert.equal(g2.player.hp, 4, 'non-lethal contact still lands');
+  assert.equal(g2.enemies.length, 3, 'boss still summons after a non-lethal contact');
+});
+
 test('ember is not collected on the step the player dies', () => {
   // Regression pin: iteration 27 stopped the enemy loop on the death
   // step, but the ember tail after it still ran, so an ember at the

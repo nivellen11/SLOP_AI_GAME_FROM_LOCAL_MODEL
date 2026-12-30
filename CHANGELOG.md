@@ -2231,3 +2231,49 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 51 — Boss summons run after movement, Thorn Glow and contact — 2026-12-30
+- **Selected improvement:** Moved the boss summon check to the end of
+  the boss's own enemy-loop step, after movement, Thorn Glow and
+  contact, guarded by `!e.dead && state === 'playing'`.
+- **Reason:** Baseline was green (105/105) with no recorded known
+  bugs. An audit/probe found the last same-class hole left by the
+  death-step fixes (iterations 27–49): the summon check ran before
+  Thorn Glow/contact, so a boss killed by Thorn Glow on a step with
+  an expired `summonTimer` still spawned a pair first (probe: thorn-
+  killed Warden left 2 shades; the control boss left 3 enemies). The
+  same ordering let a boss whose own contact was lethal summon before
+  the run ended. Dead enemies must not act, including by summoning.
+- **Changes implemented:**
+  - `src/game/game.js`: the summon block (timer decrement, living-
+    only room count, cap/truncated-summon rules) is unchanged in
+    behaviour for a living boss — it still decrements once per step
+    and spawns on the ring around the (now post-move) boss — but it
+    now runs only if the boss survived Thorn Glow/contact and the
+    run is still playing.
+  - Two new tests in `tests/game.test.mjs` (105 → 107 total): a
+    Thorn-Glow-killed boss summons nothing (control: a surviving
+    boss still summons), and a boss whose contact ends the run
+    summons nothing (control: a non-lethal contact still summons).
+    Both failed before the move under the temporary probe (2 shades
+    spawned in each death case) and pass after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (105/105); temporary probe before (thorn-killed boss: 2 shades;
+  lethal-contact boss: 2 summons) and after (0 in both death cases,
+  2 summons for surviving/non-lethal controls); `node --test
+  tests/game.test.mjs` after (80/80); full `npm run verify` after.
+  No balance probe: no tuning, damage, cadence, cap, or summon
+  positions (beyond the boss's one-step move) changed.
+- **Verification results:** Pass, 107/107 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The temporary probe scripts were deleted before commit. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.

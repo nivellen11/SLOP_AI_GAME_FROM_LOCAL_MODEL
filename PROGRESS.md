@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 105 automated tests (78 game + 8 input-queue + 12 render + 7 main/overlay
+- 107 automated tests (80 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -150,6 +150,11 @@ score and settings.
   loop instead of the live array, so a summon spawned mid-step keeps
   its exact 60px ring position (and does not shove a neighbour) until
   the next step — previously it could be pushed up to ~4px off the ring.
+- Boss summons run last in the boss's own step, after movement, Thorn Glow
+  and contact: a boss Thorn Glow kills (or whose contact ends the run) no
+  longer summons a pair first — the summon check ran before those checks,
+  so a thorn-killed boss with an expired `summonTimer` still spawned two
+  shades on its death step.
 - Boss summons count only living enemies against `MAX_ENEMIES`: the room
   check used `this.enemies.length`, which still held corpses killed by a
   pulse/dash strike this step (filtered only after the enemy loop) or by
