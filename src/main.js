@@ -209,6 +209,14 @@ window.addEventListener('blur', () => {
   if (game.state === 'playing') togglePause();
 });
 
+// Hiding the tab (switching tabs) also pauses a run in play: blur is not
+// guaranteed on a tab switch, and requestAnimationFrame stopping only
+// delays the simulation — the player would otherwise return instantly
+// into a live field. Input clears held keys on the same event.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.state === 'playing') togglePause();
+});
+
 $('start-btn').addEventListener('click', startGame);
 $('resume-btn').addEventListener('click', () => { audio.unlock(); game.resume(); showOverlay(null); });
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });

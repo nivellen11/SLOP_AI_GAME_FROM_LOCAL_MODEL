@@ -48,12 +48,15 @@ function makeElement(id = '') {
 }
 
 const byId = new Map();
+const documentHandlers = {};
 globalThis.document = {
+  hidden: false,
   getElementById: (id) => {
     if (!byId.has(id)) byId.set(id, makeElement(id));
     return byId.get(id);
   },
   createElement: (tag) => makeElement(tag),
+  addEventListener: (type, fn) => { documentHandlers[type] = fn; },
 };
 const windowHandlers = {};
 globalThis.window = {
@@ -218,4 +221,21 @@ test('losing window focus pauses a run in play', () => {
   // Resume via the real handler so the shared game is left playing.
   byId.get('resume-btn')._handlers.click();
   assert.equal(game.state, 'playing', 'resume button restores play');
+});
+
+test('hiding the tab pauses a run in play, like window blur', () => {
+  // visibilitychange is the reliable signal for a hidden tab: blur is
+  // not guaranteed on a tab switch, and requestAnimationFrame stopping
+  // only delays the simulation — it does not pause it. Returning to a
+  // live field with no warning is the same hazard blur handling fixes.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  globalThis.document.hidden = true;
+  documentHandlers.visibilitychange();
+  assert.equal(game.state, 'paused', 'hiding pauses a run in play');
+  assert.ok(!byId.get('pause').classList.contains('hidden'), 'pause overlay shown when hidden');
+  documentHandlers.visibilitychange();
+  assert.equal(game.state, 'paused', 'a repeated hidden event does not resume');
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'resume button restores play');
+  globalThis.document.hidden = false;
 });

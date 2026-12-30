@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 101 automated tests (76 game + 7 input-queue + 12 render + 6 main/overlay
+- 103 automated tests (76 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -196,7 +196,10 @@ score and settings.
   (alt-tabbing while holding a key sends the `keyup` to the other
   window, so the key used to stay stuck and the player drifted into
   enemies on return), and `main.js` pauses via the same `P`/`Esc` path.
-  Simulation untouched.
+  Hiding the tab does the same via `visibilitychange` (blur is not
+  guaranteed on a tab switch, and a stopped `requestAnimationFrame`
+  only delays the simulation), so the player never returns instantly
+  into a live field with a stuck key. Simulation untouched.
 - Each browser run gets a fresh RNG seed: `Game.startGame(seed)` reseeds
   when a seed is supplied (omitting it keeps the construction seed, so
   headless tests stay reproducible), and `main.js` passes a new seed on
@@ -249,9 +252,8 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
   installed). Visual claims are unverified until a future iteration adds it.
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
-- Focus-loss handling is `window` `blur` only (input clear + auto-pause);
-  no `visibilitychange` wiring — hidden tabs already stop
-  `requestAnimationFrame`, so the simulation cannot fast-forward.
+- Focus-loss handling covers `window` `blur` and tab hiding via
+  `visibilitychange` (input clear + auto-pause in both cases).
 - Three bosses (Warden/Husk/Pyre) but no endgame.
 - Enemy separation is O(n²), now bounded by the `MAX_ENEMIES` (30) field
   cap, which queued spawns as well as boss summons respect.

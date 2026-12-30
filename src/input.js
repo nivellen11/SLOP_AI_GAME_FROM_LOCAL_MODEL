@@ -33,12 +33,20 @@ export class Input {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     // Alt-tabbing while holding a key sends the keyup to the other window,
     // so without this the key stays stuck in `keys` and the player drifts
-    // into enemies on return. Blur is the only signal the game gets, so
-    // drop every held/queued press; main.js also pauses on blur.
-    window.addEventListener('blur', () => {
+    // into enemies on return. Blur drops every held/queued press; main.js
+    // also pauses on blur.
+    const clearInput = () => {
       this.keys.clear();
       this.pressed.clear();
       this.actionPressed.clear();
+    };
+    window.addEventListener('blur', clearInput);
+    // A hidden tab stops requestAnimationFrame but does not guarantee a
+    // window blur on a tab switch, so clear the same way when the tab
+    // hides (main.js also pauses then); becoming visible must not drop
+    // fresh input, so only the hidden transition clears.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') clearInput();
     });
   }
 

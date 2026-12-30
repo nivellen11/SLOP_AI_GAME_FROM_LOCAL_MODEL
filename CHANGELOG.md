@@ -2084,3 +2084,54 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 48 — Hiding the tab pauses and clears input — 2026-12-30
+- **Selected improvement:** A hidden tab (`visibilitychange`) now
+  clears held/queued input and pauses a run in play, mirroring the
+  `window` `blur` handling from iteration 47.
+- **Reason:** Baseline was restored and green (101/101) at the start
+  of this iteration — the previous iteration's exit code 1 was not
+  reproduced by `npm run verify` (101/101) or `npm run test:ralph`
+  (42/42), so no code repair was needed. The one recorded limitation
+  left by iteration 47 was `visibilitychange`: `blur` is not
+  guaranteed on a tab switch, and a stopped `requestAnimationFrame`
+  only delays the simulation, so the player could return instantly
+  into a live field with a stuck movement key and a stale queued
+  pulse. Closing it completes the focus-loss invariant without
+  touching simulation, tuning, or balance.
+- **Changes implemented:**
+  - `src/input.js`: the blur handler is factored into `clearInput()`
+    and also registered on `document` `visibilitychange`, clearing
+    only on the hidden transition (becoming visible must not drop
+    fresh input).
+  - `src/main.js`: a `visibilitychange` listener pauses via the
+    existing `togglePause()` path when `document.hidden` and
+    `game.state === 'playing'`, exactly like the blur listener.
+  - Two new tests (101 → 103 total): an input test that hiding
+    releases held keys and drops frame-level/queued presses while
+    becoming visible leaves fresh input intact, and a main test
+    driving the real `frame()` loop that hiding pauses (overlay
+    shown, repeated hidden events do not resume) and the resume
+    button restores play. Both failed before the fix (13 pass /
+    2 fail) and pass after.
+- **Files affected:** `src/input.js`, `src/main.js`,
+  `tests/input.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (101/101) and `npm run test:ralph` (42/42); the two new tests
+  before the fix (2 fail) and after (`node --test
+  tests/input.test.mjs tests/main.test.mjs`, 15/15); full
+  `npm run verify` after. No balance probe: presentation/input
+  only, the simulation is untouched.
+- **Verification results:** Pass, 103/103 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so real tab-switch behaviour was not exercised in a
+  browser; the handlers are pinned headlessly through the real
+  `Input` and `frame()` paths. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

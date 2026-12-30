@@ -6,14 +6,23 @@ import { Input } from '../src/input.js';
 // callback capture and dispatch synthetic key events — no browser needed.
 function makeInput() {
   const handlers = {};
+  const docHandlers = {};
   globalThis.window = {
     addEventListener: (type, fn) => { handlers[type] = fn; },
+  };
+  globalThis.document = {
+    visibilityState: 'visible',
+    addEventListener: (type, fn) => { docHandlers[type] = fn; },
   };
   const input = new Input({ addEventListener: () => {} });
   const keydown = (code) => handlers.keydown({ code, preventDefault() {} });
   const keyup = (code) => handlers.keyup({ code });
   const blur = () => handlers.blur();
-  return { input, keydown, keyup, blur };
+  const setVisibility = (state) => {
+    globalThis.document.visibilityState = state;
+    docHandlers.visibilitychange?.();
+  };
+  return { input, keydown, keyup, blur, setVisibility };
 }
 
 test('frame-level presses are edge-triggered and cleared by consume()', () => {
@@ -93,4 +102,23 @@ test('window blur clears held keys and queued presses (missed keyup)', () => {
   assert.equal(input.takeAction('Space'), false, 'blur drops queued actions');
   keydown('KeyD');
   assert.equal(input.dx, 1, 'input still works for fresh presses after blur');
+});
+
+test('hiding the tab clears held keys and queued presses, like blur', () => {
+  // Tab switches stop requestAnimationFrame but do not guarantee a window
+  // blur; without a visibilitychange handler a held key and a queued
+  // pulse survive into the resumed run, exactly as with a missed keyup.
+  const { input, keydown, setVisibility } = makeInput();
+  keydown('KeyD');
+  keydown('Space');
+  keydown('KeyP');
+  assert.equal(input.dx, 1, 'KeyD held before hiding');
+  setVisibility('hidden');
+  assert.equal(input.dx, 0, 'hiding releases held movement keys');
+  assert.equal(input.wasPressed('KeyP'), false, 'hiding drops frame-level presses');
+  assert.equal(input.takeAction('Space'), false, 'hiding drops queued actions');
+  // Becoming visible again must not clear fresh input.
+  keydown('KeyD');
+  setVisibility('visible');
+  assert.equal(input.dx, 1, 'visibility return does not clear fresh presses');
 });
