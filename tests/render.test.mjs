@@ -51,6 +51,23 @@ function makeRenderer() {
 const playerArcRadii = (ctx, game) =>
   ctx.arcs.filter((a) => a.x === game.player.x && a.y === game.player.y).map((a) => a.r);
 
+test('floor is prerendered once and drawn as a single drawImage before entities', () => {
+  // The old drawFloor stroked a uniform 48px grid every frame; the floor
+  // is now baked once (varied tiles, cracks, moss, runes, scorch marks,
+  // medallion, vignette) so draw() costs one drawImage. Pin the bake and
+  // its position: first after save(), before the player body arc.
+  const { renderer, mainCtx } = makeRenderer();
+  assert.equal(renderer.floor.width, 960, 'floor baked at arena width');
+  assert.equal(renderer.floor.height, 600, 'floor baked at arena height');
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  assert.deepEqual(mainCtx.order.slice(0, 2), ['save', 'drawImage'],
+    `floor drawImage is the first draw, got ${mainCtx.order.slice(0, 4)}`);
+  assert.equal(mainCtx.order.filter((c) => c === 'drawImage').length, 2,
+    'only floor and darkness drawImages per frame');
+});
+
 test('pulse flash ring uses the base pulse radius with no Bright Pulse stacks', () => {
   const { renderer, mainCtx } = makeRenderer();
   const g = new Game(1); g.startGame();

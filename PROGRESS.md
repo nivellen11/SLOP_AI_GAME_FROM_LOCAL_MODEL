@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 148 automated tests (97 game + 8 input-queue + 19 render + 19 main/overlay
+- 149 automated tests (97 game + 8 input-queue + 20 render + 19 main/overlay
   integration tests + 4 audio tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
@@ -388,6 +388,44 @@ score, best wave, and settings.
   iteration-level error recovery, filtered fallback commits that preserve
   work on failure, `.gitattributes` line-ending policy, and accurate
   start/finish/elapsed/interrupted/recovered statistics.
+
+## Visual quality programme (user brief, 2026-12-30)
+
+The game should look like a professional indie title, not a technical
+prototype — but gameplay mechanics, readability, and performance stay
+fixed. **One visual improvement per iteration**, verified by capturing
+before/after screenshots with `node scripts/capture-shots.mjs <outdir>`
+(headless Chrome via playwright-core; the read tool can view the PNGs)
+and by `npm run verify`. Automated tests passing alone does not count as
+visually verified. Palette anchor: deep blue-grey stone, warm gold/ember
+light, muted enemy hues; no new dependencies.
+
+Done:
+- Pre-rendered detailed stone floor (iteration 84): varied 40px tiles,
+  bevels, cracks, moss, faint runes, pebbles, stains, central medallion,
+  brazier scorch marks, wall border, vignette — baked once, one drawImage
+  per frame.
+
+Backlog, in priority order (pick the next un-done item):
+1. Braziers as objects, not dots: stone bowl + legs, animated flame
+   (two tongues), ember glow pool, heat shimmer feel via flicker.
+2. Player as a cloaked keeper: body shading/highlight, cloak hem, held
+   lantern with cage bars and warm halo; walk bob (render-only, from
+   movement state) and dash trail.
+3. Enemy shading and silhouettes: radial body shading, rim light when in
+   the lantern, distinct per-type details (shade wisps, skitter legs,
+   brute horns, bloom petals with glow, boss crowns/horns); keep eyes and
+   telegraph rings exactly as pinned.
+4. Particles with character: ember sparks rising from braziers, pulse
+   shockwave debris, dash streaks, death bursts — simulation particle
+   fields only if needed; prefer render-side effects where possible.
+5. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
+   glow warmth tint, subtle drifting dust motes in light holes.
+6. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
+   score), boon cards with hover/selected states and icons, menu/pause/
+   game-over panels with consistent spacing and gold-on-deep-blue
+   hierarchy; keep every DOM id and handler unchanged.
+7. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

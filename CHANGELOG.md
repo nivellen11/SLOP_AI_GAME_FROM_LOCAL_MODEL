@@ -3815,3 +3815,54 @@ Append-only history. Newest entries at the bottom.
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted (the `package.json` commit carries only the
   devDependency and `test:browser` hunks).
+
+## Iteration 84 - Pre-rendered detailed stone floor + visual quality programme - 2026-12-30
+- **Selected improvement:** Replace the flat fill + uniform 48px grid
+  floor with a pre-rendered detailed courtyard floor, and record the
+  user's visual-quality brief as a persistent programme in `PROGRESS.md`
+  so future loops pick one visual task per iteration from it.
+- **Reason:** Baseline screenshots (captured with the new
+  `scripts/capture-shots.mjs`, headless Chrome via playwright-core)
+  showed a near-empty arena: the floor was one flat colour under an
+  88%-opaque darkness overlay, braziers were dots, and the player a
+  plain circle. The floor is the largest visible surface and is not
+  pinned by gameplay tests, so it is the highest-impact, lowest-risk
+  first visual change. Per the autonomous rules this iteration does
+  exactly one visual improvement; the brief's remaining items are
+  recorded as a prioritised backlog in `PROGRESS.md`.
+- **Changes implemented:**
+  - `src/render.js`: `buildFloor()` bakes the floor once in the
+    constructor — 40px stone tiles with deterministic per-tile shade
+    variation and bevels, sparse cracks/moss/faint runes/pebbles/stains,
+    a central medallion, scorched ground and ash under each brazier, a
+    raised wall border with corner blocks, and a vignette. All details
+    use a coordinate-hash (stable between loads, no `Math.random`) and
+    low alphas so lantern light still reads first. `drawFloor()` is now
+    a single `drawImage`, replacing ~52 grid strokes per frame (also a
+    small performance win). Only canvas APIs already used by the stubbed
+    render tests are used.
+  - `tests/render.test.mjs`: one new test pinning the bake (arena-size
+    floor canvas, floor `drawImage` first after `save()`, exactly two
+    `drawImage` calls per frame: floor + darkness).
+  - `scripts/capture-shots.mjs`: permanent before/after screenshot tool
+    (ephemeral loopback server + headless Chrome; menu and early
+    gameplay shots).
+  - `PROGRESS.md`: "Visual quality programme" section — done list and
+    prioritised backlog (braziers, player, enemy shading, particles,
+    lighting/dust, UI pass, banner animation); test count 148 → 149.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `scripts/capture-shots.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline screenshots before the change; render
+  suite after (20/20, incl. the new floor test); full `npm run verify`
+  after; after-screenshots captured and viewed.
+- **Verification results:** Pass, 149/149. Visually verified: the floor
+  now shows varied stone, moss, runes and a vignette inside the light
+  holes where the darkness overlay permits, and the brazier glows sit on
+  scorched ground. Honest limit: outside the light holes the 88%-opaque
+  darkness still hides most detail by design (readability first).
+  Simulation untouched; no balance or mechanic changes.
+- **Remaining limitations:** Braziers, player, enemies, particles and
+  UI are still flat/primitive — see the visual programme backlog in
+  `PROGRESS.md`. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

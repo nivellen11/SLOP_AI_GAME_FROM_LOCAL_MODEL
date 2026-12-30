@@ -1,6 +1,15 @@
 import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_RADIUS, ENEMY_TYPES, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
+// Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
+// from these hashes, so it is varied but stable between loads (no
+// Math.random in the prerender).
+const tileHash = (x, y, salt = 0) => {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 974634211)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
 const ENEMY_COLORS = {
   shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
@@ -16,6 +25,13 @@ export class Renderer {
     this.dark.width = ARENA_W;
     this.dark.height = ARENA_H;
     this.dctx = this.dark.getContext('2d');
+    // Bake the courtyard floor once: varied stone tiles, cracks, moss,
+    // runes, scorch marks and a vignette, instead of stroking a uniform
+    // grid every frame. draw() then costs a single drawImage.
+    this.floor = document.createElement('canvas');
+    this.floor.width = ARENA_W;
+    this.floor.height = ARENA_H;
+    this.buildFloor(this.floor.getContext('2d'));
     this.time = 0;
   }
 
@@ -66,16 +82,112 @@ export class Renderer {
     ctx.restore();
   }
 
+  // Prerendered once in the constructor: 40px stone tiles with per-tile
+  // shade variation and bevel, plus sparse deterministic details (cracks,
+  // moss, faint runes, pebbles, stains), a central medallion, scorched
+  // ground under each brazier, a raised wall border, and a vignette.
+  // All detail alphas stay low so the lantern light still reads first.
+  buildFloor(c) {
+    const TILE = 40;
+    for (let ty = 0; ty < ARENA_H / TILE; ty++) {
+      for (let tx = 0; tx < ARENA_W / TILE; tx++) {
+        const x = tx * TILE, y = ty * TILE;
+        const v = tileHash(tx, ty);
+        let r = 18 + 12 * v, g = 25 + 14 * v, b = 46 + 20 * v;
+        if (tileHash(tx, ty, 1) < 0.08) { r += 8; g += 6; b -= 6; } // warm stone
+        c.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+        c.fillRect(x, y, TILE, TILE);
+        // Bevel: light top/left, dark bottom/right, for slab depth.
+        c.fillStyle = 'rgba(180, 200, 255, 0.06)';
+        c.fillRect(x, y, TILE, 1); c.fillRect(x, y, 1, TILE);
+        c.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        c.fillRect(x, y + TILE - 1, TILE, 1); c.fillRect(x + TILE - 1, y, 1, TILE);
+        if (tileHash(tx, ty, 2) < 0.14) { // crack: short dark polyline
+          c.beginPath();
+          let px = x + 6 + tileHash(tx, ty, 3) * (TILE - 12);
+          let py = y + 6 + tileHash(tx, ty, 4) * (TILE - 12);
+          c.moveTo(px, py);
+          for (let s = 0; s < 3; s++) {
+            px += (tileHash(tx, ty, 5 + s) - 0.5) * 16;
+            py += (tileHash(tx, ty, 8 + s) - 0.5) * 16;
+            c.lineTo(px, py);
+          }
+          c.strokeStyle = 'rgba(5, 8, 18, 0.55)'; c.lineWidth = 1; c.stroke();
+        }
+        if (tileHash(tx, ty, 11) < 0.10) { // moss blotches
+          c.fillStyle = 'rgba(96, 150, 120, 0.16)';
+          for (let s = 0; s < 3; s++) {
+            c.beginPath();
+            c.arc(x + 8 + tileHash(tx, ty, 12 + s) * (TILE - 16),
+              y + 8 + tileHash(tx, ty, 15 + s) * (TILE - 16), 5 + tileHash(tx, ty, 18 + s) * 5, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+        if (tileHash(tx, ty, 23) < 0.07) { // faint rune ring
+          const cx = x + TILE / 2, cy = y + TILE / 2;
+          c.beginPath(); c.arc(cx, cy, 10 + tileHash(tx, ty, 24) * 3, 0, Math.PI * 2);
+          c.strokeStyle = 'rgba(255, 207, 107, 0.12)'; c.lineWidth = 1; c.stroke();
+          c.beginPath(); c.moveTo(cx, cy - 10); c.lineTo(cx, cy + 10); c.stroke();
+        }
+        if (tileHash(tx, ty, 25) < 0.08) { // damp stain
+          const cx = x + TILE / 2, cy = y + TILE / 2, r = 14 + tileHash(tx, ty, 26) * 8;
+          const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+          g.addColorStop(0, 'rgba(0, 0, 0, 0.18)'); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+        }
+        const pebbles = Math.floor(tileHash(tx, ty, 27) * 3); // 0-2 pebbles
+        for (let s = 0; s < pebbles; s++) {
+          c.beginPath();
+          c.arc(x + 6 + tileHash(tx, ty, 28 + s) * (TILE - 12),
+            y + 6 + tileHash(tx, ty, 31 + s) * (TILE - 12), 1.5 + tileHash(tx, ty, 34 + s) * 1.5, 0, Math.PI * 2);
+          c.fillStyle = s % 2 ? 'rgba(200, 210, 240, 0.10)' : 'rgba(0, 0, 0, 0.25)';
+          c.fill();
+        }
+      }
+    }
+    // Central medallion where the keeper spawns.
+    const cx = ARENA_W / 2, cy = ARENA_H / 2;
+    c.beginPath(); c.arc(cx, cy, 54, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255, 207, 107, 0.13)'; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(cx, cy, 40, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(140, 160, 220, 0.14)'; c.lineWidth = 1; c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40);
+      c.lineTo(cx + Math.cos(a) * 54, cy + Math.sin(a) * 54);
+      c.stroke();
+    }
+    // Scorched ground and ash specks under each brazier.
+    for (const b of BRAZIERS) {
+      const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, 58);
+      g.addColorStop(0, 'rgba(6, 6, 12, 0.35)'); g.addColorStop(1, 'rgba(6, 6, 12, 0)');
+      c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, 58, 0, Math.PI * 2); c.fill();
+      for (let s = 0; s < 8; s++) {
+        const a = tileHash(b.x, b.y, s) * Math.PI * 2;
+        const d = 12 + tileHash(b.x, b.y, 10 + s) * 36;
+        c.beginPath();
+        c.arc(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 1.5 + tileHash(b.x, b.y, 20 + s) * 1.5, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(220, 220, 230, 0.10)'; c.fill();
+      }
+    }
+    // Raised wall border with corner blocks.
+    c.fillStyle = '#0a0f20';
+    c.lineWidth = 7; c.strokeRect(3.5, 3.5, ARENA_W - 7, ARENA_H - 7);
+    c.strokeStyle = '#4a5a8c'; c.lineWidth = 2;
+    c.strokeRect(8, 8, ARENA_W - 16, ARENA_H - 16);
+    for (const [bx, by] of [[8, 8], [ARENA_W - 20, 8], [8, ARENA_H - 20], [ARENA_W - 20, ARENA_H - 20]]) {
+      c.fillStyle = '#2a3558'; c.fillRect(bx, by, 12, 12);
+      c.fillStyle = 'rgba(180, 200, 255, 0.12)'; c.fillRect(bx, by, 12, 1);
+    }
+    // Vignette: darken the corners so the light holes carry the focus.
+    const vg = c.createRadialGradient(cx, cy, ARENA_W * 0.32, cx, cy, ARENA_W * 0.62);
+    vg.addColorStop(0, 'rgba(2, 3, 10, 0)'); vg.addColorStop(1, 'rgba(2, 3, 10, 0.42)');
+    c.fillStyle = vg; c.fillRect(0, 0, ARENA_W, ARENA_H);
+  }
+
   drawFloor(ctx) {
-    ctx.fillStyle = '#141a2e';
-    ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-    ctx.strokeStyle = 'rgba(120, 140, 200, 0.10)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= ARENA_W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA_H); ctx.stroke(); }
-    for (let y = 0; y <= ARENA_H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA_W, y); ctx.stroke(); }
-    ctx.strokeStyle = '#3d4a75';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(6, 6, ARENA_W - 12, ARENA_H - 12);
+    ctx.drawImage(this.floor, 0, 0);
   }
 
   drawBraziers(ctx, game) {
