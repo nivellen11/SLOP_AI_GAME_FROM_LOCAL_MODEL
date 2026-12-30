@@ -6681,3 +6681,40 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Lash has no boon evolution yet; it hits
   pulse-shielded (acolyte-aura) weakened enemies, unlike the pulse
   family, which is intentional counter-play but unprobed by playtest.
+
+## Iteration 144 - Sunpiercer, the Solar Lash evolution - 2026-12-30
+- **Selected improvement:** Sunpiercer, a Hearth-unlocked boon that
+  evolves Solar Lash (iteration 143) into a multi-target finisher,
+  continuing the P0b attack-changing direction.
+- **Reason:** Lash was the only auto-attack without a boon evolution
+  (Flare/Spark/Ember Trail/Pulse all have one); a single weakened enemy
+  at a time left mop-up slow when a pulse had weakened a cluster.
+- **Changes implemented:**
+  - `src/game/constants.js`: `LASH_TARGETS` 1; a `sunpiercer` one-time
+    🔥 30 Hearth unlock (maxRank 1, `boon` field, like Arc Web).
+  - `src/game/boons.js`: Sunpiercer Epic boon, gated on that unlock.
+  - `src/game/game.js`: `derivedStats().lashTargets` (1 + stacks);
+    `doLash()` now collects all weakened in-range enemies sorted by
+    lowest HP then nearest (stable scan order on full ties) and hits
+    up to that many at the same cost/cooldown, skipping already-dead
+    targets and stopping if a lethal bloom blast ends the run
+    mid-lash; the `lash` event reports the real hit count.
+  - Tests: one game test pins 1 stack = weakest + nearest hp-2, 2
+    stacks = third target, HP-threshold exclusion, and hit counts;
+    unlock pins added to the boon-pool, meta, and main Hearth tests
+    (card count 13 → 14, vow-card index 13 → 14).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs` (214/214); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test).
+- **Verification results:** Pass - 334/334, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only; no render or balance change (same
+  damage/cost/cooldown per target).
+- **Remaining limitations:** Sunpiercer has no audio distinction (the
+  `lash` event, like `flare`/`spark`, has no AudioEngine case yet);
+  multi-target lash against acolyte-shielded enemies and late-game
+  balance are unprobed by playtest.

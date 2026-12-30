@@ -25,6 +25,7 @@ export const BOONS = [
   { id: 'glass-bloom',  icon: '❀', name: 'Glass Bloom',      desc: 'Pulses charm blooms for 4s: they flee you, cannot touch you, and their blast spares you. Extra stacks lengthen the charm.', rarity: 'epic', unlock: 'glass-bloom' },
   { id: 'comet-heart',  icon: '☄', name: 'Comet Heart',      desc: 'Dash strikes deal bonus damage and knock enemies back further. Stacks have diminishing returns.', rarity: 'epic', unlock: 'comet-heart' },
   { id: 'deep-coat',    icon: '◍', name: 'Deep Coat',        desc: 'Dashes leave a light puddle at their end that slows enemies standing in it. Extra stacks lengthen the puddle.', rarity: 'epic', unlock: 'deep-coat' },
+  { id: 'sunpiercer',   icon: '☀', name: 'Sunpiercer',       desc: 'Solar Lash strikes one more weakened enemy per stack, weakest first.', rarity: 'epic', unlock: 'sunpiercer' },
 ];
 
 export function boonById(id) {

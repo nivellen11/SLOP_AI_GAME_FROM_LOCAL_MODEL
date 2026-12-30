@@ -150,6 +150,12 @@ with no meta bonuses.
   `LASH_DAMAGE` (2, cost 4, 1.8 s cooldown), lowest HP then nearest,
   deterministic, no RNG draw. The HUD shows a Lash chip mirroring the
   gate. No manual key.
+- Sunpiercer, the Solar Lash evolution (iteration 144): a Hearth 🔥 30
+  Epic boon. Each stack adds one more weakened target to a lash
+  (`derivedStats().lashTargets = LASH_TARGETS` 1 + stacks), struck
+  weakest-first at the same cost/cooldown and stopping mid-lash if a
+  lethal bloom blast ends the run. No stack means the original
+  single-target finisher; no charge, cooldown, or RNG change.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation

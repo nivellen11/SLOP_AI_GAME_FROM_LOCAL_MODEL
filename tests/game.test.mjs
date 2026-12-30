@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse') && !fresh.includes('arc-web') && !fresh.includes('ember-trail') && !fresh.includes('solar-crown') && !fresh.includes('glass-bloom') && !fresh.includes('comet-heart') && !fresh.includes('deep-coat') && !fresh.includes('sunpiercer'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse'], ['arc-web', 'arc-web'], ['ember-trail', 'ember-trail'], ['solar-crown', 'solar-crown'], ['glass-bloom', 'glass-bloom'], ['comet-heart', 'comet-heart'], ['deep-coat', 'deep-coat'], ['sunpiercer', 'sunpiercer']]);
 });
 
 test('boon rarity: weighted rolls, Epic guaranteed every 5th draft (L-013)', () => {
@@ -364,6 +364,29 @@ test('Solar Lash waits while the pulse is ready, on cooldown, or below LASH_COST
   g.enemies.push(mk(60, 3));
   g.update(1 / 60, {});
   assert.equal(g.enemies[0].hp, 3, 'no lash on an enemy above LASH_MAX_HP');
+});
+
+test('Sunpiercer: each stack adds one more weakened Lash target, weakest first', () => {
+  const setup = (stacks) => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 1; g.player.flareCd = 99;
+    if (stacks > 0) g.boonCounts['sunpiercer'] = stacks;
+    const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+    const a = mk(60, 1), b = mk(90, 2), c = mk(70, 2), d = mk(50, 3);
+    g.enemies.push(a, b, c, d);
+    return { g, a, b, c, d };
+  };
+  let { g, a, b, c, d } = setup(1); // 2 targets: hp 1, then nearest hp 2 (c at 70)
+  g.update(1 / 60, {});
+  assert.equal(a.hp, -1, 'weakest target hit');
+  assert.equal(c.hp, 0, 'second target is the nearest hp-2 enemy');
+  assert.equal(b.hp, 2, 'farther hp-2 enemy untouched with one stack');
+  assert.equal(d.hp, 3, 'enemy above LASH_MAX_HP untouched');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'lash' && ev.hit === 2), 'lash emits hit 2');
+  ({ g, a, b, c, d } = setup(2)); // 3 targets
+  g.update(1 / 60, {});
+  assert.equal(b.hp, 0, 'second stack reaches the third weakened enemy');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'lash' && ev.hit === 3), 'lash emits hit 3');
 });
 
 test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {

@@ -6,7 +6,7 @@ import {
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
-  LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK,
+  LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -201,6 +201,8 @@ export class Game {
       // Solar Halo (L-017): 0 below SOLAR_HALO_MIN_STACKS Thorn Glow
       // stacks; at/above it the Thorn Glow burn extends past the lantern.
       thornHaloRadius: n('thorn-glow') >= SOLAR_HALO_MIN_STACKS ? SOLAR_HALO_RADIUS : 0,
+      // Sunpiercer: each stack adds one more weakened Lash target.
+      lashTargets: LASH_TARGETS + n('sunpiercer'),
     };
   }
 
@@ -820,25 +822,30 @@ export class Game {
 
   // Solar Lash: a finisher auto-attack. The caller (update()) fires it
   // only between pulses — pulse on cooldown — and only when no flare
-  // fired this step, so a cluster never takes both together. The target
-  // is the weakest living enemy within LASH_RANGE (lowest HP, ties by
-  // nearest, then first scanned — deterministic, no RNG) with HP at most
-  // LASH_MAX_HP. Returns false without consuming charge or cooldown
-  // when the gate fails or no weakened enemy is in range.
+  // fired this step, so a cluster never takes both together. Targets
+  // are the weakest living enemies within LASH_RANGE (lowest HP, ties
+  // by nearest, then first scanned — deterministic, no RNG) with HP at
+  // most LASH_MAX_HP, up to derivedStats().lashTargets (Sunpiercer
+  // adds one per stack). Returns false without consuming charge or
+  // cooldown when the gate fails or no weakened enemy is in range.
   doLash() {
     const p = this.player;
     if (p.lashCd > 0 || p.pulseCd <= 0 || p.charge < LASH_COST) return false;
-    let target = null;
-    for (const e of this.enemies) {
-      if (e.dead || e.hp > LASH_MAX_HP) continue;
-      if (dist(e, p) > LASH_RANGE + e.radius) continue;
-      if (!target || e.hp < target.hp || (e.hp === target.hp && dist(e, p) < dist(target, p))) target = e;
-    }
-    if (!target) return false;
+    const targets = this.enemies
+      .filter((e) => !e.dead && e.hp <= LASH_MAX_HP && dist(e, p) <= LASH_RANGE + e.radius)
+      .sort((a, b) => a.hp - b.hp || dist(a, p) - dist(b, p))
+      .slice(0, this.derivedStats().lashTargets);
+    if (!targets.length) return false;
     p.charge -= LASH_COST;
     p.lashCd = LASH_COOLDOWN;
-    this.damageEnemy(target, LASH_DAMAGE, target.x - p.x, target.y - p.y, LASH_KNOCKBACK * this.derivedStats().knockbackMult);
-    this.emit('lash', { hit: 1 });
+    let hit = 0;
+    for (const target of targets) {
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-lash
+      if (target.dead) continue;
+      hit++;
+      this.damageEnemy(target, LASH_DAMAGE, target.x - p.x, target.y - p.y, LASH_KNOCKBACK * this.derivedStats().knockbackMult);
+    }
+    this.emit('lash', { hit });
     return true;
   }
 

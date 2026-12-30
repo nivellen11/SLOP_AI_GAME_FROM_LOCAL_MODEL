@@ -162,6 +162,9 @@ export const LASH_RANGE = 150;
 export const LASH_MAX_HP = 2;
 export const LASH_DAMAGE = 2;
 export const LASH_KNOCKBACK = 10;
+// Sunpiercer boon: base target count; each stack adds one more weakened
+// target (next weakest). No stack means the single-target finisher.
+export const LASH_TARGETS = 1;
 
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
@@ -554,6 +557,7 @@ export const META_UPGRADES = [
   { id: 'glass-bloom', name: 'Glass Bloom', maxRank: 1, costs: [30], boon: 'glass-bloom', desc: 'Unlocks the Glass Bloom boon: pulses charm blooms, making them flee and spare you on death' },
   { id: 'comet-heart', name: 'Comet Heart', maxRank: 1, costs: [30], boon: 'comet-heart', desc: 'Unlocks the Comet Heart boon: dash strikes deal bonus damage and knockback' },
   { id: 'deep-coat', name: 'Deep Coat', maxRank: 1, costs: [30], boon: 'deep-coat', desc: 'Unlocks the Deep Coat boon: dashes leave a light puddle that slows enemies' },
+  { id: 'sunpiercer', name: 'Sunpiercer', maxRank: 1, costs: [30], boon: 'sunpiercer', desc: 'Unlocks the Sunpiercer boon: Solar Lash strikes one more weakened enemy per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
