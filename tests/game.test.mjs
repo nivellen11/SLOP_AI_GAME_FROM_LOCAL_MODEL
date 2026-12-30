@@ -328,6 +328,44 @@ test('flare does not fire for a lone enemy, while the pulse is ready, on cooldow
   assert.ok(g.enemies.every((e) => e.hp === 99), 'no flare below FLARE_COST');
 });
 
+test('Solar Lash finishes the weakest weakened enemy between pulses', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1; // pulse on cooldown: lash's window
+  g.player.flareCd = 99; // hold flare: a pair in range would pre-empt the lash
+  const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const healthy = mk(60, 99), weak = mk(100, 2), weaker = mk(80, 1);
+  g.enemies.push(healthy, weak, weaker);
+  g.update(1 / 60, {});
+  assert.equal(weaker.hp, -1, 'lowest-HP weakened enemy takes LASH_DAMAGE');
+  assert.equal(weak.hp, 2, 'lash hits one target only');
+  assert.equal(healthy.hp, 99, 'healthy enemy is untouched');
+  assert.ok(g.player.lashCd > 0, 'lash sets its cooldown');
+  assert.ok(g.player.charge < 100, 'lash spends LASH_COST');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'lash' && ev.hit === 1), 'lash emits hit count');
+});
+
+test('Solar Lash waits while the pulse is ready, on cooldown, or below LASH_COST', () => {
+  const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; return g; };
+  let g = fresh(); g.player.pulseCd = 0;
+  g.enemies.push(mk(60, 1));
+  g.update(1 / 60, {});
+  assert.equal(g.player.lashCd, 0, 'lash waits for the pulse cooldown');
+  assert.ok(g.player.pulseCd > 0, 'pulse fired instead');
+  g = fresh(); g.player.pulseCd = 1; g.player.lashCd = 1;
+  g.enemies.push(mk(60, 1));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 1, 'no lash on cooldown');
+  g = fresh(); g.player.pulseCd = 1; g.player.charge = 3;
+  g.enemies.push(mk(60, 1));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 1, 'no lash below LASH_COST');
+  g = fresh(); g.player.pulseCd = 1;
+  g.enemies.push(mk(60, 3));
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 3, 'no lash on an enemy above LASH_MAX_HP');
+});
+
 test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {
   const setup = (arcWeb) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
@@ -1962,6 +2000,7 @@ test('dash strikes enemies it passes through, once per dash', () => {
   const g = new Game(4); g.startGame();
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike damages
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.lashCd = 99; // hold Solar Lash: it would finish the 2-HP enemy
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   const x0 = e.x;
@@ -2062,6 +2101,7 @@ test('a second dash strikes again and can kill', () => {
   const g = new Game(4); g.startGame();
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only dash strikes damage
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.lashCd = 99; // hold Solar Lash: it would finish the 1-HP enemy
   const e = { type: 'skitter', x: g.player.x + 5, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -2205,6 +2245,7 @@ test('thorn glow cannot kill a grace enemy before grace expires', () => {
   const g = new Game(45); g.startGame(); g.spawnQueue = [];
   g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn glow acts
   g.player.flareCd = 99; // hold the auto-flare (L-056) alongside the pulse hold
+  g.player.lashCd = 99; // hold Solar Lash: it would finish the 2-HP skitter
   for (let i = 0; i < 4; i++) g.applyBoon('thorn-glow');
   const e = { type: 'skitter', x: g.player.x + 50, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);

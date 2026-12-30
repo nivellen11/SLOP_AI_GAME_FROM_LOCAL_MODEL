@@ -6,6 +6,7 @@ import {
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
+  LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -109,7 +110,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -817,6 +818,30 @@ export class Game {
     return true;
   }
 
+  // Solar Lash: a finisher auto-attack. The caller (update()) fires it
+  // only between pulses — pulse on cooldown — and only when no flare
+  // fired this step, so a cluster never takes both together. The target
+  // is the weakest living enemy within LASH_RANGE (lowest HP, ties by
+  // nearest, then first scanned — deterministic, no RNG) with HP at most
+  // LASH_MAX_HP. Returns false without consuming charge or cooldown
+  // when the gate fails or no weakened enemy is in range.
+  doLash() {
+    const p = this.player;
+    if (p.lashCd > 0 || p.pulseCd <= 0 || p.charge < LASH_COST) return false;
+    let target = null;
+    for (const e of this.enemies) {
+      if (e.dead || e.hp > LASH_MAX_HP) continue;
+      if (dist(e, p) > LASH_RANGE + e.radius) continue;
+      if (!target || e.hp < target.hp || (e.hp === target.hp && dist(e, p) < dist(target, p))) target = e;
+    }
+    if (!target) return false;
+    p.charge -= LASH_COST;
+    p.lashCd = LASH_COOLDOWN;
+    this.damageEnemy(target, LASH_DAMAGE, target.x - p.x, target.y - p.y, LASH_KNOCKBACK * this.derivedStats().knockbackMult);
+    this.emit('lash', { hit: 1 });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -855,6 +880,7 @@ export class Game {
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.flareCd = Math.max(0, p.flareCd - dt);
     p.sparkCd = Math.max(0, p.sparkCd - dt);
+    p.lashCd = Math.max(0, p.lashCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
@@ -979,10 +1005,23 @@ export class Game {
     // `!pulsed` gate is what keeps a pulse fired this step from arming
     // flare immediately (its cooldown is now > 0). doFlare() rechecks
     // cooldown/charge and requires ≥2 enemies in range.
-    if (!pulsed) this.doFlare();
+    const flared = !pulsed && this.doFlare();
 
     if (this.state !== 'playing') {
       // A flare killed a bloom whose explosion ended the run: same
+      // stop-the-step rule as after the auto-pulse above.
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
+
+    // Solar Lash fills the mop-up gap between pulses: it fires only
+    // while the pulse is on cooldown and no flare fired this step, at
+    // the weakest enemy within LASH_RANGE. doLash() rechecks
+    // cooldown/charge/weakness.
+    if (!pulsed && !flared && p.pulseCd > 0) this.doLash();
+
+    if (this.state !== 'playing') {
+      // A lash killed a bloom whose explosion ended the run: same
       // stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;

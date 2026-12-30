@@ -6646,3 +6646,38 @@ Append-only history. Newest entries at the bottom.
   (no per-type exclusions); Vampiric heals per hit, so thorn/burn dps
   can sustain a vampiric elite — accepted for v1, tune if probes show
   it stalling waves.
+
+## Iteration 143 - Solar Lash auto-attack finisher - 2026-12-30
+- **Selected improvement:** Solar Lash, a new auto-triggered finisher
+  attack continuing the P0b direction (L-056-L-059 complete) after the
+  Ming art stages and elite affixes.
+- **Reason:** Flare needs a pair and Spark fires only on pulse-ready
+  steps, leaving a single weakened enemy to wait for the next pulse;
+  a deterministic weakest-target finisher fills that mop-up gap with a
+  distinct targeting rule (lowest HP, then nearest).
+- **Changes implemented:**
+  - `src/game/constants.js`: `LASH_COST` 4, `LASH_COOLDOWN` 1.8,
+    `LASH_RANGE` 150, `LASH_MAX_HP` 2, `LASH_DAMAGE` 2,
+    `LASH_KNOCKBACK` 10.
+  - `src/game/game.js`: `player.lashCd`, decremented with the other
+    cooldowns; `doLash()` (gate: pulse on cooldown, charge, cooldown;
+    weakest weakened enemy in range; no RNG) called from `update()`
+    after the flare phase only when no flare fired, with the same
+    stop-the-step death guard as flare/pulse.
+  - `index.html` / `src/main.js`: `lash-cd` HUD chip mirroring the
+    gate ("Lash ready" / countdown / "Lash armed" / charge shortfall).
+  - Tests: two game tests pin the weakest-target kill, single-target
+    behaviour, and the pulse-ready / cooldown / charge / HP-threshold
+    gates; three existing dash/thorn isolation tests now also hold
+    `lashCd = 99` alongside their pulse/flare holds.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `index.html`, `src/main.js`, `tests/game.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (164/164); full `npm run verify` (syntax check + full suite incl.
+  180-second headless smoke test).
+- **Verification results:** Pass - 333/333, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Lash has no boon evolution yet; it hits
+  pulse-shielded (acolyte-aura) weakened enemies, unlike the pulse
+  family, which is intentional counter-play but unprobed by playtest.

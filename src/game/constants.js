@@ -151,6 +151,18 @@ export const SPARK_CHAIN_RANGE = 90;
 export const SPARK_CHAIN_DAMAGE_MULT = 0.75;
 export const SPARK_KNOCKBACK = 12;
 
+// Solar Lash: a finisher auto-attack that fires between pulses (pulse on
+// cooldown, like Flare) at the weakest living enemy within LASH_RANGE
+// whose HP is at most LASH_MAX_HP. It fills the mop-up gap Flare (needs a
+// pair) and Spark (pulse-ready only) leave: a single weakened enemy is
+// finished instead of waiting for the next pulse. No RNG draw.
+export const LASH_COST = 4;
+export const LASH_COOLDOWN = 1.8;
+export const LASH_RANGE = 150;
+export const LASH_MAX_HP = 2;
+export const LASH_DAMAGE = 2;
+export const LASH_KNOCKBACK = 10;
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

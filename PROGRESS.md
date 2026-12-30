@@ -143,6 +143,13 @@ with no meta bonuses.
 - The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
   expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
   more light" instead of "Pulse ready (Space)".
+- Solar Lash, a new auto-attack finisher (iteration 143, continuing the
+  P0b direction past L-059): between pulses (pulse on cooldown, no flare
+  fired this step), it finishes the weakest living enemy within
+  `LASH_RANGE` (150) whose HP is at most `LASH_MAX_HP` (2), for
+  `LASH_DAMAGE` (2, cost 4, 1.8 s cooldown), lowest HP then nearest,
+  deterministic, no RNG draw. The HUD shows a Lash chip mirroring the
+  gate. No manual key.
 - Flare, the first new auto-ability (iteration 115, roadmap L-056): when
   the pulse is on cooldown, charge is at least `FLARE_COST` (8), and at
   least two living enemies are within `FLARE_RANGE` (190), the simulation
