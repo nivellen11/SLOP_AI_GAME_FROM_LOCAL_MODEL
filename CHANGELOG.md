@@ -2770,3 +2770,54 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 62 — Queued actions dropped on button transitions into play — 2026-12-30
+- **Selected improvement:** `startGame()`, the resume-button handler, and
+  successful boon-card clicks now call `input.consumeActions()`, closing
+  the between-frame counterpart of the iteration-57 stale-press hole.
+- **Reason:** Baseline was green (119/119) with no recorded known bugs.
+  The iteration-57 guard snapshots `wasPlaying` at `frame()` entry, so it
+  only sees transitions made inside a frame (Enter, P/Esc, boon digit).
+  Start/Restart, Resume, and boon-card clicks transition *between*
+  frames: a Space queued while paused or choosing a boon, followed by a
+  click, arrived at a frame that already saw `playing` and fired on the
+  first step — spending charge and setting the cooldown before the
+  player had acted. New tests confirmed it before the fix (all three
+  paths fired, `pulseCd` 2.18 after two steps). No simulation, tuning, or
+  balance behaviour changed.
+- **Changes implemented:**
+  - `src/main.js`: `input.consumeActions()` at the top of `startGame()`
+    (a fresh run never inherits a queued press); on the resume branch
+    of `togglePause()` (redundant with the frame guard for P/Esc, but
+    covers any caller); in the resume-button handler only when the
+    state is `paused` before resuming, and in a boon-card click only
+    when `chooseBoon()` succeeds — so a stray click after play has
+    already resumed does not drop a legitimately queued live press.
+    The existing `frame()` guard and post-loop `consumeActions()` are
+    untouched.
+  - Three new tests in `tests/main.test.mjs` (119 → 122 total) driving
+    the real `frame()` loop and the real click handlers: stale Space on
+    resume-button, restart-button, and boon-card transitions leaves
+    `pulseCd === 0` and charge intact after two steps. Docs updated
+    (`PROGRESS.md` implemented list and test count).
+- **Files affected:** `src/main.js`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (119/119); the three new tests before the fix (9 pass / 3 fail in
+  `tests/main.test.mjs`) and after (12/12); full `npm run verify`
+  after. No balance probe: presentation/input only, the simulation is
+  untouched. Note: the loop prompt said "iteration 56", but the
+  changelog/git history was already at iteration 61, so this entry
+  continues the sequence as 62.
+- **Verification results:** Pass, 122/122 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so real keyboard/click timing was not exercised in a browser; the
+  guards are pinned headlessly through the real `frame()` and click
+  handlers. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

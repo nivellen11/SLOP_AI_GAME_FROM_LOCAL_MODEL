@@ -54,6 +54,11 @@ function updateSettingsUI() {
 }
 
 function startGame() {
+  // A fresh run must not inherit a pulse/dash queued while not playing:
+  // the frame() wasPlaying guard only sees transitions made inside a
+  // frame, but Start/Restart clicks transition between frames, so such a
+  // press used to fire on the first step of the new run.
+  input.consumeActions();
   audio.unlock();
   // Drop focus from whichever button started the run: a clicked button
   // stays focused, and Enter activates a focused button on keydown (Space
@@ -72,7 +77,12 @@ function startGame() {
 
 function togglePause() {
   if (game.state === 'playing') { game.pause(); showOverlay('pause'); }
-  else if (game.state === 'paused') { game.resume(); showOverlay(null); }
+  else if (game.state === 'paused') {
+    // Drop presses queued while paused (also covers the frame-level
+    // P/Esc path; the frame() guard remains for boon-digit transitions).
+    input.consumeActions();
+    game.resume(); showOverlay(null);
+  }
 }
 
 function renderBoons() {
@@ -86,7 +96,12 @@ function renderBoons() {
     // blind between a fresh boon and a 4th stack is a real decision.
     const stacks = game.boonCounts[id] ?? 0;
     card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span>${boon.desc}</span>${stacks ? `<small>Already held ×${stacks}</small>` : ''}<small>Press ${i + 1}</small>`;
-    card.addEventListener('click', () => { audio.unlock(); if (game.chooseBoon(id)) showOverlay(null); });
+    card.addEventListener('click', () => {
+      audio.unlock();
+      // Only on a real transition: clearing unconditionally would drop a
+      // legitimately queued pulse from a stray click after play resumed.
+      if (game.chooseBoon(id)) { input.consumeActions(); showOverlay(null); }
+    });
     els.boonCards.appendChild(card);
   });
   $('boon-title').textContent = `Wave ${game.wave} cleared — choose a boon`;
@@ -232,7 +247,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('start-btn').addEventListener('click', startGame);
-$('resume-btn').addEventListener('click', () => { audio.unlock(); game.resume(); showOverlay(null); });
+$('resume-btn').addEventListener('click', () => {
+  audio.unlock();
+  // A Space queued while paused must not fire on resume (see startGame):
+  // only clear on a genuine paused -> playing transition.
+  if (game.state === 'paused') input.consumeActions();
+  game.resume(); showOverlay(null);
+});
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
 $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
 els.muteBtn.addEventListener('click', () => {

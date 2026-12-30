@@ -294,3 +294,61 @@ test('HUD shows enemies remaining, including those still queued to spawn', () =>
     assert.equal(game.state, 'playing', 'picking a card starts the next wave');
   }
 });
+
+const queueSpace = () => {
+  windowHandlers.keydown({ code: 'Space', preventDefault() {} });
+  windowHandlers.keyup({ code: 'Space' });
+};
+
+test('a pulse queued while paused does not fire when the resume button is clicked', () => {
+  // Regression pin: frame()'s wasPlaying guard only covers transitions
+  // made inside a frame (P/Esc, Enter, boon digit). The resume *button*
+  // transitions between frames, so a Space queued while paused arrived at
+  // a frame that already saw state 'playing' and fired on the first step.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused', 'blur pauses a run in play');
+  game.player.charge = 100;
+  game.player.pulseCd = 0;
+  queueSpace();
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'resume button restores play');
+  drive(2);
+  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step after resume');
+  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+});
+
+test('a pulse queued while paused does not fire when a restart button is clicked', () => {
+  // Same between-frame hole via startGame(): a Space queued while paused,
+  // then a Restart click, used to fire on the first step of the fresh run.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  windowHandlers.blur();
+  assert.equal(game.state, 'paused', 'blur pauses a run in play');
+  queueSpace();
+  byId.get('restart-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'restart button starts a fresh run');
+  drive(2);
+  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step of the new run');
+  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+});
+
+test('a pulse queued while choosing a boon does not fire when a card is clicked', () => {
+  // Same between-frame hole via the boon-card click: a Space queued while
+  // state is 'boon', then a card click, used to fire on the first step of
+  // the next wave (the keyboard path was fixed in iteration 57).
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon');
+  const waveBefore = game.wave;
+  game.player.charge = 100;
+  game.player.pulseCd = 0;
+  queueSpace();
+  byId.get('boon-cards').children[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+  assert.equal(game.wave, waveBefore + 1);
+  drive(2);
+  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step');
+  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+});
