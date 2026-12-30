@@ -1,0 +1,137 @@
+// Browser smoke test: drives the real game in headless Chrome (via
+// playwright-core, no browser download) through menu -> play -> pulse/dash
+// -> pause/resume, asserting on the live DOM and collecting page errors.
+// The game is served by a throwaway Node static server on 127.0.0.1 with an
+// ephemeral port, so no Python dev server or fixed port is needed.
+// Skips cleanly when no Chrome/Edge executable is found, so `npm run verify`
+// stays green on machines without a browser; it runs where one exists.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, promises as fsp } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    process.env.CHROMIUM_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/snap/bin/chromium',
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(p)) ?? null;
+}
+
+const CHROME = findChrome();
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+function startServer() {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const urlPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      if (urlPath === '/favicon.ico') { res.writeHead(204).end(); return; } // no favicon in the game
+      const file = path.normalize(path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath));
+      if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+      const body = await fsp.readFile(file);
+      res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end('not found');
+    }
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+
+    const page = await browser.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+
+    const shotDir = path.join(os.tmpdir(), 'emberlight-browser-test');
+    mkdirSync(shotDir, { recursive: true });
+
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').waitFor({ state: 'visible' });
+    assert.equal(await page.title(), 'Emberlight — Keeper of the Drowning Lanterns');
+    const menuShot = await page.screenshot({ path: path.join(shotDir, 'menu.png') });
+    assert.ok(menuShot.length > 5000, 'menu screenshot is non-trivial');
+    assert.equal(menuShot[0], 0x89, 'menu screenshot is a PNG');
+
+    // Start a run: HUD appears, Wave 1 shown, menu hidden.
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    assert.equal(await page.locator('#wave').textContent(), 'Wave 1');
+    assert.ok(await page.locator('#menu').isHidden());
+
+    // Lantern drains while playing.
+    await page.waitForFunction(() => {
+      const n = parseInt(document.getElementById('charge').textContent, 10);
+      return Number.isFinite(n) && n < 100;
+    }, { timeout: 10_000 });
+
+    // Movement input is exercised (no DOM position readout, so just drive it).
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('KeyW');
+
+    // Pulse fires: charge gate passes at start, cooldown appears in the HUD.
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !document.getElementById('pulse-cd').textContent.includes('ready'),
+      { timeout: 5_000 });
+
+    // Dash fires: cooldown appears in the HUD.
+    await page.keyboard.press('ShiftLeft');
+    await page.waitForFunction(() => !document.getElementById('dash-cd').textContent.includes('ready'),
+      { timeout: 5_000 });
+
+    const playShot = await page.screenshot({ path: path.join(shotDir, 'play.png') });
+    assert.ok(playShot.length > 5000, 'play screenshot is non-trivial');
+
+    // Keyboard pause / resume.
+    await page.keyboard.press('KeyP');
+    await page.locator('#pause').waitFor({ state: 'visible' });
+    await page.locator('#resume-btn').click();
+    await page.locator('#pause').waitFor({ state: 'hidden' });
+
+    // HUD pause button (mouse-only path) pauses; Resume restores play.
+    await page.locator('#pause-btn').click();
+    await page.locator('#pause').waitFor({ state: 'visible' });
+    await page.locator('#resume-btn').click();
+    await page.locator('#pause').waitFor({ state: 'hidden' });
+
+    assert.deepEqual(pageErrors, [], 'no uncaught page errors');
+    assert.deepEqual(consoleErrors, [], 'no console errors');
+  });

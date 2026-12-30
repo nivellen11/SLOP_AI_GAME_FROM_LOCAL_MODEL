@@ -19,10 +19,16 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 147 automated tests (97 game + 8 input-queue + 19 render + 19 main/overlay
-  integration tests + 4 audio tests) including a 180-second
-  headless gameplay smoke test, plus 42 runner regression tests
-  (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
+- 148 automated tests (97 game + 8 input-queue + 19 render + 19 main/overlay
+  integration tests + 4 audio tests + 1 real-browser smoke test) including
+  a 180-second headless gameplay smoke test, plus 42 runner regression tests
+  (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
+  (`tests/browser.test.mjs`, `npm run test:browser`) drives the real game
+  in headless Chrome via playwright-core (dev-only dependency, no browser
+  download; skips cleanly without a Chrome/Edge executable) through
+  menu → start → pulse/dash → keyboard and HUD pause/resume, asserting on
+  the live DOM and failing on any page/console error; screenshots land in
+  `%TEMP%\emberlight-browser-test\`.
 - The headless smoke test is a progression regression gate, not just a
   crash check: a fleeing bot that pulses/dashes every step, refuels at
   the nearest brazier below 25 charge, and prefers damaging boons must
@@ -384,9 +390,10 @@ score, best wave, and settings.
   start/finish/elapsed/interrupted/recovered statistics.
 
 ## Quality assessment
-Playable baseline, mechanically complete for its scope. Not yet
-browser-verified visually (no browser/Playwright in this environment) and
-not yet play-tested by a human; balance is plausible but unvalidated by feel.
+Playable baseline, mechanically complete for its scope. Now verified in a
+real headless Chrome browser (menu → play → pulse/dash → pause/resume with
+screenshots, see the browser smoke test), but not yet play-tested by a
+human; balance is plausible but unvalidated by feel.
 
 ## Known bugs
 None recorded. (The one-step post-death enemy-loop behaviour observed in
@@ -418,8 +425,10 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
   lantern east for the dash duration (fixed in iteration 36).
 
 ## Known limitations
-- No browser automation/screenshot verification yet (no Chromium/Playwright
-  installed). Visual claims are unverified until a future iteration adds it.
+- Browser verification is headless-Chrome only via playwright-core (no
+  browser download; the test skips where no Chrome/Edge executable exists).
+  Screenshots are captured but not diffed or visually inspected by a human;
+  human play-testing and real-browser feel checks are still outstanding.
 - Mouse aim is tracked but unused; all combat is radial.
 - No gamepad support; no touch controls.
 - Focus-loss handling covers `window` `blur` and tab hiding via
@@ -448,7 +457,10 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
   on a CRLF warning; committed as `479719b`.
 
 ## Potential improvement opportunities
-1. Playwright/Chromium headless smoke test + screenshot capture.
+1. ~~Playwright/Chromium headless smoke test + screenshot capture~~ — done:
+   `tests/browser.test.mjs` (playwright-core + installed Chrome, skips
+   without a browser). Next: extend it to boon selection and game-over
+   restart in the real browser.
 2. Balance pass from smoke-test survival data — single-knob probes
    (drain +12%/tier, denser spawning, enemy speed +10%/tier) were all
    noise or counterproductive for a kiting bot, and the structural

@@ -3767,3 +3767,51 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 83 - Real-browser smoke test (headless Chrome via playwright-core) - 2026-12-30
+- **Selected improvement:** Browser verification: `tests/browser.test.mjs`
+  drives the real game in headless Chrome through menu → start → pulse/dash
+  → pause/resume (keyboard and HUD button), asserting on the live DOM and
+  failing on any page/console error, with screenshots to the OS temp dir.
+- **Reason:** Improvement opportunity #1 in `PROGRESS.md`: no browser
+  automation/screenshot verification existed, so every visual and
+  presentation claim was headless-only. The user installed `playwright-core`
+  (dev-only dependency, no browser download — the installed Chrome/Edge is
+  used via `executablePath`), which unblocked it.
+- **Changes implemented:**
+  - `tests/browser.test.mjs`: throwaway Node static server on
+    `127.0.0.1` with an ephemeral port (no Python, no fixed port); Chrome
+    discovery via `CHROME_PATH`/`CHROMIUM_PATH` then standard install
+    paths; the test skips cleanly when no browser executable exists, so
+    `npm run verify` stays green without one. Asserts menu visibility,
+    HUD/Wave 1 on start, charge drain, pulse/dash cooldowns in the HUD,
+    both pause paths, non-trivial PNG screenshots, and zero page/console
+    errors. The test server answers `/favicon.ico` with 204 (the game has
+    no favicon; the 404 console error it caused was a harness artefact,
+    confirmed by a response-logging probe).
+  - `package.json`: `test:browser` script (`node --test
+    tests/browser.test.mjs`); the existing `tests/**/*.test.mjs` glob picks
+    the test up in `npm test` / `npm run verify` automatically.
+  - `package-lock.json`: lockfile for the `playwright-core` devDependency.
+  - Docs updated (`PROGRESS.md`: test count 147 → 148, browser test
+    described, limitations/quality assessment refreshed, opportunity #1
+    struck through).
+- **Files affected:** `tests/browser.test.mjs`, `package.json`,
+  `package-lock.json`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `npm run test:browser` (initial run: 1 fail — two
+  favicon 404 console errors; after the 204 harness fix: 1/1, ~3 s);
+  full `npm run verify` after (syntax check + 148/148 tests, including the
+  180-second headless gameplay smoke test and the new browser test).
+- **Verification results:** Pass, 148/148. First real-browser execution of
+  the game: menu, start, pulse, dash, and both pause/resume paths all
+  exercised in Chrome with no page or console errors; menu/play screenshots
+  captured (238 KB / 290 KB PNGs).
+- **Remaining limitations:** Browser verification is headless-Chrome only
+  and skips without a Chrome/Edge executable; screenshots are not diffed
+  or visually inspected by a human; boon selection and game-over restart
+  are still only covered by stubbed-DOM tests. Dash-strike damage and Dart
+  burst pressure remain unvalidated by human feel. The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted (the `package.json` commit carries only the
+  devDependency and `test:browser` hunks).
