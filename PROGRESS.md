@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 262 automated tests (112 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 265 automated tests (115 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -123,6 +123,15 @@ with no meta bonuses.
   a cluster never takes both together; no manual key, no RNG draw. The
   HUD shows a Flare chip mirroring the gate ("Flare ready" / countdown /
   "Flare armed" while the pulse is ready / charge shortfall).
+- Echo Pulse, the first attack-changing upgrade (iteration 116, roadmap
+  L-057): a Hearth-unlocked boon (🔥 30, like Glass Lantern) so the
+  classic pool stays at eight. A pulse with ≥1 stack schedules a delayed
+  second nova (`ECHO_DELAY` 0.35 s, ×0.85 per extra stack) at the pulse
+  radius dealing half pulse damage and half knockback, no charge or
+  cooldown cost, hitting enemies at their positions when it fires (so
+  knockback out of range protects them). No crit roll, no RNG draw; the
+  existing `pulseFlash` ring draws the echo. Fresh-save behaviour
+  unchanged until unlocked and picked.
 - Pulse auto-triggers in the simulation (iteration 114, roadmap L-009):
   `Game.update()` fires `doPulse()` when the cooldown is ready, charge is
   at least `PULSE_COST`, and a living enemy is within
@@ -888,8 +897,9 @@ before/after at 1000x760, with a real-browser bounding-box pin that
 the HUD bottom sits at/above the canvas top.
 L-009 (auto-trigger pulse, no Space activation) is done (iteration 114).
 L-056 (Flare cone into the densest pair, between pulses) is done
-(iteration 115). Next: L-057–L-059 (P0b attack build-out: attack-changing
-upgrades/evolutions and further auto-abilities).
+(iteration 115). L-057 (Echo Pulse: pulse fires a delayed second nova,
+Hearth-unlocked boon) is done (iteration 116). Next: L-058–L-059
+(P0b attack build-out: second auto-ability plus evolution, then one more).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

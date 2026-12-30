@@ -15,6 +15,16 @@ export const PULSE_COOLDOWN = 2.2;
 export const PULSE_RADIUS = 130;
 export const PULSE_DAMAGE = 3;
 
+// Echo Pulse boon (roadmap L-057): a pulse schedules a second delayed
+// nova at the pulse radius, dealing ECHO_DAMAGE_MULT of pulse damage with
+// half the knockback, at enemies' current positions when it fires. No
+// extra charge or cooldown. First stack uses ECHO_DELAY; extra stacks
+// shorten it by ECHO_DELAY_PER_STACK (compounding, like Steady Flame).
+export const ECHO_DELAY = 0.35;
+export const ECHO_DELAY_PER_STACK = 0.85;
+export const ECHO_DAMAGE_MULT = 0.5;
+export const ECHO_KNOCKBACK = 23;
+
 // Flare (roadmap L-056): a cone auto-fired into the densest pair of
 // enemies within range, only while the pulse is on cooldown, so it fills
 // the gap between pulses instead of competing with them. Requires at
@@ -291,6 +301,7 @@ export const META_UPGRADES = [
   // normal (non-Daily) runs. metaBonuses() ignores them (no per-rank fields).
   { id: 'glass-lantern', name: 'Glass Lantern', maxRank: 1, costs: [30], boon: 'glass-lantern', desc: 'Unlocks the Glass Lantern boon: pulses can critically strike for double damage' },
   { id: 'ember-greed', name: 'Ember Greed', maxRank: 1, costs: [30], boon: 'ember-greed', desc: 'Unlocks the Ember Greed boon: score converts to bonus Ashes at game over' },
+  { id: 'echo-pulse', name: 'Echo Pulse', maxRank: 1, costs: [30], boon: 'echo-pulse', desc: 'Unlocks the Echo Pulse boon: pulses fire a delayed second nova for half damage' },
 ];
 
 // Glass Lantern boon (L-011): each pulse hit independently crits for

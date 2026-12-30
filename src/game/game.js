@@ -20,6 +20,7 @@ import {
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
+  ECHO_DELAY, ECHO_DELAY_PER_STACK, ECHO_DAMAGE_MULT, ECHO_KNOCKBACK,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -68,6 +69,7 @@ export class Game {
     this.boonCounts = {};
     this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
+    this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
@@ -106,6 +108,10 @@ export class Game {
       // drawn in doPulse(), preserving seeded RNG streams for other runs.
       pulseCritChance: Math.min(GLASS_LANTERN_CRIT_MAX, GLASS_LANTERN_CRIT_CHANCE * Math.sqrt(n('glass-lantern'))),
       pulseCritMult: GLASS_LANTERN_CRIT_MULT,
+      // Echo Pulse (L-057): 0 delay means no echo; stacks shorten the
+      // delay compounding, but never below one stack's full effect.
+      echoDelay: n('echo-pulse') > 0 ? ECHO_DELAY * Math.pow(ECHO_DELAY_PER_STACK, n('echo-pulse') - 1) : 0,
+      echoDamageMult: ECHO_DAMAGE_MULT,
     };
   }
 
@@ -448,7 +454,34 @@ export class Game {
       }
     }
     this.emit('pulse', { hit, crit });
+    // Echo Pulse (L-057): schedule the delayed second nova. Only while
+    // still playing — a pulse that ended the run schedules nothing.
+    if (this.state === 'playing' && stats.echoDelay > 0) this.pendingEcho = stats.echoDelay;
     return true;
+  }
+
+  // Echo Pulse (roadmap L-057): the delayed second nova scheduled by
+  // doPulse(). Same radius as the pulse, half damage and knockback, no
+  // charge or cooldown cost, and no Glass Lantern crit roll (crits are a
+  // pulse property). Hits enemies at their current positions when it
+  // fires, so knockback that pushed an enemy out of range protects it.
+  // Sets pulseFlash so the existing ring draws the echo.
+  doEcho() {
+    const p = this.player;
+    const stats = this.derivedStats();
+    this.pulseFlash = PULSE_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-echo
+      if (dist(e, p) <= stats.pulseRadius + e.radius) {
+        hit++;
+        const knockDx = dist(e, p) > 0 ? e.x - p.x : p.facing;
+        const knockDy = dist(e, p) > 0 ? e.y - p.y : 0;
+        this.damageEnemy(e, stats.pulseDamage * stats.echoDamageMult, knockDx, knockDy, ECHO_KNOCKBACK * stats.knockbackMult);
+      }
+    }
+    this.emit('echo', { hit });
   }
 
   // Flare (roadmap L-056): auto-fired cone into the densest cluster.
@@ -528,6 +561,9 @@ export class Game {
     p.flareCd = Math.max(0, p.flareCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
+    // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
+    const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
+    if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
 
     // Lantern always drains; a dark lantern (charge 0) is a real threat.
     // Restless dark slows the drain (its enemies are faster, above) so the
@@ -626,6 +662,16 @@ export class Game {
       // stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
+    }
+
+    if (echoDue) {
+      this.doEcho();
+      if (this.state !== 'playing') {
+        // A lethal bloom explosion in the echo ends the step, like the
+        // pulse/flare phases above.
+        this.enemies = this.enemies.filter((e) => !e.dead);
+        return;
+      }
     }
 
     // Braziers restore charge (scaled by the meta Warm Braziers bonus).

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -81,7 +81,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   // filtering before the shuffle must not change RNG consumption.
   for (let seed = 0; seed < 200; seed++) {
     const fresh = rollBoons(mulberry32(seed));
-    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed'),
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed') && !fresh.includes('echo-pulse'),
       `locked boons never roll for seed ${seed}`);
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
     assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
@@ -107,7 +107,7 @@ test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
   assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
   assert.deepEqual(
     BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
-    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed']]);
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed'], ['echo-pulse', 'echo-pulse']]);
 });
 
 test('Glass Lantern: crit chance scales with sqrt(stacks) and caps', () => {
@@ -296,6 +296,58 @@ test('flare does not fire for a lone enemy, while the pulse is ready, on cooldow
   g.enemies.push(mk(g.player.x + 60, g.player.y - 10), mk(g.player.x + 60, g.player.y + 10));
   g.update(1 / 60, {});
   assert.ok(g.enemies.every((e) => e.hp === 99), 'no flare below FLARE_COST');
+});
+
+test('Echo Pulse: delay scales with stacks, 0 without a stack (L-057)', () => {
+  const g = new Game(1); g.startGame();
+  assert.equal(g.derivedStats().echoDelay, 0, 'no stack: no echo');
+  assert.equal(g.derivedStats().echoDamageMult, 0.5);
+  g.boonCounts['echo-pulse'] = 1;
+  assert.equal(g.derivedStats().echoDelay, ECHO_DELAY, 'first stack: full delay');
+  g.boonCounts['echo-pulse'] = 4;
+  assert.ok(Math.abs(g.derivedStats().echoDelay - ECHO_DELAY * Math.pow(ECHO_DELAY_PER_STACK, 3)) < 1e-9,
+    'extra stacks shorten the delay compounding');
+});
+
+test('Echo Pulse: a pulse fires a delayed half-damage nova; no stack, no echo (L-057)', () => {
+  const mk = () => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 0;
+    const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies.push(e);
+    return { g, e };
+  };
+  // With a stack: pulse takes 3, the echo takes 1.5 more after the delay.
+  let { g, e } = mk();
+  g.boonCounts['echo-pulse'] = 1;
+  assert.equal(g.doPulse(), true);
+  assert.equal(e.hp, 96, 'pulse deals PULSE_DAMAGE');
+  const chargeAfterPulse = g.player.charge;
+  g.player.pulseCd = 99; g.player.flareCd = 99; // isolate the echo
+  step(g, 30); // 0.5 s > ECHO_DELAY
+  assert.equal(e.hp, 94.5, 'echo deals half pulse damage');
+  assert.ok(g.player.charge > chargeAfterPulse - 2, 'echo costs no charge (only drain)');
+  assert.ok(g.drainEvents().some((ev) => ev.type === 'echo' && ev.hit === 1), 'echo emits hit count');
+  // Without a stack the same window deals nothing more.
+  ({ g, e } = mk());
+  assert.equal(g.doPulse(), true);
+  g.player.pulseCd = 99; g.player.flareCd = 99;
+  step(g, 30);
+  assert.equal(e.hp, 96, 'no stack: pulse only');
+});
+
+test('Echo Pulse: hits current positions, so knockback out of range protects (L-057)', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 0;
+  g.boonCounts['echo-pulse'] = 1;
+  const e = { type: 'shade', x: g.player.x + 140, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  assert.equal(g.doPulse(), true, 'pulse still reaches 140px');
+  assert.equal(e.hp, 96);
+  assert.ok(Math.abs(e.x - g.player.x) > 130 + 13, 'knockback pushed the enemy out of range');
+  g.player.pulseCd = 99; g.player.flareCd = 99;
+  step(g, 30);
+  assert.equal(e.hp, 96, 'echo misses an enemy knocked out of range');
 });
 
 test('warden HP scales by +30 per boss wave after the first', () => {

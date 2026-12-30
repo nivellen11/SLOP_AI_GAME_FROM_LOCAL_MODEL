@@ -5652,3 +5652,42 @@ Append-only history. Newest entries at the bottom.
   Pre-existing uncommitted user changes were left untouched except
   `index.html`, which already carried menu-text updates for L-009 and
   needed the `flare-cd` span for `main.js` to run at all.
+
+## Iteration 116 - Echo Pulse attack-changing upgrade (roadmap L-057) - 2026-12-30
+- **Selected improvement:** First attack-changing upgrade: Echo Pulse, a
+  pulse that fires a delayed second nova.
+- **Reason:** P0b order: L-057 follows L-056 (Flare). It transforms how
+  the existing pulse behaves (timing/area) instead of adding a separate
+  ability, and unlock-gating keeps the fresh-save classic pool at
+  exactly eight (pinned byte-identical rolls).
+- **Changes implemented:**
+  - `src/game/constants.js`: `ECHO_DELAY` 0.35 s, `ECHO_DELAY_PER_STACK`
+    0.85, `ECHO_DAMAGE_MULT` 0.5, `ECHO_KNOCKBACK` 23; `META_UPGRADES`
+    gains a one-time 🔥 30 `echo-pulse` boon unlock (generic Hearth
+    rendering in `main.js` picks it up, no UI change).
+  - `src/game/boons.js`: `echo-pulse` boon (`unlock: 'echo-pulse'`).
+  - `src/game/game.js`: `derivedStats().echoDelay` (0 without a stack,
+    compounding per stack) / `echoDamageMult`; `doPulse()` schedules
+    `pendingEcho` only while still playing; new `doEcho()` fires at the
+    pulse radius for half damage/knockback at enemies' current positions,
+    sets `pulseFlash` (existing ring draws it), emits `echo {hit}`; no
+    charge, cooldown, crit roll or RNG draw. `update()` decrements and
+    fires `pendingEcho` after the flare phase, with the same death-step
+    stop rule as pulse/flare.
+  - Tests: derivedStats scaling, delayed half-damage echo vs no-stack
+    control, knockback-out-of-range protection, unlock-pool pin (now 3
+    gated boons) and meta pins (6-entry upgrade map, one-time 30-Ash
+    Echo Pulse buy).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test` game+meta (125/125); full
+  `npm run verify`.
+- **Verification results:** Pass, 265/265 (incl. the 180-second headless
+  smoke test / bot gate). No visual verification claimed: the echo
+  reuses the existing pulse-flash ring and no rendered output was
+  inspected.
+- **Remaining limitations:** Echo has no distinct audio cue (like
+  Flare) and no HUD readout — it is a pulse property shown on the boon
+  card only. Pre-existing uncommitted user changes were left untouched;
+  only this iteration's files were staged.
