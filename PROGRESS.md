@@ -35,7 +35,13 @@ with no meta bonuses.
   the gate; two forward sector outlines draw after the darkness while
   playing; a distinct `crescent` audio cue. `CRESCENT_OUTER_PER_STACK`
   and `derivedStats().crescentOuter` are pre-wired for a Suncrescent
-  evolution (next iteration).
+  evolution (iteration 199).
+- Suncrescent, the Ember Crescent evolution (iteration 199): a Hearth 🔥 30
+  Epic boon. Each stack extends the Crescent outer edge by
+  `CRESCENT_OUTER_PER_STACK` 15px (`derivedStats().crescentOuter`), at the
+  same cost, cooldown, damage, knockback, inner edge and half-angle. No
+  stack means the original 190px outer edge; no RNG change; the sector
+  outlines already draw at the derived outer range.
 - Sunrhombus, the Ember Rhombus evolution (iteration 197): a Hearth 🔥 30
   Epic boon. Each stack extends the Rhombus ring's outer edge by
   `RHOMBUS_OUTER_PER_STACK` 15px (`derivedStats().rhombusOuter`), at the

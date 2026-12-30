@@ -8592,3 +8592,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Ember Crescent" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (246/246), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 417/417, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Crescent balance is unprobed by human playtest; Suncrescent evolution not yet implemented (pre-wired only).
+
+## Iteration 199 - Suncrescent boon - Ember Crescent evolution - 2026-12-30
+- **Selected improvement:** Suncrescent, the Ember Crescent evolution: a Hearth 🔥 30 Epic boon (one-time unlock) whose stacks extend the crescent's outer edge by `CRESCENT_OUTER_PER_STACK` (15px) via `derivedStats().crescentOuter`, which iteration 198 had already pre-wired into `doEmberCrescent()` and the render outlines.
+- **Reason:** Iteration 198 reserved `CRESCENT_OUTER_PER_STACK` for exactly this evolution; completing it finishes the attack/evolution pair started last iteration with the smallest possible slice, on the Sunrhombus (iteration 197) precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `suncrescent` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `suncrescent` `META_UPGRADES` unlock (maxRank 1, costs [30]); the outer-edge constant and the `derivedStats()` wiring already existed from iteration 198.
+  - Tests: one Suncrescent scaling case (0/1/2 stacks; a forward 210/206 pair fires only with a stack), fresh-pool and unlock-map pins, meta unlock pins; sanitized-save fixtures gained `'suncrescent': 0` (and the all-maxed fixture `'suncrescent': 99`); Hearth card count 43 -> 44 and the vow-card index 41 -> 42.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Suncrescent|Ember Crescent|Sunrhombus|unlock-gated|fresh" tests/game.test.mjs tests/meta.test.mjs` (6/6), `node --test tests/meta.test.mjs` (14/14), `node --test --test-name-pattern="Hearth" tests/main.test.mjs` (4/4 after the vow-card index shift), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 418/418, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
