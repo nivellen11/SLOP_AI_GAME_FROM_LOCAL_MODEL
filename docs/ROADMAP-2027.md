@@ -797,8 +797,11 @@ timing or area of attacks.
   240px/s projectile every 2.2s; pulse destroys shots in radius, dash
   sweeps touching shots. Render: wind-up ring + aim line, muzzle
   detail, glowing projectile streak.
-- **L-024 Lantern Thief.** Steals embers on contact, flees, drops hoard +
-  Ashes bonus on death. Waves 10+.
+- **L-024 Lantern Thief.** DONE iteration 133: waves 10+, 1 + ⌊wave/10⌋;
+  landed contact steals up to 2 nearest field embers within 90px into a
+  hoard and flees at 1.35× for 1.5s; death drops the hoard as embers,
+  each banish pays 3 bonus Ashes. Purple-grey hood/pouch render, `steal`
+  event.
 - **L-025 Splitter + Acolyte.** Two types in two iterations if split;
   Acolyte pulse-shield aura with clear visual. Waves 10+.
 - **L-026 Boss enrage phases.** 50% HP move-set change for Warden first

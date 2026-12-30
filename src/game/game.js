@@ -24,6 +24,7 @@ import {
   SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN,
   SPITTER_WINDUP_FACTOR, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_RADIUS,
   SPITTER_PROJECTILE_DAMAGE, SPITTER_PROJECTILE_LIFE,
+  THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
@@ -446,10 +447,29 @@ export class Game {
       // Initialised for every enemy so the update loop needs no
       // branching on type presence; only spitters advance the cycle.
       spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
+      // Thief hoard (stolen field embers, dropped on death) and the flee
+      // timer set by a landed steal. Initialised for every enemy; only
+      // thieves use them.
+      hoard: 0, thiefFleeTimer: 0,
       // Bosses summon on their own timer from spawn (see
       // BOSS_SUMMON_INTERVAL); non-bosses never summon, so 0 suffices.
       summonTimer: def.boss ? BOSS_SUMMON_INTERVAL : 0,
     });
+  }
+
+  // A thief's landed contact steal (L-024): remove up to THIEF_STEAL_COUNT
+  // nearest untaken field embers within THIEF_STEAL_RADIUS and bank them
+  // in the thief's hoard, then set its flee timer so it runs from the
+  // player. Only called on a landed hit, like touchCd consumption.
+  stealEmbers(thief) {
+    const near = this.embers
+      .filter((ember) => !ember.taken && dist(ember, thief) < THIEF_STEAL_RADIUS)
+      .sort((a, b) => dist(a, thief) - dist(b, thief));
+    const stolen = near.slice(0, THIEF_STEAL_COUNT);
+    for (const ember of stolen) ember.taken = true;
+    thief.hoard = (thief.hoard ?? 0) + stolen.length;
+    thief.thiefFleeTimer = THIEF_FLEE_TIME;
+    if (stolen.length > 0) this.emit('steal', { x: thief.x, y: thief.y, count: stolen.length });
   }
 
   damageEnemy(enemy, amount, knockDx = 0, knockDy = 0, knockForce = 0) {
@@ -476,6 +496,18 @@ export class Game {
       // explosion would keep damaging and scoring after the run ended.
       // While the run is playing, chains propagate as before.
       if (enemy.type === 'bloom' && this.state === 'playing') this.explode(enemy);
+      if (enemy.type === 'thief' && (enemy.hoard ?? 0) > 0) {
+        // The hoard drops as embers at the death position (fixed offsets,
+        // no RNG draw), so a thief killed after a steal pays back.
+        for (let i = 0; i < enemy.hoard; i++) {
+          const a = i * 2.4;
+          this.embers.push({
+            x: clamp(enemy.x + Math.cos(a) * 10, 6, ARENA_W - 6),
+            y: clamp(enemy.y + Math.sin(a) * 10, 6, ARENA_H - 6),
+            radius: 6, value: EMBER_CHARGE_VALUE,
+          });
+        }
+      }
       if (enemy.elite) {
         // Elites always drop ELITE_EMBER_DROPS embers (the second offset
         // so the two do not sit on top of each other), instead of the
@@ -946,6 +978,7 @@ export class Game {
       if (e.dead) continue;
       if (e.spawnGrace > 0) e.spawnGrace -= dt;
       if (e.touchCd > 0) e.touchCd -= dt;
+      if (e.thiefFleeTimer > 0) e.thiefFleeTimer -= dt;
       // Glass Bloom charm ticks down here (lazy: hand-built enemies may
       // omit charmTimer, which reads as uncharmed).
       if (e.charmTimer > 0) e.charmTimer -= dt;
@@ -1046,6 +1079,10 @@ export class Game {
       }
       // A charmed bloom flees instead of approaching.
       if (charmed) { moveX = -moveX; moveY = -moveY; }
+      // A thief that just stole runs from the player, faster than chase.
+      if (e.type === 'thief' && (e.thiefFleeTimer ?? 0) > 0) {
+        moveX = -moveX; moveY = -moveY; speed *= THIEF_FLEE_SPEED_MULT;
+      }
       if (e.type === 'skitter') {
         // Zigzag: steer by a sine wobble off the straight line to the player
         // (same phase as the speed pulsation above). Rotating the unit move
@@ -1080,7 +1117,10 @@ export class Game {
         // Only a landed hit consumes touchCd: setting it on a hit blocked
         // by invulnerability or a dash delayed the next hit past the
         // shield's expiry (touchCd 0.6 s outlasted the 0.18 s dash).
-        if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y, e.type === 'leech' ? LEECH_CONTACT_CHARGE_DRAIN : 0)) e.touchCd = CONTACT_TOUCH_CD;
+        if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y, e.type === 'leech' ? LEECH_CONTACT_CHARGE_DRAIN : 0)) {
+          e.touchCd = CONTACT_TOUCH_CD;
+          if (e.type === 'thief') this.stealEmbers(e);
+        }
       }
       // Boss summons run LAST in this enemy's step, after movement,
       // Thorn Glow and contact: a boss Thorn Glow kills this step, or
@@ -1250,6 +1290,7 @@ export class Game {
       if (e.dead || e.spawnGrace > 0 || e.touchCd > 0 || (e.charmTimer ?? 0) > 0) continue;
       if (dist(e, p) < e.radius + p.radius && this.hurtPlayer(e.damage, e.x, e.y, e.type === 'leech' ? LEECH_CONTACT_CHARGE_DRAIN : 0)) {
         e.touchCd = CONTACT_TOUCH_CD;
+        if (e.type === 'thief') this.stealEmbers(e);
       }
     }
     if (this.state !== 'playing') {

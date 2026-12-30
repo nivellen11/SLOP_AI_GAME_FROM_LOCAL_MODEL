@@ -22,6 +22,7 @@ test('default save has no Ashes, no ranks, and version 1', () => {
 
 test('ashesForRun pays per kill, cleared wave, boss and elite banish', () => {
   assert.equal(ashesForRun({ kills: 10, wavesCleared: 2 }), 20, '10 kills + 2 cleared waves');
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, thiefKills: 2 }), 6, 'thief banishes pay 3 Ashes each (L-024)');
   assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, bossKills: 1, eliteKills: 1 }), 30,
     'boss 25 + elite 5');
   // Without wavesCleared, the death wave counts as unfinished.

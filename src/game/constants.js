@@ -268,6 +268,7 @@ export const ENEMY_TYPES = {
   dart:    { hp: 3,  speed: 90,  radius: 11, damage: 1, score: 20 },
   leech:   { hp: 4,  speed: 70,  radius: 12, damage: 1, score: 30 },
   spitter: { hp: 4,  speed: 46,  radius: 12, damage: 1, score: 25 },
+  thief:   { hp: 4,  speed: 78,  radius: 12, damage: 1, score: 35 },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
   pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
@@ -406,6 +407,18 @@ export const SPITTER_PROJECTILE_RADIUS = 7;
 export const SPITTER_PROJECTILE_DAMAGE = 1;
 export const SPITTER_PROJECTILE_LIFE = 2.0;
 
+// Thief (from wave 10): a fast snatcher. A landed contact hit steals up to
+// THIEF_STEAL_COUNT nearest field embers within THIEF_STEAL_RADIUS of the
+// thief (into its hoard) and the thief flees away from the player at
+// THIEF_FLEE_SPEED_MULT for THIEF_FLEE_TIME; on death the hoard drops as
+// embers at the death position, so killing it before it escapes pays back
+// what it took. No cooldown, charge cost, or RNG draw of its own (the
+// hoard drop uses fixed deterministic offsets, not the run RNG).
+export const THIEF_STEAL_RADIUS = 90;
+export const THIEF_STEAL_COUNT = 2;
+export const THIEF_FLEE_TIME = 1.5;
+export const THIEF_FLEE_SPEED_MULT = 1.35;
+
 // Skitter zigzag: its steering is rotated by up to SKITTER_WOBBLE radians
 // off the straight line to the player, oscillating on the same sine phase
 // as its speed pulsation. The rotation preserves speed magnitude, so the
@@ -452,6 +465,7 @@ export const ASHES_PER_KILL = 1;
 export const ASHES_PER_WAVE_CLEARED = 5;
 export const ASHES_PER_BOSS_BANISH = 25;
 export const ASHES_PER_ELITE_BANISH = 5;
+export const ASHES_PER_THIEF_BANISH = 3;
 export const META_UPGRADES = [
   { id: 'hardy-heart', name: 'Hardy Heart', maxRank: 3, hpPerRank: 1, costs: [10, 25, 50], desc: '+1 starting HP per rank' },
   { id: 'lantern-focus', name: 'Lantern Focus', maxRank: 3, radiusPerRank: 12, costs: [10, 25, 50], desc: '+12 lantern radius per rank' },

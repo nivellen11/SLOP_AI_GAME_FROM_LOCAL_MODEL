@@ -30,6 +30,9 @@ export function buildWave(n) {
   // Spitters join from wave 8, ranged pressure once the melee roster is
   // learned; waves 1-7 are unchanged, as with darts and leeches.
   if (n >= 8) add('spitter', 1 + Math.floor(n / 6));
+  // Thieves join from wave 10, once the ranged threat is learned; waves
+  // 1-9 are unchanged, as with the dart, leech and spitter gates.
+  if (n >= 10) add('thief', 1 + Math.floor(n / 10));
   if (n % 5 === 0) {
     // Boss waves spawn fewer adds so the fight stays readable. Shuffle
     // BEFORE trimming: `list` is grouped by type (all shades, then

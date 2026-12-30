@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1196,6 +1196,65 @@ test('spitter projectile damages the player; pulse and dash destroy projectiles'
   dashed.update(1 / 60, { dash: true });
   assert.equal(dashed.projectiles.length, 0, 'dash sweeps a projectile touching the player');
   assert.equal(dashed.player.hp, 5, 'dash-blocked projectile does not damage');
+});
+
+test('thieves appear from wave 10, not before', () => {
+  assert.ok(!buildWave(9).includes('thief'), 'no thieves on wave 9');
+  const count = (n) => buildWave(n).filter((x) => x === 'thief').length;
+  assert.equal(count(11), 2, 'wave 11: 1 + floor(11/10) thieves (non-boss wave: boss trims are shuffle-dependent)');
+  assert.deepEqual(buildWave(11), buildWave(11), 'thief composition is seeded');
+});
+
+test('thief HP follows the non-boss tier rule', () => {
+  const g = new Game(51);
+  g.startWave(1);
+  g.spawnEnemy('thief', null, false);
+  assert.equal(g.enemies.at(-1).hp, 4, 'wave 1 thief is base 4 HP');
+  g.startWave(11);
+  g.spawnEnemy('thief', null, false);
+  assert.equal(g.enemies.at(-1).hp, 6, 'wave 11 thief is base 4 + 2 tier HP');
+});
+
+test('thief contact steals nearby embers and then flees from the player', () => {
+  const g = new Game(52); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0;
+  const thief = { type: 'thief', x: g.player.x + 10, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, hoard: 0, thiefFleeTimer: 0 };
+  g.enemies = [thief];
+  // Three embers in steal range (nearest two must go), one just outside.
+  g.embers = [
+    { x: thief.x + 10, y: thief.y, radius: 6, value: EMBER_CHARGE_VALUE },
+    { x: thief.x + 30, y: thief.y, radius: 6, value: EMBER_CHARGE_VALUE },
+    { x: thief.x + 50, y: thief.y, radius: 6, value: EMBER_CHARGE_VALUE },
+    { x: thief.x + THIEF_STEAL_RADIUS + 20, y: thief.y, radius: 6, value: EMBER_CHARGE_VALUE },
+  ];
+  step(g, 1);
+  assert.equal(g.player.hp, 5, 'stealing contact still costs 1 HP');
+  assert.equal(thief.hoard, THIEF_STEAL_COUNT, 'at most THIEF_STEAL_COUNT embers are stolen');
+  assert.ok(g.embers.every((ember) => ember.x !== thief.x + 10 || ember.taken), 'nearest ember is taken');
+  assert.equal(thief.thiefFleeTimer, THIEF_FLEE_TIME, `steal sets the ${THIEF_FLEE_TIME}s flee timer (set after this step's tick)`);
+  // Next step: fleeing thief moves away from the player at the flee mult.
+  const before = thief.x;
+  step(g, 1);
+  assert.ok(thief.x > before, 'fleeing thief moves away from the player (east, since it is east of the player)');
+});
+
+test('thief death drops its hoard as embers', () => {
+  const g = new Game(53); g.startGame(); g.spawnQueue = [];
+  const thief = { type: 'thief', x: g.player.x + 100, y: g.player.y, radius: 12, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, hoard: 2, thiefFleeTimer: 0 };
+  g.enemies = [thief];
+  g.embers = [];
+  g.rng = () => 0.99; // above the 55% drop roll, so only the hoard drop shows
+  g.damageEnemy(thief, 1);
+  assert.equal(thief.dead, true);
+  assert.equal(g.embers.length, 2, 'hoard of 2 drops two embers on death');
+  assert.ok(g.embers.every((ember) => ember.value === EMBER_CHARGE_VALUE), 'hoard embers carry the standard charge value');
+  // A thief that never stole drops nothing extra.
+  const clean = { type: 'thief', x: g.player.x, y: g.player.y, radius: 12, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, hoard: 0, thiefFleeTimer: 0 };
+  g.enemies = [clean];
+  g.embers = [];
+  g.damageEnemy(clean, 1);
+  assert.equal(g.embers.length, 0, 'empty hoard drops no embers');
 });
 
 test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {

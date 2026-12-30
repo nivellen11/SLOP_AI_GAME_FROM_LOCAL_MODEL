@@ -12,6 +12,7 @@
 // nothing.
 import {
   ASHES_PER_BOSS_BANISH, ASHES_PER_ELITE_BANISH, ASHES_PER_KILL,
+  ASHES_PER_THIEF_BANISH,
   ASHES_PER_WAVE_CLEARED, EMBER_GREED_SCORE_PER_ASH, META_UPGRADES,
   TRIAL_VOWS,
 } from './constants.js';
@@ -63,7 +64,7 @@ export function sanitizeMetaSave(save) {
 // given; otherwise it derives from wave (the wave the run died on, so
 // wave 1 means no wave was cleared). Every field clamps like a stored
 // counter, so a partial stats object earns only what it can prove.
-export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0, score = 0, emberGreedStacks = 0, ashesMult = 1 } = {}) {
+export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0, thiefKills = 0, score = 0, emberGreedStacks = 0, ashesMult = 1 } = {}) {
   const cleared = wavesCleared === undefined ? Math.max(0, cleanCount(wave) - 1) : cleanCount(wavesCleared);
   // Ember Greed (L-011): a boon held during the run converts the final
   // score into bonus Ashes, sqrt(stacks) like the other boons. No stacks
@@ -77,6 +78,7 @@ export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, 
     + cleared * ASHES_PER_WAVE_CLEARED
     + cleanCount(bossKills) * ASHES_PER_BOSS_BANISH
     + cleanCount(eliteKills) * ASHES_PER_ELITE_BANISH
+    + cleanCount(thiefKills) * ASHES_PER_THIEF_BANISH
     + greed
   ) * mult);
 }

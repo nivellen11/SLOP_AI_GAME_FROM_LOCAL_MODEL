@@ -6296,3 +6296,44 @@ Append-only history. Newest entries at the bottom.
   consumed rather than passing through. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 133 - Lantern Thief enemy (L-024) - 2026-12-30
+- **Selected improvement:** The Lantern Thief, the next roadmap enemy
+  (waves 10+): steals embers on contact, flees, drops its hoard on death.
+- **Reason:** L-022 (Leech) and L-023 (Spitter) landed in the previous
+  two iterations; L-024 is the next P2 enemy and reuses the same
+  wave-gate / contact-hook / render-detail patterns.
+- **Changes implemented:**
+  - `src/game/constants.js`: `thief` in `ENEMY_TYPES` (hp 4, speed 78,
+    radius 12, damage 1, score 35), `THIEF_STEAL_RADIUS` (90),
+    `THIEF_STEAL_COUNT` (2), `THIEF_FLEE_TIME` (1.5s),
+    `THIEF_FLEE_SPEED_MULT` (1.35), `ASHES_PER_THIEF_BANISH` (3).
+  - `src/game/waves.js`: thieves from wave 10, `1 + floor(n/10)`.
+  - `src/game/game.js`: `hoard`/`thiefFleeTimer` enemy state; new
+    `stealEmbers()` (nearest untaken field embers within range, marks
+    them taken, sets the flee timer, emits `steal`) called only on a
+    landed contact in both contact sites; flee movement away from the
+    player at the flee multiplier; hoard drops as embers with fixed
+    deterministic offsets in `damageEnemy()` (no RNG draw).
+  - `src/game/meta.js` + `src/main.js`: `thiefKills` counted from kill
+    events, paid at `ASHES_PER_THIEF_BANISH` in `ashesForRun()`.
+  - `src/render.js`: purple-grey `ENEMY_COLORS` entry, hood-point and
+    hoard-sized pouch detail.
+  - Tests: wave presence/counts, tier HP, contact steal (count cap,
+    range, flee timer, flee direction), hoard drop on death vs empty
+    hoard, Ashes rate in `ashesForRun`.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/game/meta.js`, `src/main.js`, `src/render.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/render.test.mjs` (202/202); full
+  `npm run verify` (syntax check + full suite, incl. 180-second
+  headless smoke test).
+- **Verification results:** Pass - 305/305, `VERIFY OK`. No visual
+  verification claimed: headless only; the pouch/hood reuses existing
+  detail-draw paths.
+- **Remaining limitations:** Steal range is centred on the thief (not
+  the player); a thief with an empty hoard is an ordinary fast chaser.
+  Pre-existing uncommitted user changes were left untouched; only
+  this iteration's files were staged.

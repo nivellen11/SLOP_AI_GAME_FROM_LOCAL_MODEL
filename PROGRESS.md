@@ -428,6 +428,15 @@ with no meta bonuses.
   pen late.
 - Third boss, the Pyre (waves divisible by 15): 90 HP (+30 per extra
   15-wave boss), ignores light-fear slow, summons exploding blooms.
+- Lantern Thief (iteration 133, roadmap L-024; waves 10+, 1 + ⌊wave/10⌋):
+  a fast snatcher. A landed contact steals up to `THIEF_STEAL_COUNT` (2)
+  nearest field embers within `THIEF_STEAL_RADIUS` (90) into its hoard
+  (plus the normal 1 HP hit) and the thief flees at `THIEF_FLEE_SPEED_MULT`
+  (1.35×) for `THIEF_FLEE_TIME` (1.5 s); on death the hoard drops as embers
+  at the death position (fixed offsets, no RNG draw), and each banish pays
+  `ASHES_PER_THIEF_BANISH` (3) bonus Ashes. Rendered purple-grey with a
+  hood point and a hoard-sized pouch; a `steal` event fires per steal.
+  No charge, cooldown, or RNG draw of its own.
 - Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
   charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
   (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is

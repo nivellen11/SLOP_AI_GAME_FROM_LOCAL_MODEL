@@ -168,6 +168,7 @@ let dailyDate = null;
 // on every startGame().
 let runBossKills = 0;
 let runEliteKills = 0;
+let runThiefKills = 0;
 // Trial vows active for the run in progress (L-012): captured at start,
 // because the game-over handler must bank with this run's Ashes multiplier
 // even if the saved vows changed before the run ended.
@@ -389,6 +390,7 @@ function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = nul
   dailyDate = dailyKey;
   runBossKills = 0;
   runEliteKills = 0;
+  runThiefKills = 0;
   // Meta bonuses and Hearth boon unlocks (L-011) apply to normal (and
   // seed-import) runs only: a Daily run passes {} and no unlocks so the
   // shared seed stays the same challenge for everyone, whatever each
@@ -475,7 +477,7 @@ function handleEvents() {
       // the run died on counts as unfinished, so wavesCleared is wave-1.
       const runStats = {
         kills: game.kills, wavesCleared: Math.max(0, game.wave - 1),
-        bossKills: runBossKills, eliteKills: runEliteKills,
+        bossKills: runBossKills, eliteKills: runEliteKills, thiefKills: runThiefKills,
         // Ember Greed (L-011) converts final score into bonus Ashes.
         score: game.score, emberGreedStacks: game.boonCounts['ember-greed'] ?? 0,
         ashesMult: runAshesMult,
@@ -527,6 +529,7 @@ function handleEvents() {
       // achievement unlocks below keep their own checks.
       if (ENEMY_TYPES[ev.enemyType]?.boss) runBossKills += 1;
       if (ev.elite) runEliteKills += 1;
+      if (ev.enemyType === 'thief') runThiefKills += 1;
       if (ENEMY_TYPES[ev.enemyType]?.boss) unlockAchievement(`${ev.enemyType}-slayer`);
       if (ev.elite) unlockAchievement('elite-slayer');
       if (game.kills >= 100) unlockAchievement('century');

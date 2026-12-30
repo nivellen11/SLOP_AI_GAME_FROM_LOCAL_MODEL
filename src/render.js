@@ -22,7 +22,7 @@ function shadeHex(hex, target, amount) {
 }
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', thief: '#6b4a8a', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
@@ -770,6 +770,23 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(tip.x, tip.y, 3, 0, Math.PI * 2);
       ctx.fillStyle = '#ffd94d';
+      ctx.fill();
+    } else if (e.type === 'thief') {
+      // Hood point forward and a rear pouch (bigger while carrying a
+      // hoard), so the snatcher reads as a carrier, not a chaser.
+      const tip = point(r * 1.15, 0);
+      const base = point(-r * 0.4, 0);
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y - r * 0.45);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.lineTo(base.x, base.y + r * 0.45);
+      ctx.closePath();
+      ctx.fillStyle = '#8a6fb5';
+      ctx.fill();
+      const pouch = point(-r * 0.75, 0);
+      ctx.beginPath();
+      ctx.arc(pouch.x, pouch.y, r * (0.35 + 0.06 * Math.min(e.hoard ?? 0, 3)), 0, Math.PI * 2);
+      ctx.fillStyle = '#ffcf6b';
       ctx.fill();
     } else if (e.type === 'warden') {
       // Gold crown spikes along the forward edge.
