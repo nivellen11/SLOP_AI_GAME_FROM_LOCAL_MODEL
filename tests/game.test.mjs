@@ -1060,6 +1060,49 @@ test('startGame with different seeds diverges, and restarting with a seed reprod
   assert.deepEqual(firstSpawn(g), firstSpawn(fresh), 'restart with same seed reproduces the fresh run');
 });
 
+test('queued spawn first acts on the next step, keeping full spawnGrace', () => {
+  // Regression pin: queued spawns ran before the enemy loop, so a fresh
+  // enemy lost a step of spawnGrace and moved off its spawn position on
+  // its very first step. Boss summons were pinned to first act on the
+  // next step (iteration 25); queued spawns must follow the same rule.
+  const seed = 88;
+  const g = new Game(seed); g.startGame();
+  g.spawnQueue = ['shade']; g.spawnTimer = 0.01; g.enemies = [];
+  // A twin game spawning directly consumes the same RNG sequence, so its
+  // shade is exactly where the queued spawn should land untouched.
+  const ref = new Game(seed); ref.startGame(); ref.spawnEnemy('shade');
+  const expected = ref.enemies[0];
+  g.update(1 / 60, {});
+  assert.equal(g.enemies.length, 1, 'queued spawn landed');
+  assert.equal(g.enemies[0].x, expected.x, 'spawn position unchanged on the spawn step');
+  assert.equal(g.enemies[0].y, expected.y, 'spawn position unchanged on the spawn step');
+  assert.equal(g.enemies[0].spawnGrace, 0.35, 'full spawnGrace kept until the next step');
+  const spawnX = g.enemies[0].x, spawnY = g.enemies[0].y;
+  g.update(1 / 60, {});
+  assert.ok(Math.hypot(g.enemies[0].x - spawnX, g.enemies[0].y - spawnY) > 0,
+    'enemy moves from the next step on');
+  assert.ok(Math.abs(g.enemies[0].spawnGrace - (0.35 - 1 / 60)) < 1e-9, 'grace burns from the next step');
+});
+
+test('no queued spawn is consumed on the step the player dies in the enemy loop', () => {
+  // Companion pin: spawning used to run before the enemy loop, so a
+  // lethal contact still consumed the queued spawn (and added an enemy)
+  // on the death step. The step must end before spawning, as it does for
+  // deaths in the dash/pulse phases (iteration 29).
+  const g = new Game(87); g.startGame();
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.enemies = [{
+    type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13,
+    hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0,
+    touchCd: 0, dashHitId: 0,
+  }];
+  g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'lethal contact ends the run');
+  assert.equal(g.enemies.length, 1, 'no enemy spawned on the death step');
+  assert.deepEqual(g.spawnQueue, ['skitter'], 'queued spawn not consumed after death');
+});
+
 test('headless smoke: 180 simulated seconds stay finite and never crash', () => {
   const g = new Game(123); g.startGame();
   const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];

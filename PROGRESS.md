@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 83 automated tests (67 game + 6 input-queue + 6 render + 4 main/overlay
+- 85 automated tests (69 game + 6 input-queue + 6 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -123,6 +123,11 @@ score and settings.
   on the step after they spawn. The separation pass after the loop
   likewise skips dead enemies, so a corpse no longer shoves a living
   neighbour by up to ~6.6px on its way out.
+- Queued spawns first act on the next step: spawning now runs after the
+  enemy loop and separation pass, so a fresh enemy keeps its full
+  `spawnGrace` and spawn position (no movement or separation shove on
+  its spawn step, as boss summons already had), and no queued spawn is
+  consumed on the step the player dies in the enemy loop.
 - The enemy loop stops on the step the player dies: a lethal contact (or a
   bloom explosion) sets `state` to `gameover`, and remaining enemies no
   longer move, burn, or summon that step. The post-loop tail stops too:

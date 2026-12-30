@@ -1547,3 +1547,53 @@ Append-only history. Newest entries at the bottom.
   verification exists yet. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 37 — Queued spawns first act on the next step — 2026-12-30
+- **Selected improvement:** The spawning block in `update()` now runs
+  after the enemy loop and separation pass, instead of before the enemy
+  loop, so a queued enemy first acts on the next step.
+- **Reason:** Baseline was green (83/83) with no recorded known bugs.
+  A probe confirmed the last remaining spawn-step inconsistency:
+  queued spawns lost a step of `spawnGrace` (0.35 → 0.333…) and moved
+  off their spawn position on their very first step, while boss
+  summons were pinned in iteration 25 to first act on the next step
+  (full grace, exactly on the 60px ring). Because spawning ran before
+  the enemy loop, a queued spawn was also still consumed on the step
+  the player died in that loop — unlike deaths in the dash/pulse
+  phases, which iteration 29 ended the step before spawning. No
+  tuning numbers, speeds, HP, or spawn intervals changed; only the
+  phase order within the step. Other probe hypotheses were left
+  alone: `spawnGrace` still gates contact only (pulse/Thorn Glow can
+  affect a fresh spawn), and the boss-summon 80px minimum is
+  geometrically unreachable when the boss is within ~20px of the
+  player given a 60px ring.
+- **Changes implemented:**
+  - `src/game/game.js`: moved the spawning block to after the
+    separation/clamp/dead-filter pass and before ember pickup. The
+    death-step guard after the enemy loop returns before it, so no
+    spawn is consumed on a death step; a newly spawned enemy keeps
+    its full `spawnGrace` and spawn position, and is not moved or
+    separation-shoved until the next step.
+  - Two new tests in `tests/game.test.mjs` (83 → 85 total): a queued
+    spawn lands exactly where a twin game's direct `spawnEnemy()`
+    puts it with grace still 0.35, then moves/burns grace from the
+    next step; and a lethal contact leaves a queued spawn unconsumed
+    with no new enemy on the death step. Both failed before the fix.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (83/83); the two new tests before the fix (2 fail) and after (2/2);
+  temporary probe re-run after (regular spawn grace 0.35, spawn
+  position unchanged); full `npm run verify` after. No balance
+  probe: spawn timing in steps, interval formula, HP, speeds, and
+  grace duration are unchanged — only which step a fresh enemy
+  first acts in. The temporary probe script lived in
+  `C:\Temp\opencode`, outside the repo.
+- **Verification results:** Pass, 85/85. No browser is available, so
+  no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

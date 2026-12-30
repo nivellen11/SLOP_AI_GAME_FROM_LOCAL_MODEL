@@ -398,15 +398,6 @@ export class Game {
       }
     }
 
-    // Spawning.
-    if (this.spawnQueue.length > 0) {
-      this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0) {
-        this.spawnEnemy(this.spawnQueue.shift());
-        this.spawnTimer = Math.max(0.35, 1.1 - this.wave * 0.06);
-      }
-    }
-
     const lightR = this.lanternRadius();
     // Iterate a snapshot and skip the dead: enemies killed by a pulse,
     // dash strike or bloom explosion earlier this step must not move or
@@ -531,6 +522,19 @@ export class Game {
     }
     for (const e of this.enemies) this.clampEnemy(e);
     this.enemies = this.enemies.filter((e) => !e.dead);
+
+    // Spawning, after the enemy loop and separation: a queued enemy first
+    // acts on the next step, keeping its full spawnGrace and spawn
+    // position and no separation shove — the same rule boss summons got
+    // in iteration 25. The death-step guard above returns before this,
+    // so no spawn is consumed on the step the player dies.
+    if (this.spawnQueue.length > 0) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnEnemy(this.spawnQueue.shift());
+        this.spawnTimer = Math.max(0.35, 1.1 - this.wave * 0.06);
+      }
+    }
 
     // Embers.
     for (const ember of this.embers) {
