@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_GLOW_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -796,4 +796,86 @@ test('dash draws a trail behind the dash direction, and only while dashing', () 
   const trail = mainCtx.ellipses.filter(onDashLine);
   assert.equal(trail.length, 3, `three trail ellipses behind a west dash, got ${JSON.stringify(mainCtx.ellipses)}`);
   assert.ok(trail.every((e) => Math.abs(e.y - g.player.y) < 1e-9), 'trail follows the dash line');
+});
+
+test('darkness holes use a softer multi-stop falloff than a single linear ramp', () => {
+  // A two-stop hole cut off linearly to nothing at the edge, so the
+  // lantern edge read as a hard circle. The hole must now hold full
+  // strength through the core fraction, then shoulder down through mid
+  // and edge stops before fading, at the same radius as before.
+  const { renderer } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const dctx = renderer.dctx;
+  assert.ok(dctx.fillRects.some((r) => r.w === 960 && r.h === 600),
+    'darkness base still fills the arena');
+  const lanternHole = dctx.gradients.find(
+    (gr) => gr.x1 === g.player.x && gr.y1 === g.player.y && gr.r1 === g.lanternRadius());
+  assert.ok(lanternHole, `lantern hole gradient at the real lantern radius, got ${JSON.stringify(dctx.gradients)}`);
+  assert.equal(lanternHole.stops.length, 5, 'lantern hole has five falloff stops');
+  assert.deepEqual(lanternHole.stops.map(([offset]) => offset),
+    [0, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_EDGE_FRACTION, 1],
+    'core plateau, then mid and edge shoulder stops');
+  assert.equal(lanternHole.stops[0][1], 'rgba(0,0,0,1)', 'full strength at the centre');
+  assert.equal(lanternHole.stops[1][1], 'rgba(0,0,0,1)', 'full strength through the core');
+  assert.ok(Math.abs(parseFloat(lanternHole.stops[2][1].slice(lanternHole.stops[2][1].lastIndexOf(',') + 1)) - LIGHT_HOLE_MID_STRENGTH) < 1e-9,
+    `mid stop at ${LIGHT_HOLE_MID_STRENGTH} strength`);
+  assert.equal(lanternHole.stops[4][1], 'rgba(0,0,0,0)', 'hole still fades to nothing at the edge');
+  const brazierHole = dctx.gradients.find((gr) => gr.r1 === BRAZIER_LIGHT_RADIUS);
+  assert.ok(brazierHole, 'brazier holes keep the light radius');
+  assert.equal(brazierHole.stops.length, 5, 'brazier holes use the same multi-stop falloff');
+  assert.equal(brazierHole.stops[0][1], `rgba(0,0,0,${BRAZIER_LIGHT_STRENGTH})`,
+    'brazier hole keeps its strength');
+});
+
+test('braziers draw a warm tint over their light hole after the darkness', () => {
+  // destination-out holes cannot tint, so a brazier's warmth must be a
+  // warm radial gradient on the main canvas at the light radius, drawn
+  // after the darkness drawImage (inside the shake transform).
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const order = mainCtx.order;
+  const darknessIdx = order.lastIndexOf('drawImage');
+  const warmthIdx = order.indexOf(`arc:${BRAZIER_LIGHT_RADIUS}`);
+  assert.ok(darknessIdx >= 0 && warmthIdx > darknessIdx,
+    `warmth tint after the darkness overlay, got ${order}`);
+  assert.ok(warmthIdx < order.lastIndexOf('restore'), 'warmth tint inside the shake transform');
+  assert.equal(mainCtx.arcs.filter((a) => a.r === BRAZIER_LIGHT_RADIUS).length, 4,
+    'one warm tint per brazier');
+  const warmth = mainCtx.gradients.find((gr) => gr.r1 === BRAZIER_LIGHT_RADIUS);
+  assert.ok(warmth, 'warm tint gradient at the light radius');
+  assert.ok(warmth.stops[0][1].startsWith('rgba(255, 150, 60,'),
+    `warm centre colour, got ${JSON.stringify(warmth.stops)}`);
+  assert.ok(parseFloat(warmth.stops[0][1].slice(warmth.stops[0][1].lastIndexOf(',') + 1)) <= BRAZIER_WARMTH_ALPHA * 1.15 + 1e-9,
+    'warmth stays faint (base alpha times the flicker peak), never opaque');
+  assert.equal(warmth.stops[2][1], 'rgba(255, 120, 40, 0)', 'warmth fades to nothing at the edge');
+  assert.equal(DARKNESS_ALPHA, 0.88, 'darkness alpha unchanged by the tint');
+});
+
+test('dust motes drift inside the lantern and brazier light holes', () => {
+  // Dust must be a pure function of the animation clock (no RNG): same
+  // time draws the same motes, advancing the clock moves them, and every
+  // mote stays inside a light hole at a sub-1.5px radius so it never
+  // collides with the pinned eye/debris/spark radii.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const motesAt = (t) => {
+    renderer.time = t;
+    mainCtx.arcs.length = 0;
+    renderer.draw(g, 0, 0); // dt 0: clock stays exactly at t
+    return mainCtx.arcs.filter((a) => a.r >= 0.7 && a.r <= DUST_MOTE_MAX_RADIUS + 1e-9);
+  };
+  const atZero = motesAt(0);
+  assert.equal(atZero.length, DUST_MOTE_COUNT + BRAZIER_DUST_MOTE_COUNT * 4,
+    `one mote set per light source, got ${atZero.length}`);
+  const inLight = (a) => Math.hypot(a.x - g.player.x, a.y - g.player.y) <= g.lanternRadius() + 3
+    || [[110, 110], [110, 490], [850, 110], [850, 490]]
+      .some(([bx, by]) => Math.hypot(a.x - bx, a.y - by) <= BRAZIER_LIGHT_RADIUS + 3);
+  assert.ok(atZero.every(inLight), 'every mote stays inside a light hole (bob slack included)');
+  assert.deepEqual(motesAt(0), atZero, 'same time draws the same motes');
+  assert.notDeepEqual(motesAt(0.5), atZero, 'motes drift as the clock advances');
 });

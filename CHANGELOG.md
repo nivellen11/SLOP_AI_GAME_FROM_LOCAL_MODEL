@@ -4108,3 +4108,68 @@ Append-only history. Newest entries at the bottom.
   changes. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 89 - Darkness/lighting polish - 2026-12-30
+- **Selected improvement:** The next visual-programme backlog item:
+  softer multi-stop lantern falloff, a brazier glow warmth tint, and
+  subtle drifting dust motes in light holes. (The loop prompt said
+  "iteration 5", but the changelog/git history was already at
+  iteration 88, so this entry continues the sequence as 89.)
+- **Reason:** Baseline was green (161/161) and the visual programme
+  prioritises this after floor/braziers/player/enemies/particles.
+  Before screenshots showed the lantern and brazier holes cutting off
+  with a single linear ramp and reading as flat cut-outs; the holes
+  are the game's central visual (design principle 1), and every change
+  here is derivable from state already on screen, so no simulation,
+  tuning, or balance behaviour is touched.
+- **Changes implemented:**
+  - `src/render.js`: `drawDarkness()` holes now use five stops —
+    full strength through `LIGHT_HOLE_CORE_FRACTION` (35%), then mid
+    (0.65 at 55%) and edge (0.85 at 18%) shoulder stops fading to zero
+    — instead of one linear ramp. New `drawBrazierWarmth()` draws a
+    faint warm radial tint over each brazier's 125px light hole on the
+    main canvas after the darkness overlay (destination-out holes can
+    erase but not tint), flickering with the flame's phase. New
+    `drawDustMotes()` drifts 12 motes in the lantern hole and 6 in each
+    brazier hole as a pure function of the animation clock and
+    `tileHash` (no RNG), orbiting slowly and twinkling. Both new passes
+    draw inside the shake transform, after the darkness and before the
+    pulse flash.
+  - `src/game/constants.js`: render-only lighting constants naming the
+    previously literal values — `DARKNESS_ALPHA` (0.88),
+    `LIGHT_HOLE_*` falloff fractions/strengths, `BRAZIER_LIGHT_RADIUS`
+    (125) / `BRAZIER_LIGHT_STRENGTH` (0.9), `EMBER_LIGHT_RADIUS` (30) /
+    `EMBER_LIGHT_STRENGTH` (0.8), `BRAZIER_WARMTH_ALPHA` (0.16),
+    `DUST_MOTE_COUNT` (12), `BRAZIER_DUST_MOTE_COUNT` (6),
+    `DUST_MOTE_MAX_RADIUS` (1.3), `DUST_MOTE_MAX_ALPHA` (0.45).
+  - `tests/render.test.mjs`: three new tests pin the five-stop falloff
+    (offsets, core plateau, mid strength, zero edge, brazier radius and
+    strength preserved), the warm tint (one per brazier, after the
+    darkness drawImage and before restore, warm centre, faint, fading
+    edge), and the dust motes (count per light source, all inside a
+    hole, same time draws the same motes, advancing the clock moves
+    them). Mote radii stay below 1.5px so they cannot collide with the
+    pinned eye/debris/spark radii.
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (161/161); `node --test tests/render.test.mjs tests/main.test.mjs`
+  after (54/54); full `npm run verify` after. Before/after screenshots
+  via `scripts/capture-shots.mjs` (headless Chrome), viewed; the
+  in-repo screenshot copies were removed before commit. No balance
+  probe: rendering only, the simulation is untouched.
+- **Verification results:** Pass, 164/164 (syntax check + full suite
+  incl. the 180-second headless smoke test and the browser test).
+  Visually verified: the after screenshot shows a warm orange halo
+  around each brazier and a brighter, more feathered lantern hole
+  around the player where the before shot showed flat dark cut-outs.
+  Honest limits: the dust motes are very subtle at game scale in a
+  static capture (their count, containment and drift are pinned
+  headlessly, not seen as live animation), and the falloff/tint are
+  inspected as a static frame, not as live animation.
+- **Remaining limitations:** UI and wave/boss banners are still the
+  remaining visual-programme backlog items (next: UI design pass).
+  Simulation untouched; no balance or mechanic changes. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

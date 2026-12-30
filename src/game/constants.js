@@ -73,6 +73,32 @@ export const PLAYER_BOB_PHASE_PER_PX = 0.3;
 export const ENEMY_WISP_LENGTH = 9;
 export const ENEMY_SKITTER_LEG_LENGTH = 5;
 
+// Render-only lighting dressing (render.js): the darkness overlay erases
+// light holes with a multi-stop falloff — a full-strength core out to
+// LIGHT_HOLE_CORE_FRACTION of the hole radius, then a soft shoulder at
+// LIGHT_HOLE_MID_FRACTION / LIGHT_HOLE_EDGE_FRACTION before fading to
+// nothing at the edge — instead of one linear stop. BRAZIER_LIGHT_RADIUS
+// / EMBER_LIGHT_RADIUS size the brazier and ember holes (the lantern hole
+// uses the simulation's lanternRadius()). After the overlay, braziers get
+// a faint warm tint at the light radius and dust motes drift inside the
+// lantern and brazier holes. All render-only; the simulation, the
+// lantern radius and the darkness alpha are unchanged.
+export const DARKNESS_ALPHA = 0.88;
+export const LIGHT_HOLE_CORE_FRACTION = 0.35;
+export const LIGHT_HOLE_MID_FRACTION = 0.65;
+export const LIGHT_HOLE_MID_STRENGTH = 0.55;
+export const LIGHT_HOLE_EDGE_FRACTION = 0.85;
+export const LIGHT_HOLE_EDGE_STRENGTH = 0.18;
+export const BRAZIER_LIGHT_RADIUS = 125;
+export const BRAZIER_LIGHT_STRENGTH = 0.9;
+export const EMBER_LIGHT_RADIUS = 30;
+export const EMBER_LIGHT_STRENGTH = 0.8;
+export const BRAZIER_WARMTH_ALPHA = 0.16;
+export const DUST_MOTE_COUNT = 12;
+export const BRAZIER_DUST_MOTE_COUNT = 6;
+export const DUST_MOTE_MAX_RADIUS = 1.3;
+export const DUST_MOTE_MAX_ALPHA = 0.45;
+
 export const ENEMY_TYPES = {
   shade:   { hp: 3,  speed: 58,  radius: 13, damage: 1, score: 10 },
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },

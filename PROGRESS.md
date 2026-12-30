@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 161 automated tests (97 game + 8 input-queue + 32 render + 19 main/overlay
+- 164 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
   integration tests + 4 audio tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
@@ -280,6 +280,15 @@ score, best wave, and settings.
   instead of 3 dots. Render-side only (plus naming the existing
   `pulseFlash` duration `PULSE_FLASH_DURATION`); particle fields, update
   rule, RNG consumption and balance are unchanged.
+- Darkness/lighting polish (iteration 89): light holes use a five-stop
+  falloff (full-strength core to 35% of the radius, then mid/edge
+  shoulder stops) instead of one linear ramp, so the lantern edge
+  feathers into the dark; braziers draw a faint warm tint over their
+  125px light hole after the darkness overlay (destination-out holes
+  cannot tint), flickering with the flame phase; and 12 + 6-per-brazier
+  deterministic dust motes drift inside the lantern and brazier holes.
+  Render-only: hole radii, strengths, darkness alpha (0.88) and the
+  simulation are unchanged.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
@@ -457,15 +466,19 @@ Done:
   5 upward streak sparks per brazier flame (dash ghost-trail streaks
   already existed from iteration 86). Render-side only; simulation
   particle fields, update rule and RNG consumption unchanged.
+- Darkness/lighting polish (iteration 89): five-stop light-hole falloff
+  (full-strength core, mid/edge shoulder), a faint flickering warm tint
+  over each brazier's light hole drawn after the darkness overlay, and
+  deterministic drifting dust motes inside the lantern and brazier
+  holes. Render-only; hole radii, strengths and darkness alpha
+  unchanged.
 
 Backlog, in priority order (pick the next un-done item):
-1. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
-   glow warmth tint, subtle drifting dust motes in light holes.
-2. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
+1. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
    score), boon cards with hover/selected states and icons, menu/pause/
    game-over panels with consistent spacing and gold-on-deep-blue
    hierarchy; keep every DOM id and handler unchanged.
-3. Wave/boss banner animation: fade/slide-in instead of instant show.
+2. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

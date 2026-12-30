@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -76,6 +76,12 @@ export class Renderer {
     // the overlay after restore left the lantern hole fixed while the
     // player and enemies jittered around it on a hurt/explode hit.
     this.drawDarkness(game);
+    // Warmth and dust ride on top of the overlay (the destination-out
+    // holes can only erase darkness, not tint it), still inside the shake
+    // transform. Both are pure functions of the animation clock, so they
+    // freeze and resume with it like the flame flicker.
+    this.drawBrazierWarmth(ctx);
+    this.drawDustMotes(ctx, game);
     // Only while playing: pulseFlash decays only in Game.update(), which
     // never runs in boon/paused/gameover/menu, so a pulse that clears the
     // last enemy would otherwise leave a frozen ring drawn behind the
@@ -785,12 +791,19 @@ export class Renderer {
     const d = this.dctx;
     d.clearRect(0, 0, ARENA_W, ARENA_H);
     d.globalCompositeOperation = 'source-over';
-    d.fillStyle = 'rgba(4, 6, 18, 0.88)';
+    d.fillStyle = `rgba(4, 6, 18, ${DARKNESS_ALPHA})`;
     d.fillRect(0, 0, ARENA_W, ARENA_H);
     d.globalCompositeOperation = 'destination-out';
+    // Multi-stop falloff: full strength out to the core fraction, then a
+    // soft shoulder (mid, then a faint edge) instead of one linear ramp,
+    // so the lantern edge feathers into the dark rather than cutting off.
+    // The hole radius and the simulation's light rules are unchanged.
     const hole = (x, y, r, strength = 1) => {
       const g = d.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(0,0,0,${strength})`);
+      g.addColorStop(LIGHT_HOLE_CORE_FRACTION, `rgba(0,0,0,${strength})`);
+      g.addColorStop(LIGHT_HOLE_MID_FRACTION, `rgba(0,0,0,${strength * LIGHT_HOLE_MID_STRENGTH})`);
+      g.addColorStop(LIGHT_HOLE_EDGE_FRACTION, `rgba(0,0,0,${strength * LIGHT_HOLE_EDGE_STRENGTH})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       d.fillStyle = g;
       d.beginPath();
@@ -798,8 +811,57 @@ export class Renderer {
       d.fill();
     };
     hole(game.player.x, game.player.y, game.lanternRadius());
-    for (const b of BRAZIERS) hole(b.x, b.y, 125, 0.9);
-    for (const e of game.embers) hole(e.x, e.y, 30, 0.8);
+    for (const b of BRAZIERS) hole(b.x, b.y, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH);
+    for (const e of game.embers) hole(e.x, e.y, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH);
     this.ctx.drawImage(this.dark, 0, 0);
+  }
+
+  // Faint warm tint over each brazier's light hole, drawn on the main
+  // canvas after the darkness overlay (destination-out holes cannot tint
+  // the floor). Subtle and flickering with the flame's phase, so a
+  // brazier reads as heat, not just a hole in the dark.
+  drawBrazierWarmth(ctx) {
+    for (const b of BRAZIERS) {
+      const phase = (b.x + b.y * 2) * 0.021;
+      const alpha = BRAZIER_WARMTH_ALPHA * (1 + 0.15 * Math.sin(this.time * 9 + phase));
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, BRAZIER_LIGHT_RADIUS);
+      g.addColorStop(0, `rgba(255, 150, 60, ${alpha})`);
+      g.addColorStop(0.5, `rgba(255, 120, 40, ${alpha * 0.5})`);
+      g.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BRAZIER_LIGHT_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+  }
+
+  // Dust motes drifting inside the lantern and brazier light holes: a
+  // pure function of the animation clock and per-mote hashes (no RNG),
+  // orbiting slowly around their light source and bobbing faintly, so
+  // the holes read as lit air rather than flat cut-outs. Drawn after the
+  // darkness overlay, in tiny radii, so they sit on top of the light.
+  drawDustMotes(ctx, game) {
+    const fields = [{ x: game.player.x, y: game.player.y, r: game.lanternRadius(), count: DUST_MOTE_COUNT, salt: 41 }];
+    for (const [i, b] of BRAZIERS.entries()) {
+      fields.push({ x: b.x, y: b.y, r: BRAZIER_LIGHT_RADIUS, count: BRAZIER_DUST_MOTE_COUNT, salt: 97 + i * 23 });
+    }
+    for (const field of fields) {
+      for (let i = 0; i < field.count; i++) {
+        const baseAngle = tileHash(i, field.salt) * Math.PI * 2;
+        const radial = 0.15 + 0.6 * tileHash(i, field.salt + 19);
+        const phase = tileHash(i, field.salt + 37) * Math.PI * 2;
+        const angle = baseAngle + this.time * (0.08 + 0.12 * tileHash(i, field.salt + 53));
+        const dist = field.r * radial * (1 + 0.08 * Math.sin(this.time * 0.7 + phase));
+        const x = field.x + Math.cos(angle) * dist + Math.sin(this.time * 0.9 + phase) * 2;
+        const y = field.y + Math.sin(angle) * dist + Math.cos(this.time * 0.7 + phase) * 2;
+        const twinkle = 0.5 + 0.5 * Math.sin(this.time * 1.3 + phase);
+        ctx.globalAlpha = DUST_MOTE_MAX_ALPHA * (0.35 + 0.65 * twinkle);
+        ctx.beginPath();
+        ctx.arc(x, y, 0.7 + (DUST_MOTE_MAX_RADIUS - 0.7) * tileHash(i, field.salt + 71), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgb(255, 230, 180)';
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 }
