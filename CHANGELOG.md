@@ -5570,3 +5570,47 @@ Append-only history. Newest entries at the bottom.
   untouched and uncommitted; `CHANGELOG.md`/`PROGRESS.md` were already
   dirty with the docs-only iteration-112 learning-loop entry, which
   is carried into this commit alongside the L-008 entries.
+
+## Iteration 114 - Auto-trigger pulse (roadmap L-009) - 2026-12-30
+- **Selected improvement:** Finish and verify the auto-trigger pulse
+  (L-009) left half-applied by truncated prior runs: the pulse decision
+  now lives in the pure simulation, with no Space/gamepad-A activation.
+- **Reason:** Standing user direction (2026-12-30): abilities auto-trigger
+  inside the simulation by deterministic criteria. The core edit existed
+  uncommitted in the tree, but 33 tests still failed against the new
+  behaviour (they assumed a manual pulse or placed enemies in pulse
+  range expecting no pulse), so the feature was not actually shippable.
+- **Changes implemented:**
+  - `src/game/game.js`: `update()` fires `doPulse()` when the cooldown is
+    ready, charge is at least `PULSE_COST`, and a living enemy is within
+    `pulseRadius + radius`; an `input.pulse` field is ignored. Death-step
+    guards preserved (no auto-pulse after a dash-strike or enemy-loop
+    death). (Core edit from the prior partial attempt, verified here.)
+  - `src/input.js`: `Space` removed from `ACTION_CODES`; gamepad A is
+    frame-level only (`PadA`); Shift remains the only queued action.
+    `src/main.js`: no `pulse` field in fixed steps; HUD shows "Pulse
+    ready" with no key hint; stale-press guards now concern dash only.
+    `src/game/constants.js` comment updated.
+  - Tests: two new auto-pulse pins (fires with no input; does not fire
+    with no target / on cooldown / below cost; `input.pulse` ignored);
+    23 game tests, 9 input/main tests updated to hold the auto-pulse
+    (`pulseCd = 99`) where they isolate another mechanic, or to pin the
+    dash queue instead of Space. No test weakened: every isolation
+    assertion is unchanged.
+  - The scratch `probe-auto-pulse.mjs` left by the partial attempt was
+    not staged (deletion was denied by the shell permission policy).
+- **Files affected:** `src/game/game.js`, `src/game/constants.js`,
+  `src/input.js`, `src/main.js`, `tests/game.test.mjs`,
+  `tests/input.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** `node --test` on game/input/main individually
+  (110 + 12 + 33); full `npm run verify`.
+- **Verification results:** Pass, 260/260 (syntax check + full suite,
+  incl. the 180-second headless smoke test). No visual verification
+  claimed: no rendered output was inspected for this change.
+- **Remaining limitations:** Pre-existing uncommitted user changes
+  (`AGENTS.md`, `RALPH_PROMPT.md`, `opencode.json`, `ralph.ps1`,
+  `package.json`, `README.md`, `index.html`, `docs/`) were left
+  untouched and uncommitted except the files above. Dash-only-streak
+  achievement and L-056+ attack build-out remain open; human feel
+  unvalidated.

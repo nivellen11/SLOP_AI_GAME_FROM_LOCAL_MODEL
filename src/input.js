@@ -3,20 +3,21 @@ import { computeViewport } from './render.js';
 
 // Tracks held keys and pointer position. Frame-level actions (pause, mute,
 // boon choice, start) are edge-triggered and consumed by main.js each frame
-// via wasPressed()/consume(). Simulation actions (pulse/dash) are queued
-// separately and delivered with takeAction(): main.js only feeds them to a
-// fixed 60 Hz step, and a frame may run no step at all on a >60 Hz display,
-// so a pulse/dash press must survive consume() until a step actually
-// consumes it — clearing it every frame dropped roughly half of all
-// pulse/dash presses at 120 Hz.
-const ACTION_CODES = ['Space', 'ShiftLeft', 'ShiftRight'];
+// via wasPressed()/consume(). Simulation actions (dash only — pulse
+// auto-triggers inside the simulation, roadmap L-009) are queued separately
+// and delivered with takeAction(): main.js only feeds them to a fixed
+// 60 Hz step, and a frame may run no step at all on a >60 Hz display, so a
+// dash press must survive consume() until a step actually consumes it —
+// clearing it every frame dropped roughly half of all dash presses at
+// 120 Hz.
+const ACTION_CODES = ['ShiftLeft', 'ShiftRight'];
 
 export class Input {
   constructor(canvas) {
     this.keys = new Set();
     this.mouse = { x: ARENA_W / 2, y: ARENA_H / 2 };
     this.pressed = new Set(); // frame-level keys pressed since last consume()
-    this.actionPressed = new Set(); // pulse/dash presses awaiting a sim step
+    this.actionPressed = new Set(); // dash presses awaiting a sim step
     this.padDx = 0; // gamepad movement, refreshed by pollGamepad()
     this.padDy = 0;
     this._padPrevButtons = new Set(); // button indices held on the last poll
@@ -90,8 +91,8 @@ export class Input {
     this.pressed.clear();
   }
 
-  // Drop queued pulse/dash presses (e.g. when the game leaves 'playing'),
-  // so a press made while paused or choosing a boon never fires on resume.
+  // Drop queued dash presses (e.g. when the game leaves 'playing'), so a
+  // press made while paused or choosing a boon never fires on resume.
   consumeActions() {
     this.actionPressed.clear();
   }
@@ -100,9 +101,11 @@ export class Input {
   // main.js, before frame-level handling and stepping). Stick axes below
   // GAMEPAD_DEADZONE count as centred; D-pad buttons override the stick
   // axis they belong to. Buttons act on rising edges only, like keydown
-  // without auto-repeat: A queues a pulse, B a dash, and Start adds both
-  // KeyP (pause/resume) and Enter (start) — frame()'s state checks make
-  // the two mutually exclusive, so Start does exactly one of them.
+  // without auto-repeat: B queues a dash, and Start adds both KeyP
+  // (pause/resume) and Enter (start) — frame()'s state checks make the
+  // two mutually exclusive, so Start does exactly one of them. A is
+  // frame-level only (PadA, for the Hearth): pulse auto-triggers inside
+  // the simulation (roadmap L-009), so no button queues it.
   // D-pad directions and A/B also add Pad* frame-level codes so menus
   // (the Hearth screen) can navigate/activate on rising edges instead
   // of the level-based padDx/padDy movement axes.
@@ -120,7 +123,6 @@ export class Input {
     const now = new Set();
     buttons.forEach((b, i) => { if (b?.pressed) now.add(i); });
     if (now.has(0) && !this._padPrevButtons.has(0)) {
-      this.actionPressed.add('Space');
       this.pressed.add('PadA');
     }
     if (now.has(1) && !this._padPrevButtons.has(1)) {

@@ -177,32 +177,31 @@ test('boss HUD shows live boss HP and clears when no boss is alive', () => {
   }
 });
 
-test('a pulse queued while choosing a boon does not fire on the first step of the next wave', () => {
-  // Regression pin: a Space press queued while state is 'boon', paired with
+test('a dash queued while choosing a boon does not fire on the first step of the next wave', () => {
+  // Regression pin: a Shift press queued while state is 'boon', paired with
   // a Digit1 press between frames, transitions to 'playing' inside frame()
   // *before* the fixed-step loop — so the end-of-frame consumeActions()
   // guard never saw the press as stale, and takeAction() fired it on the
   // first step of the new wave. Presses queued while not playing must be
   // dropped before the loop, like presses while paused (iteration 14).
+  // (Pulse auto-triggers in the simulation, L-009; only dash is queued.)
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   game.spawnQueue = [];
   game.enemies = [];
   for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
   assert.equal(game.state, 'boon');
   const waveBefore = game.wave;
-  game.player.charge = 100;
-  game.player.pulseCd = 0;
   const keydown = (code) => windowHandlers.keydown({ code, preventDefault() {} });
   const keyup = (code) => windowHandlers.keyup({ code });
-  keydown('Space');
+  keydown('ShiftLeft');
   keydown('Digit1');
-  keyup('Space');
+  keyup('ShiftLeft');
   keyup('Digit1');
   drive(2);
   assert.equal(game.state, 'playing', 'boon choice starts the next wave');
   assert.equal(game.wave, waveBefore + 1);
-  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step');
-  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+  assert.equal(game.player.dashCd, 0, 'stale Shift must not dash on the first step');
+  assert.equal(game.player.dashTime, 0, 'stale Shift must not start a dash on the first step');
 });
 
 test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
@@ -226,7 +225,7 @@ test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   game.player.pulseCd = 0;
   game.player.charge = 100;
   drive(1);
-  assert.equal(pulseEl.textContent, 'Pulse ready (Space)');
+  assert.equal(pulseEl.textContent, 'Pulse ready');
 });
 
 test('starting a run blurs the active button so Enter/Space cannot re-trigger it', () => {
@@ -302,41 +301,40 @@ test('HUD shows enemies remaining, including those still queued to spawn', () =>
   }
 });
 
-const queueSpace = () => {
-  windowHandlers.keydown({ code: 'Space', preventDefault() {} });
-  windowHandlers.keyup({ code: 'Space' });
+const queueDash = () => {
+  windowHandlers.keydown({ code: 'ShiftLeft', preventDefault() {} });
+  windowHandlers.keyup({ code: 'ShiftLeft' });
 };
 
-test('a pulse queued while paused does not fire when the resume button is clicked', () => {
+test('a dash queued while paused does not fire when the resume button is clicked', () => {
   // Regression pin: frame()'s wasPlaying guard only covers transitions
   // made inside a frame (P/Esc, Enter, boon digit). The resume *button*
-  // transitions between frames, so a Space queued while paused arrived at
+  // transitions between frames, so a Shift queued while paused arrived at
   // a frame that already saw state 'playing' and fired on the first step.
+  // (Pulse auto-triggers in the simulation, L-009; only dash is queued.)
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   windowHandlers.blur();
   assert.equal(game.state, 'paused', 'blur pauses a run in play');
-  game.player.charge = 100;
-  game.player.pulseCd = 0;
-  queueSpace();
+  queueDash();
   byId.get('resume-btn')._handlers.click();
   assert.equal(game.state, 'playing', 'resume button restores play');
   drive(2);
-  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step after resume');
-  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+  assert.equal(game.player.dashCd, 0, 'stale Shift must not dash on the first step after resume');
+  assert.equal(game.player.dashTime, 0, 'stale Shift must not start a dash on the first step after resume');
 });
 
-test('a pulse queued while paused does not fire when a restart button is clicked', () => {
-  // Same between-frame hole via startGame(): a Space queued while paused,
+test('a dash queued while paused does not fire when a restart button is clicked', () => {
+  // Same between-frame hole via startGame(): a Shift queued while paused,
   // then a Restart click, used to fire on the first step of the fresh run.
   assert.equal(game.state, 'playing', 'previous test left a run in play');
   windowHandlers.blur();
   assert.equal(game.state, 'paused', 'blur pauses a run in play');
-  queueSpace();
+  queueDash();
   byId.get('restart-btn')._handlers.click();
   assert.equal(game.state, 'playing', 'restart button starts a fresh run');
   drive(2);
-  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step of the new run');
-  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+  assert.equal(game.player.dashCd, 0, 'stale Shift must not dash on the first step of the new run');
+  assert.equal(game.player.dashTime, 0, 'stale Shift must not start a dash on the first step of the new run');
 });
 
 test('a wave clear mid-frame does not burst steps on the next frame into play', () => {
@@ -388,8 +386,8 @@ test('settings buttons blur the active button so Enter/Space cannot re-trigger t
   globalThis.document.activeElement = undefined;
 });
 
-test('a pulse queued while choosing a boon does not fire when a card is clicked', () => {
-  // Same between-frame hole via the boon-card click: a Space queued while
+test('a dash queued while choosing a boon does not fire when a card is clicked', () => {
+  // Same between-frame hole via the boon-card click: a Shift queued while
   // state is 'boon', then a card click, used to fire on the first step of
   // the next wave (the keyboard path was fixed in iteration 57).
   assert.equal(game.state, 'playing', 'previous test left a run in play');
@@ -398,15 +396,13 @@ test('a pulse queued while choosing a boon does not fire when a card is clicked'
   for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
   assert.equal(game.state, 'boon');
   const waveBefore = game.wave;
-  game.player.charge = 100;
-  game.player.pulseCd = 0;
-  queueSpace();
+  queueDash();
   byId.get('boon-cards').children[0]._handlers.click();
   assert.equal(game.state, 'playing', 'picking a card starts the next wave');
   assert.equal(game.wave, waveBefore + 1);
   drive(2);
-  assert.equal(game.player.pulseCd, 0, 'stale Space must not pulse on the first step');
-  assert.ok(game.player.charge > 90, `stale Space must not spend PULSE_COST, charge ${game.player.charge}`);
+  assert.equal(game.player.dashCd, 0, 'stale Shift must not dash on the first step');
+  assert.equal(game.player.dashTime, 0, 'stale Shift must not start a dash on the first step');
 });
 
 test('game over persists the best wave, and a shorter run does not lower it', () => {
@@ -421,6 +417,7 @@ test('game over persists the best wave, and a shorter run does not lower it', ()
     game.player.hp = 1;
     game.player.invuln = 0;
     game.player.dashTime = 0;
+    game.player.pulseCd = 99; // hold the auto-pulse (L-009) so contact kills, not a knockback
     game.spawnQueue = ['shade'];
     game.enemies = [{
       type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
@@ -735,6 +732,7 @@ test('daily game over records daily best and streak once per day', () => {
     game.player.hp = 1;
     game.player.invuln = 0;
     game.player.dashTime = 0;
+    game.player.pulseCd = 99; // hold the auto-pulse (L-009) so contact kills, not a knockback
     game.spawnQueue = ['shade'];
     game.enemies = [{
       type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
@@ -794,6 +792,7 @@ test('game over shows the seed and share text; the share button copies it', () =
     game.player.hp = 1;
     game.player.invuln = 0;
     game.player.dashTime = 0;
+    game.player.pulseCd = 99; // hold the auto-pulse (L-009) so contact kills, not a knockback
     game.spawnQueue = ['shade'];
     game.enemies = [{
       type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
@@ -839,6 +838,7 @@ test('game over banks Ashes under emberlight.meta.v1 and shows the banked count'
   game.player.hp = 1;
   game.player.invuln = 0;
   game.player.dashTime = 0;
+  game.player.pulseCd = 99; // hold the auto-pulse (L-009) so contact kills, not a knockback
   game.spawnQueue = ['shade'];
   game.enemies = [{
     type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
@@ -881,6 +881,7 @@ test('game over records the run in the Hall of Records, ranked, with a menu togg
     game.player.hp = 1;
     game.player.invuln = 0;
     game.player.dashTime = 0;
+    game.player.pulseCd = 99; // hold the auto-pulse (L-009) so contact kills, not a knockback
     game.spawnQueue = ['shade'];
     game.enemies = [{
       type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,

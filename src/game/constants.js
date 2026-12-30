@@ -249,9 +249,11 @@ export const RESTLESS_DRAIN_MULT = 0.85;
 
 // Gamepad input (src/input.js): left-stick axes below this magnitude count
 // as centred, so stick drift does not walk the player. Standard button
-// mapping: 0 (A) pulse, 1 (B) dash, 9 (Start) pause/start, 12-15 D-pad.
+// mapping: 0 (A) frame-level only (Hearth activation), 1 (B) dash,
+// 9 (Start) pause/start, 12-15 D-pad. Pulse auto-triggers inside the
+// simulation (roadmap L-009), so no button activates it.
 // Presentation-only; the simulation sees the same dx/dy and queued
-// pulse/dash actions as keyboard input.
+// dash action as keyboard input.
 export const GAMEPAD_DEADZONE = 0.25;
 
 // Meta-progression (roadmap L-005, src/game/meta.js): Ashes are banked

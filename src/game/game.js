@@ -546,16 +546,26 @@ export class Game {
     if (this.state !== 'playing') {
       // A dash strike killed a bloom whose explosion ended the run (on
       // the dash's final step dashTime crosses <= 0, so the explosion
-      // can hurt): the step is over, as after the enemy loop below — a
-      // pulse pressed on the same step must not fire after death.
+      // can hurt): the step is over, as after the enemy loop below — an
+      // auto-pulse must not fire on the same step after death.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }
 
-    if (input.pulse) this.doPulse();
+    // Pulse fires on its own (roadmap L-009): the trigger decision lives
+    // here, in the pure simulation — cooldown ready, charge at least
+    // PULSE_COST, and a living enemy within pulseRadius + its radius
+    // (the same range doPulse() hits) — not in presentation input.
+    // There is no manual pulse activation; doPulse() rechecks the
+    // cooldown/charge gates. An input.pulse field, if a caller passes
+    // one, is ignored.
+    if (p.pulseCd <= 0 && p.charge >= PULSE_COST
+      && this.enemies.some((e) => !e.dead && dist(e, p) <= stats.pulseRadius + e.radius)) {
+      this.doPulse();
+    }
 
     if (this.state !== 'playing') {
-      // A pulse killed a bloom whose explosion ended the run: do not
+      // An auto-pulse killed a bloom whose explosion ended the run: do not
       // refuel at a brazier or spawn the next queued enemy after death.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
@@ -658,7 +668,7 @@ export class Game {
       // does: a freshly spawned enemy in the lantern (boss summons land
       // inside it whenever the boss is close) used to take damage — and
       // at 4+ stacks die, or explode as a bloom — before its grace beat
-      // expired. Deliberate pulse/dash presses still hit grace enemies;
+      // expired. Auto-pulses and dash strikes still hit grace enemies;
       // only the automatic burn waits for grace to end.
       if (e.spawnGrace <= 0 && dNow < lightR && stats.thornDps > 0) {
         this.damageEnemy(e, stats.thornDps * dt);

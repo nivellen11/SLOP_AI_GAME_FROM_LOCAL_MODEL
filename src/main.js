@@ -328,7 +328,7 @@ function updateSettingsUI() {
 }
 
 function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = null) {
-  // A fresh run must not inherit a pulse/dash queued while not playing:
+  // A fresh run must not inherit a dash queued while not playing:
   // the frame() wasPlaying guard only sees transitions made inside a
   // frame, but Start/Restart clicks transition between frames, so such a
   // press used to fire on the first step of the new run.
@@ -393,7 +393,7 @@ function renderBoons() {
     card.addEventListener('click', () => {
       audio.unlock();
       // Only on a real transition: clearing unconditionally would drop a
-      // legitimately queued pulse from a stray click after play resumed.
+      // legitimately queued dash from a stray click after play resumed.
       if (game.chooseBoon(id)) { input.consumeActions(); showOverlay(null); }
     });
     els.boonCards.appendChild(card);
@@ -517,13 +517,15 @@ function updateHUD() {
   els.kills.textContent = `Banished ${game.kills}`;
   els.best.textContent = `Best ${store.get('emberlight.best', 0)}`;
   els.bestWave.textContent = `Best wave ${store.get('emberlight.bestWave', 0)}`;
-  // Mirror doPulse()'s gate: a pulse with charge below PULSE_COST is not
-  // usable even when the cooldown has expired, so do not call it ready.
+  // Mirror the auto-pulse gate (roadmap L-009): a pulse with charge
+  // below PULSE_COST cannot fire even when the cooldown has expired, so
+  // do not call it ready. Pulse fires on its own when an enemy is in
+  // range — there is no key to press.
   els.pulseCd.textContent = p.pulseCd > 0
     ? `Pulse ${p.pulseCd.toFixed(1)}s`
     : p.charge < PULSE_COST
       ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
-      : 'Pulse ready (Space)';
+      : 'Pulse ready';
   els.dashCd.textContent = p.dashCd > 0 ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
   // Boss HP in the HUD, not only the small in-world bar: that bar is
   // drawn before the darkness overlay, so it dims to 12% whenever the
@@ -604,9 +606,9 @@ export function frame(now) {
 
   if (!wasPlaying && game.state === 'playing') {
     // This frame entered 'playing' via Enter, P/Esc, or a boon digit, so a
-    // pulse/dash queued while not playing (arriving in the same frame as
-    // the transition) must not fire on the first step: the guard below
-    // only runs after the loop, too late once the state has changed.
+    // dash queued while not playing (arriving in the same frame as the
+    // transition) must not fire on the first step: the guard below only
+    // runs after the loop, too late once the state has changed.
     input.consumeActions();
   }
   if (game.state === 'playing') {
@@ -619,7 +621,8 @@ export function frame(now) {
         dy: input.dy !== 0 ? input.dy : input.padDy,
         // takeAction (not wasPressed): a press survives sub-step frames
         // until a step consumes it, and fires in exactly one step.
-        pulse: input.takeAction('Space'),
+        // No pulse field: the pulse auto-triggers inside Game.update()
+        // (roadmap L-009); Shift is the only queued simulation action.
         dash: input.takeAction('ShiftLeft', 'ShiftRight'),
       });
       accumulator -= STEP;
@@ -632,7 +635,7 @@ export function frame(now) {
       accumulator = 0;
     }
   }
-  // A press queued while not playing must not fire when play resumes.
+  // A dash queued while not playing must not fire when play resumes.
   if (game.state !== 'playing') input.consumeActions();
   input.consume();
   handleEvents();
@@ -707,7 +710,7 @@ $('share-btn').addEventListener('click', () => {
 });
 $('resume-btn').addEventListener('click', () => {
   audio.unlock();
-  // A Space queued while paused must not fire on resume (see startGame):
+  // A dash queued while paused must not fire on resume (see startGame):
   // only clear on a genuine paused -> playing transition.
   if (game.state === 'paused') input.consumeActions();
   game.resume(); showOverlay(null);
@@ -717,7 +720,7 @@ $('pause-btn').addEventListener('click', () => {
   // HUD is pointer-events:none except for this button, and the pause
   // overlay covers the stage once shown. Pause only — resuming stays with
   // the Resume button / P / Esc, so a stray click cannot resume a paused
-  // run. Drop queued pulse/dash presses and blur, as on other transitions
+  // run. Drop queued dash presses and blur, as on other transitions
   // into/out of 'playing'.
   if (game.state !== 'playing') return;
   input.consumeActions();
@@ -740,8 +743,8 @@ $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame()
 els.muteBtn.addEventListener('click', () => {
   // Unlike Start/Restart, this button stays visible and focused after a
   // click, so Enter (keydown activation) or Space (keyup activation)
-  // would re-fire the toggle instead of starting a run or queuing a
-  // pulse — drop the focus, as startGame() does.
+  // would re-fire the toggle instead of starting a run — drop the
+  // focus, as startGame() does.
   document.activeElement?.blur?.();
   settings.muted = !settings.muted;
   store.set('emberlight.muted', settings.muted);

@@ -74,23 +74,28 @@ test('pointer position inverts the letterbox fit (L-007)', () => {
     'a doubled canvas still maps its centre to the arena centre');
 });
 
-test('pulse/dash presses queue as actions, not frame-level presses', () => {
+test('dash presses queue as actions, not frame-level presses; Space is inert', () => {
   const { input, keydown } = makeInput();
+  keydown('ShiftLeft');
+  assert.equal(input.wasPressed('ShiftLeft'), false, 'Shift is not a frame-level press');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true, 'queued dash is delivered once');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false, 'one press fires in exactly one step');
+  // Pulse auto-triggers in the simulation (L-009): Space queues no action.
+  // It lands in the frame-level set like any other key, which main.js
+  // simply never acts on.
   keydown('Space');
-  assert.equal(input.wasPressed('Space'), false, 'Space is not a frame-level press');
-  assert.equal(input.takeAction('Space'), true, 'queued pulse is delivered once');
-  assert.equal(input.takeAction('Space'), false, 'one press fires in exactly one step');
+  assert.equal(input.takeAction('Space'), false, 'Space no longer queues a pulse');
 });
 
 test('an action press survives consume() when no sim step runs that frame', () => {
   // Regression pin: main.js used to call input.consume() every frame, so a
-  // Space press arriving on a sub-step frame (routine at 120 Hz) was
+  // Shift press arriving on a sub-step frame (routine at 120 Hz) was
   // cleared before any fixed 60 Hz step could see it.
   const { input, keydown } = makeInput();
-  keydown('Space');
+  keydown('ShiftLeft');
   input.consume(); // a frame with no step: frame-level set only
-  assert.equal(input.takeAction('Space'), true, 'press is still queued for the next step');
-  assert.equal(input.takeAction('Space'), false);
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true, 'press is still queued for the next step');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false);
 });
 
 test('a dash press from either Shift key fires once', () => {
@@ -103,32 +108,30 @@ test('a dash press from either Shift key fires once', () => {
 
 test('a held key does not queue repeated actions', () => {
   const { input, keydown, keyup } = makeInput();
-  keydown('Space');
-  keydown('Space'); // auto-repeat without keyup
-  assert.equal(input.takeAction('Space'), true);
-  assert.equal(input.takeAction('Space'), false, 'auto-repeat is not a second press');
-  keyup('Space');
-  keydown('Space');
-  assert.equal(input.takeAction('Space'), true, 're-press after release queues again');
+  keydown('ShiftLeft');
+  keydown('ShiftLeft'); // auto-repeat without keyup
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true);
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false, 'auto-repeat is not a second press');
+  keyup('ShiftLeft');
+  keydown('ShiftLeft');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true, 're-press after release queues again');
 });
 
 test('consumeActions() drops queued actions (pause/boon guard)', () => {
   const { input, keydown } = makeInput();
-  keydown('Space');
   keydown('ShiftLeft');
   input.consumeActions();
-  assert.equal(input.takeAction('Space'), false);
   assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false);
 });
 
 test('window blur clears held keys and queued presses (missed keyup)', () => {
   // Alt-tabbing while holding a movement key sends the keyup to the other
   // window, so without a blur handler the key stays stuck and the player
-  // drifts into enemies on return; a queued pulse would fire stale too.
+  // drifts into enemies on return; a queued dash would fire stale too.
   const { input, keydown, blur } = makeInput();
   keydown('KeyD');
   keydown('ArrowUp');
-  keydown('Space');
+  keydown('ShiftLeft');
   keydown('KeyP');
   assert.equal(input.dx, 1, 'KeyD held before blur');
   assert.equal(input.dy, -1, 'ArrowUp held before blur');
@@ -136,7 +139,7 @@ test('window blur clears held keys and queued presses (missed keyup)', () => {
   assert.equal(input.dx, 0, 'blur releases held movement keys');
   assert.equal(input.dy, 0, 'blur releases held movement keys');
   assert.equal(input.wasPressed('KeyP'), false, 'blur drops frame-level presses');
-  assert.equal(input.takeAction('Space'), false, 'blur drops queued actions');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false, 'blur drops queued actions');
   keydown('KeyD');
   assert.equal(input.dx, 1, 'input still works for fresh presses after blur');
 });
@@ -144,16 +147,16 @@ test('window blur clears held keys and queued presses (missed keyup)', () => {
 test('hiding the tab clears held keys and queued presses, like blur', () => {
   // Tab switches stop requestAnimationFrame but do not guarantee a window
   // blur; without a visibilitychange handler a held key and a queued
-  // pulse survive into the resumed run, exactly as with a missed keyup.
+  // dash survive into the resumed run, exactly as with a missed keyup.
   const { input, keydown, setVisibility } = makeInput();
   keydown('KeyD');
-  keydown('Space');
+  keydown('ShiftLeft');
   keydown('KeyP');
   assert.equal(input.dx, 1, 'KeyD held before hiding');
   setVisibility('hidden');
   assert.equal(input.dx, 0, 'hiding releases held movement keys');
   assert.equal(input.wasPressed('KeyP'), false, 'hiding drops frame-level presses');
-  assert.equal(input.takeAction('Space'), false, 'hiding drops queued actions');
+  assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), false, 'hiding drops queued actions');
   // Becoming visible again must not clear fresh input.
   keydown('KeyD');
   setVisibility('visible');
@@ -184,18 +187,20 @@ test('gamepad stick respects the deadzone and D-pad overrides the stick', () => 
   Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: saved });
 });
 
-test('gamepad buttons queue pulse/dash once per press; Start is a frame-level press', () => {
+test('gamepad buttons: A is frame-level only, B queues dash, Start is a frame-level press', () => {
   const { input, setPad } = makeInput();
   setPad({ axes: [0, 0], pressedButtons: [0] });
   input.pollGamepad();
-  assert.equal(input.takeAction('Space'), true, 'A queues a pulse');
+  assert.equal(input.wasPressed('PadA'), true, 'A is a frame-level press (Hearth activation)');
+  assert.equal(input.takeAction('Space'), false, 'A no longer queues a pulse (L-009)');
+  input.consume();
   input.pollGamepad(); // still held
-  assert.equal(input.takeAction('Space'), false, 'held A does not re-queue');
+  assert.equal(input.wasPressed('PadA'), false, 'held A does not re-fire');
   setPad({ axes: [0, 0], pressedButtons: [] });
   input.pollGamepad();
   setPad({ axes: [0, 0], pressedButtons: [0] });
   input.pollGamepad();
-  assert.equal(input.takeAction('Space'), true, 're-press after release queues again');
+  assert.equal(input.wasPressed('PadA'), true, 're-press after release fires again');
   setPad({ axes: [0, 0], pressedButtons: [1] });
   input.pollGamepad();
   assert.equal(input.takeAction('ShiftLeft', 'ShiftRight'), true, 'B queues a dash');

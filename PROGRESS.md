@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 257 automated tests (108 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 260 automated tests (110 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -114,6 +114,15 @@ with no meta bonuses.
 - The pulse HUD mirrors `doPulse()`'s charge gate: with the cooldown
   expired but charge below `PULSE_COST` (14) it shows "Pulse needs N%
   more light" instead of "Pulse ready (Space)".
+- Pulse auto-triggers in the simulation (iteration 114, roadmap L-009):
+  `Game.update()` fires `doPulse()` when the cooldown is ready, charge is
+  at least `PULSE_COST`, and a living enemy is within
+  `pulseRadius + radius` — no Space or gamepad-A activation, and an
+  `input.pulse` field is ignored. `Space` is no longer a queued action
+  (Shift/dash is the only one); the HUD reads "Pulse ready" with no key
+  hint. Death-step guards preserved. Finished from a half-applied state
+  left by truncated prior runs; tests that isolate other mechanics hold
+  the auto-pulse with `pulseCd = 99`.
 - Boon cards show current stack counts ("Already held ×N") when the
   player already owns the boon, so diminishing-returns picks between a
   fresh boon and a 4th stack are made with the stack count visible.
@@ -868,7 +877,9 @@ canvas backing store only when HUD visibility actually changes.
 Presentation only — simulation untouched; screenshot-verified
 before/after at 1000x760, with a real-browser bounding-box pin that
 the HUD bottom sits at/above the canvas top.
-Next: L-009 (auto-trigger pulse, no Space activation).
+L-009 (auto-trigger pulse, no Space activation) is done (iteration 114).
+Next: L-056–L-059 (P0b attack build-out: new auto-abilities and
+attack-changing upgrades/evolutions).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

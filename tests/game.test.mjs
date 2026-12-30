@@ -215,6 +215,45 @@ test('warden falls to 20 base pulses (60 hp / 3 damage)', () => {
   assert.equal(g.kills, 1);
 });
 
+test('pulse auto-triggers on an in-range enemy with no input (L-009)', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 0;
+  const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.update(1 / 60, {}); // no pulse field at all
+  assert.equal(e.hp, 96, 'auto-pulse damages the in-range enemy');
+  assert.ok(g.player.pulseCd > 0, 'auto-pulse sets the cooldown');
+  assert.ok(g.player.charge < 100, 'auto-pulse spends PULSE_COST');
+});
+
+test('auto-pulse does not fire with no enemy in range, on cooldown, or below PULSE_COST', () => {
+  const mk = () => {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 0;
+    return g;
+  };
+  // No enemy in range (500px > pulseRadius + radius).
+  let g = mk();
+  g.enemies.push({ type: 'shade', x: g.player.x + 500, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  g.update(1 / 60, {});
+  assert.equal(g.player.pulseCd, 0, 'no auto-pulse with no target');
+  assert.ok(g.player.charge > 99, `no PULSE_COST spent with no target (charge ${g.player.charge})`);
+  // On cooldown.
+  g = mk(); g.player.pulseCd = 1;
+  g.enemies.push({ type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no auto-pulse on cooldown');
+  // Below PULSE_COST.
+  g = mk(); g.player.charge = 5;
+  g.enemies.push({ type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  g.update(1 / 60, {});
+  assert.equal(g.enemies[0].hp, 99, 'no auto-pulse below PULSE_COST');
+  // An input.pulse field is ignored: no target, still no pulse.
+  g = mk();
+  g.update(1 / 60, { pulse: true });
+  assert.equal(g.player.pulseCd, 0, 'input.pulse no longer activates a pulse');
+});
+
 test('warden HP scales by +30 per boss wave after the first', () => {
   const g = new Game(12);
   for (const [wave, hp] of [[5, 60], [10, 90], [15, 120], [20, 150]]) {
@@ -283,6 +322,7 @@ test('pyre ignores the light-fear slow but still takes thorn damage', () => {
   // 50px at full speed (Pyre) vs 22.5px at 0.45x (shade on wave 1).
   const displacement = (type) => {
     const g = new Game(23); g.startGame(); g.wave = 1;
+    g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only movement speed is measured
     const e = { type, x: g.player.x + 100, y: g.player.y, radius: type === 'pyre' ? 30 : 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
     g.enemies.push(e);
     step(g, 30);
@@ -292,6 +332,7 @@ test('pyre ignores the light-fear slow but still takes thorn damage', () => {
   assert.ok(Math.abs(displacement('shade') - 22.5) < 1e-6, 'shade still slowed in light');
   // Light immunity is only about movement: Thorn Glow still burns it.
   const g = new Game(24); g.startGame(); g.wave = 1; g.applyBoon('thorn-glow');
+  g.player.pulseCd = 99; // hold the auto-pulse so only Thorn Glow damages it
   g.enemies.push({ type: 'pyre', x: g.player.x + 50, y: g.player.y, radius: 30, hp: 99, maxHp: 99, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   step(g, 60);
   assert.ok(g.enemies[0].hp < 99, 'thorn glow damages a pyre in light');
@@ -638,6 +679,7 @@ test('dart coincident with the player keeps its previous burst direction', () =>
   // travel along it (90 * 2.6 / 60 = 3.9 px this step, light ignored).
   const g = new Game(34); g.startGame();
   g.player.invuln = 10; // block the contact hit so the coincidence persists to the lock
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so the burst position is the dart's own
   const e = {
     type: 'dart', x: g.player.x, y: g.player.y, radius: 11,
     hp: 99, maxHp: 99, speed: 90, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0,
@@ -731,6 +773,7 @@ test('enemies in the lantern move slower early than late', () => {
   // closes 22.5px on wave 1 (0.45) but 37.5px on wave 16 (0.75).
   const displacement = (wave) => {
     const g = new Game(20); g.startGame(); g.wave = wave;
+    g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the light slow is measured
     const e = { type: 'shade', x: g.player.x + 80, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
     g.enemies.push(e);
     step(g, 30);
@@ -900,6 +943,7 @@ test('dash updates facing from the dash direction, not the previous walk', () =>
 
 test('dash strikes enemies it passes through, once per dash', () => {
   const g = new Game(4); g.startGame();
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike damages
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   const x0 = e.x;
@@ -916,6 +960,7 @@ test('dash strike emits a dashhit event once per dash, not for enemies behind', 
   // through empty air. Each struck enemy must emit exactly one 'dashhit'
   // (the dashHitId once-per-dash rule), and a second dash emits again.
   const g = new Game(4); g.startGame(); g.drainEvents();
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only dash strikes count
   const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -964,6 +1009,7 @@ test('kill events keep their event type, with the enemy kind as enemyType', () =
 
 test('dash does not strike enemies behind it', () => {
   const g = new Game(4); g.startGame();
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike can damage
   const e = { type: 'shade', x: g.player.x - 40, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -979,6 +1025,7 @@ test('dash strike uses the clamped (final) player position at an arena edge', ()
   // must use the step's final (clamped) position, like contact and
   // Thorn Glow use the post-move position.
   const g = new Game(4); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only the dash strike damages
   g.player.x = PLAYER_RADIUS; g.player.y = 300;
   const near = { type: 'shade', x: 38, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const far = { type: 'shade', x: 60, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -992,6 +1039,7 @@ test('dash strike uses the clamped (final) player position at an arena edge', ()
 
 test('a second dash strikes again and can kill', () => {
   const g = new Game(4); g.startGame();
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only dash strikes damage
   const e = { type: 'skitter', x: g.player.x + 5, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   assert.equal(g.doDash(1, 0), true);
@@ -1020,6 +1068,7 @@ test('contact hits on the step an enemy moves into range', () => {
   // step. At +29px (contact range 14+13=27) closing 2.25px in one step
   // (300 px/s * 0.45 light slow / 60) enters range this step.
   const g = new Game(44); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact is measured
   g.enemies.push({ type: 'shade', x: g.player.x + 29, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 300, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   g.update(1 / 60, {});
   assert.equal(g.player.hp, 5, 'enemy entering contact range hurts on the same step');
@@ -1033,6 +1082,7 @@ test('contact blocked by invulnerability does not consume touchCd', () => {
   // until touchCd expired (~0.6 s) instead of as soon as invuln did.
   // touchCd is a cooldown for a landed hit, not for an attempt.
   const g = new Game(46); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact is measured
   const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   g.player.invuln = 0.05; // expires after three steps
@@ -1049,6 +1099,7 @@ test('contact blocked by a dash does not consume touchCd', () => {
   // but touchCd lasted 0.6 s, so an enemy overlapped during a dash
   // could not hurt the player for ~0.42 s after the dash ended.
   const g = new Game(47); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact is measured
   const e = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   g.player.dashTime = 0.05; // still dashing after one step's decrement
@@ -1081,6 +1132,7 @@ test('thorn glow and light-fear use the lantern radius after a hit drains charge
   // light-fear slow) but outside the fresh one. Both the speed slow and
   // the Thorn Glow check must use the post-hit radius for later enemies.
   const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/contact act
   g.player.x = 480; g.player.y = 300; g.player.charge = 100; g.player.hp = 6; g.player.invuln = 0;
   const a = { type: 'shade', x: 505, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 720, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1102,6 +1154,7 @@ test('thorn glow does not burn during spawnGrace, like contact', () => {
   // before any uninvited effect lands; deliberate pulse/dash presses
   // still hit grace enemies (see the pulse control below).
   const g = new Game(45); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/contact act
   const e = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
   g.update(1 / 60, {});
@@ -1123,6 +1176,7 @@ test('thorn glow cannot kill a grace enemy before grace expires', () => {
   // probe killed a 2-HP skitter in 20 grace steps; it must survive
   // every grace step and only die after grace expires.
   const g = new Game(45); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn glow acts
   for (let i = 0; i < 4; i++) g.applyBoon('thorn-glow');
   const e = { type: 'skitter', x: g.player.x + 50, y: g.player.y, radius: 9, hp: 2, maxHp: 2, speed: 0, damage: 1, seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0 };
   g.enemies.push(e);
@@ -1150,6 +1204,7 @@ test('thorn glow burns on the step separation pushes an enemy into the light', (
   // full charge); B at 747 overlaps it by 6px, so separation pushes A
   // west by ((26 - 6) / 2) * 0.6 = 6px to 735 (255px, inside the light).
   const g = new Game(98); g.startGame(); g.spawnQueue = []; g.applyBoon('thorn-glow');
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/separation act
   g.player.x = 480; g.player.y = 300; g.player.charge = 100;
   const a = { type: 'shade', x: 741, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 747, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1161,6 +1216,7 @@ test('thorn glow burns on the step separation pushes an enemy into the light', (
   // Control: an enemy already in the light must burn exactly once per
   // step, not once in the loop and again in the post-separation pass.
   const g2 = new Game(98); g2.startGame(); g2.spawnQueue = []; g2.applyBoon('thorn-glow');
+  g2.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn glow burns
   g2.player.x = 480; g2.player.y = 300; g2.player.charge = 100;
   const solo = { type: 'shade', x: 530, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g2.enemies = [solo];
@@ -1396,6 +1452,7 @@ test('separation does not shove living enemies off dead ones', () => {
   // act — including by moving other enemies.
   // A pre-dead enemy overlapping a living one: the living one stays put.
   const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   const dead = { type: 'shade', x: 100, y: 100, radius: 13, hp: 0, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, dead: true };
   const live = { type: 'shade', x: 104, y: 100, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies = [dead, live];
@@ -1407,6 +1464,7 @@ test('separation does not shove living enemies off dead ones', () => {
   // array when separation runs in the same step; it must not push the
   // living neighbour it overlaps (victim hp 0.04 < one step of 3 dps).
   const g2 = new Game(98); g2.startGame(); g2.spawnQueue = [];
+  g2.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn glow kills
   g2.applyBoon('thorn-glow');
   const victim = { type: 'shade', x: g2.player.x + 50, y: g2.player.y, radius: 13, hp: 0.04, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const neighbour = { type: 'shade', x: g2.player.x + 54, y: g2.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1425,6 +1483,7 @@ test('coincident enemies separate instead of stacking forever', () => {
   // along a deterministic axis (the earlier enemy west, the later east),
   // preserving the pair's midpoint, and keep separating while overlapped.
   const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g.player.x = 480; g.player.y = 300; // 80px away: no contact, no knockback
   const a = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1443,6 +1502,7 @@ test('coincident enemies separate instead of stacking forever', () => {
   // still ran against/along it, pulling a 10px-apart pair to 2.8px instead
   // of 18.6px. Here each moves ((26 - 10) / 2) * 0.6 = 4.8px away.
   const g2 = new Game(98); g2.startGame(); g2.spawnQueue = [];
+  g2.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g2.player.x = 480; g2.player.y = 300;
   const c = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const d2 = { type: 'shade', x: 410, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1461,6 +1521,7 @@ test('contact lands on the step separation pushes an enemy into touch range', ()
   // their 6px overlap pushes A west by ((26 - 6) / 2) * 0.6 = 6px, to
   // 22px — the hit must land on this step, not the next.
   const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation/contact act
   g.player.x = 480; g.player.y = 300; g.player.hp = 6; g.player.invuln = 0;
   const a = { type: 'shade', x: 508, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const b = { type: 'shade', x: 514, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1499,6 +1560,7 @@ test('boss summons are not separation-shoved on their spawn step', () => {
   // step" hole iteration 37 closed for queued spawns. Separation must
   // only move enemies that were on the field when the step began.
   const g = new Game(4); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only separation acts
   g.player.invuln = 10; // isolate separation: no contact knockback
   const boss = { type: 'warden', x: 480, y: 300, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
   // 50px east of the boss: clear of the boss (30+13 < 50) but within
@@ -1525,6 +1587,7 @@ test('enemies after a lethal contact do not move on the death step', () => {
   // boss could still summon. Once hurtPlayer() ends the run, the loop
   // must stop.
   const g = new Game(97); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const far = { type: 'shade', x: g.player.x + 200, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1541,6 +1604,7 @@ test('a boss does not summon on the step the player dies', () => {
   // summonTimer is expired, but the killer is first in the loop, so the boss must
   // not be processed at all on this step.
   const g = new Game(96); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   const boss = { type: 'warden', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
@@ -1575,12 +1639,14 @@ test('a boss whose contact ends the run does not summon on that step', () => {
   // after contact, so a lethal contact ends the step before any summon;
   // a non-lethal contact still summons, as before.
   const g = new Game(96); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact acts
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   g.enemies = [{ type: 'warden', x: g.player.x + 20, y: g.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 }];
   g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'boss contact ends the run');
   assert.equal(g.enemies.length, 1, 'boss summoned nothing on the death step');
   const g2 = new Game(96); g2.startGame(); g2.spawnQueue = [];
+  g2.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact acts
   g2.player.hp = 6; g2.player.invuln = 0; g2.player.dashTime = 0;
   g2.enemies = [{ type: 'warden', x: g2.player.x + 20, y: g2.player.y, radius: 30, hp: 9999, maxHp: 9999, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 }];
   g2.update(1 / 60, {});
@@ -1593,6 +1659,7 @@ test('ember is not collected on the step the player dies', () => {
   // step, but the ember tail after it still ran, so an ember at the
   // player's feet scored +10 and refuelled after the run had ended.
   const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   const killer = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies = [killer];
@@ -1610,6 +1677,7 @@ test('separation does not move enemies on the step the player dies', () => {
   // ~6.6px even though the run was already over. Dead enemies killed
   // earlier in the step must still be filtered out.
   const g = new Game(94); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only thorn/contact act
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   g.applyBoon('thorn-glow');
   const victim = { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 0.04, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
@@ -1638,16 +1706,16 @@ test('no spawn or brazier refuel on the step a lethal pulse kills the player', (
     { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
   ];
   g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
-  g.update(1 / 60, { pulse: true });
+  g.update(1 / 60, {}); // auto-pulse fires (bloom in range)
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'no spawn after death; dead bloom filtered');
   assert.equal(g.spawnQueue.length, 1, 'queued spawn is not consumed after death');
 });
 
-test('a pulse pressed on the step a lethal dash strike kills the player does not fire', () => {
+test('an auto-pulse does not fire on the step a lethal dash strike kills the player', () => {
   // Same death-step guard, via the dash-strike phase: on the dash's final
   // step dashTime crosses <= 0, so a struck bloom's explosion can hurt.
-  // The step must end there instead of firing the pulse input too.
+  // The step must end there instead of firing the auto-pulse too.
   const g = new Game(95); g.startGame();
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01;
   g.player.dashDx = 1; g.player.dashDy = 0; g.player.dashId = 1;
@@ -1658,9 +1726,9 @@ test('a pulse pressed on the step a lethal dash strike kills the player does not
     far,
   ];
   g.spawnQueue = [];
-  g.update(1 / 60, { pulse: true });
+  g.update(1 / 60, {}); // auto-pulse would fire, but the dash strike ends the run first
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
-  assert.equal(g.player.pulseCd, 0, 'pulse does not fire after death');
+  assert.equal(g.player.pulseCd, 0, 'auto-pulse does not fire after death');
   assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse');
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'dead bloom filtered');
 });
@@ -1680,7 +1748,7 @@ test('pulse loop stops after a lethal bloom explosion instead of hitting later e
     { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
     far,
   ];
-  g.update(1 / 60, { pulse: true });
+  g.update(1 / 60, {}); // auto-pulse fires (bloom in range)
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
   assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse after death');
   assert.equal(g.kills, 1, 'only the bloom scores a kill');
@@ -1813,6 +1881,7 @@ test('no queued spawn is consumed on the step the player dies in the enemy loop'
   // on the death step. The step must end before spawning, as it does for
   // deaths in the dash/pulse phases (iteration 29).
   const g = new Game(87); g.startGame();
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only contact can end the run
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   g.enemies = [{
     type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13,
@@ -1943,6 +2012,7 @@ test('an enemy exactly on the player moves away instead of freezing on them', ()
   // enemy now drifts east (the deterministic fallback, as for the dart
   // burst lock and coincident separation) instead of freezing.
   const g = new Game(1); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; // hold the auto-pulse (L-009) so only drift/contact act
   const px = g.player.x, py = g.player.y;
   const e = { type: 'shade', x: px, y: py, radius: 13, hp: 99, maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies = [e];
