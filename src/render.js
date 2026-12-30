@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_TYPES, LANTERN_DRAW_RADIUS, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -9,6 +9,17 @@ const tileHash = (x, y, salt = 0) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
+
+// Mix a '#rrggbb' colour toward `target` ('#ffffff' to lighten, '#000000'
+// to darken) by `amount` in [0, 1], for enemy body shading. Deterministic:
+// the same ENEMY_COLORS entry always shades the same way.
+function shadeHex(hex, target, amount) {
+  const mix = (a, b) => Math.round(a + (b - a) * amount);
+  const r = mix(parseInt(hex.slice(1, 3), 16), parseInt(target.slice(1, 3), 16));
+  const g = mix(parseInt(hex.slice(3, 5), 16), parseInt(target.slice(3, 5), 16));
+  const b = mix(parseInt(hex.slice(5, 7), 16), parseInt(target.slice(5, 7), 16));
+  return `rgb(${r},${g},${b})`;
+}
 
 const ENEMY_COLORS = {
   shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
@@ -342,6 +353,14 @@ export class Renderer {
     const faceLen = faceLenRaw > 0 ? faceLenRaw : 1;
     const unitFaceX = faceLenRaw > 0 ? faceDx / faceLen : 1;
     const unitFaceY = faceLenRaw > 0 ? faceDy / faceLen : 0;
+    const perpUnitX = -unitFaceY;
+    const perpUnitY = unitFaceX;
+    // Ground shadow under the body, so enemies sit on the floor instead
+    // of floating flat on it.
+    ctx.beginPath();
+    ctx.ellipse(e.x + 2, e.y + e.radius * 0.45, e.radius * 0.9, e.radius * 0.35, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fill();
     ctx.beginPath();
     if (e.type === 'dart') {
       // Diamond pointing the way the dart is actually travelling, so its
@@ -359,11 +378,33 @@ export class Renderer {
     } else {
       ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
     }
-    ctx.fillStyle = ENEMY_COLORS[e.type] ?? '#222';
+    // Radial shading on the same path as before (one arc/diamond): bright
+    // toward the lantern, dark at the rim, instead of a flat fill. The
+    // gradient centre follows the facing vector, so the light side is the
+    // side the enemy is heading toward.
+    const bodyColor = ENEMY_COLORS[e.type] ?? '#222';
+    const bodyGrad = ctx.createRadialGradient(
+      e.x + unitFaceX * e.radius * 0.35, e.y + unitFaceY * e.radius * 0.35, 0,
+      e.x, e.y, e.radius);
+    bodyGrad.addColorStop(0, shadeHex(bodyColor, '#ffffff', 0.35));
+    bodyGrad.addColorStop(0.55, bodyColor);
+    bodyGrad.addColorStop(1, shadeHex(bodyColor, '#000000', 0.45));
+    ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.strokeStyle = inLight ? '#ffcf6b' : '#8a93c0';
     ctx.lineWidth = 2;
     ctx.stroke();
+    if (inLight) {
+      // Rim light on the lantern-facing edge only, brighter than the
+      // full outline above: the enemy reads as lit from the lantern side.
+      const facingAngle = Math.atan2(unitFaceY, unitFaceX);
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, facingAngle - 0.9, facingAngle + 0.9);
+      ctx.strokeStyle = '#ffe9a8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    this.drawEnemyDetails(ctx, e, unitFaceX, unitFaceY, perpUnitX, perpUnitY);
     if (e.type === 'dart' && e.dartPhase === 1) {
       // Wind-up telegraph: a pulsing ring warns the burst is coming.
       ctx.beginPath();
@@ -422,6 +463,127 @@ export class Renderer {
       ctx.fillRect(e.x - e.radius, barY, e.radius * 2, 4);
       ctx.fillStyle = '#ffcf6b';
       ctx.fillRect(e.x - e.radius, barY, (e.radius * 2) * (e.hp / e.maxHp), 4);
+    }
+  }
+
+  // Per-type silhouette details, drawn after the shaded body but before
+  // the telegraph rings and eyes, so threat direction and warnings stay
+  // on top. All offsets scale with e.radius; sway/scuttle is a function
+  // of the animation clock (and the enemy's seed phase), never RNG.
+  drawEnemyDetails(ctx, e, fx, fy, px, py) {
+    const r = e.radius;
+    const seed = e.seed ?? 0;
+    const point = (forward, side) => ({
+      x: e.x + fx * forward + px * side,
+      y: e.y + fy * forward + py * side,
+    });
+    if (e.type === 'shade') {
+      // Wisps trailing behind the body, swaying with the clock.
+      for (let i = -1; i <= 1; i++) {
+        const sway = Math.sin(this.time * 3 + seed + i * 1.3) * 3;
+        const base = point(-r * 0.7, i * r * 0.35);
+        const tip = point(-(r + ENEMY_WISP_LENGTH), i * r * 0.55 + sway);
+        const mid = point(-r * 1.05, i * r * 0.45 + sway * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(mid.x, mid.y, tip.x, tip.y);
+        ctx.strokeStyle = 'rgba(150, 170, 230, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else if (e.type === 'skitter') {
+      // Four legs, scuttling side to side with the clock.
+      for (const side of [-1, 1]) {
+        for (const front of [-1, 1]) {
+          const base = point(front * r * 0.55, side * r * 0.6);
+          const foot = point(front * r * 0.55 + front * 2,
+            side * (r + ENEMY_SKITTER_LEG_LENGTH) + Math.sin(this.time * 18 + seed + side * 2 + front) * 1.5);
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(foot.x, foot.y);
+          ctx.strokeStyle = '#4a2712';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+    } else if (e.type === 'brute' || e.type === 'husk') {
+      // Bone horns curving out from the head's sides; the Husk's are
+      // larger and gold-toned, the Brute's bone-coloured.
+      const reach = e.type === 'husk' ? 11 : 7;
+      const color = e.type === 'husk' ? '#c9a227' : '#d8cbb0';
+      for (const side of [-1, 1]) {
+        const base = point(r * 0.35, side * r * 0.55);
+        const tip = point(r * 0.55, side * (r + reach));
+        const mid = point(r * 0.1, side * (r + reach + 2));
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(mid.x, mid.y, tip.x, tip.y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = e.type === 'husk' ? 4 : 3.5;
+        ctx.stroke();
+      }
+    } else if (e.type === 'bloom') {
+      // Glowing petal halos behind the petal dots drawn after the eyes,
+      // plus a bright core, so the bloom reads as charged before it dies.
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + this.time * 2;
+        ctx.beginPath();
+        ctx.arc(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, r * 0.5, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#ff8ac2';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r * 0.38, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffb3d9';
+      ctx.fill();
+    } else if (e.type === 'dart') {
+      // Facet seams: tip to centre and centre to each side vertex, so
+      // the diamond reads as a shard, not a flat kite.
+      const tip = point(r, 0);
+      const rear = point(-r, 0);
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(e.x, e.y);
+      ctx.lineTo(rear.x, rear.y);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (const side of [-1, 1]) {
+        const vertex = point(0, side * r * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(vertex.x, vertex.y);
+        ctx.stroke();
+      }
+    } else if (e.type === 'warden') {
+      // Gold crown spikes along the forward edge.
+      for (let i = -1; i <= 1; i++) {
+        const centre = i * r * 0.42;
+        const baseA = point(r * 0.6, centre - 4);
+        const baseB = point(r * 0.6, centre + 4);
+        const tip = point(r + 9, centre);
+        ctx.beginPath();
+        ctx.moveTo(baseA.x, baseA.y);
+        ctx.lineTo(baseB.x, baseB.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.closePath();
+        ctx.fillStyle = '#ffcf6b';
+        ctx.fill();
+        ctx.strokeStyle = '#8a6a2e';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    } else if (e.type === 'pyre') {
+      // Two flame tongues rising off the shoulders, the boss's fire
+      // reading at a glance even in darkness.
+      for (const side of [-1, 1]) {
+        const base = point(-r * 0.2, side * r * 0.35);
+        this.drawFlameTongue(ctx, base.x, base.y - r * 0.4, r * 0.85, 8,
+          2.5 * Math.sin(this.time * 7 + seed + side * 2),
+          ['#ff8c2e', '#ffb347', 'rgba(255, 120, 40, 0)']);
+      }
     }
   }
 

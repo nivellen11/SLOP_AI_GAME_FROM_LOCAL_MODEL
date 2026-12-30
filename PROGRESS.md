@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 154 automated tests (97 game + 8 input-queue + 25 render + 19 main/overlay
+- 158 automated tests (97 game + 8 input-queue + 29 render + 19 main/overlay
   integration tests + 4 audio tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
@@ -265,6 +265,11 @@ score, best wave, and settings.
   ellipses behind the dash direction. Render-only: no simulation,
   tuning, or balance behaviour changed, and the pinned body/lantern arcs
   are unchanged when idle.
+- Enemies draw with radial body shading, a lantern-facing rim arc in
+  light, and per-type silhouettes (iteration 87): shade wisps, skitter
+  legs, brute/husk horns, bloom petal glow, dart facets, Warden crown
+  and Pyre flame tongues, all under the pinned eyes/telegraphs.
+  Render-only; no simulation, tuning, or balance behaviour changed.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
@@ -429,22 +434,25 @@ Done:
   lantern with warm halo, cage bars and handle cap; render-only walk bob
   from distance travelled between draws and fading dash-trail ghosts.
   Pinned body/lantern arcs unchanged when idle; simulation unchanged.
+- Enemy shading and silhouettes (iteration 87): radial body shading on
+  the existing body path (bright toward the lantern, dark at the rim),
+  a lantern-facing rim-light arc only while in light, a ground shadow,
+  and per-type details under the eyes/telegraphs — shade wisps, skitter
+  legs, brute/husk horns, bloom petal glow + core, dart facet seams,
+  Warden crown spikes, Pyre flame tongues. Eyes, telegraph rings and
+  health bars keep their pinned geometry; simulation unchanged.
 
 Backlog, in priority order (pick the next un-done item):
-1. Enemy shading and silhouettes: radial body shading, rim light when in
-   the lantern, distinct per-type details (shade wisps, skitter legs,
-   brute horns, bloom petals with glow, boss crowns/horns); keep eyes and
-   telegraph rings exactly as pinned.
-2. Particles with character: ember sparks rising from braziers, pulse
+1. Particles with character: ember sparks rising from braziers, pulse
    shockwave debris, dash streaks, death bursts — simulation particle
    fields only if needed; prefer render-side effects where possible.
-3. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
+2. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
    glow warmth tint, subtle drifting dust motes in light holes.
-4. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
+3. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
    score), boon cards with hover/selected states and icons, menu/pause/
    game-over panels with consistent spacing and gold-on-deep-blue
    hierarchy; keep every DOM id and handler unchanged.
-5. Wave/boss banner animation: fade/slide-in instead of instant show.
+4. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

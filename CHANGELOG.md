@@ -3978,9 +3978,65 @@ Append-only history. Newest entries at the bottom.
   and the fine detail is subtle at game scale under the darkness
   overlay, as with the braziers.
 - **Remaining limitations:** Enemies, particles, lighting and UI are
-  still flat/primitive — see the visual programme backlog in
+  still flat/primitive - see the visual programme backlog in
   `PROGRESS.md` (next: enemy shading and silhouettes). Simulation
   untouched; no balance or mechanic changes. The pre-existing
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 87 - Enemy shading and silhouettes - 2026-12-30
+- **Selected improvement:** The next visual-programme backlog item:
+  enemies are no longer flat discs — radial body shading, a
+  lantern-facing rim arc in light, a ground shadow, and distinct
+  per-type details (shade wisps, skitter legs, brute/husk horns,
+  bloom petal glow + core, dart facet seams, Warden crown spikes,
+  Pyre flame tongues).
+- **Reason:** Baseline was green (154/154) and the visual programme
+  (iteration 84) prioritises this after floor/braziers/player. Before
+  screenshots showed shades as plain discs with two eyes; the details
+  are purely render-side, drawn under the pinned eyes and telegraph
+  rings, so readability and the simulation are untouched.
+- **Changes implemented:**
+  - `src/render.js`: `drawEnemy()` fills the existing body path
+    (arc/diamond) with a 3-stop radial gradient via a new `shadeHex()`
+    helper — bright toward the lantern, dark at the rim — instead of a
+    flat fill; adds a ground shadow and, only when in light, a partial
+    rim-light arc on the lantern-facing edge. New
+    `drawEnemyDetails()` draws the per-type dressing from radius
+    fractions and the animation clock (wisp/leg sway, petal rotation),
+    before the telegraph rings and eyes. The canvas stub in
+    `tests/render.test.mjs` now records gradient stops and arc
+    start/end angles; the lantern test compares only x/y/r now that
+    arcs carry angles.
+  - `src/game/constants.js`: render-only `ENEMY_WISP_LENGTH` (9) and
+    `ENEMY_SKITTER_LEG_LENGTH` (5).
+  - `tests/render.test.mjs`: four new tests pin the body gradient and
+    in-light-only rim arc, the shade/skitter/brute/dart details with
+    two eyes preserved, bloom glow/petals/blast ring and the three
+    boss details, and wisp sway with the animation clock. All four
+    fail against the pre-change render code and pass after.
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (154/154); the four new render tests against HEAD render code (4
+  fail) and restored (pass); `node --test tests/render.test.mjs
+  tests/main.test.mjs` (48/48); full `npm run verify` after
+  (158/158, incl. the 180-second headless smoke test and the browser
+  test). Before/after screenshots via `scripts/capture-shots.mjs`
+  plus a temporary longer-play capture (deleted before commit) that
+  let shades reach the lantern hole; in-repo screenshot copies were
+  removed before commit.
+- **Verification results:** Pass, 158/158. Visually verified: the
+  after longer-play shot shows shades with trailing wisps and a
+  brighter gold rim where the before shot showed flat discs with a
+  full outline. Honest limits: the shading is subtle at game scale
+  under the 88%-opaque darkness overlay (as with braziers/player),
+  only wave-1 shades were visible in the captures, and the wisp/leg
+  animation is pinned headlessly, not seen as live animation.
+- **Remaining limitations:** Particles, lighting and UI are still
+  flat/primitive - see the visual programme backlog in `PROGRESS.md`
+  (next: particles with character). Simulation untouched; no balance
+  or mechanic changes. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

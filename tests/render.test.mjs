@@ -16,7 +16,7 @@ function makeCtx() {
   const quads = [];
   const segments = [];
   const order = [];
-  const gradient = { addColorStop() {} };
+  const gradients = [];
   const ctx = {
     arcs,
     rotates,
@@ -25,6 +25,7 @@ function makeCtx() {
     quads,
     segments,
     order,
+    gradients,
     save() { order.push('save'); },
     restore() { order.push('restore'); },
     translate(x, y) { order.push(`translate(${x},${y})`); },
@@ -38,8 +39,15 @@ function makeCtx() {
     rotate(a) { rotates.push(a); },
     ellipse(x, y, rx, ry) { ellipses.push({ x, y, rx, ry }); },
     quadraticCurveTo(cx, cy, x, y) { quads.push({ cx, cy, x, y }); },
-    createRadialGradient: () => gradient,
-    arc(x, y, r) { arcs.push({ x, y, r }); order.push(`arc:${r}`); },
+    createRadialGradient(x0, y0, r0, x1, y1, r1) {
+      const gradient = {
+        x0, y0, r0, x1, y1, r1, stops: [],
+        addColorStop(offset, color) { this.stops.push([offset, color]); },
+      };
+      gradients.push(gradient);
+      return gradient;
+    },
+    arc(x, y, r, start = 0, end = Math.PI * 2) { arcs.push({ x, y, r, start, end }); order.push(`arc:${r}`); },
   };
   return ctx;
 }
@@ -191,7 +199,7 @@ test('lantern stays on-canvas at the arena edges', () => {
     renderer.draw(g);
     const lantern = mainCtx.arcs.find((a) => a.r === 7);
     assert.ok(lantern, `lantern arc drawn at (${x}, ${y})`);
-    return lantern;
+    return { x: lantern.x, y: lantern.y, r: lantern.r };
   };
   assert.deepEqual(lanternAt(14, 300, -1), { x: 7, y: 290, r: 7 },
     'west edge facing west: lantern clamped inside, still west of the player');
@@ -619,6 +627,89 @@ test('walk bob offsets the body only while the player is moving', () => {
   renderer.draw(g); // no movement since the last draw
   body = mainCtx.arcs.find((a) => a.r === 14);
   assert.equal(body.y, g.player.y, 'bob settles back to p.y when idle');
+});
+
+const makeEnemy = (type, over = {}) => ({
+  type, x: 300, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0,
+  damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, ...over,
+});
+
+test('enemies draw with radial body shading and a rim arc only in lantern light', () => {
+  // Enemies used to be flat fills with a full gold outline in light.
+  // The body must now be a 3-stop radial gradient (bright toward the
+  // lantern, dark at the rim) centred on the enemy, and the lantern-facing
+  // rim must be a partial arc, drawn only when the enemy is in light.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame(); // player at (480, 300)
+  const inLight = makeEnemy('shade', { x: 500, y: 300, radius: 13 });
+  renderer.drawEnemy(mainCtx, inLight, g);
+  const bodyGrad = mainCtx.gradients.find(
+    (gr) => gr.x1 === 500 && gr.y1 === 300 && gr.r1 === 13);
+  assert.ok(bodyGrad, `body gradient centred on the enemy, got ${JSON.stringify(mainCtx.gradients)}`);
+  assert.equal(bodyGrad.stops.length, 3, 'highlight / base / rim stops');
+  assert.equal(bodyGrad.stops[1][1], '#232a4a', 'mid stop is the shade colour');
+  assert.notEqual(bodyGrad.stops[0][1], bodyGrad.stops[2][1], 'highlight differs from rim shade');
+  const rim = mainCtx.arcs.filter((a) => a.x === 500 && a.y === 300 && a.r === 13
+    && Math.abs(a.end - a.start - 1.8) < 1e-9);
+  assert.equal(rim.length, 1, 'one partial rim-light arc in light');
+  // Control: far outside the lantern radius, only the full body arc.
+  mainCtx.arcs.length = 0;
+  renderer.drawEnemy(mainCtx, makeEnemy('shade', { x: 100, y: 100, radius: 13 }), g);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 100 && a.y === 100 && a.r === 13
+    && Math.abs(a.end - a.start - 1.8) < 1e-9), 'no rim arc outside the light');
+});
+
+test('enemy details distinguish shade wisps, skitter legs, brute horns and dart facets', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  const draw = (enemy) => {
+    mainCtx.quads.length = 0; mainCtx.segments.length = 0; mainCtx.arcs.length = 0;
+    renderer.drawEnemy(mainCtx, enemy, g);
+    return { quads: [...mainCtx.quads], segments: [...mainCtx.segments], arcs: [...mainCtx.arcs] };
+  };
+  assert.ok(draw(makeEnemy('shade')).quads.length >= 2, 'shade trails wisps');
+  const skitter = draw(makeEnemy('skitter', { radius: 9 }));
+  assert.ok(skitter.segments.filter((s) => s.kind === 'lineTo'
+    && Math.hypot(s.x - 300, s.y - 300) > 9).length >= 4,
+    'skitter feet reach past the body');
+  assert.ok(draw(makeEnemy('brute', { radius: 22 })).quads.length >= 2, 'brute draws horns');
+  const dart = draw(makeEnemy('dart', { radius: 11, dartPhase: 0 }));
+  assert.ok(dart.segments.filter((s) => s.kind === 'lineTo').length >= 3, 'dart draws facet seams');
+  assert.equal(dart.arcs.filter((a) => a.r === 2.5).length, 2, 'dart still draws two eyes');
+});
+
+test('bloom, warden, husk and pyre details keep eyes and telegraphs intact', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  const draw = (enemy) => {
+    mainCtx.quads.length = 0; mainCtx.segments.length = 0; mainCtx.arcs.length = 0;
+    renderer.drawEnemy(mainCtx, enemy, g);
+    return { quads: [...mainCtx.quads], segments: [...mainCtx.segments], arcs: [...mainCtx.arcs] };
+  };
+  const bloom = draw(makeEnemy('bloom', { radius: 14 }));
+  assert.equal(bloom.arcs.filter((a) => a.r === 4).length, 6, 'bloom petals unchanged');
+  assert.equal(bloom.arcs.filter((a) => a.r > 6 && a.r < 8).length, 6, 'bloom petal glow halos (r 7; core is r 5.32)');
+  assert.ok(bloom.arcs.some((a) => a.r === 72), 'bloom blast ring unchanged');
+  assert.equal(bloom.arcs.filter((a) => a.r === 2.5).length, 2, 'bloom still draws two eyes');
+  const warden = draw(makeEnemy('warden', { radius: 30, hp: 60, maxHp: 60 }));
+  assert.ok(warden.segments.filter((s) => Math.hypot(s.x - 300, s.y - 300) > 30).length >= 3,
+    'warden crown spikes reach past the body');
+  assert.equal(warden.arcs.filter((a) => a.r === 2.5).length, 2, 'warden still draws two eyes');
+  assert.ok(draw(makeEnemy('husk', { radius: 28 })).quads.length >= 2, 'husk draws horns');
+  assert.ok(draw(makeEnemy('pyre', { radius: 30 })).quads.length >= 4, 'pyre draws flame tongues');
+});
+
+test('shade wisps sway with the animation clock, not with draw count', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  const wispTipsAt = (t) => {
+    renderer.time = t;
+    mainCtx.quads.length = 0;
+    renderer.drawEnemy(mainCtx, makeEnemy('shade'), g);
+    return mainCtx.quads.map((q) => [q.x, q.y]);
+  };
+  assert.deepEqual(wispTipsAt(0), wispTipsAt(0), 'same time draws the same wisps');
+  assert.notDeepEqual(wispTipsAt(0.5), wispTipsAt(0), 'wisp tips move as the clock advances');
 });
 
 test('dash draws a trail behind the dash direction, and only while dashing', () => {

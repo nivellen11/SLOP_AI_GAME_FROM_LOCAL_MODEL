@@ -50,6 +50,13 @@ export const LANTERN_DRAW_RADIUS = 7;
 export const PLAYER_BOB_AMPLITUDE = 2;
 export const PLAYER_BOB_PHASE_PER_PX = 0.3;
 
+// Render-only enemy dressing (render.js): how far a shade's wisps trail
+// behind its body and how far a skitter's legs reach past its body.
+// The remaining detail offsets scale with the enemy's own radius; the
+// simulation is untouched.
+export const ENEMY_WISP_LENGTH = 9;
+export const ENEMY_SKITTER_LEG_LENGTH = 5;
+
 export const ENEMY_TYPES = {
   shade:   { hp: 3,  speed: 58,  radius: 13, damage: 1, score: 10 },
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },
