@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1071,6 +1071,56 @@ test('dart HP follows the non-boss tier rule', () => {
   // Explicitly non-elite, as in the tier test above.
   g.spawnEnemy('dart', null, false);
   assert.equal(g.enemies.at(-1).hp, 4, 'wave 6 dart is base 3 + 1 tier HP');
+});
+
+test('leeches appear from wave 6, not before', () => {
+  assert.ok(!buildWave(1).includes('leech'), 'no leeches on wave 1');
+  assert.ok(!buildWave(5).includes('leech'), 'no leeches on wave 5');
+  const count = (n) => buildWave(n).filter((x) => x === 'leech').length;
+  assert.equal(count(6), 2, 'wave 6: 1 + floor(6/5) leeches');
+  assert.equal(count(10), 3, 'wave 10: 1 + floor(10/5) leeches');
+  assert.deepEqual(buildWave(6), buildWave(6), 'leech composition is seeded');
+});
+
+test('leech HP follows the non-boss tier rule', () => {
+  const g = new Game(31);
+  g.startWave(1);
+  g.spawnEnemy('leech', null, false);
+  assert.equal(g.enemies.at(-1).hp, 4, 'wave 1 leech is base 4 HP');
+  g.startWave(6);
+  g.spawnEnemy('leech', null, false);
+  assert.equal(g.enemies.at(-1).hp, 5, 'wave 6 leech is base 4 + 1 tier HP');
+});
+
+test('leech contact drains extra charge beyond the flat hit cost', () => {
+  const contact = (type) => {
+    const g = new Game(32); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0;
+    g.enemies = [{ type, x: g.player.x, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+    step(g, 1);
+    return { hp: g.player.hp, charge: g.player.charge };
+  };
+  const shade = contact('shade');
+  assert.equal(shade.hp, 5, 'shade contact costs 1 HP');
+  assert.ok(shade.charge > 90, `shade contact drains only the flat 8 (got ${shade.charge})`);
+  const leech = contact('leech');
+  assert.equal(leech.hp, 5, 'leech contact costs 1 HP like any enemy');
+  assert.ok(leech.charge < 90, `leech contact drains the extra ${LEECH_CONTACT_CHARGE_DRAIN} (got ${leech.charge})`);
+  assert.ok(Math.abs((shade.charge - leech.charge) - LEECH_CONTACT_CHARGE_DRAIN) < 0.01, 'leech drains exactly the extra constant');
+});
+
+test('leech light-fear is attenuated, not full', () => {
+  const displacement = (type) => {
+    const g = new Game(33); g.startGame(); g.wave = 1;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.enemies = [{ type, x: g.player.x + 80, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+    step(g, 30);
+    return 80 - (g.enemies[0].x - g.player.x);
+  };
+  assert.ok(Math.abs(displacement('shade') - 22.5) < 1e-6, 'shade at full 0.45 light slow');
+  const leechFactor = 1 - (1 - 0.45) * LEECH_LIGHT_FEAR_MULT;
+  assert.ok(Math.abs(displacement('leech') - 50 * leechFactor) < 0.01, `leech at attenuated ${leechFactor}x`);
 });
 
 test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {

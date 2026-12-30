@@ -6220,3 +6220,38 @@ Append-only history. Newest entries at the bottom.
   steady); burst window is a step, not a ramp. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 131 - Leech enemy (L-022) - 2026-12-30
+- **Selected improvement:** First P2 enemy: the Leech, a wave 6+
+  charge-drainer with attenuated light-fear.
+- **Reason:** L-020 camera/world is too large for one slice; L-022 is
+  the next roadmap item achievable in a few files and reuses the
+  dart-era enemy patterns (wave gate, tier HP, per-type render detail).
+- **Changes implemented:**
+  - `src/game/constants.js`: `leech` in `ENEMY_TYPES` (hp 4, speed 70,
+    radius 12, damage 1, score 30), `LEECH_CONTACT_CHARGE_DRAIN` (12),
+    `LEECH_LIGHT_FEAR_MULT` (0.3).
+  - `src/game/waves.js`: leeches from wave 6, `1 + floor(n/5)`.
+  - `src/game/game.js`: `hurtPlayer()` takes an optional extra charge
+    drain (default 0, bloom path unchanged); both contact sites pass
+    the leech drain only on a landed hit. In-light speed uses an
+    attenuated light-fear factor for leeches (0.835x on waves 1-5).
+  - `src/render.js`: teal `ENEMY_COLORS` entry and a forward maw/fangs
+    detail, so the drain reads on approach.
+  - Tests: wave presence/counts, tier HP, contact drain vs a shade
+    control (exactly the extra constant), attenuated light-fear
+    displacement vs the shade control.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (136/136) and `tests/render.test.mjs` (43/43); full `npm run verify`
+  (syntax check + full suite, incl. 180-second headless smoke test).
+- **Verification results:** Pass - see full verify run. No visual
+  verification claimed: headless only; the maw reuses existing
+  detail-draw paths.
+- **Remaining limitations:** Leech drain is per landed hit, not per
+  second while touching (invulnerability caps it anyway); no
+  bestiary overlay exists to list it in. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.

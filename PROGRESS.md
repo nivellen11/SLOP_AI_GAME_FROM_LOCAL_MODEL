@@ -428,6 +428,12 @@ with no meta bonuses.
   pen late.
 - Third boss, the Pyre (waves divisible by 15): 90 HP (+30 per extra
   15-wave boss), ignores light-fear slow, summons exploding blooms.
+- Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
+  charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
+  (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is
+  attenuated (`LEECH_LIGHT_FEAR_MULT` 0.3: 0.835× speed in light on waves 1–5
+  instead of 0.45×). Rendered teal with a forward maw/fangs; no charge,
+  cooldown, or RNG draw of its own.
 - Dart enemy (waves 6+, 1 + ⌊wave/4⌋): cycles rest → wind-up (0.3×
   speed, pulsing-ring telegraph, still light-slowed) → burst (locked
   direction, 2.6× speed, ignores light-fear) → rest. Waves 1–5 are
@@ -1031,6 +1037,8 @@ in every run. L-018 Relics v1 is done: Sunstone and Warding Bell as
 seeded dark-corner pickups with HUD chip. L-019 Flicker lantern is
 done (iteration 130): Hearth 🔥 30 unlock, breathing/bursting radius
 as a pure function of simulation time, menu selection, Daily = classic.
+L-022 (Leech enemy) is done (iteration 131): wave 6+ charge-draining
+contact hits with attenuated light-fear; see Implemented above.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

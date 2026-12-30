@@ -787,8 +787,11 @@ timing or area of attacks.
 - **L-021 Seeded layouts (C2).** Brazier min-spacing + obstacle circles
   from run seed; collision push-out for player/enemies; reachability
   invariant test (bot reaches every brazier on 20 seeds).
-- **L-022 Leech enemy.** Charge-drain contact, light-fear immune-ish
-  tuning, telegraph + bestiary-ready definition. Waves 6+.
+- **L-022 Leech enemy.** DONE iteration 131: waves 6+, 1 + ⌊wave/5⌋;
+  landed contact drains `LEECH_CONTACT_CHARGE_DRAIN` (12) extra charge
+  plus 1 HP, light-fear attenuated by `LEECH_LIGHT_FEAR_MULT` (0.3);
+  teal maw/fangs render. No bestiary overlay exists yet, so the
+  `ENEMY_TYPES` definition is the bestiary-ready record.
 - **L-023 Spitter enemy.** Ranged projectile with wind-up telegraph;
   pulse/dash destroys projectile. Waves 8+.
 - **L-024 Lantern Thief.** Steals embers on contact, flees, drops hoard +

@@ -266,6 +266,7 @@ export const ENEMY_TYPES = {
   brute:   { hp: 12, speed: 34,  radius: 22, damage: 2, score: 40 },
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
   dart:    { hp: 3,  speed: 90,  radius: 11, damage: 1, score: 20 },
+  leech:   { hp: 4,  speed: 70,  radius: 12, damage: 1, score: 30 },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
   pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
@@ -376,6 +377,16 @@ export const DART_WINDUP_TIME = 0.6;
 export const DART_BURST_TIME = 0.3;
 export const DART_WINDUP_FACTOR = 0.3;
 export const DART_BURST_FACTOR = 2.6;
+
+// Leech (from wave 6): a charge-drainer. A landed contact hit costs the
+// player this much extra charge on top of hurtPlayer()'s flat 8 and the
+// normal HP damage, so holding a leech in the lantern is expensive. Its
+// light-fear is only partly effective: in light it keeps
+// 1 - (1 - lightSlowFactor) * LEECH_LIGHT_FEAR_MULT of its speed (0.835x
+// on waves 1-5 instead of 0.45x) — immune-ish, not immune, so light
+// still helps. No cooldown, charge cost, or RNG draw of its own.
+export const LEECH_CONTACT_CHARGE_DRAIN = 12;
+export const LEECH_LIGHT_FEAR_MULT = 0.3;
 
 // Skitter zigzag: its steering is rotated by up to SKITTER_WOBBLE radians
 // off the straight line to the player, oscillating on the same sine phase

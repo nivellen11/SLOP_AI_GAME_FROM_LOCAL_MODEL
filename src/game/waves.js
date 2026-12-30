@@ -24,6 +24,9 @@ export function buildWave(n) {
   // Darts join from wave 6, once the basic roster is learned; waves 1-5
   // are unchanged so the early game stays at its validated difficulty.
   if (n >= 6) add('dart', 1 + Math.floor(n / 4));
+  // Leeches join with the darts from wave 6, once the basic roster is
+  // learned; waves 1-5 are unchanged, as with darts.
+  if (n >= 6) add('leech', 1 + Math.floor(n / 5));
   if (n % 5 === 0) {
     // Boss waves spawn fewer adds so the fight stays readable. Shuffle
     // BEFORE trimming: `list` is grouped by type (all shades, then

@@ -22,7 +22,7 @@ function shadeHex(hex, target, amount) {
 }
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
@@ -697,6 +697,24 @@ export class Renderer {
         ctx.beginPath();
         ctx.moveTo(e.x, e.y);
         ctx.lineTo(vertex.x, vertex.y);
+        ctx.stroke();
+      }
+    } else if (e.type === 'leech') {
+      // Forward maw: a pale mouth arc with two fangs, so the charge
+      // drain reads on approach, not only on the contact hit.
+      const mouth = point(r * 0.55, 0);
+      ctx.beginPath();
+      ctx.arc(mouth.x, mouth.y, r * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = '#cfe8dd';
+      ctx.fill();
+      for (const side of [-1, 1]) {
+        const fang = point(r * 0.95, side * r * 0.28);
+        const tip = point(r * 0.45, side * r * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(fang.x, fang.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.strokeStyle = '#e8f5ef';
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
     } else if (e.type === 'warden') {

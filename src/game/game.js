@@ -20,6 +20,7 @@ import {
   SPAWN_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
+  LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
@@ -506,10 +507,10 @@ export class Game {
   // Returns whether damage actually landed: false when invulnerability
   // or a dash blocked the hit, so callers (the contact check) can tell
   // a landed hit from a blocked attempt.
-  hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y) {
+  hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y, extraChargeDrain = 0) {
     if (this.player.invuln > 0 || this.player.dashTime > 0) return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
-    this.player.charge = Math.max(0, this.player.charge - 8);
+    this.player.charge = Math.max(0, this.player.charge - 8 - extraChargeDrain);
     this.player.invuln = CONTACT_INVULN + (this.ownedRelics?.has('warding-bell') ? WARDING_BELL_INVULN_BONUS : 0);
     // A source exactly on the player has no away direction: dividing by
     // `hypot || 1` produced a (0, 0) knockback and left the player overlapped
@@ -967,9 +968,14 @@ export class Game {
       // and burning Thorn Glow in light that no longer reached them.
       const lightR = this.lanternRadius();
       const inLight = d < lightR;
+      // Leeches are only partly light-fearing: attenuate the slow by
+      // LEECH_LIGHT_FEAR_MULT instead of taking the full factor.
+      const lightSlow = e.type === 'leech'
+        ? 1 - (1 - this.lightSlowFactor()) * LEECH_LIGHT_FEAR_MULT
+        : this.lightSlowFactor();
       let speed = e.speed
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
-        * (inLight && e.type !== 'pyre' && !inBurst ? this.lightSlowFactor() : 1)
+        * (inLight && e.type !== 'pyre' && !inBurst ? lightSlow : 1)
         * (inPuddle && e.type !== 'pyre' && !inBurst ? DEEP_COAT_SLOW_MULT : 1);
       if (e.type === 'skitter') {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
@@ -1017,7 +1023,7 @@ export class Game {
         // Only a landed hit consumes touchCd: setting it on a hit blocked
         // by invulnerability or a dash delayed the next hit past the
         // shield's expiry (touchCd 0.6 s outlasted the 0.18 s dash).
-        if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y)) e.touchCd = CONTACT_TOUCH_CD;
+        if (e.touchCd <= 0 && this.hurtPlayer(e.damage, e.x, e.y, e.type === 'leech' ? LEECH_CONTACT_CHARGE_DRAIN : 0)) e.touchCd = CONTACT_TOUCH_CD;
       }
       // Boss summons run LAST in this enemy's step, after movement,
       // Thorn Glow and contact: a boss Thorn Glow kills this step, or
@@ -1185,7 +1191,7 @@ export class Game {
     for (const e of stepEnemies) {
       if (this.state !== 'playing') break;
       if (e.dead || e.spawnGrace > 0 || e.touchCd > 0 || (e.charmTimer ?? 0) > 0) continue;
-      if (dist(e, p) < e.radius + p.radius && this.hurtPlayer(e.damage, e.x, e.y)) {
+      if (dist(e, p) < e.radius + p.radius && this.hurtPlayer(e.damage, e.x, e.y, e.type === 'leech' ? LEECH_CONTACT_CHARGE_DRAIN : 0)) {
         e.touchCd = CONTACT_TOUCH_CD;
       }
     }
