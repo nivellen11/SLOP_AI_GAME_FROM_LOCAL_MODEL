@@ -49,7 +49,16 @@ let bannerTimeout = null;
 function showWaveBanner(text, duration) {
   if (bannerTimeout !== null) clearTimeout(bannerTimeout);
   els.waveBanner.textContent = text;
+  // The banner-life CSS animation spans exactly this lifetime (fade/slide
+  // in, hold, fade out), so keep its duration in step with the hide
+  // timer. Re-applying the animation after a forced reflow restarts it
+  // when a boss banner replaces a wave banner still on screen (toggling
+  // 'hidden' alone would not, since the element never left display).
+  els.waveBanner.style.animationDuration = `${duration}ms`;
   els.waveBanner.classList.remove('hidden');
+  els.waveBanner.style.animation = 'none';
+  void els.waveBanner.offsetWidth;
+  els.waveBanner.style.animation = '';
   bannerTimeout = setTimeout(() => {
     bannerTimeout = null;
     els.waveBanner.classList.add('hidden');

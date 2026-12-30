@@ -495,12 +495,18 @@ test('a new wave banner cancels the previous banner hide timer', () => {
     drive(1); // drains the 'wave' event -> first banner + hide timer
     assert.equal(scheduled.length, 1, 'first wave banner schedules a hide');
     assert.equal(scheduled[0].ms, 1400, 'wave banner lasts 1400 ms');
+    assert.equal(byId.get('wave-banner').style.animationDuration, '1400ms',
+      'banner animation spans the same lifetime as the hide timer');
+    assert.equal(byId.get('wave-banner').style.animation, '',
+      'banner animation is re-applied so it (re)starts on show');
     assert.ok(!byId.get('wave-banner').classList.contains('hidden'), 'first banner shown');
 
     game.startWave(5); // a boss banner appears before the first hide fires
     drive(1);
     assert.equal(scheduled.length, 2, 'boss banner schedules its own hide');
     assert.equal(scheduled[1].ms, 1800, 'boss banner lasts 1800 ms');
+    assert.equal(byId.get('wave-banner').style.animationDuration, '1800ms',
+      'replacement boss banner restarts the animation at its own lifetime');
     assert.ok(scheduled[0].cleared,
       'previous banner hide timer is cancelled when a new banner shows');
     assert.equal(byId.get('wave-banner').textContent, '⚠ The Warden rises — Wave 5 ⚠');

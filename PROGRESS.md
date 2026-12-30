@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 167 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 4 audio tests + 3 UI/DOM-CSS contract tests + 1 real-browser smoke test) including
+- 168 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 4 audio tests + 4 UI/DOM-CSS contract tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
   (`tests/browser.test.mjs`, `npm run test:browser`) drives the real game
@@ -162,6 +162,12 @@ score, best wave, and settings.
   `setTimeout` hides were untracked, so a banner from a previous run (e.g.
   a restart within the 1400 ms window) fired after the fresh banner
   appeared and hid it early; pinned by a stubbed-timer main test.
+- Wave/boss banners fade and slide in (16px rise) and fade out over their
+  lifetime instead of appearing and vanishing instantly: a `banner-life`
+  CSS animation spans exactly the hide-timer duration (`animationDuration`
+  synced from the same argument, restarted by a forced reflow when a boss
+  banner replaces a wave banner still on screen), and is disabled under
+  `prefers-reduced-motion`.
 - Second boss, the Husk (waves 10/20/30…): faster than the Warden, resists
   75% of pulse/dash knockback, and summons skitters instead of shades;
   HP 75 on wave 10, +30 per later Husk wave.
@@ -488,9 +494,16 @@ Done:
   menu, HUD/play, pause and game-over; boon cards were pinned
   headlessly (a blind bot died before clearing wave 1, so no live
   boon capture).
+- Wave/boss banner animation (iteration 91): `banner-life` fade/slide-in
+  and fade-out spanning the existing 1400/1800 ms hide durations, with
+  a reflow restart when a boss banner replaces a wave banner still on
+  screen and a reduced-motion opt-out. Verified live in headless Chrome
+  by sampling computed opacity/transform (0 → 1 by ~194 ms, hold, fade
+  to ~0 by 1377 ms); no simulation or timing behaviour changed.
 
-Backlog, in priority order (pick the next un-done item):
-1. Wave/boss banner animation: fade/slide-in instead of instant show.
+Backlog: complete — every item above is done (banner animation,
+iteration 91). Next visual work, if any, should come from a fresh
+user brief rather than this programme.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

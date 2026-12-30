@@ -31,6 +31,24 @@ test('overlays and buttons share one panel treatment', () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'hover lift is disabled for reduced motion');
 });
 
+test('wave/boss banner fades and slides in, holds, then fades out', () => {
+  // The banner used to appear at full opacity and vanish instantly when
+  // its hide timer fired. banner-life spans exactly the hide duration
+  // (main.js sets animationDuration from the same duration argument),
+  // sliding in from above and fading out at the end.
+  assert.match(css, /\.wave-banner\s*\{[^}]*animation: banner-life/, 'banner runs the banner-life animation');
+  assert.match(css, /@keyframes banner-life\s*\{[^}]*0%\s*\{[^}]*opacity: 0/, 'banner starts invisible');
+  assert.match(css, /@keyframes banner-life[\s\S]*?calc\(-50% - 16px\)/, 'banner slides in from above its rest position');
+  assert.match(css, /@keyframes banner-life[\s\S]*?100%\s*\{[^}]*opacity: 0/, 'banner fades out before the hide timer fires');
+  assert.ok(main.includes('style.animationDuration = `${duration}ms`'),
+    'animation duration is synced with the hide timer duration');
+  assert.ok(main.includes('void els.waveBanner.offsetWidth'),
+    'showing a banner forces a reflow so a replacement banner restarts the animation');
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(reduced.includes('.wave-banner') && reduced.includes('animation: none'),
+    'banner animation is disabled for reduced motion');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

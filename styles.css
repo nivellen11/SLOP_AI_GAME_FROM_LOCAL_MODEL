@@ -55,6 +55,15 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 .wave-banner {
   position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
   font-size: 34px; color: var(--gold); text-shadow: 0 2px 12px #000; pointer-events: none; white-space: nowrap;
+  /* banner-life spans the hide-timer lifetime (main.js syncs
+     animationDuration with it): fade/slide in, hold, fade out. */
+  animation: banner-life 1.4s ease-out forwards;
+}
+@keyframes banner-life {
+  0% { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); }
+  14% { opacity: 1; transform: translate(-50%, -50%); }
+  82% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); }
 }
 
 /* Overlays share one panel treatment: gold-rimmed deep-blue gradient,
@@ -138,4 +147,5 @@ button.primary:hover { filter: brightness(1.08); }
 @media (prefers-reduced-motion: reduce) {
   button, .boon-card, #charge-fill { transition: none; }
   .boon-card:hover, .boon-card:focus-visible, .boon-card:active, button:hover, button:active { transform: none; }
+  .wave-banner { animation: none; }
 }

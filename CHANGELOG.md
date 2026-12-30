@@ -4237,3 +4237,58 @@ Append-only history. Newest entries at the bottom.
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted; screenshot/temp capture artifacts were
   removed before commit.
+
+## Iteration 91 - Wave/boss banner animation - 2026-12-30
+- **Selected improvement:** The last visual-programme backlog item:
+  wave/boss banners fade and slide in, hold, and fade out over their
+  lifetime instead of appearing at full opacity and vanishing
+  instantly. (The loop prompt said "iteration 7", but the
+  changelog/git history was already at iteration 90, so this entry
+  continues the sequence as 91.)
+- **Reason:** Baseline was green (167/167) and before-shots taken
+  ~120 ms and ~620 ms after wave 1 started showed identical
+  full-opacity banners — the animation, if any, was invisible. The
+  change is presentation-only and derivable from the existing
+  hide-timer duration, so no simulation, tuning, or balance
+  behaviour is touched.
+- **Changes implemented:**
+  - `styles.css`: `banner-life` keyframes (0% opacity 0, 16px above
+    rest; 14% full opacity at rest; 82% hold; 100% opacity 0, 10px
+    below rest) applied to `.wave-banner` with `forwards` fill;
+    disabled under `prefers-reduced-motion`.
+  - `src/main.js`: `showWaveBanner()` sets `animationDuration` from
+    the same `duration` argument as the hide timer (1400 ms wave /
+    1800 ms boss), and restarts the animation via a forced reflow
+    (`animation: none` → `void offsetWidth` → `animation: ''`) so a
+    boss banner replacing a wave banner still on screen animates
+    from the top instead of keeping the old banner's phase.
+  - Tests: one new UI/CSS contract test pinning the keyframes, the
+    duration sync, the reflow restart and the reduced-motion opt-out;
+    the existing stubbed-timer banner test now also pins
+    `animationDuration` (1400ms → 1800ms) and the re-applied
+    animation on replacement.
+- **Files affected:** `src/main.js`, `styles.css`,
+  `tests/ui.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (167/167); `node --test tests/ui.test.mjs tests/main.test.mjs`
+  before the implementation (21 pass / 2 fail, the expected missing
+  animation) and after (23/23); full `npm run verify` after
+  (168/168, incl. the 180-second headless smoke test and the browser
+  test). A temporary headless-Chrome capture script (deleted before
+  commit) sampled the live computed style during wave 1.
+- **Verification results:** Pass, 168/168. Verified live in real
+  headless Chrome: opacity 0 → 0.14 at 67 ms → 0.99 at 194 ms,
+  transform sliding from −35 to −19 px, hold at opacity 1, then
+  fade-out from ~1191 ms (0.88) to 0.03 at 1377 ms, ending with the
+  existing 1400 ms hide. Honest limits: the fade-in/fade-out were
+  verified by computed-style sampling, not by screenshot comparison
+  (the animation completes before a screenshot round-trip), the
+  boss-banner replacement restart is pinned headlessly only, and
+  the reduced-motion path was not captured live.
+- **Remaining limitations:** The visual-quality programme backlog is
+  now complete. Simulation untouched; no balance or mechanic
+  changes. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted; temp capture artifacts were removed before commit.
