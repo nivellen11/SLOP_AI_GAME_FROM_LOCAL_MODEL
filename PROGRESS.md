@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Sunhexring, the Ember Hexring evolution (iteration 209): a Hearth 🔥 30
+  Epic boon. Each stack extends the Hexring outer edge by
+  `HEXRING_OUTER_PER_STACK` 15px (`derivedStats().hexringOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack
+  means the original 190px outer edge; no RNG change; the hexagon
+  outlines already draw at the derived outer range.
 - Sunframe, the Ember Frame evolution (iteration 207): a Hearth 🔥 30
   Epic boon. Each stack extends the Frame outer edge by
   `FRAME_OUTER_PER_STACK` 15px (`derivedStats().frameOuter`), at the
