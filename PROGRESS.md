@@ -2,6 +2,14 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q07 done (2026-12-31): the ten polygon rings now share one family slot
+and one cooldown — `player.polygonRingCd` (`POLYGON_RING_COOLDOWN` 4.5 s,
+decayed with the other cooldowns) gates every `firePolygonRing` shape,
+while each fire still mirrors its legacy per-shape cooldown field so old
+IDs stay readable. Aliases cannot fire twice in a window (tested; expiry
+allows another shape). Q04 comparison, seeds 1–20 × 180 s: ring 603→572
+fires, 1,272→1,233 hits, 4,221→4,004 charge; deaths 8→7, median kills
+127 and wave 6 unchanged, low-charge 53.3→53.6 s. Next: Q08.
 Q06 done (2026-12-31): one shared `firePolygonRing()` executor now serves
 Square/Hex/Octagon and the Frame→Hexadecagon thin annuli — gate (own
 cooldown, pulse on cooldown, charge), minimum-crowd target check, single

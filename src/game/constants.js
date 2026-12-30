@@ -837,6 +837,14 @@ export const HEXADECAOGON_DAMAGE = 2;
 export const HEXADECAOGON_KNOCKBACK = 24;
 export const HEXADECAOGON_FLASH_DURATION = 0.22; // render.js hexadecagon flash value
 
+// Q07: the ten polygon-ring shapes (Square, Hex, Octagon, Frame, Hexring,
+// Octring, Decagon, Dodecagon, Tetradecagon, Hexadecagon) share one active
+// family slot: any fire starts this single cooldown for all of them. The
+// per-shape *_COOLDOWN constants above stay readable legacy aliases and
+// must all equal this value; firePolygonRing mirrors the family cooldown
+// into the firing shape's own field so old IDs remain inspectable.
+export const POLYGON_RING_COOLDOWN = 4.5;
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

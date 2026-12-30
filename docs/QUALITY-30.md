@@ -68,7 +68,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   rotation and seeded event traces for every existing shape.
 - [x] Q06 **Unify ring execution.** Share target checks, cost, cooldown and
   damage handling. Verify one charge debit per fire and immediate stop on death.
-- [ ] Q07 **Collapse duplicate triggers.** Give redundant polygon rings one
+- [x] Q07 **Collapse duplicate triggers.** Give redundant polygon rings one
   active family slot and one cooldown. Keep old IDs readable. Compare charge
   and survival against Q04 and test that aliases cannot fire twice.
 - [ ] Q08 **Clean the draft.** Consolidate obsolete ring offers into one

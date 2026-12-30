@@ -7,8 +7,11 @@ import {
 } from '../src/game/game.js';
 import {
   SQUARE_COST, SQUARE_COOLDOWN, SQUARE_DAMAGE, SQUARE_FLASH_DURATION,
-  FRAME_COST, FRAME_COOLDOWN, FRAME_DAMAGE, FRAME_FLASH_DURATION,
+  HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COST, FRAME_COOLDOWN, FRAME_DAMAGE, FRAME_FLASH_DURATION,
+  HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN,
+  TETRADECAGON_COOLDOWN,
   HEXADECAOGON_COST, HEXADECAOGON_COOLDOWN, HEXADECAOGON_DAMAGE, HEXADECAOGON_FLASH_DURATION,
+  POLYGON_RING_COOLDOWN,
 } from '../src/game/constants.js';
 
 const at = (x, y, radius = 10) => ({ x, y, radius });
@@ -90,6 +93,28 @@ test('Q06 firePolygonRing: stops immediately when a lethal bloom explosion ends 
   // the lethal explosion: no second ring debit after death.
   assert.equal(g.player.charge, 100 - FRAME_COST - 8, 'exactly one debit even when the loop stops early');
   assert.equal(far.hp, 99, 'later enemy untouched after death (blast radius not reached)');
+});
+
+test('Q07 polygon rings share one family cooldown: an alias cannot fire twice in a window', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.enemies.push(mkEnemy(g, 'shade', 165, 0), mkEnemy(g, 'shade', 0, 165));
+  assert.equal(g.doEmberFrame(), true, 'frame fires');
+  assert.equal(g.player.polygonRingCd, POLYGON_RING_COOLDOWN, 'fire starts the family cooldown');
+  assert.equal(g.player.frameCd, FRAME_COOLDOWN, 'legacy per-shape field still mirrors the fire');
+  const chargeAfterFrame = g.player.charge;
+  assert.equal(g.doEmberHexadecagon(), false, 'alias blocked by family cooldown even though hexadecagonCd is 0');
+  assert.equal(g.player.charge, chargeAfterFrame, 'blocked alias debits nothing');
+  assert.equal(g.player.hexadecagonCd, 0, 'blocked alias sets no cooldown');
+  g.player.polygonRingCd = 0; // family window expired
+  assert.equal(g.doEmberHexadecagon(), true, 'another shape may fire once the family cooldown expires');
+  assert.equal(g.player.polygonRingCd, POLYGON_RING_COOLDOWN, 'second fire restarts the family cooldown');
+});
+
+test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
+  for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
+    assert.equal(cd, POLYGON_RING_COOLDOWN);
+  }
 });
 
 test('Q05 inPolygonAnnulus: strict inner edge, inclusive body-touching outer edge', () => {

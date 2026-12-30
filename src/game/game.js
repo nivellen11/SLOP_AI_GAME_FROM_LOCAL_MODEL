@@ -45,6 +45,7 @@ import {
   DODECAGON_COST, DODECAGON_COOLDOWN, DODECAGON_INNER, DODECAGON_OUTER, DODECAGON_OUTER_PER_STACK, DODECAGON_MIN, DODECAGON_DAMAGE, DODECAGON_KNOCKBACK, DODECAGON_FLASH_DURATION,
   TETRADECAGON_COST, TETRADECAGON_COOLDOWN, TETRADECAGON_INNER, TETRADECAGON_OUTER, TETRADECAGON_OUTER_PER_STACK, TETRADECAGON_MIN, TETRADECAGON_DAMAGE, TETRADECAGON_KNOCKBACK, TETRADECAGON_FLASH_DURATION,
   HEXADECAOGON_COST, HEXADECAOGON_COOLDOWN, HEXADECAOGON_INNER, HEXADECAOGON_OUTER, HEXADECAOGON_OUTER_PER_STACK, HEXADECAOGON_MIN, HEXADECAOGON_DAMAGE, HEXADECAOGON_KNOCKBACK, HEXADECAOGON_FLASH_DURATION,
+  POLYGON_RING_COOLDOWN,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -266,7 +267,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, polygonRingCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1844,19 +1845,25 @@ export class Game {
     return true;
   }
 
-  // Q06: shared execution for every polygon ring/band (Square, Hex,
+  // Q06/Q07: shared execution for every polygon ring/band (Square, Hex,
   // Octagon and the Frame->Hexadecagon thin annuli). The caller supplies
-  // only the shape predicate; gate (own cooldown, pulse on cooldown,
-  // charge), minimum-crowd target check, single charge debit, cooldown
-  // and flash, damage loop and event live here exactly once. The loop
-  // stops immediately when a lethal bloom explosion leaves `playing`.
-  // Returns false without consuming charge or cooldown on any gate fail.
+  // only the shape predicate; gate (family + own cooldown, pulse on
+  // cooldown, charge), minimum-crowd target check, single charge debit,
+  // cooldown and flash, damage loop and event live here exactly once.
+  // Q07: the ten shapes share one family slot — firing any one starts
+  // `polygonRingCd` (POLYGON_RING_COOLDOWN) for all of them, so aliases
+  // cannot fire twice in one window. The firing shape's own cdKey is
+  // still mirrored with its legacy `cooldown` (equal to the family
+  // value) so old IDs stay readable. The loop stops immediately when a
+  // lethal bloom explosion leaves `playing`. Returns false without
+  // consuming charge or cooldown on any gate fail.
   firePolygonRing({ cdKey, cost, cooldown, damage, knockback, min, flashKey, flashDuration, event, inShape }) {
     const p = this.player;
-    if (p[cdKey] > 0 || p.pulseCd <= 0 || p.charge < cost) return false;
+    if (p.polygonRingCd > 0 || p[cdKey] > 0 || p.pulseCd <= 0 || p.charge < cost) return false;
     if (this.enemies.filter((e) => !e.dead && inShape(e)).length < min) return false;
     p.charge -= cost;
     p[cdKey] = cooldown;
+    p.polygonRingCd = POLYGON_RING_COOLDOWN;
     this[flashKey] = flashDuration;
     const kb = knockback * this.derivedStats().knockbackMult;
     let hit = 0;
@@ -2425,6 +2432,7 @@ export class Game {
     p.dodecagonCd = Math.max(0, p.dodecagonCd - dt);
     p.tetradecagonCd = Math.max(0, p.tetradecagonCd - dt);
     p.hexadecagonCd = Math.max(0, p.hexadecagonCd - dt);
+    p.polygonRingCd = Math.max(0, p.polygonRingCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
