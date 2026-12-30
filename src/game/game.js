@@ -21,6 +21,9 @@ import {
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
   LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT,
+  SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN,
+  SPITTER_WINDUP_FACTOR, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_RADIUS,
+  SPITTER_PROJECTILE_DAMAGE, SPITTER_PROJECTILE_LIFE,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
@@ -93,6 +96,7 @@ export class Game {
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
+    this.projectiles = []; // Spitter (L-023) shots: {x, y, vx, vy, life, radius, damage}
     this.relics = []; // Relics v1 (L-018) unpicked: {id, x, y, radius}
     this.ownedRelics = new Set(); // picked relic ids, for the whole run
     this.placeRelics();
@@ -280,6 +284,7 @@ export class Game {
   }
 
   startWave(n) {
+    this.projectiles = []; // leftover spitter shots do not carry into the next wave
     this.wave = n;
     this.spawnQueue = buildWave(n);
     this.spawnTimer = 0.5;
@@ -437,6 +442,10 @@ export class Game {
       // Initialised for every enemy so the update loop needs no branching
       // on type presence; only darts advance the cycle.
       dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
+      // Spitter shot cycle (0 = waiting/cooldown, 1 = winding up).
+      // Initialised for every enemy so the update loop needs no
+      // branching on type presence; only spitters advance the cycle.
+      spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
       // Bosses summon on their own timer from spawn (see
       // BOSS_SUMMON_INTERVAL); non-bosses never summon, so 0 suffices.
       summonTimer: def.boss ? BOSS_SUMMON_INTERVAL : 0,
@@ -539,6 +548,11 @@ export class Game {
     p.charge -= PULSE_COST;
     p.pulseCd = PULSE_COOLDOWN;
     this.pulseFlash = PULSE_FLASH_DURATION;
+    // Spitter projectiles (L-023) are destroyed by a pulse in range,
+    // before the enemy loop so a shot cannot hit on the pulse step.
+    if (this.projectiles.length > 0) {
+      this.projectiles = this.projectiles.filter((proj) => dist(proj, p) > stats.pulseRadius + proj.radius);
+    }
     let hit = 0;
     let crit = 0;
     const hitEnemies = [];
@@ -797,6 +811,13 @@ export class Game {
           this.trail.push({ x: p.x, y: p.y, life: stats.dashTrailDuration, hit: new Set(), fresh: true });
         }
       }
+      // A dash sweeps spitter projectiles (L-023) through, like it
+      // strikes enemies: a shot touching the dashing player is destroyed
+      // instead of hitting (hurtPlayer() would block the hit anyway,
+      // but the shot must not linger past the dash).
+      if (this.projectiles.length > 0) {
+        this.projectiles = this.projectiles.filter((proj) => dist(proj, p) > proj.radius + p.radius);
+      }
       // Dashing through an enemy strikes it, once per dash. The dash's
       // invulnerability already shields the player from its contact hit.
       for (const e of this.enemies) {
@@ -953,7 +974,34 @@ export class Game {
         }
         if (e.dartPhase === 2 && e.dartTimer <= 0) { e.dartPhase = 0; e.dartTimer = DART_REST_TIME; }
       }
+      // Spitters hold their range and fire: waiting (phase 0, timer is
+      // the cooldown) inside SPITTER_RANGE enters the wind-up, locking
+      // the aim at the player's position then; an expired wind-up fires
+      // one projectile along the locked line and restarts the cooldown.
+      // Lazy-initialised so hand-built enemy objects still cycle.
+      if (e.type === 'spitter') {
+        if (e.spitPhase === undefined) { e.spitPhase = 0; e.spitTimer = SPITTER_COOLDOWN; e.spitDx = 1; e.spitDy = 0; }
+        if (e.spitPhase === 0) {
+          e.spitTimer -= dt;
+          if (e.spitTimer <= 0 && e.spawnGrace <= 0 && d <= SPITTER_RANGE + e.radius) {
+            e.spitPhase = 1; e.spitTimer = SPITTER_WINDUP_TIME;
+            if (toPlayerLen > 0) { e.spitDx = toPlayer.x / d; e.spitDy = toPlayer.y / d; }
+          }
+        } else if (e.spitPhase === 1) {
+          e.spitTimer -= dt;
+          if (e.spitTimer <= 0 && this.state === 'playing') {
+            this.projectiles.push({
+              x: e.x, y: e.y, vx: e.spitDx * SPITTER_PROJECTILE_SPEED,
+              vy: e.spitDy * SPITTER_PROJECTILE_SPEED, life: SPITTER_PROJECTILE_LIFE,
+              radius: SPITTER_PROJECTILE_RADIUS, damage: SPITTER_PROJECTILE_DAMAGE,
+            });
+            this.emit('spit', { x: e.x, y: e.y });
+            e.spitPhase = 0; e.spitTimer = SPITTER_COOLDOWN;
+          }
+        }
+      }
       const inBurst = e.type === 'dart' && e.dartPhase === 2;
+      const windingSpit = e.type === 'spitter' && e.spitPhase === 1;
       // Deep Coat puddles slow like light (pre-move position, like the
       // lantern check below); the Pyre and bursting darts ignore them.
       const inPuddle = this.puddles.some((pud) => dist(e, pud) <= DEEP_COAT_RADIUS + e.radius);
@@ -975,6 +1023,7 @@ export class Game {
         : this.lightSlowFactor();
       let speed = e.speed
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
+        * (windingSpit ? SPITTER_WINDUP_FACTOR : 1)
         * (inLight && e.type !== 'pyre' && !inBurst ? lightSlow : 1)
         * (inPuddle && e.type !== 'pyre' && !inBurst ? DEEP_COAT_SLOW_MULT : 1);
       if (e.type === 'skitter') {
@@ -987,6 +1036,14 @@ export class Game {
       // separation); a bursting dart keeps its locked direction.
       let moveX = inBurst ? e.dartDx : (toPlayerLen > 0 ? toPlayer.x / d : 1);
       let moveY = inBurst ? e.dartDy : (toPlayerLen > 0 ? toPlayer.y / d : 0);
+      // Spitters keep their firing band: hold position inside the band
+      // (the wind-up runs while held), retreat when too close, and
+      // approach from beyond SPITTER_RANGE. Uses pre-move `d`, like
+      // light-fear and puddle checks.
+      if (e.type === 'spitter' && !windingSpit) {
+        if (d <= SPITTER_HOLD_RANGE + e.radius) { moveX = -moveX; moveY = -moveY; }
+        else if (d <= SPITTER_RANGE + e.radius) speed = 0;
+      }
       // A charmed bloom flees instead of approaching.
       if (charmed) { moveX = -moveX; moveY = -moveY; }
       if (e.type === 'skitter') {
@@ -1202,6 +1259,26 @@ export class Game {
       return;
     }
     this.enemies = this.enemies.filter((e) => !e.dead);
+
+    // Spitter projectiles travel after the enemy loop, at their final
+    // positions like contact above. A hit ends the step through the
+    // same guard as post-separation contact (no spawn/ember after
+    // death); shots leaving the arena or expiring are dropped.
+    if (this.projectiles.length > 0) {
+      for (const proj of this.projectiles) {
+        proj.life -= dt;
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        if (dist(proj, p) < proj.radius + p.radius) {
+          proj.life = 0;
+          this.hurtPlayer(proj.damage, proj.x, proj.y);
+        }
+      }
+      this.projectiles = this.projectiles.filter((proj) =>
+        proj.life > 0 && proj.x >= proj.radius && proj.x <= ARENA_W - proj.radius
+        && proj.y >= proj.radius && proj.y <= ARENA_H - proj.radius);
+      if (this.state !== 'playing') return;
+    }
 
     // Spawning, after the enemy loop and separation: a queued enemy first
     // acts on the next step, keeping its full spawnGrace and spawn

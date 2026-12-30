@@ -267,6 +267,7 @@ export const ENEMY_TYPES = {
   bloom:   { hp: 4,  speed: 42,  radius: 14, damage: 1, score: 25, explodes: true },
   dart:    { hp: 3,  speed: 90,  radius: 11, damage: 1, score: 20 },
   leech:   { hp: 4,  speed: 70,  radius: 12, damage: 1, score: 30 },
+  spitter: { hp: 4,  speed: 46,  radius: 12, damage: 1, score: 25 },
   warden:  { hp: 60, speed: 36,  radius: 30, damage: 2, score: 300, boss: true },
   husk:    { hp: 75, speed: 44,  radius: 28, damage: 2, score: 300, boss: true },
   pyre:    { hp: 90, speed: 48,  radius: 30, damage: 2, score: 500, boss: true },
@@ -387,6 +388,23 @@ export const DART_BURST_FACTOR = 2.6;
 // still helps. No cooldown, charge cost, or RNG draw of its own.
 export const LEECH_CONTACT_CHARGE_DRAIN = 12;
 export const LEECH_LIGHT_FEAR_MULT = 0.3;
+
+// Spitter (from wave 8): keeps its distance and fires a ranged projectile.
+// It approaches until SPITTER_RANGE, retreats inside SPITTER_HOLD_RANGE,
+// and between shots waits SPITTER_COOLDOWN; inside range it winds up
+// (slow, locked aim) for SPITTER_WINDUP_TIME, then fires one projectile
+// at SPITTER_PROJECTILE_SPEED that travels SPITTER_PROJECTILE_LIFE.
+// Pulse and dash destroy projectiles in range, so the wind-up is the
+// counter-play: clear the shot, or step out of the locked line.
+export const SPITTER_RANGE = 240;
+export const SPITTER_HOLD_RANGE = 180;
+export const SPITTER_WINDUP_TIME = 0.7;
+export const SPITTER_COOLDOWN = 2.2;
+export const SPITTER_WINDUP_FACTOR = 0.3;
+export const SPITTER_PROJECTILE_SPEED = 240;
+export const SPITTER_PROJECTILE_RADIUS = 7;
+export const SPITTER_PROJECTILE_DAMAGE = 1;
+export const SPITTER_PROJECTILE_LIFE = 2.0;
 
 // Skitter zigzag: its steering is rotated by up to SKITTER_WOBBLE radians
 // off the straight line to the player, oscillating on the same sine phase

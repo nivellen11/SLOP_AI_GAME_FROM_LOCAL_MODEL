@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -1078,7 +1078,7 @@ test('leeches appear from wave 6, not before', () => {
   assert.ok(!buildWave(5).includes('leech'), 'no leeches on wave 5');
   const count = (n) => buildWave(n).filter((x) => x === 'leech').length;
   assert.equal(count(6), 2, 'wave 6: 1 + floor(6/5) leeches');
-  assert.equal(count(10), 3, 'wave 10: 1 + floor(10/5) leeches');
+  assert.equal(count(11), 3, 'wave 11: 1 + floor(11/5) leeches (non-boss wave: boss trims are shuffle-dependent)');
   assert.deepEqual(buildWave(6), buildWave(6), 'leech composition is seeded');
 });
 
@@ -1121,6 +1121,81 @@ test('leech light-fear is attenuated, not full', () => {
   assert.ok(Math.abs(displacement('shade') - 22.5) < 1e-6, 'shade at full 0.45 light slow');
   const leechFactor = 1 - (1 - 0.45) * LEECH_LIGHT_FEAR_MULT;
   assert.ok(Math.abs(displacement('leech') - 50 * leechFactor) < 0.01, `leech at attenuated ${leechFactor}x`);
+});
+
+test('spitters appear from wave 8, not before', () => {
+  assert.ok(!buildWave(7).includes('spitter'), 'no spitters on wave 7');
+  const count = (n) => buildWave(n).filter((x) => x === 'spitter').length;
+  assert.equal(count(8), 2, 'wave 8: 1 + floor(8/6) spitters');
+  assert.equal(count(12), 3, 'wave 12: 1 + floor(12/6) spitters');
+  assert.deepEqual(buildWave(8), buildWave(8), 'spitter composition is seeded');
+});
+
+test('spitter HP follows the non-boss tier rule', () => {
+  const g = new Game(40);
+  g.startWave(1);
+  g.spawnEnemy('spitter', null, false);
+  assert.equal(g.enemies.at(-1).hp, 4, 'wave 1 spitter is base 4 HP');
+  g.startWave(8);
+  g.spawnEnemy('spitter', null, false);
+  assert.equal(g.enemies.at(-1).hp, 5, 'wave 8 spitter is base 4 + 1 tier HP');
+});
+
+test('spitter waits, winds up with locked aim, and fires one projectile', () => {
+  const g = new Game(41); g.startGame(); g.spawnQueue = [];
+  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+  const e = { type: 'spitter', x: g.player.x + 200, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, spitPhase: 0, spitTimer: 0.001, spitDx: 1, spitDy: 0 };
+  g.enemies = [e];
+  step(g, 1);
+  assert.equal(e.spitPhase, 1, 'expired cooldown inside range enters wind-up');
+  assert.ok(Math.abs(e.spitTimer - SPITTER_WINDUP_TIME) < 1e-9, `wind-up lasts ${SPITTER_WINDUP_TIME}s`);
+  assert.equal(e.spitDx, -1, 'aim locks toward the player at wind-up start');
+  assert.equal(e.spitDy, 0);
+  assert.equal(g.projectiles.length, 0, 'no projectile during the wind-up');
+  e.spitTimer = 0.001;
+  step(g, 1);
+  assert.equal(e.spitPhase, 0, 'expired wind-up returns to waiting');
+  assert.ok(Math.abs(e.spitTimer - SPITTER_COOLDOWN) < 1e-9, `cooldown restarts at ${SPITTER_COOLDOWN}s`);
+  assert.equal(g.projectiles.length, 1, 'wind-up expiry fires one projectile');
+  assert.ok(Math.abs(g.projectiles[0].vx + SPITTER_PROJECTILE_SPEED) < 1e-9, 'projectile travels along the locked aim');
+  assert.equal(g.projectiles[0].damage, SPITTER_PROJECTILE_DAMAGE);
+});
+
+test('spitter holds position inside its firing band and retreats when too close', () => {
+  const hold = (dx) => {
+    const g = new Game(42); g.startGame(); g.spawnQueue = []; g.wave = 1;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.enemies = [{ type: 'spitter', x: g.player.x + dx, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 100, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, spitPhase: 0, spitTimer: 99, spitDx: 1, spitDy: 0 }];
+    step(g, 1);
+    return g.enemies[0].x;
+  };
+  const inBand = (SPITTER_HOLD_RANGE + SPITTER_RANGE) / 2;
+  // Player starts at ARENA_W / 2 = 480; speed 100 in light is slowed, but
+  // a holding spitter does not move at all.
+  assert.equal(hold(inBand), 480 + inBand, 'inside the band the spitter holds position');
+  assert.ok(hold(50) > 480 + 50, 'closer than the hold range it retreats');
+  assert.ok(hold(SPITTER_RANGE + 100) < 480 + SPITTER_RANGE + 100, 'beyond range it approaches');
+});
+
+test('spitter projectile damages the player; pulse and dash destroy projectiles', () => {
+  const setup = () => {
+    const g = new Game(43); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 0; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.hp = 5; g.player.invuln = 0;
+    g.projectiles = [{ x: g.player.x + 15, y: g.player.y, vx: -240, vy: 0, life: 2, radius: 7, damage: 1 }];
+    g.enemies = [];
+    return g;
+  };
+  const hit = setup(); hit.player.pulseCd = 99; step(hit, 1);
+  assert.equal(hit.player.hp, 4, 'projectile contact costs 1 HP');
+  assert.equal(hit.projectiles.length, 0, 'a hitting projectile is consumed');
+  const pulsed = setup(); pulsed.enemies = [{ type: 'shade', x: pulsed.player.x + 100, y: pulsed.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+  step(pulsed, 1);
+  assert.equal(pulsed.projectiles.length, 0, 'pulse destroys a projectile in range');
+  const dashed = setup(); dashed.player.pulseCd = 99; dashed.player.dashTime = 0; dashed.player.dashCd = 0;
+  dashed.update(1 / 60, { dash: true });
+  assert.equal(dashed.projectiles.length, 0, 'dash sweeps a projectile touching the player');
+  assert.equal(dashed.player.hp, 5, 'dash-blocked projectile does not damage');
 });
 
 test('elite spawns are larger, tougher and flagged; bosses and early waves never elite', () => {

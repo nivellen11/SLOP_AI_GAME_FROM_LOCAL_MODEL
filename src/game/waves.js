@@ -27,6 +27,9 @@ export function buildWave(n) {
   // Leeches join with the darts from wave 6, once the basic roster is
   // learned; waves 1-5 are unchanged, as with darts.
   if (n >= 6) add('leech', 1 + Math.floor(n / 5));
+  // Spitters join from wave 8, ranged pressure once the melee roster is
+  // learned; waves 1-7 are unchanged, as with darts and leeches.
+  if (n >= 8) add('spitter', 1 + Math.floor(n / 6));
   if (n % 5 === 0) {
     // Boss waves spawn fewer adds so the fight stays readable. Shuffle
     // BEFORE trimming: `list` is grouped by type (all shades, then

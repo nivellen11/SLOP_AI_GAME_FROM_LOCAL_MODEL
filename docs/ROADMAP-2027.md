@@ -792,8 +792,11 @@ timing or area of attacks.
   plus 1 HP, light-fear attenuated by `LEECH_LIGHT_FEAR_MULT` (0.3);
   teal maw/fangs render. No bestiary overlay exists yet, so the
   `ENEMY_TYPES` definition is the bestiary-ready record.
-- **L-023 Spitter enemy.** Ranged projectile with wind-up telegraph;
-  pulse/dash destroys projectile. Waves 8+.
+- **L-023 Spitter enemy.** DONE iteration 132: waves 8+, 1 + ⌊wave/6⌋;
+  holds a 180–240px firing band, 0.7s locked-aim wind-up, fires a
+  240px/s projectile every 2.2s; pulse destroys shots in radius, dash
+  sweeps touching shots. Render: wind-up ring + aim line, muzzle
+  detail, glowing projectile streak.
 - **L-024 Lantern Thief.** Steals embers on contact, flees, drops hoard +
   Ashes bonus on death. Waves 10+.
 - **L-025 Splitter + Acolyte.** Two types in two iterations if split;

@@ -434,6 +434,15 @@ with no meta bonuses.
   attenuated (`LEECH_LIGHT_FEAR_MULT` 0.3: 0.835× speed in light on waves 1–5
   instead of 0.45×). Rendered teal with a forward maw/fangs; no charge,
   cooldown, or RNG draw of its own.
+- Spitter enemy (iteration 132, roadmap L-023): waves 8+, 1 + ⌊wave/6⌋.
+  Keeps its firing band (approaches beyond `SPITTER_RANGE` 240, holds
+  between 180 and 240, retreats inside 180), winds up 0.7 s at 0.3×
+  speed with a locked aim (pulsing ring + aim line in render), then
+  fires one 240 px/s projectile (2 s life, 1 damage) every 2.2 s. A
+  pulse destroys projectiles in its radius and a dash sweeps shots
+  touching the player; shots leaving the arena or expiring are dropped
+  and never carry into the next wave. No charge, cooldown, or RNG draw
+  of its own.
 - Dart enemy (waves 6+, 1 + ⌊wave/4⌋): cycles rest → wind-up (0.3×
   speed, pulsing-ring telegraph, still light-slowed) → burst (locked
   direction, 2.6× speed, ignores light-fear) → rest. Waves 1–5 are

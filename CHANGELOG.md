@@ -6255,3 +6255,44 @@ Append-only history. Newest entries at the bottom.
   bestiary overlay exists to list it in. Pre-existing uncommitted
   user changes were left untouched; only this iteration's files were
   staged.
+
+## Iteration 132 - Spitter enemy (L-023) - 2026-12-30
+- **Selected improvement:** First ranged enemy: the Spitter, waves 8+.
+- **Reason:** L-022 (Leech) landed last iteration; L-023 is the next
+  roadmap item and adds projectile threat without a new key, charge
+  cost, or RNG draw. Waves 1-7 are unchanged.
+- **Changes implemented:**
+  - `src/game/constants.js`: `spitter` in `ENEMY_TYPES` (hp 4, speed
+    46, radius 12, score 25) and `SPITTER_*` tuning (range 240, hold
+    180, wind-up 0.7 s, cooldown 2.2 s, projectile 240 px/s, 2 s life).
+  - `src/game/waves.js`: spitters from wave 8, `1 + floor(n/6)`.
+  - `src/game/game.js`: `projectiles` state (cleared in `reset()` and
+    `startWave()`); spitter cycle in the enemy loop — cooldown wait
+    inside range enters a wind-up that locks the aim, expiry fires one
+    projectile; range-keeping movement (approach / hold / retreat,
+    0.3x during wind-up). Projectiles travel after separation, hit
+    via `hurtPlayer()` (invuln/dash block as usual), and are dropped
+    on arena exit or expiry. `doPulse()` destroys shots in pulse
+    radius; the dash branch sweeps shots touching the player.
+  - `src/render.js`: olive `ENEMY_COLORS` entry, muzzle detail,
+    wind-up pulsing ring + aim line, and a `drawProjectile()` glowing
+    streak orb drawn before the player.
+  - `src/audio.js`: a `spit` cue so the new event is not silent.
+  - Tests: wave presence/counts, tier HP, wind-up lock/fire cycle,
+    band hold/retreat/approach, projectile hit plus pulse/dash
+    interception. One pre-existing leech count pin moved from boss
+    wave 10 (shuffle-dependent trim) to non-boss wave 11.
+- **Files affected:** `src/game/constants.js`, `src/game/waves.js`,
+  `src/game/game.js`, `src/render.js`, `src/audio.js`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `docs/ROADMAP-2027.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (184/184); full `npm run verify`.
+- **Verification results:** Pass - 301/301, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification claimed:
+  headless only.
+- **Remaining limitations:** Projectiles are single-target straight
+  lines with no homing; a blocked projectile (invulnerability) is
+  consumed rather than passing through. Pre-existing uncommitted
+  user changes were left untouched; only this iteration's files were
+  staged.

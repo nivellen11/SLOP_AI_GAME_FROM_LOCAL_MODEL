@@ -22,7 +22,7 @@ function shadeHex(hex, target, amount) {
 }
 
 const ENEMY_COLORS = {
-  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
+  shade: '#232a4a', skitter: '#7a3d1e', brute: '#4a2350', bloom: '#6d2a5a', dart: '#d97b2e', leech: '#2a7a6b', spitter: '#8a6d3b', warden: '#1a1a2e', husk: '#7a5a12', pyre: '#c1442e',
 };
 
 // Uniform letterbox fit of the ARENA_W x ARENA_H world into a canvas of
@@ -145,6 +145,7 @@ export class Renderer {
     for (const r of game.relics ?? []) this.drawRelic(ctx, r);
     for (const e of game.embers) this.drawEmber(ctx, e);
     for (const e of game.enemies) this.drawEnemy(ctx, e, game);
+    for (const proj of game.projectiles ?? []) this.drawProjectile(ctx, proj);
     this.drawPlayer(ctx, game);
     for (const p of game.particles) this.drawParticle(ctx, p);
     // Draw the darkness inside the shake transform, before restore: the
@@ -536,6 +537,24 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    if (e.type === 'spitter' && e.spitPhase === 1) {
+      // Wind-up telegraph: a pulsing ring plus a faint aim line along
+      // the locked direction, so the shot's line is readable before it
+      // fires (the aim is locked at wind-up start, not tracked).
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 5 + 2 * Math.sin(this.time * 12), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 207, 107, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (typeof e.spitDx === 'number' && typeof e.spitDy === 'number') {
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + e.spitDx * 90, e.y + e.spitDy * 90);
+        ctx.strokeStyle = 'rgba(255, 207, 107, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
     if (ENEMY_TYPES[e.type]?.boss && typeof e.summonTimer === 'number'
         && e.summonTimer <= BOSS_SUMMON_WARNING) {
       // Summon-warning telegraph: a pulsing ring warns a summon pair is
@@ -606,6 +625,26 @@ export class Renderer {
       ctx.fillStyle = '#ffcf6b';
       ctx.fillRect(e.x - e.radius, barY, (e.radius * 2) * (e.hp / e.maxHp), 4);
     }
+  }
+
+  drawProjectile(ctx, proj) {
+    // Spitter shot: a glowing ember orb with a short velocity streak,
+    // like simulation particles, so its travel direction reads.
+    const len = Math.hypot(proj.vx, proj.vy) || 1;
+    ctx.beginPath();
+    ctx.moveTo(proj.x - (proj.vx / len) * 14, proj.y - (proj.vy / len) * 14);
+    ctx.lineTo(proj.x, proj.y);
+    ctx.strokeStyle = 'rgba(255, 207, 107, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd94d';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fill();
   }
 
   // Per-type silhouette details, drawn after the shaded body but before
@@ -717,6 +756,21 @@ export class Renderer {
         ctx.lineWidth = 2;
         ctx.stroke();
       }
+    } else if (e.type === 'spitter') {
+      // Forward muzzle: a dark barrel with a glowing tip, so the
+      // firing direction reads before the wind-up begins.
+      const tip = point(r * 1.15, 0);
+      const base = point(r * 0.35, 0);
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.strokeStyle = '#3a2f18';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd94d';
+      ctx.fill();
     } else if (e.type === 'warden') {
       // Gold crown spikes along the forward edge.
       for (let i = -1; i <= 1; i++) {

@@ -101,6 +101,7 @@ export class AudioEngine {
       // short high tick on the whoosh — distinct from both the rising
       // dash sweep and the pulse's low thud.
       case 'dashhit': this.tone(900, 250, 0.08, 'square', 0.3); break;
+      case 'spit': this.tone(700, 320, 0.09, 'square', 0.22); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
