@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 112 automated tests (85 game + 8 input-queue + 12 render + 7 main/overlay
+- 113 automated tests (85 game + 8 input-queue + 12 render + 8 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -52,6 +52,10 @@ score and settings.
 - The HUD shows live boss HP ("Boss · Warden 33/60") while a boss is
   alive, so boss-fight progress is always visible — the in-world health
   bar alone dims to 12% under the darkness overlay outside the lantern.
+- The HUD shows enemies remaining ("Remaining 5") counting both enemies
+  on the field and those still in the spawn queue, so clearing the
+  visible field no longer leaves the player guessing whether more enemies
+  are still coming from the arena edges.
 - `hurtPlayer()` clamps `player.hp` at 0, so an overkill hit (2 damage
   at 1 HP) ends the run at exactly 0 instead of −1.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`

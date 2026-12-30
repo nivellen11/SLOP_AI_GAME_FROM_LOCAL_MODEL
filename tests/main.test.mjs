@@ -239,3 +239,30 @@ test('hiding the tab pauses a run in play, like window blur', () => {
   assert.equal(game.state, 'playing', 'resume button restores play');
   globalThis.document.hidden = false;
 });
+
+test('HUD shows enemies remaining, including those still queued to spawn', () => {
+  // The spawn queue is invisible in the world (enemies appear on arena
+  // edges, and only in light), so clearing the visible field gave no way
+  // to tell whether the wave was about to end or more enemies were still
+  // coming — the same always-visible-progress gap the boss HP readout
+  // closed for boss fights.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  const remainingEl = byId.get('remaining');
+  const mk = (x, y) => ({ type: 'shade', x, y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
+  game.enemies = [mk(game.player.x + 200, game.player.y), mk(game.player.x - 200, game.player.y)];
+  game.spawnQueue = ['shade', 'skitter', 'brute'];
+  drive(1);
+  assert.equal(remainingEl.textContent, 'Remaining 5', 'field enemies plus queued spawns');
+  game.enemies = [];
+  drive(1);
+  assert.equal(remainingEl.textContent, 'Remaining 3', 'queued spawns still count once the field is empty');
+  game.spawnQueue = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(remainingEl.textContent, 'Remaining 0', 'readout reaches zero on wave clear');
+  // Emptying the field cleared the wave: pick a card so the shared game
+  // is left in 'playing' again.
+  if (game.state === 'boon') {
+    byId.get('boon-cards').children[0]._handlers.click();
+    assert.equal(game.state, 'playing', 'picking a card starts the next wave');
+  }
+});

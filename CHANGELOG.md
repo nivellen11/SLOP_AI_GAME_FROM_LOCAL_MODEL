@@ -2416,3 +2416,56 @@ Append-only history. Newest entries at the bottom.
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 55 — HUD shows enemies remaining, queued spawns included — 2026-12-30
+- **Selected improvement:** `updateHUD()` now shows "Remaining N" where
+  N counts enemies on the field plus those still in the spawn queue.
+- **Reason:** Baseline was green (112/112) with no recorded known bugs.
+  A fresh audit re-checked the simulation hypotheses left by earlier
+  iterations (coincident-enemy separation, dart zero-lock, explode
+  blast pass after a lethal hit, runaway timers) with a temporary probe:
+  the coincident/dart cases need exact floating-point coincidence and
+  the explode blast pass is pinned as simultaneous in iterations
+  49–53, so no simulation defect was available. The remaining feedback
+  gap was the spawn queue itself: queued enemies are invisible until
+  they appear on an arena edge (and only then in light), so clearing
+  the visible field gave no way to tell whether the wave was about to
+  end or more enemies were still coming — the same always-visible
+  progress gap the boss HP readout closed in iteration 24, and a
+  decision the player makes every wave (refuel vs. keep fighting).
+  Presentation only: no simulation, tuning, or balance behaviour
+  changed.
+- **Changes implemented:**
+  - `src/main.js`: `els.remaining` and an `updateHUD()` line reporting
+    `game.enemies.length + game.spawnQueue.length`; `updateHUD()` runs
+    in `boon` state too, so the readout reaches 0 on wave clear.
+    Dead enemies are filtered before the frame's HUD update, so the
+    count is living enemies only.
+  - `index.html`: `<span id="remaining"></span>` in the HUD, so the
+    production `$('remaining')` lookup resolves.
+  - One new test in `tests/main.test.mjs` (112 → 113 total) driving
+    the real `frame()` loop: 2 field enemies + 3 queued shows
+    "Remaining 5", an empty field with a queue shows "Remaining 3",
+    and a cleared wave shows "Remaining 0". Verified to fail before
+    the implementation (`els.remaining` undefined) and pass after.
+  - Docs updated (`PROGRESS.md` implemented list, test count).
+- **Files affected:** `src/main.js`, `index.html`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (112/112); temporary invariant probe before the change (see Reason);
+  `node --test tests/main.test.mjs` before the implementation (7 pass /
+  1 fail) and after (8/8); full `npm run verify` after. No balance
+  probe: the simulation is untouched, only HUD text. The temporary
+  probe script was deleted before commit.
+- **Verification results:** Pass, 113/113 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the HUD readout was not visually inspected in a real browser;
+  its text is pinned headlessly through the real
+  `frame()`/`updateHUD()` path. No visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

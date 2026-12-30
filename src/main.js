@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'),
-  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'),
+  pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
@@ -153,6 +153,12 @@ function updateHUD() {
   els.boss.textContent = boss
     ? `Boss · ${boss.type[0].toUpperCase()}${boss.type.slice(1)} ${Math.ceil(boss.hp)}/${boss.maxHp}`
     : '';
+  // Enemies remaining includes the spawn queue: queued enemies are
+  // invisible until they appear on an arena edge (and only then in light),
+  // so without this the player cannot tell whether clearing the visible
+  // field ends the wave or more enemies are still coming. updateHUD runs
+  // in 'boon' state too, so it reads 0 on wave clear.
+  els.remaining.textContent = `Remaining ${game.enemies.length + game.spawnQueue.length}`;
 }
 
 export function frame(now) {
