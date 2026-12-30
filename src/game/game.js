@@ -101,6 +101,31 @@ export const BRAZIERS = [
   { x: 110, y: ARENA_H - 110 }, { x: ARENA_W - 110, y: ARENA_H - 110 },
 ];
 
+// Q04 redundancy measurement: event type -> [family, charge cost].
+// Every cost-debiting auto-attack emits exactly one event on a successful
+// fire, so emit() can tally fires/hits/charge here without touching the
+// individual do*() bodies. `echo` is excluded: it spends no charge and is
+// derived from a pulse. `javelin` launches a projectile (its hits land
+// later), so its `hit` count stays 0 at launch; `tether` pulls instead of
+// hitting, counted via its `pulled` field. Purely observational: no gate,
+// cost or cooldown reads this table.
+export const ATTACK_TRACKING = {
+  pulse: ['pulse', PULSE_COST],
+  flare: ['cluster', FLARE_COST], lash: ['cluster', LASH_COST], sunfall: ['cluster', SUNFALL_COST],
+  lance: ['single', LANCE_COST], sunshot: ['single', SUNSHOT_COST], javelin: ['single', JAVELIN_COST], breaker: ['single', BREAKER_COST],
+  spark: ['other', SPARK_COST], tether: ['other', TETHER_COST], reprisal: ['other', REPRISAL_COST],
+  ring: ['ring', RING_COST], cross: ['ring', CROSS_COST], backdraft: ['ring', BACKDRAFT_COST],
+  flank: ['ring', FLANK_COST], arc: ['ring', ARC_COST], emberx: ['ring', X_COST],
+  envelop: ['ring', ENVELOP_COST], farfall: ['ring', FARFALL_COST], scour: ['ring', SCOUR_COST],
+  tail: ['ring', TAIL_COST], wake: ['ring', WAKE_COST], pincer: ['ring', PINCER_COST],
+  diamond: ['ring', DIAMOND_COST], square: ['ring', SQUARE_COST], hex: ['ring', HEX_COST],
+  octagon: ['ring', OCTAGON_COST], shell: ['ring', SHELL_COST], star: ['ring', STAR_COST],
+  rhombus: ['ring', RHOMBUS_COST], crescent: ['ring', CRESCENT_COST], eclipse: ['ring', ECLIPSE_COST],
+  diagonal: ['ring', DIAGONAL_COST], broadside: ['ring', BROADSIDE_COST], frame: ['ring', FRAME_COST],
+  hexring: ['ring', HEXRING_COST], octring: ['ring', OCTRING_COST], decagon: ['ring', DECAGON_COST],
+  dodecagon: ['ring', DODECAGON_COST], tetradecagon: ['ring', TETRADECAGON_COST], hexadecagon: ['ring', HEXADECAOGON_COST],
+};
+
 export class Game {
   constructor(seed = 1) {
     this.seed = seed;
@@ -132,6 +157,9 @@ export class Game {
     this.spawnQueue = [];
     this.spawnTimer = 0;
     this.events = [];
+    // Q04: per-attack { family, fires, hits, charge } tallies, reset with
+    // the run and filled only by emit() on successful fires.
+    this.attackStats = {};
     this.offeredBoons = [];
     this.boonCounts = {};
     this.event = null; // world event id for the current wave, or null
@@ -519,6 +547,15 @@ export class Game {
     // second turned every 'kill' into an event typed 'shade'/'skitter',
     // so handleEvents()/audio never saw a 'kill' at all.
     this.events.push({ ...data, type });
+    // Q04 tally (observational only, see ATTACK_TRACKING): a failed gate
+    // emits nothing, so only actual fires are counted here.
+    const tracked = ATTACK_TRACKING[type];
+    if (tracked) {
+      const entry = this.attackStats[type] ??= { family: tracked[0], fires: 0, hits: 0, charge: 0 };
+      entry.fires += 1;
+      entry.hits += data.hit ?? data.pulled ?? 0;
+      entry.charge += tracked[1];
+    }
   }
 
   addParticle(x, y, vx, vy, life, color, size) {

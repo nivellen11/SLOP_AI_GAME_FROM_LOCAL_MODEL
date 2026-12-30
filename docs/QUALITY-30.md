@@ -60,7 +60,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 04–08 | Consolidate redundant attacks
 
-- [ ] Q04 **Measure redundancy.** Add a repeatable comparison using the
+- [x] Q04 **Measure redundancy.** Add a repeatable comparison using the
   protocol above. Count opportunities, actual fires, hits, charge and overlap
   by family. Identify candidates and a baseline for later audits.
 - [ ] Q05 **Share ring geometry.** Replace repeated polygon hit calculations

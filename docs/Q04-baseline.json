@@ -1,0 +1,4323 @@
+{
+  "task": "Q04",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "secondsPerSeed": 180,
+  "hz": 60,
+  "policy": "smoke-test bot: flee nearest enemy, brazier below 25% charge, pulse+dash every step, prefer bright-pulse/thorn-glow; default bonuses",
+  "runs": [
+    {
+      "seed": 1,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 139,
+      "score": 2970,
+      "lowChargeSeconds": 55.4,
+      "opportunities": {
+        "pulse": 32,
+        "flare": 41,
+        "lash": 70,
+        "lance": 34,
+        "sunfall": 46,
+        "tether": 54,
+        "sunshot": 28,
+        "javelin": 39,
+        "ring": 71,
+        "cross": 91,
+        "backdraft": 91,
+        "flank": 91,
+        "arc": 81,
+        "emberx": 91,
+        "envelop": 91,
+        "breaker": 34,
+        "farfall": 61,
+        "scour": 90,
+        "tail": 81,
+        "wake": 91,
+        "pincer": 91,
+        "diamond": 91,
+        "square": 76,
+        "hex": 91,
+        "octagon": 91,
+        "shell": 74,
+        "star": 91,
+        "rhombus": 68,
+        "crescent": 88,
+        "eclipse": 91,
+        "diagonal": 83,
+        "broadside": 91,
+        "frame": 68,
+        "hexring": 91,
+        "octring": 90,
+        "decagon": 81,
+        "dodecagon": 91,
+        "tetradecagon": 91,
+        "hexadecagon": 91
+      },
+      "overlapSteps": {
+        "cluster": 1918,
+        "single": 1160,
+        "ring": 2434
+      },
+      "eligibleByFamily": {
+        "pulse": 6713,
+        "cluster": 5824,
+        "single": 4307,
+        "other": 1929,
+        "ring": 69759
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 26,
+          "hits": 34,
+          "charge": 156
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 28,
+          "hits": 31,
+          "charge": 392
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 15,
+          "hits": 15,
+          "charge": 60
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 22,
+          "hits": 22,
+          "charge": 154
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 20,
+          "hits": 0,
+          "charge": 120
+        },
+        "square": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 8,
+          "hits": 8,
+          "charge": 72
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 12,
+          "charge": 42
+        },
+        "lance": {
+          "family": "single",
+          "fires": 13,
+          "hits": 14,
+          "charge": 104
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 14,
+          "charge": 56
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 22,
+          "charge": 48
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 20,
+          "charge": 70
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 11,
+          "charge": 35
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 8,
+          "hits": 17,
+          "charge": 56
+        },
+        "tail": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 7,
+          "charge": 21
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "finalState": "gameover",
+      "wave": 6,
+      "kills": 93,
+      "score": 1835,
+      "lowChargeSeconds": 45.2,
+      "opportunities": {
+        "pulse": 25,
+        "flare": 49,
+        "lash": 62,
+        "lance": 56,
+        "sunfall": 51,
+        "tether": 61,
+        "sunshot": 25,
+        "javelin": 36,
+        "ring": 59,
+        "cross": 67,
+        "backdraft": 67,
+        "flank": 67,
+        "arc": 66,
+        "emberx": 67,
+        "envelop": 67,
+        "breaker": 44,
+        "farfall": 48,
+        "scour": 63,
+        "tail": 67,
+        "wake": 67,
+        "pincer": 67,
+        "diamond": 67,
+        "square": 61,
+        "hex": 67,
+        "octagon": 67,
+        "shell": 65,
+        "star": 67,
+        "rhombus": 63,
+        "crescent": 66,
+        "eclipse": 64,
+        "diagonal": 67,
+        "broadside": 67,
+        "frame": 59,
+        "hexring": 67,
+        "octring": 63,
+        "decagon": 67,
+        "dodecagon": 63,
+        "tetradecagon": 67,
+        "hexadecagon": 67
+      },
+      "overlapSteps": {
+        "cluster": 2762,
+        "single": 2239,
+        "ring": 3230
+      },
+      "eligibleByFamily": {
+        "pulse": 5453,
+        "cluster": 7868,
+        "single": 7092,
+        "other": 2734,
+        "ring": 93519
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 16,
+          "hits": 24,
+          "charge": 96
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 31,
+          "hits": 33,
+          "charge": 434
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 10,
+          "charge": 40
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 26,
+          "hits": 26,
+          "charge": 182
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 19,
+          "hits": 0,
+          "charge": 114
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 25,
+          "charge": 63
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 7,
+          "hits": 7,
+          "charge": 63
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 14,
+          "charge": 42
+        },
+        "lance": {
+          "family": "single",
+          "fires": 2,
+          "hits": 3,
+          "charge": 16
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "tether": {
+          "family": "other",
+          "fires": 5,
+          "hits": 13,
+          "charge": 30
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 3,
+          "hits": 5,
+          "charge": 24
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 2,
+          "hits": 3,
+          "charge": 12
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 127,
+      "score": 2585,
+      "lowChargeSeconds": 53.3,
+      "opportunities": {
+        "pulse": 33,
+        "flare": 51,
+        "lash": 67,
+        "lance": 54,
+        "sunfall": 64,
+        "tether": 51,
+        "sunshot": 37,
+        "javelin": 41,
+        "ring": 78,
+        "cross": 82,
+        "backdraft": 82,
+        "flank": 82,
+        "arc": 82,
+        "emberx": 82,
+        "envelop": 82,
+        "breaker": 42,
+        "farfall": 60,
+        "scour": 75,
+        "tail": 82,
+        "wake": 82,
+        "pincer": 82,
+        "diamond": 82,
+        "square": 66,
+        "hex": 82,
+        "octagon": 82,
+        "shell": 70,
+        "star": 82,
+        "rhombus": 75,
+        "crescent": 82,
+        "eclipse": 79,
+        "diagonal": 79,
+        "broadside": 80,
+        "frame": 66,
+        "hexring": 75,
+        "octring": 82,
+        "decagon": 79,
+        "dodecagon": 82,
+        "tetradecagon": 82,
+        "hexadecagon": 82
+      },
+      "overlapSteps": {
+        "cluster": 2876,
+        "single": 2212,
+        "ring": 3593
+      },
+      "eligibleByFamily": {
+        "pulse": 6032,
+        "cluster": 8283,
+        "single": 7112,
+        "other": 2274,
+        "ring": 104226
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 23,
+          "hits": 33,
+          "charge": 138
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 35,
+          "hits": 38,
+          "charge": 490
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 5,
+          "hits": 12,
+          "charge": 35
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 23,
+          "hits": 23,
+          "charge": 161
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 25,
+          "hits": 0,
+          "charge": 150
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 11,
+          "hits": 11,
+          "charge": 99
+        },
+        "lance": {
+          "family": "single",
+          "fires": 6,
+          "hits": 6,
+          "charge": 48
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 17,
+          "hits": 17,
+          "charge": 68
+        },
+        "tether": {
+          "family": "other",
+          "fires": 10,
+          "hits": 20,
+          "charge": 60
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 15,
+          "charge": 80
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 7,
+          "hits": 16,
+          "charge": 49
+        },
+        "square": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "broadside": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 3,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 134,
+      "score": 2795,
+      "lowChargeSeconds": 57.1,
+      "opportunities": {
+        "pulse": 33,
+        "flare": 50,
+        "lash": 72,
+        "lance": 52,
+        "sunfall": 58,
+        "tether": 52,
+        "sunshot": 33,
+        "javelin": 49,
+        "ring": 86,
+        "cross": 86,
+        "backdraft": 86,
+        "flank": 86,
+        "arc": 86,
+        "emberx": 86,
+        "envelop": 86,
+        "breaker": 42,
+        "farfall": 62,
+        "scour": 86,
+        "tail": 86,
+        "wake": 86,
+        "pincer": 86,
+        "diamond": 86,
+        "square": 71,
+        "hex": 84,
+        "octagon": 86,
+        "shell": 77,
+        "star": 86,
+        "rhombus": 76,
+        "crescent": 83,
+        "eclipse": 86,
+        "diagonal": 76,
+        "broadside": 86,
+        "frame": 63,
+        "hexring": 78,
+        "octring": 86,
+        "decagon": 80,
+        "dodecagon": 79,
+        "tetradecagon": 86,
+        "hexadecagon": 86
+      },
+      "overlapSteps": {
+        "cluster": 2401,
+        "single": 2193,
+        "ring": 3199
+      },
+      "eligibleByFamily": {
+        "pulse": 6174,
+        "cluster": 7146,
+        "single": 6733,
+        "other": 2326,
+        "ring": 92990
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 18,
+          "hits": 25,
+          "charge": 108
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 33,
+          "hits": 43,
+          "charge": 462
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 29,
+          "hits": 29,
+          "charge": 203
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 22,
+          "hits": 0,
+          "charge": 132
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 10,
+          "hits": 10,
+          "charge": 90
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 20,
+          "charge": 63
+        },
+        "lance": {
+          "family": "single",
+          "fires": 4,
+          "hits": 5,
+          "charge": 32
+        },
+        "tether": {
+          "family": "other",
+          "fires": 10,
+          "hits": 23,
+          "charge": 60
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 17,
+          "hits": 17,
+          "charge": 68
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 27,
+          "charge": 70
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 12,
+          "charge": 56
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 5,
+          "charge": 21
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 11,
+          "charge": 35
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "finalState": "playing",
+      "wave": 6,
+      "kills": 125,
+      "score": 2410,
+      "lowChargeSeconds": 63.3,
+      "opportunities": {
+        "pulse": 32,
+        "flare": 59,
+        "lash": 67,
+        "lance": 65,
+        "sunfall": 67,
+        "tether": 69,
+        "sunshot": 31,
+        "javelin": 42,
+        "ring": 74,
+        "cross": 97,
+        "backdraft": 97,
+        "flank": 97,
+        "arc": 97,
+        "emberx": 97,
+        "envelop": 97,
+        "breaker": 46,
+        "farfall": 63,
+        "scour": 81,
+        "tail": 97,
+        "wake": 97,
+        "pincer": 97,
+        "diamond": 97,
+        "square": 78,
+        "hex": 97,
+        "octagon": 97,
+        "shell": 87,
+        "star": 97,
+        "rhombus": 84,
+        "crescent": 95,
+        "eclipse": 95,
+        "diagonal": 97,
+        "broadside": 97,
+        "frame": 73,
+        "hexring": 87,
+        "octring": 97,
+        "decagon": 90,
+        "dodecagon": 90,
+        "tetradecagon": 91,
+        "hexadecagon": 97
+      },
+      "overlapSteps": {
+        "cluster": 3537,
+        "single": 2601,
+        "ring": 4283
+      },
+      "eligibleByFamily": {
+        "pulse": 5105,
+        "cluster": 10078,
+        "single": 8808,
+        "other": 3289,
+        "ring": 121909
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 19,
+          "hits": 23,
+          "charge": 114
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 41,
+          "hits": 48,
+          "charge": 574
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 11,
+          "hits": 25,
+          "charge": 77
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 28,
+          "hits": 28,
+          "charge": 196
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 24,
+          "hits": 0,
+          "charge": 144
+        },
+        "square": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 12,
+          "charge": 42
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 10,
+          "hits": 10,
+          "charge": 90
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 7,
+          "charge": 56
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 16,
+          "hits": 16,
+          "charge": 64
+        },
+        "lance": {
+          "family": "single",
+          "fires": 7,
+          "hits": 8,
+          "charge": 56
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 10,
+          "hits": 25,
+          "charge": 70
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 7,
+          "hits": 14,
+          "charge": 49
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 9,
+          "charge": 35
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 17,
+          "charge": 48
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "tetradecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 2,
+          "hits": 2,
+          "charge": 12
+        }
+      }
+    },
+    {
+      "seed": 6,
+      "finalState": "playing",
+      "wave": 6,
+      "kills": 130,
+      "score": 2970,
+      "lowChargeSeconds": 54.2,
+      "opportunities": {
+        "pulse": 30,
+        "flare": 42,
+        "lash": 71,
+        "lance": 57,
+        "sunfall": 52,
+        "tether": 51,
+        "sunshot": 36,
+        "javelin": 48,
+        "ring": 78,
+        "cross": 88,
+        "backdraft": 88,
+        "flank": 88,
+        "arc": 88,
+        "emberx": 88,
+        "envelop": 88,
+        "breaker": 44,
+        "farfall": 71,
+        "scour": 87,
+        "tail": 88,
+        "wake": 88,
+        "pincer": 88,
+        "diamond": 88,
+        "square": 80,
+        "hex": 88,
+        "octagon": 88,
+        "shell": 75,
+        "star": 88,
+        "rhombus": 78,
+        "crescent": 82,
+        "eclipse": 79,
+        "diagonal": 88,
+        "broadside": 86,
+        "frame": 84,
+        "hexring": 80,
+        "octring": 81,
+        "decagon": 75,
+        "dodecagon": 88,
+        "tetradecagon": 88,
+        "hexadecagon": 88
+      },
+      "overlapSteps": {
+        "cluster": 1780,
+        "single": 2281,
+        "ring": 3035
+      },
+      "eligibleByFamily": {
+        "pulse": 6376,
+        "cluster": 6041,
+        "single": 7064,
+        "other": 1544,
+        "ring": 88133
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 29,
+          "hits": 41,
+          "charge": 174
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 32,
+          "hits": 39,
+          "charge": 448
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 11,
+          "hits": 18,
+          "charge": 88
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 11,
+          "hits": 31,
+          "charge": 77
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 22,
+          "hits": 22,
+          "charge": 154
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 19,
+          "hits": 0,
+          "charge": 114
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 15,
+          "charge": 42
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "tether": {
+          "family": "other",
+          "fires": 14,
+          "hits": 33,
+          "charge": 84
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 17,
+          "hits": 17,
+          "charge": 68
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 9,
+          "hits": 9,
+          "charge": 81
+        },
+        "lance": {
+          "family": "single",
+          "fires": 5,
+          "hits": 5,
+          "charge": 40
+        },
+        "square": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "broadside": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "finalState": "gameover",
+      "wave": 5,
+      "kills": 81,
+      "score": 1590,
+      "lowChargeSeconds": 25.5,
+      "opportunities": {
+        "pulse": 15,
+        "flare": 26,
+        "lash": 35,
+        "lance": 38,
+        "sunfall": 37,
+        "tether": 39,
+        "sunshot": 17,
+        "javelin": 26,
+        "ring": 44,
+        "cross": 49,
+        "backdraft": 49,
+        "flank": 49,
+        "arc": 49,
+        "emberx": 49,
+        "envelop": 49,
+        "breaker": 28,
+        "farfall": 40,
+        "scour": 49,
+        "tail": 49,
+        "wake": 49,
+        "pincer": 49,
+        "diamond": 49,
+        "square": 43,
+        "hex": 49,
+        "octagon": 49,
+        "shell": 49,
+        "star": 49,
+        "rhombus": 45,
+        "crescent": 49,
+        "eclipse": 49,
+        "diagonal": 49,
+        "broadside": 49,
+        "frame": 41,
+        "hexring": 49,
+        "octring": 45,
+        "decagon": 49,
+        "dodecagon": 49,
+        "tetradecagon": 49,
+        "hexadecagon": 49
+      },
+      "overlapSteps": {
+        "cluster": 899,
+        "single": 964,
+        "ring": 1585
+      },
+      "eligibleByFamily": {
+        "pulse": 4655,
+        "cluster": 3042,
+        "single": 3021,
+        "other": 999,
+        "ring": 46818
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 18,
+          "hits": 24,
+          "charge": 108
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 17,
+          "hits": 21,
+          "charge": 238
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 15,
+          "hits": 15,
+          "charge": 105
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 11,
+          "charge": 56
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 13,
+          "hits": 13,
+          "charge": 52
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 13,
+          "hits": 0,
+          "charge": 78
+        },
+        "square": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "lance": {
+          "family": "single",
+          "fires": 1,
+          "hits": 1,
+          "charge": 8
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 4,
+          "hits": 9,
+          "charge": 28
+        },
+        "tether": {
+          "family": "other",
+          "fires": 7,
+          "hits": 16,
+          "charge": 42
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 7,
+          "hits": 7,
+          "charge": 63
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 128,
+      "score": 2705,
+      "lowChargeSeconds": 52.8,
+      "opportunities": {
+        "pulse": 31,
+        "flare": 48,
+        "lash": 71,
+        "lance": 50,
+        "sunfall": 58,
+        "tether": 65,
+        "sunshot": 34,
+        "javelin": 45,
+        "ring": 70,
+        "cross": 80,
+        "backdraft": 80,
+        "flank": 80,
+        "arc": 75,
+        "emberx": 80,
+        "envelop": 80,
+        "breaker": 44,
+        "farfall": 57,
+        "scour": 73,
+        "tail": 80,
+        "wake": 80,
+        "pincer": 80,
+        "diamond": 80,
+        "square": 71,
+        "hex": 77,
+        "octagon": 80,
+        "shell": 77,
+        "star": 80,
+        "rhombus": 79,
+        "crescent": 80,
+        "eclipse": 80,
+        "diagonal": 80,
+        "broadside": 80,
+        "frame": 73,
+        "hexring": 80,
+        "octring": 80,
+        "decagon": 75,
+        "dodecagon": 80,
+        "tetradecagon": 80,
+        "hexadecagon": 80
+      },
+      "overlapSteps": {
+        "cluster": 2589,
+        "single": 2070,
+        "ring": 3529
+      },
+      "eligibleByFamily": {
+        "pulse": 6216,
+        "cluster": 7841,
+        "single": 7128,
+        "other": 2535,
+        "ring": 102282
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 22,
+          "hits": 30,
+          "charge": 132
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 34,
+          "hits": 34,
+          "charge": 476
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 26,
+          "hits": 26,
+          "charge": 182
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 21,
+          "hits": 0,
+          "charge": 126
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 12,
+          "hits": 12,
+          "charge": 108
+        },
+        "lance": {
+          "family": "single",
+          "fires": 6,
+          "hits": 6,
+          "charge": 48
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 20,
+          "charge": 48
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 12,
+          "hits": 12,
+          "charge": 48
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 17,
+          "charge": 64
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 22,
+          "charge": 63
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 21,
+          "charge": 63
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "tail": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 2,
+          "charge": 6
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "finalState": "gameover",
+      "wave": 6,
+      "kills": 129,
+      "score": 2605,
+      "lowChargeSeconds": 52.7,
+      "opportunities": {
+        "pulse": 25,
+        "flare": 47,
+        "lash": 65,
+        "lance": 46,
+        "sunfall": 55,
+        "tether": 56,
+        "sunshot": 30,
+        "javelin": 34,
+        "ring": 61,
+        "cross": 71,
+        "backdraft": 71,
+        "flank": 71,
+        "arc": 71,
+        "emberx": 71,
+        "envelop": 71,
+        "breaker": 42,
+        "farfall": 53,
+        "scour": 62,
+        "tail": 71,
+        "wake": 71,
+        "pincer": 71,
+        "diamond": 71,
+        "square": 69,
+        "hex": 71,
+        "octagon": 71,
+        "shell": 66,
+        "star": 71,
+        "rhombus": 67,
+        "crescent": 71,
+        "eclipse": 70,
+        "diagonal": 65,
+        "broadside": 71,
+        "frame": 68,
+        "hexring": 65,
+        "octring": 71,
+        "decagon": 70,
+        "dodecagon": 71,
+        "tetradecagon": 71,
+        "hexadecagon": 71
+      },
+      "overlapSteps": {
+        "cluster": 2002,
+        "single": 1373,
+        "ring": 2997
+      },
+      "eligibleByFamily": {
+        "pulse": 6048,
+        "cluster": 5946,
+        "single": 4930,
+        "other": 2080,
+        "ring": 86298
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 22,
+          "hits": 32,
+          "charge": 132
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 30,
+          "hits": 31,
+          "charge": 420
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 25,
+          "hits": 25,
+          "charge": 175
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 23,
+          "hits": 0,
+          "charge": 138
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 12,
+          "charge": 42
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 10,
+          "hits": 21,
+          "charge": 70
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 11,
+          "hits": 28,
+          "charge": 77
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 14,
+          "hits": 14,
+          "charge": 56
+        },
+        "lance": {
+          "family": "single",
+          "fires": 9,
+          "hits": 9,
+          "charge": 72
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 10,
+          "hits": 10,
+          "charge": 90
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 20,
+          "charge": 48
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 15,
+          "charge": 64
+        },
+        "square": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 6,
+          "charge": 14
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "finalState": "gameover",
+      "wave": 6,
+      "kills": 109,
+      "score": 2040,
+      "lowChargeSeconds": 50.8,
+      "opportunities": {
+        "pulse": 27,
+        "flare": 41,
+        "lash": 55,
+        "lance": 43,
+        "sunfall": 49,
+        "tether": 47,
+        "sunshot": 26,
+        "javelin": 37,
+        "ring": 64,
+        "cross": 75,
+        "backdraft": 75,
+        "flank": 75,
+        "arc": 71,
+        "emberx": 75,
+        "envelop": 75,
+        "breaker": 33,
+        "farfall": 54,
+        "scour": 63,
+        "tail": 75,
+        "wake": 75,
+        "pincer": 75,
+        "diamond": 75,
+        "square": 59,
+        "hex": 75,
+        "octagon": 75,
+        "shell": 69,
+        "star": 75,
+        "rhombus": 70,
+        "crescent": 75,
+        "eclipse": 75,
+        "diagonal": 75,
+        "broadside": 75,
+        "frame": 56,
+        "hexring": 75,
+        "octring": 75,
+        "decagon": 75,
+        "dodecagon": 75,
+        "tetradecagon": 75,
+        "hexadecagon": 70
+      },
+      "overlapSteps": {
+        "cluster": 2187,
+        "single": 1797,
+        "ring": 2826
+      },
+      "eligibleByFamily": {
+        "pulse": 6043,
+        "cluster": 6877,
+        "single": 6040,
+        "other": 2314,
+        "ring": 81611
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 20,
+          "hits": 24,
+          "charge": 120
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 29,
+          "hits": 30,
+          "charge": 406
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 11,
+          "charge": 56
+        },
+        "tether": {
+          "family": "other",
+          "fires": 7,
+          "hits": 17,
+          "charge": 42
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 14,
+          "hits": 14,
+          "charge": 56
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 22,
+          "hits": 22,
+          "charge": 154
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 19,
+          "hits": 0,
+          "charge": 114
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 8,
+          "hits": 8,
+          "charge": 72
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "lance": {
+          "family": "single",
+          "fires": 4,
+          "hits": 4,
+          "charge": 32
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 16,
+          "charge": 56
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 3,
+          "charge": 6
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 21,
+          "charge": 63
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hexadecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 3,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 132,
+      "score": 2545,
+      "lowChargeSeconds": 57.1,
+      "opportunities": {
+        "pulse": 33,
+        "flare": 58,
+        "lash": 65,
+        "lance": 60,
+        "sunfall": 67,
+        "tether": 69,
+        "sunshot": 32,
+        "javelin": 40,
+        "ring": 65,
+        "cross": 85,
+        "backdraft": 85,
+        "flank": 85,
+        "arc": 82,
+        "emberx": 85,
+        "envelop": 85,
+        "breaker": 38,
+        "farfall": 58,
+        "scour": 81,
+        "tail": 85,
+        "wake": 85,
+        "pincer": 85,
+        "diamond": 85,
+        "square": 72,
+        "hex": 82,
+        "octagon": 85,
+        "shell": 85,
+        "star": 85,
+        "rhombus": 84,
+        "crescent": 83,
+        "eclipse": 85,
+        "diagonal": 85,
+        "broadside": 85,
+        "frame": 76,
+        "hexring": 82,
+        "octring": 85,
+        "decagon": 85,
+        "dodecagon": 85,
+        "tetradecagon": 85,
+        "hexadecagon": 85
+      },
+      "overlapSteps": {
+        "cluster": 2753,
+        "single": 1726,
+        "ring": 3218
+      },
+      "eligibleByFamily": {
+        "pulse": 6334,
+        "cluster": 7765,
+        "single": 6098,
+        "other": 2682,
+        "ring": 93537
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 23,
+          "hits": 29,
+          "charge": 138
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 33,
+          "hits": 36,
+          "charge": 462
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 26,
+          "hits": 26,
+          "charge": 182
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 16,
+          "hits": 16,
+          "charge": 64
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 25,
+          "hits": 0,
+          "charge": 150
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 15,
+          "hits": 15,
+          "charge": 135
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 16,
+          "charge": 48
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 5,
+          "hits": 8,
+          "charge": 40
+        },
+        "lance": {
+          "family": "single",
+          "fires": 5,
+          "hits": 5,
+          "charge": 40
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 8,
+          "hits": 18,
+          "charge": 56
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 24,
+          "charge": 63
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 11,
+          "charge": 35
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "finalState": "gameover",
+      "wave": 6,
+      "kills": 107,
+      "score": 1995,
+      "lowChargeSeconds": 48.9,
+      "opportunities": {
+        "pulse": 21,
+        "flare": 42,
+        "lash": 52,
+        "lance": 46,
+        "sunfall": 42,
+        "tether": 47,
+        "sunshot": 25,
+        "javelin": 32,
+        "ring": 51,
+        "cross": 61,
+        "backdraft": 61,
+        "flank": 61,
+        "arc": 61,
+        "emberx": 61,
+        "envelop": 61,
+        "breaker": 37,
+        "farfall": 42,
+        "scour": 54,
+        "tail": 61,
+        "wake": 61,
+        "pincer": 61,
+        "diamond": 61,
+        "square": 54,
+        "hex": 61,
+        "octagon": 61,
+        "shell": 55,
+        "star": 61,
+        "rhombus": 52,
+        "crescent": 60,
+        "eclipse": 61,
+        "diagonal": 57,
+        "broadside": 61,
+        "frame": 44,
+        "hexring": 49,
+        "octring": 61,
+        "decagon": 55,
+        "dodecagon": 51,
+        "tetradecagon": 61,
+        "hexadecagon": 61
+      },
+      "overlapSteps": {
+        "cluster": 2544,
+        "single": 1684,
+        "ring": 3107
+      },
+      "eligibleByFamily": {
+        "pulse": 5166,
+        "cluster": 7188,
+        "single": 5974,
+        "other": 2442,
+        "ring": 88291
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 7,
+          "hits": 10,
+          "charge": 42
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 30,
+          "hits": 34,
+          "charge": 420
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 6,
+          "hits": 12,
+          "charge": 48
+        },
+        "tether": {
+          "family": "other",
+          "fires": 7,
+          "hits": 14,
+          "charge": 42
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 13,
+          "hits": 13,
+          "charge": 52
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 22,
+          "hits": 22,
+          "charge": 154
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 20,
+          "charge": 63
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 19,
+          "hits": 0,
+          "charge": 114
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 18,
+          "charge": 56
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 9,
+          "hits": 9,
+          "charge": 81
+        },
+        "lance": {
+          "family": "single",
+          "fires": 3,
+          "hits": 3,
+          "charge": 24
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 9,
+          "charge": 28
+        },
+        "square": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 2,
+          "hits": 3,
+          "charge": 12
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "finalState": "gameover",
+      "wave": 6,
+      "kills": 113,
+      "score": 2200,
+      "lowChargeSeconds": 54.7,
+      "opportunities": {
+        "pulse": 27,
+        "flare": 41,
+        "lash": 68,
+        "lance": 57,
+        "sunfall": 58,
+        "tether": 52,
+        "sunshot": 25,
+        "javelin": 35,
+        "ring": 76,
+        "cross": 93,
+        "backdraft": 93,
+        "flank": 93,
+        "arc": 93,
+        "emberx": 93,
+        "envelop": 93,
+        "breaker": 44,
+        "farfall": 55,
+        "scour": 93,
+        "tail": 93,
+        "wake": 93,
+        "pincer": 93,
+        "diamond": 93,
+        "square": 87,
+        "hex": 87,
+        "octagon": 93,
+        "shell": 86,
+        "star": 93,
+        "rhombus": 73,
+        "crescent": 93,
+        "eclipse": 93,
+        "diagonal": 87,
+        "broadside": 87,
+        "frame": 70,
+        "hexring": 86,
+        "octring": 79,
+        "decagon": 87,
+        "dodecagon": 93,
+        "tetradecagon": 93,
+        "hexadecagon": 93
+      },
+      "overlapSteps": {
+        "cluster": 2385,
+        "single": 2147,
+        "ring": 2988
+      },
+      "eligibleByFamily": {
+        "pulse": 5542,
+        "cluster": 7227,
+        "single": 6001,
+        "other": 2063,
+        "ring": 86080
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 16,
+          "hits": 23,
+          "charge": 96
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 33,
+          "hits": 42,
+          "charge": 462
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 27,
+          "hits": 27,
+          "charge": 189
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 24,
+          "hits": 0,
+          "charge": 144
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 7,
+          "hits": 7,
+          "charge": 63
+        },
+        "lance": {
+          "family": "single",
+          "fires": 5,
+          "hits": 6,
+          "charge": 40
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 14,
+          "charge": 72
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 13,
+          "hits": 13,
+          "charge": 52
+        },
+        "tether": {
+          "family": "other",
+          "fires": 10,
+          "hits": 24,
+          "charge": 60
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 9,
+          "charge": 28
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 19,
+          "charge": 63
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 16,
+          "charge": 56
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "square": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 6,
+          "charge": 14
+        },
+        "broadside": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 14,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 132,
+      "score": 2705,
+      "lowChargeSeconds": 48.4,
+      "opportunities": {
+        "pulse": 35,
+        "flare": 44,
+        "lash": 61,
+        "lance": 50,
+        "sunfall": 55,
+        "tether": 52,
+        "sunshot": 38,
+        "javelin": 51,
+        "ring": 71,
+        "cross": 75,
+        "backdraft": 75,
+        "flank": 75,
+        "arc": 75,
+        "emberx": 75,
+        "envelop": 75,
+        "breaker": 45,
+        "farfall": 62,
+        "scour": 72,
+        "tail": 75,
+        "wake": 75,
+        "pincer": 75,
+        "diamond": 75,
+        "square": 71,
+        "hex": 75,
+        "octagon": 75,
+        "shell": 72,
+        "star": 75,
+        "rhombus": 71,
+        "crescent": 75,
+        "eclipse": 75,
+        "diagonal": 75,
+        "broadside": 75,
+        "frame": 69,
+        "hexring": 72,
+        "octring": 73,
+        "decagon": 75,
+        "dodecagon": 75,
+        "tetradecagon": 74,
+        "hexadecagon": 75
+      },
+      "overlapSteps": {
+        "cluster": 1959,
+        "single": 2118,
+        "ring": 3161
+      },
+      "eligibleByFamily": {
+        "pulse": 6375,
+        "cluster": 6468,
+        "single": 6912,
+        "other": 2089,
+        "ring": 92606
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 22,
+          "hits": 29,
+          "charge": 132
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 32,
+          "hits": 37,
+          "charge": 448
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 18,
+          "hits": 18,
+          "charge": 72
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 24,
+          "hits": 24,
+          "charge": 168
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 18,
+          "hits": 0,
+          "charge": 108
+        },
+        "square": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 11,
+          "charge": 35
+        },
+        "lance": {
+          "family": "single",
+          "fires": 8,
+          "hits": 9,
+          "charge": 64
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 9,
+          "hits": 9,
+          "charge": 81
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 16,
+          "charge": 42
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 24,
+          "charge": 63
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 12,
+          "hits": 20,
+          "charge": 96
+        },
+        "tether": {
+          "family": "other",
+          "fires": 11,
+          "hits": 27,
+          "charge": 66
+        },
+        "tetradecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 15,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 125,
+      "score": 2885,
+      "lowChargeSeconds": 62.1,
+      "opportunities": {
+        "pulse": 33,
+        "flare": 50,
+        "lash": 80,
+        "lance": 57,
+        "sunfall": 57,
+        "tether": 58,
+        "sunshot": 35,
+        "javelin": 42,
+        "ring": 73,
+        "cross": 100,
+        "backdraft": 100,
+        "flank": 100,
+        "arc": 95,
+        "emberx": 100,
+        "envelop": 100,
+        "breaker": 36,
+        "farfall": 70,
+        "scour": 91,
+        "tail": 100,
+        "wake": 100,
+        "pincer": 100,
+        "diamond": 100,
+        "square": 56,
+        "hex": 96,
+        "octagon": 100,
+        "shell": 69,
+        "star": 93,
+        "rhombus": 73,
+        "crescent": 100,
+        "eclipse": 100,
+        "diagonal": 94,
+        "broadside": 100,
+        "frame": 62,
+        "hexring": 89,
+        "octring": 100,
+        "decagon": 79,
+        "dodecagon": 89,
+        "tetradecagon": 94,
+        "hexadecagon": 100
+      },
+      "overlapSteps": {
+        "cluster": 2212,
+        "single": 1992,
+        "ring": 3160
+      },
+      "eligibleByFamily": {
+        "pulse": 5881,
+        "cluster": 6563,
+        "single": 6304,
+        "other": 2278,
+        "ring": 92163
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 29,
+          "hits": 38,
+          "charge": 174
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 35,
+          "hits": 42,
+          "charge": 490
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 13,
+          "charge": 64
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 22,
+          "charge": 70
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 24,
+          "hits": 24,
+          "charge": 168
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 21,
+          "hits": 0,
+          "charge": 126
+        },
+        "lance": {
+          "family": "single",
+          "fires": 8,
+          "hits": 8,
+          "charge": 64
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 20,
+          "hits": 20,
+          "charge": 80
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 10,
+          "hits": 10,
+          "charge": 90
+        },
+        "tether": {
+          "family": "other",
+          "fires": 9,
+          "hits": 21,
+          "charge": 54
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 9,
+          "charge": 28
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 14,
+          "charge": 42
+        },
+        "square": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 12,
+          "charge": 42
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "tetradecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 1,
+          "charge": 6
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "star": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 3,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 16,
+      "finalState": "playing",
+      "wave": 6,
+      "kills": 133,
+      "score": 2425,
+      "lowChargeSeconds": 49.8,
+      "opportunities": {
+        "pulse": 24,
+        "flare": 39,
+        "lash": 55,
+        "lance": 28,
+        "sunfall": 55,
+        "tether": 54,
+        "sunshot": 27,
+        "javelin": 45,
+        "ring": 66,
+        "cross": 66,
+        "backdraft": 66,
+        "flank": 66,
+        "arc": 66,
+        "emberx": 66,
+        "envelop": 66,
+        "breaker": 31,
+        "farfall": 50,
+        "scour": 63,
+        "tail": 66,
+        "wake": 66,
+        "pincer": 66,
+        "diamond": 66,
+        "square": 64,
+        "hex": 66,
+        "octagon": 66,
+        "shell": 55,
+        "star": 66,
+        "rhombus": 56,
+        "crescent": 66,
+        "eclipse": 66,
+        "diagonal": 66,
+        "broadside": 66,
+        "frame": 64,
+        "hexring": 66,
+        "octring": 66,
+        "decagon": 66,
+        "dodecagon": 66,
+        "tetradecagon": 66,
+        "hexadecagon": 66
+      },
+      "overlapSteps": {
+        "cluster": 1437,
+        "single": 1054,
+        "ring": 2161
+      },
+      "eligibleByFamily": {
+        "pulse": 7601,
+        "cluster": 4494,
+        "single": 3628,
+        "other": 1582,
+        "ring": 62832
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 29,
+          "hits": 41,
+          "charge": 174
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 24,
+          "hits": 27,
+          "charge": 336
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 22,
+          "charge": 56
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 14,
+          "hits": 14,
+          "charge": 56
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 17,
+          "charge": 56
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 22,
+          "hits": 22,
+          "charge": 154
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 19,
+          "hits": 0,
+          "charge": 114
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 8,
+          "hits": 8,
+          "charge": 72
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 9,
+          "hits": 19,
+          "charge": 63
+        },
+        "square": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "lance": {
+          "family": "single",
+          "fires": 9,
+          "hits": 11,
+          "charge": 72
+        },
+        "tether": {
+          "family": "other",
+          "fires": 7,
+          "hits": 32,
+          "charge": 42
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 9,
+          "charge": 28
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 2,
+          "charge": 6
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "finalState": "gameover",
+      "wave": 5,
+      "kills": 83,
+      "score": 1325,
+      "lowChargeSeconds": 34.7,
+      "opportunities": {
+        "pulse": 22,
+        "flare": 28,
+        "lash": 49,
+        "lance": 29,
+        "sunfall": 37,
+        "tether": 33,
+        "sunshot": 22,
+        "javelin": 29,
+        "ring": 40,
+        "cross": 53,
+        "backdraft": 53,
+        "flank": 53,
+        "arc": 47,
+        "emberx": 53,
+        "envelop": 53,
+        "breaker": 26,
+        "farfall": 44,
+        "scour": 47,
+        "tail": 53,
+        "wake": 53,
+        "pincer": 53,
+        "diamond": 53,
+        "square": 40,
+        "hex": 52,
+        "octagon": 53,
+        "shell": 45,
+        "star": 53,
+        "rhombus": 45,
+        "crescent": 46,
+        "eclipse": 53,
+        "diagonal": 53,
+        "broadside": 53,
+        "frame": 45,
+        "hexring": 47,
+        "octring": 53,
+        "decagon": 53,
+        "dodecagon": 53,
+        "tetradecagon": 53,
+        "hexadecagon": 53
+      },
+      "overlapSteps": {
+        "cluster": 1565,
+        "single": 1215,
+        "ring": 1979
+      },
+      "eligibleByFamily": {
+        "pulse": 4927,
+        "cluster": 4938,
+        "single": 3902,
+        "other": 1655,
+        "ring": 57885
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 24,
+          "hits": 30,
+          "charge": 144
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 20,
+          "hits": 22,
+          "charge": 280
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 18,
+          "hits": 18,
+          "charge": 126
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 13,
+          "hits": 0,
+          "charge": 78
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 8,
+          "hits": 8,
+          "charge": 72
+        },
+        "lance": {
+          "family": "single",
+          "fires": 6,
+          "hits": 6,
+          "charge": 48
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 11,
+          "charge": 28
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 7,
+          "hits": 7,
+          "charge": 28
+        },
+        "square": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 4,
+          "hits": 10,
+          "charge": 28
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 6,
+          "hits": 6,
+          "charge": 48
+        },
+        "tether": {
+          "family": "other",
+          "fires": 5,
+          "hits": 14,
+          "charge": 30
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 1,
+          "hits": 2,
+          "charge": 6
+        }
+      }
+    },
+    {
+      "seed": 18,
+      "finalState": "playing",
+      "wave": 7,
+      "kills": 129,
+      "score": 2635,
+      "lowChargeSeconds": 51.4,
+      "opportunities": {
+        "pulse": 28,
+        "flare": 45,
+        "lash": 63,
+        "lance": 50,
+        "sunfall": 45,
+        "tether": 59,
+        "sunshot": 30,
+        "javelin": 38,
+        "ring": 66,
+        "cross": 76,
+        "backdraft": 76,
+        "flank": 76,
+        "arc": 71,
+        "emberx": 76,
+        "envelop": 76,
+        "breaker": 43,
+        "farfall": 61,
+        "scour": 75,
+        "tail": 76,
+        "wake": 76,
+        "pincer": 76,
+        "diamond": 76,
+        "square": 73,
+        "hex": 76,
+        "octagon": 76,
+        "shell": 74,
+        "star": 76,
+        "rhombus": 70,
+        "crescent": 76,
+        "eclipse": 74,
+        "diagonal": 74,
+        "broadside": 76,
+        "frame": 71,
+        "hexring": 76,
+        "octring": 75,
+        "decagon": 69,
+        "dodecagon": 74,
+        "tetradecagon": 76,
+        "hexadecagon": 76
+      },
+      "overlapSteps": {
+        "cluster": 1994,
+        "single": 1853,
+        "ring": 2763
+      },
+      "eligibleByFamily": {
+        "pulse": 6930,
+        "cluster": 6180,
+        "single": 5999,
+        "other": 2124,
+        "ring": 80747
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 29,
+          "hits": 39,
+          "charge": 174
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 28,
+          "hits": 32,
+          "charge": 392
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 12,
+          "charge": 64
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 16,
+          "hits": 16,
+          "charge": 64
+        },
+        "tether": {
+          "family": "other",
+          "fires": 8,
+          "hits": 17,
+          "charge": 48
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 24,
+          "hits": 24,
+          "charge": 168
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 21,
+          "hits": 0,
+          "charge": 126
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 10,
+          "hits": 10,
+          "charge": 90
+        },
+        "lance": {
+          "family": "single",
+          "fires": 2,
+          "hits": 2,
+          "charge": 16
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 8,
+          "hits": 24,
+          "charge": 56
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 6,
+          "hits": 16,
+          "charge": 42
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "square": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "finalState": "gameover",
+      "wave": 5,
+      "kills": 91,
+      "score": 1700,
+      "lowChargeSeconds": 55.8,
+      "opportunities": {
+        "pulse": 33,
+        "flare": 52,
+        "lash": 59,
+        "lance": 48,
+        "sunfall": 65,
+        "tether": 60,
+        "sunshot": 32,
+        "javelin": 36,
+        "ring": 71,
+        "cross": 73,
+        "backdraft": 73,
+        "flank": 73,
+        "arc": 73,
+        "emberx": 73,
+        "envelop": 73,
+        "breaker": 35,
+        "farfall": 69,
+        "scour": 71,
+        "tail": 73,
+        "wake": 73,
+        "pincer": 73,
+        "diamond": 73,
+        "square": 65,
+        "hex": 73,
+        "octagon": 73,
+        "shell": 65,
+        "star": 73,
+        "rhombus": 60,
+        "crescent": 73,
+        "eclipse": 73,
+        "diagonal": 73,
+        "broadside": 73,
+        "frame": 63,
+        "hexring": 68,
+        "octring": 71,
+        "decagon": 71,
+        "dodecagon": 73,
+        "tetradecagon": 73,
+        "hexadecagon": 73
+      },
+      "overlapSteps": {
+        "cluster": 3461,
+        "single": 1703,
+        "ring": 3984
+      },
+      "eligibleByFamily": {
+        "pulse": 5273,
+        "cluster": 10301,
+        "single": 6219,
+        "other": 3264,
+        "ring": 116860
+      },
+      "attackStats": {
+        "spark": {
+          "family": "other",
+          "fires": 18,
+          "hits": 23,
+          "charge": 108
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 37,
+          "hits": 41,
+          "charge": 518
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 5,
+          "hits": 4,
+          "charge": 40
+        },
+        "tether": {
+          "family": "other",
+          "fires": 6,
+          "hits": 22,
+          "charge": 36
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 10,
+          "charge": 40
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 27,
+          "hits": 27,
+          "charge": 189
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 30,
+          "hits": 0,
+          "charge": 180
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 17,
+          "hits": 17,
+          "charge": 153
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 5,
+          "hits": 12,
+          "charge": 35
+        },
+        "lance": {
+          "family": "single",
+          "fires": 6,
+          "hits": 6,
+          "charge": 48
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 7,
+          "charge": 21
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 5,
+          "charge": 14
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "reprisal": {
+          "family": "other",
+          "fires": 2,
+          "hits": 2,
+          "charge": 12
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 10,
+          "charge": 28
+        },
+        "square": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 3,
+          "charge": 14
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    },
+    {
+      "seed": 20,
+      "finalState": "playing",
+      "wave": 6,
+      "kills": 125,
+      "score": 2605,
+      "lowChargeSeconds": 59.7,
+      "opportunities": {
+        "pulse": 32,
+        "flare": 52,
+        "lash": 69,
+        "lance": 61,
+        "sunfall": 68,
+        "tether": 58,
+        "sunshot": 26,
+        "javelin": 43,
+        "ring": 74,
+        "cross": 82,
+        "backdraft": 82,
+        "flank": 82,
+        "arc": 75,
+        "emberx": 82,
+        "envelop": 82,
+        "breaker": 44,
+        "farfall": 60,
+        "scour": 80,
+        "tail": 82,
+        "wake": 82,
+        "pincer": 82,
+        "diamond": 82,
+        "square": 70,
+        "hex": 81,
+        "octagon": 82,
+        "shell": 72,
+        "star": 82,
+        "rhombus": 69,
+        "crescent": 74,
+        "eclipse": 80,
+        "diagonal": 79,
+        "broadside": 82,
+        "frame": 70,
+        "hexring": 73,
+        "octring": 78,
+        "decagon": 70,
+        "dodecagon": 71,
+        "tetradecagon": 82,
+        "hexadecagon": 73
+      },
+      "overlapSteps": {
+        "cluster": 2344,
+        "single": 1650,
+        "ring": 3335
+      },
+      "eligibleByFamily": {
+        "pulse": 6109,
+        "cluster": 7186,
+        "single": 5719,
+        "other": 2537,
+        "ring": 94606
+      },
+      "attackStats": {
+        "lance": {
+          "family": "single",
+          "fires": 5,
+          "hits": 5,
+          "charge": 40
+        },
+        "spark": {
+          "family": "other",
+          "fires": 14,
+          "hits": 20,
+          "charge": 84
+        },
+        "pulse": {
+          "family": "pulse",
+          "fires": 34,
+          "hits": 39,
+          "charge": 476
+        },
+        "sunshot": {
+          "family": "single",
+          "fires": 26,
+          "hits": 26,
+          "charge": 182
+        },
+        "javelin": {
+          "family": "single",
+          "fires": 27,
+          "hits": 0,
+          "charge": 162
+        },
+        "scour": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "lash": {
+          "family": "cluster",
+          "fires": 16,
+          "hits": 16,
+          "charge": 64
+        },
+        "breaker": {
+          "family": "single",
+          "fires": 12,
+          "hits": 12,
+          "charge": 108
+        },
+        "tether": {
+          "family": "other",
+          "fires": 9,
+          "hits": 21,
+          "charge": 54
+        },
+        "flare": {
+          "family": "cluster",
+          "fires": 10,
+          "hits": 17,
+          "charge": 80
+        },
+        "ring": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "shell": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "farfall": {
+          "family": "ring",
+          "fires": 12,
+          "hits": 31,
+          "charge": 84
+        },
+        "square": {
+          "family": "ring",
+          "fires": 5,
+          "hits": 10,
+          "charge": 35
+        },
+        "frame": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "sunfall": {
+          "family": "cluster",
+          "fires": 9,
+          "hits": 18,
+          "charge": 63
+        },
+        "hexring": {
+          "family": "ring",
+          "fires": 4,
+          "hits": 8,
+          "charge": 28
+        },
+        "rhombus": {
+          "family": "ring",
+          "fires": 3,
+          "hits": 6,
+          "charge": 21
+        },
+        "octring": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "arc": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "dodecagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 4,
+          "charge": 14
+        },
+        "hexadecagon": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "decagon": {
+          "family": "ring",
+          "fires": 2,
+          "hits": 5,
+          "charge": 14
+        },
+        "crescent": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "diagonal": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "eclipse": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        },
+        "hex": {
+          "family": "ring",
+          "fires": 1,
+          "hits": 2,
+          "charge": 7
+        }
+      }
+    }
+  ],
+  "byFamily": {
+    "pulse": {
+      "attacks": {
+        "pulse": {
+          "fires": 616,
+          "hits": 700,
+          "charge": 8624,
+          "opportunities": 571,
+          "conversion": 1.0788
+        }
+      },
+      "fires": 616,
+      "hits": 700,
+      "charge": 8624,
+      "opportunities": 571,
+      "overlapSteps": 0,
+      "conversion": 1.0788
+    },
+    "cluster": {
+      "attacks": {
+        "flare": {
+          "fires": 151,
+          "hits": 253,
+          "charge": 1208,
+          "opportunities": 905,
+          "conversion": 0.1669
+        },
+        "lash": {
+          "fires": 288,
+          "hits": 288,
+          "charge": 1152,
+          "opportunities": 1256,
+          "conversion": 0.2293
+        },
+        "sunfall": {
+          "fires": 166,
+          "hits": 400,
+          "charge": 1162,
+          "opportunities": 1086,
+          "conversion": 0.1529
+        }
+      },
+      "fires": 605,
+      "hits": 941,
+      "charge": 3522,
+      "opportunities": 3247,
+      "overlapSteps": 45605,
+      "conversion": 0.1863
+    },
+    "single": {
+      "attacks": {
+        "lance": {
+          "fires": 114,
+          "hits": 122,
+          "charge": 912,
+          "opportunities": 981,
+          "conversion": 0.1162
+        },
+        "sunshot": {
+          "fires": 478,
+          "hits": 478,
+          "charge": 3346,
+          "opportunities": 589,
+          "conversion": 0.8115
+        },
+        "javelin": {
+          "fires": 422,
+          "hits": 0,
+          "charge": 2532,
+          "opportunities": 788,
+          "conversion": 0.5355
+        },
+        "breaker": {
+          "fires": 197,
+          "hits": 197,
+          "charge": 1773,
+          "opportunities": 778,
+          "conversion": 0.2532
+        }
+      },
+      "fires": 1211,
+      "hits": 797,
+      "charge": 8563,
+      "opportunities": 3136,
+      "overlapSteps": 36032,
+      "conversion": 0.3862
+    },
+    "other": {
+      "attacks": {
+        "spark": {
+          "fires": 424,
+          "hits": 572,
+          "charge": 2544,
+          "opportunities": 0,
+          "conversion": null
+        },
+        "tether": {
+          "fires": 165,
+          "hits": 409,
+          "charge": 990,
+          "opportunities": 1087,
+          "conversion": 0.1518
+        },
+        "reprisal": {
+          "fires": 18,
+          "hits": 25,
+          "charge": 108,
+          "opportunities": 0,
+          "conversion": null
+        }
+      },
+      "fires": 607,
+      "hits": 1006,
+      "charge": 3642,
+      "opportunities": 1087,
+      "overlapSteps": 0,
+      "conversion": 0.5584
+    },
+    "ring": {
+      "attacks": {
+        "ring": {
+          "fires": 63,
+          "hits": 127,
+          "charge": 441,
+          "opportunities": 1338,
+          "conversion": 0.0471
+        },
+        "cross": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "backdraft": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "flank": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "arc": {
+          "fires": 11,
+          "hits": 22,
+          "charge": 77,
+          "opportunities": 1504,
+          "conversion": 0.0073
+        },
+        "emberx": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "envelop": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "farfall": {
+          "fires": 151,
+          "hits": 352,
+          "charge": 1057,
+          "opportunities": 1140,
+          "conversion": 0.1325
+        },
+        "scour": {
+          "fires": 31,
+          "hits": 60,
+          "charge": 217,
+          "opportunities": 1456,
+          "conversion": 0.0213
+        },
+        "tail": {
+          "fires": 2,
+          "hits": 4,
+          "charge": 14,
+          "opportunities": 1540,
+          "conversion": 0.0013
+        },
+        "wake": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "pincer": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "diamond": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "square": {
+          "fires": 72,
+          "hits": 145,
+          "charge": 504,
+          "opportunities": 1326,
+          "conversion": 0.0543
+        },
+        "hex": {
+          "fires": 7,
+          "hits": 14,
+          "charge": 49,
+          "opportunities": 1530,
+          "conversion": 0.0046
+        },
+        "octagon": {
+          "fires": 0,
+          "hits": 0,
+          "charge": 0,
+          "opportunities": 1550,
+          "conversion": 0
+        },
+        "shell": {
+          "fires": 36,
+          "hits": 77,
+          "charge": 252,
+          "opportunities": 1387,
+          "conversion": 0.026
+        },
+        "star": {
+          "fires": 1,
+          "hits": 2,
+          "charge": 7,
+          "opportunities": 1543,
+          "conversion": 0.0006
+        },
+        "rhombus": {
+          "fires": 54,
+          "hits": 113,
+          "charge": 378,
+          "opportunities": 1358,
+          "conversion": 0.0398
+        },
+        "crescent": {
+          "fires": 9,
+          "hits": 18,
+          "charge": 63,
+          "opportunities": 1517,
+          "conversion": 0.0059
+        },
+        "eclipse": {
+          "fires": 9,
+          "hits": 18,
+          "charge": 63,
+          "opportunities": 1528,
+          "conversion": 0.0059
+        },
+        "diagonal": {
+          "fires": 12,
+          "hits": 24,
+          "charge": 84,
+          "opportunities": 1502,
+          "conversion": 0.008
+        },
+        "broadside": {
+          "fires": 3,
+          "hits": 7,
+          "charge": 21,
+          "opportunities": 1540,
+          "conversion": 0.0019
+        },
+        "frame": {
+          "fires": 68,
+          "hits": 138,
+          "charge": 476,
+          "opportunities": 1285,
+          "conversion": 0.0529
+        },
+        "hexring": {
+          "fires": 26,
+          "hits": 52,
+          "charge": 182,
+          "opportunities": 1455,
+          "conversion": 0.0179
+        },
+        "octring": {
+          "fires": 13,
+          "hits": 28,
+          "charge": 91,
+          "opportunities": 1511,
+          "conversion": 0.0086
+        },
+        "decagon": {
+          "fires": 20,
+          "hits": 41,
+          "charge": 140,
+          "opportunities": 1451,
+          "conversion": 0.0138
+        },
+        "dodecagon": {
+          "fires": 10,
+          "hits": 20,
+          "charge": 70,
+          "opportunities": 1498,
+          "conversion": 0.0067
+        },
+        "tetradecagon": {
+          "fires": 3,
+          "hits": 6,
+          "charge": 21,
+          "opportunities": 1537,
+          "conversion": 0.002
+        },
+        "hexadecagon": {
+          "fires": 2,
+          "hits": 4,
+          "charge": 14,
+          "opportunities": 1536,
+          "conversion": 0.0013
+        }
+      },
+      "fires": 603,
+      "hits": 1272,
+      "charge": 4221,
+      "opportunities": 44432,
+      "overlapSteps": 60567,
+      "conversion": 0.0136
+    }
+  },
+  "summary": {
+    "deaths": 8,
+    "medianKills": 127,
+    "medianWave": 6,
+    "medianLowChargeSeconds": 53.3
+  }
+}

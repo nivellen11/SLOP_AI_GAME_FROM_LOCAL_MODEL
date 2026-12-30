@@ -8984,3 +8984,52 @@ Append-only history. Newest entries at the bottom.
   left-edge only; boss banner coverage uses the Warden text, not the
   longer event-suffixed variants (their prefix shares the same layout).
   No human visual inspection claimed.
+
+## 2026-12-31 - Q04 Measure redundancy
+- **Selected improvement (Q04):** Add a repeatable attack-redundancy
+  comparison and record a baseline for Q05-Q08 consolidation.
+- **Reason:** 30 near-identical ring/band attacks (same 7 charge, 4.5 s
+  cooldown, damage 2, min 2; the newest seven also share inner 140 /
+  outer 190) could not be consolidated safely without evidence of which
+  ones actually fire.
+- **Changes implemented:**
+  - `src/game/game.js`: `ATTACK_TRACKING` (event type -> family, cost)
+    and `Game.attackStats` tallies filled only by `emit()` on successful
+    fires — observational only, no gate, cost, cooldown or RNG change;
+    `reset()` clears the tallies. `javelin` hits stay 0 at launch
+    (projectile) and `tether` counts its `pulled` field; `echo` is
+    excluded (derived from pulse, no cost).
+  - `scripts/attack-redundancy.mjs` (new): smoke-test bot, seeds 1-20 x
+    180 s @ 60 Hz, default bonuses. Opportunities are cooldown-ready
+    epochs sampled pre-step (cooldown + charge, plus pulse on cooldown
+    for between-pulse attacks; target geometry is not reimplemented, so
+    opportunities ignore earlier-fire preemption); overlap counts steps
+    with >=2 dispatch-eligible attacks of one family. Writes
+    `docs/Q04-baseline.json` and prints per-family totals.
+  - `tests/attack-stats.test.mjs` (new): pulse/frame tallies, failed
+    gates add nothing, `startGame()` clears tallies.
+- **Baseline (pre-Q04 HEAD `ba6a233`, instrumentation only):** ring
+  603 fires / 1,272 hits / 4,221 charge / 44,432 opportunities
+  (conversion 0.014); pulse 616 / 700 / 8,624; cluster 605 / 941 /
+  3,522; single 1,211 / 797 / 8,563; other 607 / 1,006 / 3,642.
+  Median kills 127, median wave 6, 8/20 deaths, median 53.3 s below
+  25% charge. Nine late-dispatched rings (cross, backdraft, flank,
+  emberx, envelop, wake, pincer, diamond, octagon) fired 0 times
+  despite ~1,550 eligible epochs each — earlier dispatch starves them;
+  farfall leads the family with 151 fires, then square 72 and frame 68.
+  Candidate for Q07: the 30-attack ring family.
+- **Files affected:** `src/game/game.js`, `scripts/attack-redundancy.mjs`,
+  `tests/attack-stats.test.mjs`, `docs/Q04-baseline.json`,
+  `docs/QUALITY-30.md`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test tests/attack-stats.test.mjs` (2/2);
+  `node scripts/attack-redundancy.mjs` (baseline above); full
+  `npm run verify`.
+- **Verification results:** Pass - 457/457, 0 skipped, `VERIFY OK`
+  (syntax check + full suite incl. the 180-second headless smoke test
+  and browser tests). No browser/UI change, so no browser gate applied.
+- **Remaining limitations:** Opportunities are dispatch-eligibility,
+  not target-eligible: pulse conversion reads 1.08 from pre-step
+  sampling lag, and late ring opportunities overstate reachability
+  because an earlier attack firing preempts them (that preemption is
+  itself the finding). One bot/boon policy only; Q07 must re-run this
+  script and compare paired seeds before/after.

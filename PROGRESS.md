@@ -19,6 +19,17 @@ focus for Enter/Space resume; the detail panel scrolls internally
 Browser-measured at 1280×720, 1366×768 and 1920×1080: document width
 equals viewport, detail and Resume inside the stage, Enter resumes.
 
+Q04 done (2026-12-31): redundancy baseline measured, no balance change.
+`Game.attackStats` (filled by `emit()` from the `ATTACK_TRACKING` table)
+plus `scripts/attack-redundancy.mjs` run the smoke-test bot on seeds 1-20
+x 180 s @ 60 Hz; baseline in `docs/Q04-baseline.json`. Ring family: 603
+fires / 1,272 hits / 4,221 charge over 44,432 cooldown-epoch opportunities
+(conversion 0.014) vs pulse 616/700/8,624. Nine late-dispatched rings
+(cross, backdraft, flank, emberx, envelop, wake, pincer, diamond,
+octagon) fired 0 times despite ~1,550 eligible epochs each — earlier
+dispatch starves them; farfall dominates the family (151 fires). Median
+kills 127, median wave 6, 8/20 deaths, median 53.3 s below 25% charge.
+Next consolidation candidates: Q07 collapses the ring family.
 Q03 done (2026-12-30): viewport protection verified, no game fix needed.
 A new browser test drives fullscreen enter/exit (label + backing-store
 re-size), resizes through 1920×1080 → 1366×768 → 1280×720 asserting
@@ -29,7 +40,7 @@ thorn-glow, bright-pulse at ×9 stacks) at all three viewports and clicks
 the last card after each resize, and checks the Warden boss banner stays
 inside the stage with the pause control visible. `input` is now exported
 from `src/main.js` so the browser suite can observe pointer mapping.
-Next: Q04.
+Next: Q05.
 
 Start at the first unchecked Q item. All older "next iteration" notes,
 including Sunhexadecagon, are historical. P0b is closed. No new attacks
