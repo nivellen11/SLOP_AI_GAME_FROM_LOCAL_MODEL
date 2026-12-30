@@ -702,6 +702,26 @@ export const BROADSIDE_DAMAGE = 2;
 export const BROADSIDE_KNOCKBACK = 24;
 export const BROADSIDE_FLASH_DURATION = 0.22; // render.js broadside flash value
 
+// Ember Frame: a thin Chebyshev (square) annulus — an enemy is hit when
+// its Chebyshev distance (max of |dx| and |dy|) falls between
+// FRAME_INNER and the derived FRAME_OUTER. Unlike Ember Shell's Euclidean
+// thin annulus a diagonal enemy can be hit at a Euclidean distance well
+// beyond FRAME_OUTER (a corner reaches FRAME_OUTER * sqrt(2)), and unlike
+// Ember Square's full band it spares the inner band the pulse already
+// covers. It fires only when at least FRAME_MIN living enemies crowd the
+// frame. Not pulse-family: hits acolyte-shielded enemies like Flare and
+// Spark. No RNG draw. Evolution: Sunframe (FRAME_OUTER_PER_STACK
+// pre-wired, like Sunbroadside was).
+export const FRAME_COST = 7;
+export const FRAME_COOLDOWN = 4.5;
+export const FRAME_INNER = 140;
+export const FRAME_OUTER = 190;
+export const FRAME_OUTER_PER_STACK = 15; // Sunframe: +frame outer range per stack
+export const FRAME_MIN = 2;
+export const FRAME_DAMAGE = 2;
+export const FRAME_KNOCKBACK = 24;
+export const FRAME_FLASH_DURATION = 0.22; // render.js frame flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

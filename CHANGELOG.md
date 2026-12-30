@@ -8682,3 +8682,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sunbroadside|Ember Broadside|unlock-gated|fresh" tests/game.test.mjs tests/meta.test.mjs` and Hearth-pattern `tests/main.test.mjs`, then `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (305/305), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 427/427, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 206 - Ember Frame auto-attack - 2026-12-30
+- **Selected improvement:** Ember Frame, a new auto-attack: a thin Chebyshev (square) annulus between `FRAME_INNER` (140) and the derived `FRAME_OUTER` (190, body-touching outer edge), dispatched last after Broadside between pulses. `FRAME_DAMAGE` 2, knockback 24, cost 7, 4.5 s `frameCd`, fires only with at least `FRAME_MIN` (2) living enemies in the frame. `FRAME_OUTER_PER_STACK` (15px) and `derivedStats().frameOuter` are pre-wired for a Sunframe evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; a Chebyshev thin annulus is a metric neither Shell (Euclidean) nor Rhombus (Manhattan) nor Square (full band) uses, on the Broadside precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `FRAME_*` tuning constants.
+  - `src/game/game.js`: `frameCd`/`frameFlash` state, `derivedStats().frameOuter`, `doEmberFrame()` with pulse-cooldown/no-earlier-attack dispatch last (the Broadside result is now captured as `broadside` so Frame never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two square-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `frame` cue; `src/main.js` + `index.html`: Frame HUD chip mirroring the gate.
+  - Tests: two Ember Frame cases (Chebyshev-annulus hits incl. a corner beyond the Euclidean outer edge vs inner/out-of-range sparing, and all gate waits). Six pre-existing setups (Envelop waits, Suntail, Sunwake, Sunshell, Sunstar, Sundiagonal) now also hold `frameCd = 99` - Frame legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Frame" tests/game.test.mjs` (2/2), the six isolation setups (8/8 with Frame), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 429/429, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Frame balance is unprobed by human playtest; Sunframe evolution not yet implemented (pre-wired only).

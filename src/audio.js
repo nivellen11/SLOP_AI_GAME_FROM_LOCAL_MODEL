@@ -169,6 +169,8 @@ export class AudioEngine {
       case 'diagonal': this.tone(220, 330, 0.14, 'triangle', 0.28); break;
       // Ember Broadside: a perpendicular-sector chime, a step below the diagonal's.
       case 'broadside': this.tone(208, 311, 0.14, 'triangle', 0.28); break;
+      // Ember Frame: a square-ring chime, a step below the broadside's.
+      case 'frame': this.tone(196, 294, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

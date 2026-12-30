@@ -19,6 +19,23 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Frame, a new auto-attack (iteration 206, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Broadside, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  Chebyshev distance (`max(|dx|, |dy|)`) falls between `FRAME_INNER`
+  (140) and the derived `FRAME_OUTER` (190, body-touching outer edge) —
+  a diagonal corner is hit at a Euclidean distance up to
+  `FRAME_OUTER * sqrt(2)`, unlike Shell's Euclidean thin annulus and
+  Rhombus's Manhattan ring, and unlike Square's full band it spares the
+  inner band the pulse covers. `FRAME_DAMAGE` 2 with knockback 24, cost
+  7, 4.5 s `frameCd`, fires only with at least `FRAME_MIN` (2) crowding
+  the frame. Not pulse-family, so acolyte-shielded enemies take it like
+  Flare and Spark. No manual key, no RNG draw. HUD chip mirrors the
+  gate; two square outlines draw after the darkness while playing; a
+  distinct `frame` audio cue. `FRAME_OUTER_PER_STACK` and
+  `derivedStats().frameOuter` are pre-wired for a Sunframe evolution
+  (next iteration).
 - Sunbroadside, the Ember Broadside evolution (iteration 205): a Hearth 🔥 30
   Epic boon. Each stack extends the Broadside outer edge by
   `BROADSIDE_OUTER_PER_STACK` 15px (`derivedStats().broadsideOuter`), at the
