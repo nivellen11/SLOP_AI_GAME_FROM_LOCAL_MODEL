@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 115 automated tests (85 game + 8 input-queue + 13 render + 9 main/overlay
+- 116 automated tests (86 game + 8 input-queue + 13 render + 9 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -166,6 +166,13 @@ score and settings.
   longer summons a pair first — the summon check ran before those checks,
   so a thorn-killed boss with an expired `summonTimer` still spawned two
   shades on its death step.
+- Enemy separation actually separates: the push axis was defined
+  `b -> a` while `a` was pushed against it and `b` along it, so
+  overlapping enemies were pulled *together* (a 10px-apart pair closed to
+  2.8px instead of splitting to 18.6px). The axis is now `a -> b`, and a
+  coincident pair (`d === 0`, e.g. both clamped into the same arena
+  corner) splits on a deterministic horizontal axis instead of being
+  skipped forever.
 - Boss summons count only living enemies against `MAX_ENEMIES`: the room
   check used `this.enemies.length`, which still held corpses killed by a
   pulse/dash strike this step (filtered only after the enemy loop) or by

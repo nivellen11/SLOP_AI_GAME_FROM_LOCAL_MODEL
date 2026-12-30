@@ -567,9 +567,18 @@ export class Game {
         if (a.dead || b.dead) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const min = a.radius + b.radius;
-        if (d > 0 && d < min) {
+        if (d < min) {
           const push = ((min - d) / 2) * 0.6;
-          const ux = (a.x - b.x) / d, uy = (a.y - b.y) / d;
+          // Axis from a to b: a moves against it and b along it, so the
+          // pair splits apart. (The axis was previously defined b -> a
+          // while a/b were still pushed against/along it, so overlapping
+          // enemies were pulled together instead of separated.)
+          // Coincident enemies (d === 0, e.g. both clamped into the same
+          // arena corner by knockback) have no separation direction: fall
+          // back to a deterministic horizontal split — the earlier enemy
+          // west, the later east — instead of skipping the pair forever.
+          const ux = d > 0 ? (b.x - a.x) / d : 1;
+          const uy = d > 0 ? (b.y - a.y) / d : 0;
           a.x -= ux * push; a.y -= uy * push;
           b.x += ux * push; b.y += uy * push;
         }

@@ -2558,3 +2558,60 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 58 — Enemy separation separates instead of clustering — 2026-12-30
+- **Selected improvement:** Fix the separation pass's push direction:
+  the axis was defined `b -> a` while `a` was pushed against it and
+  `b` along it, so overlapping enemies were pulled *together*, not
+  apart. A coincident pair (`d === 0`) was also skipped forever by
+  the `d > 0` guard.
+- **Reason:** Baseline was restored and green first: `npm run verify`
+  passed 115/115 on the committed tree (the previous iteration's
+  exit code -1 did not reproduce), and the untracked probe scripts
+  and screenshot it left behind were removed; the pre-existing
+  uncommitted runner files were left untouched. A fresh audit then
+  found this defect: a probe of two coincident speed-0 shades showed
+  no separation over 10 steps, and writing the coincident test
+  exposed the deeper bug — after the first step's split, the second
+  step *closed* the pair (gap 15.6 -> 9.36) because the axis/push
+  signs disagreed. No existing test covered two living overlapping
+  enemies (only dead-vs-live), so the attraction had survived every
+  separation fix in iterations 26/39. Separation is meant to stop
+  enemies stacking into one blob (PROGRESS.md technical debt), so
+  this is a core-simulation correctness fix, not a balance tweak.
+- **Changes implemented:**
+  - `src/game/game.js`: the separation axis is now `a -> b` (`a`
+    pushed against it, `b` along it — the push application is
+    unchanged), and the `d > 0` guard is dropped: a coincident pair
+    falls back to a deterministic horizontal split (earlier enemy
+    west, later enemy east) instead of being skipped. No tuning
+    numbers, push magnitude (60% of half the overlap), cadences, or
+    other passes changed; the trailing `clampEnemy()` pass still
+    bounds edge splits.
+  - One new test in `tests/game.test.mjs` (115 -> 116 total)
+    pinning both halves: a coincident pair splits to 392.2/407.8
+    with its midpoint preserved and keeps separating, and a
+    10px-apart pair splits to 395.2/414.8 (gap 18.6) instead of
+    closing to 2.8px. Verified fail-before/pass-after by stashing
+    the `game.js` change.
+  - Docs updated (`PROGRESS.md` implemented list, test count).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (115/115); temporary probes in the workspace (deleted before
+  commit); the new test before the fix (fails: coincident pair
+  stays at 400, then gap 15.6 -> 9.36) and after (`node --test
+  tests/game.test.mjs`, 86/86); full `npm run verify` after.
+  No balance probe: separation only moves overlapping enemies, by
+  the same amount as before but in the intended direction, and the
+  180-second progression-gate smoke test still passes.
+- **Verification results:** Pass, 116/116 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

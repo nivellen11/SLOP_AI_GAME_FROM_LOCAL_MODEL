@@ -1043,6 +1043,41 @@ test('separation does not shove living enemies off dead ones', () => {
   assert.equal(g2.enemies.length, 1, 'only the living enemy remains');
 });
 
+test('coincident enemies separate instead of stacking forever', () => {
+  // The separation pass guarded on `d > 0`, so two enemies at exactly the
+  // same point (e.g. both clamped into the same arena corner by pulse
+  // knockback) never separated: the pass skipped the pair every step and
+  // they stayed stacked into one blob. A coincident pair must split
+  // along a deterministic axis (the earlier enemy west, the later east),
+  // preserving the pair's midpoint, and keep separating while overlapped.
+  const g = new Game(98); g.startGame(); g.spawnQueue = [];
+  g.player.x = 480; g.player.y = 300; // 80px away: no contact, no knockback
+  const a = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const b = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [a, b];
+  g.update(1 / 60, {});
+  // min = 26, so each moves ((26 - 0) / 2) * 0.6 = 7.8px off the shared point.
+  assert.ok(Math.abs(a.x - 392.2) < 1e-6, `first enemy moves west (got ${a.x})`);
+  assert.ok(Math.abs(b.x - 407.8) < 1e-6, `second enemy moves east (got ${b.x})`);
+  assert.equal(a.y, 300); assert.equal(b.y, 300);
+  assert.ok(Math.abs((a.x + b.x) / 2 - 400) < 1e-9, 'midpoint preserved');
+  g.update(1 / 60, {});
+  assert.ok(b.x - a.x > 15.6, `pair keeps separating while overlapped (gap ${b.x - a.x})`);
+
+  // A non-coincident overlapping pair must split apart too: the push axis
+  // used to point from the later enemy to the earlier one while the pushes
+  // still ran against/along it, pulling a 10px-apart pair to 2.8px instead
+  // of 18.6px. Here each moves ((26 - 10) / 2) * 0.6 = 4.8px away.
+  const g2 = new Game(98); g2.startGame(); g2.spawnQueue = [];
+  g2.player.x = 480; g2.player.y = 300;
+  const c = { type: 'shade', x: 400, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  const d2 = { type: 'shade', x: 410, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g2.enemies = [c, d2];
+  g2.update(1 / 60, {});
+  assert.ok(Math.abs(c.x - 395.2) < 1e-6, `first enemy moves away west (got ${c.x})`);
+  assert.ok(Math.abs(d2.x - 414.8) < 1e-6, `second enemy moves away east (got ${d2.x})`);
+});
+
 test('boss summons first act on the next step, not their spawn step', () => {
   // The enemy loop used to iterate the live array, so summons pushed by
   // a boss were visited in the same step: they moved off the summon
