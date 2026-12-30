@@ -11,6 +11,11 @@ export const BOONS = [
   { id: 'thorn-glow',     icon: '✧', name: 'Thorn Glow',      desc: 'Enemies touching your light take 3 damage/sec. Stacks have diminishing returns.' },
   { id: 'vital-ember',    icon: '♥', name: 'Vital Ember',     desc: '+1 max health and heal 2 now.' },
   { id: 'heavy-lantern',  icon: '⬢', name: 'Heavy Lantern',   desc: 'Pulse knocks enemies much further back. Stacks have diminishing returns.' },
+  // Hearth unlocks (roadmap L-011): `unlock` names the META_UPGRADES entry
+  // that must be bought before rollBoons() can offer the boon. The first
+  // eight boons carry no `unlock`, so a fresh save offers exactly them.
+  { id: 'glass-lantern',  icon: '◆', name: 'Glass Lantern',   desc: 'Pulses have a 25% chance to critically strike for double damage. Stacks have diminishing returns.', unlock: 'glass-lantern' },
+  { id: 'ember-greed',    icon: '✺', name: 'Ember Greed',     desc: 'At game over, earn bonus Ashes from your score: +1 per 100 score, scaled by stacks.', unlock: 'ember-greed' },
 ];
 
 export function boonById(id) {
@@ -21,9 +26,15 @@ export function boonById(id) {
 // only adds knockback; Swift Dash only enables more dash strikes.)
 const DAMAGING_BOONS = ['bright-pulse', 'thorn-glow'];
 
-export function rollBoons(rng, count = 3) {
-  const size = Math.max(1, Math.min(count, BOONS.length));
-  const rolled = shuffle(rng, BOONS).slice(0, size).map((b) => b.id);
+export function rollBoons(rng, count = 3, unlocked = []) {
+  // Unlock-gated boons (L-011) enter the pool only when the caller passes
+  // their unlock id (an array or a Set). Filtering before the shuffle
+  // keeps a fresh save's pool — and its RNG consumption — exactly as
+  // before: the same eight boons in the same order.
+  const unlockedIds = unlocked instanceof Set ? [...unlocked] : [...(unlocked ?? [])];
+  const pool = BOONS.filter((b) => !b.unlock || unlockedIds.includes(b.unlock));
+  const size = Math.max(1, Math.min(count, pool.length));
+  const rolled = shuffle(rng, pool).slice(0, size).map((b) => b.id);
   // Guarantee a damaging option when the player is choosing between at
   // least two boons: an unmodified shuffle offered none in ~36% of
   // 3-boon rolls, forcing a survival pick regardless of build. Swap one

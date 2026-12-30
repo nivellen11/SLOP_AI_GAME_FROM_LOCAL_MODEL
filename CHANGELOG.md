@@ -5337,3 +5337,88 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 110 - Unlock-pool boons: Glass Lantern and Ember Greed (roadmap L-011) - 2026-12-30
+- **Selected improvement:** L-011 unlock-pool plumbing: boons can be
+  gated behind one-time Hearth unlocks, with two new boons — Glass
+  Lantern (pulse crits for double damage) and Ember Greed (final score
+  converts to bonus Ashes at game over). (The loop prompt said
+  "iteration 7", but the changelog/git history was already at
+  iteration 109, so this entry continues the sequence as 110.)
+- **Reason:** Baseline was green (243/243) with no recorded known
+  bugs, and L-011 is the next roadmap item after the Hearth (L-010,
+  iteration 109). The Hearth only sold starting bonuses; unlock-pool
+  boons give Ashes a second, choice-based spend and grow the boon
+  pool for veteran runs without changing fresh-save behaviour.
+- **Changes implemented:**
+  - `src/game/boons.js`: `BOONS` entries gain an optional `unlock`
+    field (the two new entries carry their own id); `rollBoons(rng,
+    count, unlocked)` filters gated boons out of the pool *before*
+    shuffling, so a fresh save (no unlocks) rolls byte-identically
+    to the classic eight with identical RNG consumption, and the
+    damaging-boon guarantee is unchanged over the larger pool.
+  - `src/game/constants.js`: `glass-lantern` and `ember-greed`
+    added to `META_UPGRADES` as one-time 🔥 30, `maxRank: 1`
+    entries with a `boon` field and `desc`; new tuning constants
+    `GLASS_LANTERN_CRIT_CHANCE` (0.25), `GLASS_LANTERN_CRIT_MULT`
+    (2), `GLASS_LANTERN_CRIT_MAX` (0.5), and
+    `EMBER_GREED_SCORE_PER_ASH` (100).
+  - `src/game/meta.js`: `ashesForRun()` accepts `score` and
+    `emberGreedStacks` and adds `floor((score / 100) *
+    sqrt(stacks))` bonus Ashes; new pure `unlockedBoons(save)`
+    returns the unlocked boon ids in `META_UPGRADES` order.
+    `metaBonuses()` is unchanged — unlocks grant no starting bonus.
+  - `src/game/game.js`: `startGame(seed, metaBonuses,
+    unlockedBoons)` normalises the unlocks to a Set; `derivedStats()`
+    exposes `pulseCritChance` (25% x sqrt(stacks), capped at 50%)
+    and `pulseCritMult`; `doPulse()` rolls a crit per hit only when
+    `pulseCritChance > 0` (unstacked runs draw no extra RNG) and
+    doubles that hit's damage with a gold flash particle; the wave-
+    clear roll passes the unlock set. The `pulse` event now carries
+    `{ hit, crit }`.
+  - `src/main.js`: normal/seed runs pass `unlockedBoons(loadMeta())`
+    to `startGame()` while Daily runs pass `[]` (classic pool, like
+    the meta-bonus exemption); the game-over `runStats` passes
+    `score` and the Ember Greed stack count for banking. Hearth
+    cards show `UNLOCKED` for bought boons and a dedicated
+    "unlocked" confirmation message; `renderHearth()` picks the two
+    new cards up automatically. `index.html` Hearth subtitle now
+    mentions boon unlocks.
+  - `src/audio.js`: a crit (`crit > 0` on the pulse event) layers a
+    bright 1200 Hz square tick over the pulse thud.
+  - Docs: `PROGRESS.md` and `GAME_DESIGN.md` describe the unlock
+    pool; `docs/ROADMAP-2027.md` marks L-011 done.
+- **Tests added/updated:** `tests/meta.test.mjs` — unlock one-time
+  buy semantics, `unlockedBoons()` ordering/exclusions, Ember Greed
+  earn math (sqrt-scaling, floor, clamps); `tests/game.test.mjs` —
+  pool filtering byte-identity for 200 seeds, guarantee over the
+  unlocked pool, crit-chance scaling/cap, double-damage crit with
+  event reporting, wave-clear unlock behaviour; `tests/main.test.mjs`
+  — 5 Hearth cards, boon-unlock buy flow reaching `game.unlockedBoons`
+  on normal runs but not Daily; `tests/audio.test.mjs` — crit tick;
+  `tests/ui.test.mjs` — updated wiring contract for the new
+  `startGame` third argument. Existing save-shape expectations were
+  extended (not weakened) to include the two new upgrade ids.
+- **Tests executed:** baseline `npm run verify` before the change
+  (243/243); targeted `node --test` over the touched suites (174/174
+  after fixing save-shape expectations for the new upgrade ids and
+  the `ui.test.mjs` wiring contract); a temporary headless-Chrome
+  probe (deleted before commit) that seeded 30 Ashes, opened the
+  Hearth, confirmed 5 cards with the two 🔥 30 unlocks, bought Glass
+  Lantern and saw the save persist `glass-lantern: 1`; full
+  `npm run verify` after.
+- **Verification results:** Pass, 251/251 (syntax check + full suite,
+  incl. the 180-second headless smoke test and the 3 real-browser
+  smoke tests). The Hearth was screenshot-verified in headless
+  Chrome (1000x760): all five cards, ranks, costs and descriptions
+  render with no clipping, and the Glass Lantern buy persisted with
+  the confirmation message shown. Fresh-save seeded boon rolls are
+  unchanged (covered by test, 200 seeds byte-identical).
+- **Remaining limitations:** Ashes earn rates, the 🔥 30 unlock cost,
+  and the crit chance/cap are unvalidated by human play; crits are
+  not shown as a floating damage number (gold particle + audio tick
+  only). The pre-existing uncommitted changes to `AGENTS.md`,
+  `RALPH_PROMPT.md`, `opencode.json`, `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted; this iteration's own docs
+  edits are included.

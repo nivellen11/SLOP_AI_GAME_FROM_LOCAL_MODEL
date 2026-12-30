@@ -264,7 +264,27 @@ export const META_UPGRADES = [
   { id: 'hardy-heart', name: 'Hardy Heart', maxRank: 3, hpPerRank: 1, costs: [10, 25, 50], desc: '+1 starting HP per rank' },
   { id: 'lantern-focus', name: 'Lantern Focus', maxRank: 3, radiusPerRank: 12, costs: [10, 25, 50], desc: '+12 lantern radius per rank' },
   { id: 'warm-braziers', name: 'Warm Braziers', maxRank: 3, brazierRegenPerRank: 0.15, costs: [10, 25, 50], desc: '+15% brazier refuel per rank' },
+  // Boon unlocks (roadmap L-011): maxRank 1 and a `boon` field instead of a
+  // per-rank bonus — buying one adds that boon to the rollBoons() pool for
+  // normal (non-Daily) runs. metaBonuses() ignores them (no per-rank fields).
+  { id: 'glass-lantern', name: 'Glass Lantern', maxRank: 1, costs: [30], boon: 'glass-lantern', desc: 'Unlocks the Glass Lantern boon: pulses can critically strike for double damage' },
+  { id: 'ember-greed', name: 'Ember Greed', maxRank: 1, costs: [30], boon: 'ember-greed', desc: 'Unlocks the Ember Greed boon: score converts to bonus Ashes at game over' },
 ];
+
+// Glass Lantern boon (L-011): each pulse hit independently crits for
+// GLASS_LANTERN_CRIT_MULT damage, with chance scaling with sqrt(stacks)
+// like the other boons and capped so stacked Glass Lanterns never crit
+// every hit. No crit roll is drawn when the player holds no stack, so
+// existing seeded runs are byte-identical.
+export const GLASS_LANTERN_CRIT_CHANCE = 0.25;
+export const GLASS_LANTERN_CRIT_MULT = 2;
+export const GLASS_LANTERN_CRIT_MAX = 0.5;
+
+// Ember Greed boon (L-011): at game over, each EMBER_GREED_SCORE_PER_ASH
+// of score earns a bonus Ash, scaled by sqrt(stacks) — a meta-progression
+// boon (power for the next run, not this one), so it is applied in
+// meta.js ashesForRun() rather than in the simulation's derivedStats().
+export const EMBER_GREED_SCORE_PER_ASH = 100;
 
 // Hall of Records (roadmap L-006): how many finished runs the local
 // top-runs table keeps. Score ranks first, then wave, then kills.

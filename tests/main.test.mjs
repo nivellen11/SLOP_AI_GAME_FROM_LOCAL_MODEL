@@ -849,7 +849,7 @@ test('game over banks Ashes under emberlight.meta.v1 and shows the banked count'
   // 10 kills * 1 + 2 cleared waves * 5 = 20 Ashes, first finished run.
   assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
     version: 1, ashes: 20,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 1,
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0 }, runs: 1,
   }, 'game over banks the earn math under META_KEY');
   assert.ok(byId.get('final-stats').textContent.includes('+20 Ashes (banked 20)'),
     `final stats report the banked Ashes, got: ${byId.get('final-stats').textContent}`);
@@ -940,15 +940,17 @@ test('Hearth buys upgrades with banked Ashes and explains a failed buy', () => {
   assert.ok(byId.get('hearth-next').textContent.includes('Hardy Heart rank 1 for 🔥 10'),
     `next-unlock hint names the cheapest rank, got: ${byId.get('hearth-next').textContent}`);
   const cards = byId.get('hearth-list').children;
-  assert.equal(cards.length, 3, 'one card per META_UPGRADES entry');
+  assert.equal(cards.length, 5, 'one card per META_UPGRADES entry (3 upgrades + 2 boon unlocks)');
   assert.ok(cards[0].textContent.includes('Hardy Heart') && cards[0].textContent.includes('🔥 10'),
     `first card shows the name and rank-1 cost, got: ${cards[0].textContent}`);
+  assert.ok(cards[3].textContent.includes('Glass Lantern') && cards[3].textContent.includes('🔥 30'),
+    `fourth card is the Glass Lantern unlock, got: ${cards[3].textContent}`);
   assert.equal(cards[0].disabled, false, 'affordable card is enabled');
 
   cards[0]._handlers.click();
   assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
     version: 1, ashes: 5, runs: 2,
-    upgrades: { 'hardy-heart': 1, 'lantern-focus': 0, 'warm-braziers': 0 },
+    upgrades: { 'hardy-heart': 1, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0 },
   }, 'buy deducts 10 Ashes and raises Hardy Heart to rank 1');
   assert.ok(byId.get('hearth-message').textContent.includes('rank 1'),
     'buy confirms the new rank');
@@ -1023,5 +1025,38 @@ test('Hearth focus moves with arrows/D-pad and A buys, B returns', () => {
   }
   assert.ok(byId.get('hearth').classList.contains('hidden'), 'PadB returns to the menu');
   assert.ok(!byId.get('menu').classList.contains('hidden'), 'menu shows again after PadB');
+  localStorage.setItem('emberlight.meta.v1', 'null');
+});
+
+test('Hearth buys a boon unlock, which then reaches the next normal run', () => {
+  // L-011: Glass Lantern is a one-time 🔥 30 buy, not a ranked bonus. The
+  // unlock persists in the meta save, the card shows UNLOCKED, and a
+  // normal start passes it to Game.startGame() while a Daily run does not.
+  game.state = 'menu';
+  localStorage.setItem('emberlight.meta.v1', JSON.stringify({
+    version: 1, ashes: 30, upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 0,
+  }));
+  byId.get('hearth-btn')._handlers.click();
+  const glassCard = byId.get('hearth-list').children[3];
+  assert.ok(glassCard.textContent.includes('Glass Lantern'), 'glass unlock card is fourth');
+  glassCard._handlers.click();
+  const saved = JSON.parse(localStorage.getItem('emberlight.meta.v1'));
+  assert.equal(saved.ashes, 0, 'unlock deducts its single cost');
+  assert.equal(saved.upgrades['glass-lantern'], 1, 'unlock sets rank 1');
+  assert.ok(byId.get('hearth-message').textContent.includes('Glass Lantern unlocked'),
+    `buy confirms the unlock, got: ${byId.get('hearth-message').textContent}`);
+  assert.ok(byId.get('hearth-list').children[3].textContent.includes('UNLOCKED'),
+    'bought unlock card shows UNLOCKED instead of a cost');
+  // A second click is a max-rank rejection, not a double charge.
+  byId.get('hearth-list').children[3]._handlers.click();
+  assert.equal(JSON.parse(localStorage.getItem('emberlight.meta.v1')).ashes, 0);
+  assert.ok(byId.get('hearth-message').textContent.includes('already at max rank'));
+
+  byId.get('hearth-back-btn')._handlers.click();
+  byId.get('start-btn')._handlers.click();
+  assert.deepEqual([...game.unlockedBoons], ['glass-lantern'],
+    'normal run starts with the unlocked boon in its pool');
+  byId.get('daily-btn')._handlers.click();
+  assert.deepEqual([...game.unlockedBoons], [], 'Daily runs keep the classic pool');
   localStorage.setItem('emberlight.meta.v1', 'null');
 });

@@ -6,7 +6,7 @@ import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES, META_UPGRADES } from './game
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
-import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave } from './game/meta.js';
+import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, unlockedBoons } from './game/meta.js';
 import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
@@ -173,7 +173,9 @@ function buyHearthUpgrade(id) {
     renderMetaInfo();
     const rank = bought.upgrades[id];
     const def = META_UPGRADES.find((u) => u.id === id);
-    els.hearthMessage.textContent = `${def?.name ?? id} raised to rank ${rank} · 🔥 ${bought.ashes} left`;
+    els.hearthMessage.textContent = def?.boon
+      ? `${def.name} unlocked — ${def.desc} · 🔥 ${bought.ashes} left`
+      : `${def?.name ?? id} raised to rank ${rank} · 🔥 ${bought.ashes} left`;
     audio.play('hearth');
     renderHearth();
     return;
@@ -202,7 +204,7 @@ function renderHearth() {
     const button = document.createElement('button');
     button.className = 'hearth-card';
     button.type = 'button';
-    button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? 'MAX' : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
+    button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? (def.boon ? 'UNLOCKED' : 'MAX') : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
     button.disabled = cost === null || save.ashes < cost;
     button.addEventListener('click', () => { audio.unlock(); buyHearthUpgrade(def.id); });
     els.hearthList.appendChild(button);
@@ -307,10 +309,12 @@ function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = nul
   dailyDate = dailyKey;
   runBossKills = 0;
   runEliteKills = 0;
-  // Meta bonuses apply to normal (and seed-import) runs only: a Daily
-  // run passes {} so the shared seed stays the same challenge for
-  // everyone, whatever each player's Hearth looks like.
-  game.startGame(seed, dailyKey ? {} : metaBonuses(loadMeta()));
+  // Meta bonuses and Hearth boon unlocks (L-011) apply to normal (and
+  // seed-import) runs only: a Daily run passes {} and no unlocks so the
+  // shared seed stays the same challenge for everyone, whatever each
+  // player's Hearth looks like.
+  const meta = loadMeta();
+  game.startGame(seed, dailyKey ? {} : metaBonuses(meta), dailyKey ? [] : unlockedBoons(meta));
   showOverlay(null);
   updateHUD();
   renderDailyInfo();
@@ -388,6 +392,8 @@ function handleEvents() {
       const runStats = {
         kills: game.kills, wavesCleared: Math.max(0, game.wave - 1),
         bossKills: runBossKills, eliteKills: runEliteKills,
+        // Ember Greed (L-011) converts final score into bonus Ashes.
+        score: game.score, emberGreedStacks: game.boonCounts['ember-greed'] ?? 0,
       };
       const ashesEarned = ashesForRun(runStats);
       const meta = bankRun(store.get(META_KEY, null), runStats);

@@ -76,6 +76,101 @@ test('boon rolls always offer a damaging boon', () => {
   assert.equal(rollBoons(mulberry32(3), 1).length, 1);
 });
 
+test('unlock-gated boons join the roll only when unlocked (L-011)', () => {
+  // Fresh-save pool is exactly today's eight, byte-identical rolls:
+  // filtering before the shuffle must not change RNG consumption.
+  for (let seed = 0; seed < 200; seed++) {
+    const fresh = rollBoons(mulberry32(seed));
+    assert.ok(!fresh.includes('glass-lantern') && !fresh.includes('ember-greed'),
+      `locked boons never roll for seed ${seed}`);
+    assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, []), 'empty unlock list is the classic pool');
+    assert.deepEqual(fresh, rollBoons(mulberry32(seed), 3, new Set()), 'empty Set unlock list is the classic pool');
+  }
+  // Unlocking one boon admits only that one; unlocking both admits both,
+  // and the damaging guarantee still holds over the larger pool.
+  for (let seed = 0; seed < 500; seed++) {
+    const glassOnly = rollBoons(mulberry32(seed), 3, ['glass-lantern']);
+    assert.ok(!glassOnly.includes('ember-greed'), `unlocked set is honoured for seed ${seed}`);
+    const both = rollBoons(mulberry32(seed), 3, new Set(['glass-lantern', 'ember-greed']));
+    assert.ok(both.some((id) => ['bright-pulse', 'thorn-glow'].includes(id)),
+      `damaging guarantee survives unlocking for seed ${seed}: ${both}`);
+  }
+  let sawGlass = false;
+  let sawGreed = false;
+  for (let seed = 0; seed < 500; seed++) {
+    const both = rollBoons(mulberry32(seed), 3, ['glass-lantern', 'ember-greed']);
+    if (both.includes('glass-lantern')) sawGlass = true;
+    if (both.includes('ember-greed')) sawGreed = true;
+  }
+  assert.ok(sawGlass && sawGreed, 'both unlocked boons actually roll');
+  // BOONS carries the unlock fields; the eight classic boons do not.
+  assert.equal(BOONS.filter((b) => !b.unlock).length, 8);
+  assert.deepEqual(
+    BOONS.filter((b) => b.unlock).map((b) => [b.id, b.unlock]),
+    [['glass-lantern', 'glass-lantern'], ['ember-greed', 'ember-greed']]);
+});
+
+test('Glass Lantern: crit chance scales with sqrt(stacks) and caps', () => {
+  const g = new Game(1); g.startGame();
+  assert.equal(g.derivedStats().pulseCritChance, 0, 'no stack: no crit, no RNG draw');
+  assert.equal(g.derivedStats().pulseCritMult, 2);
+  g.boonCounts['glass-lantern'] = 1;
+  assert.equal(g.derivedStats().pulseCritChance, 0.25, 'first stack: full 25%');
+  g.boonCounts['glass-lantern'] = 4;
+  assert.equal(g.derivedStats().pulseCritChance, 0.5, '4 stacks: 50%');
+  g.boonCounts['glass-lantern'] = 9;
+  assert.equal(g.derivedStats().pulseCritChance, 0.5, '9 stacks: capped at 50%');
+});
+
+test('Glass Lantern pulse crit deals double damage and reports crit', () => {
+  // A shade has 3 HP: a base pulse (3) kills it either way, so use a
+  // brute (12 HP) to prove a crit does 6, not 3, and that the pulse
+  // event carries the crit count. Seed search is deterministic: pulse
+  // crit rolls are the only RNG draws in doPulse(), so some seed crits.
+  let critSeed = -1;
+  for (let seed = 0; seed < 200 && critSeed < 0; seed++) {
+    const probe = new Game(seed); probe.startGame();
+    probe.boonCounts['glass-lantern'] = 1;
+    probe.enemies = [{ type: 'brute', x: probe.player.x + 40, y: probe.player.y, radius: 22, hp: 12, maxHp: 12, speed: 34, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+    probe.doPulse();
+    const ev = probe.drainEvents().find((e) => e.type === 'pulse');
+    if (ev && ev.crit === 1) critSeed = seed;
+  }
+  assert.notEqual(critSeed, -1, 'some seed crits on the first pulse hit');
+  const g = new Game(critSeed); g.startGame();
+  g.boonCounts['glass-lantern'] = 1;
+  g.enemies = [{ type: 'brute', x: g.player.x + 40, y: g.player.y, radius: 22, hp: 12, maxHp: 12, speed: 34, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+  const before = g.player.x;
+  assert.equal(g.doPulse(), true);
+  assert.equal(g.enemies[0].hp, 6, 'crit pulse deals 3 x 2 = 6 damage');
+  assert.ok(Math.abs(g.enemies[0].x - (before + 40) - 46) < 1e-9, 'crit still knocks back as usual');
+  assert.deepEqual(g.drainEvents().find((e) => e.type === 'pulse'), { type: 'pulse', hit: 1, crit: 1 });
+});
+
+test('wave clear rolls boons from the unlocked pool given to startGame', () => {
+  // L-011 end-to-end in the sim: clearing wave 1 with unlocks passed to
+  // startGame() may offer a locked boon; without them it never can.
+  const clearWave1 = (g) => {
+    g.spawnQueue = [];
+    g.enemies = [];
+    g.update(1 / 60, {});
+    assert.equal(g.state, 'boon', 'clearing the last enemy opens the boon choice');
+    return g.offeredBoons;
+  };
+  const locked = new Game(42); locked.startGame(42);
+  assert.ok(!clearWave1(locked).includes('glass-lantern'), 'no unlocks: glass-lantern not offered');
+  const unlocked = new Game(42); unlocked.startGame(42, {}, ['glass-lantern']);
+  assert.deepEqual([...unlocked.unlockedBoons], ['glass-lantern']);
+  // The unlocked roll differs from the locked one (pool size 9 vs 8),
+  // so over seeds it must eventually offer the new boon.
+  let saw = false;
+  for (let seed = 0; seed < 200 && !saw; seed++) {
+    const g = new Game(seed); g.startGame(seed, {}, ['glass-lantern']);
+    saw = clearWave1(g).includes('glass-lantern');
+  }
+  assert.ok(saw, 'an unlocked Glass Lantern is offered on some seed');
+});
+
 test('player moves, stays in bounds, and lantern drains', () => {
   const g = new Game(1); g.startGame();
   const x0 = g.player.x, charge0 = g.player.charge;

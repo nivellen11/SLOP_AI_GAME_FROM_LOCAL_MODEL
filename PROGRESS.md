@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 243 automated tests (104 game + 8 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 31 main/overlay
-  integration tests + 13 audio tests + 10 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 251 automated tests (108 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 32 main/overlay
+  integration tests + 14 audio tests + 10 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -165,6 +165,17 @@ with no meta bonuses.
   focused card, B returns to the menu; Enter over the Hearth does not
   start a run. Screenshot-verified in headless Chrome. No simulation,
   tuning, or balance change — the upgrades' effects were already live.
+- Unlock-pool boons (iteration 110, roadmap L-011): `BOONS` entries gain
+  an `unlock` field and `rollBoons(rng, count, unlocked)` filters gated
+  boons out before shuffling, so a fresh save offers exactly the classic
+  eight with identical RNG consumption. Two one-time 🔥 30 Hearth buys
+  (maxRank 1 `META_UPGRADES` entries with a `boon` field, via the existing
+  `buyUpgrade()` flow): Glass Lantern (pulse crits for double damage,
+  25% chance scaling with sqrt(stacks), capped at 50%, no RNG draw when
+  unstacked) and Ember Greed (final score converts to bonus Ashes at game
+  over, +1 per 100 score, sqrt-scaled). `unlockedBoons()` derives the
+  pool for normal runs; Daily runs keep the classic pool. Screenshot-
+  verified in headless Chrome (5 Hearth cards, Glass Lantern buy).
 - Hall of Records (iteration 108, roadmap L-006): pure `src/game/records.js`
   keeps a top-10 local table (`emberlight.records.v1`) of finished runs
   ranked by score, then wave, then kills (ties keep insertion order, so a
@@ -835,3 +846,6 @@ The depth ideas above are absorbed into its Epics C/D/E; the backlog there
 supersedes them. New file justified in CHANGELOG iteration 101 per
 `AGENTS.md`. This section is a pointer only — the roadmap doc is the
 working backlog; mark tasks done there and mirror status here.
+L-007 (full-window canvas + fullscreen) and L-008 (HUD bar must not
+cover the playfield) were added as P0 user-brief tasks on 2026-12-30;
+both are presentation-only (simulation untouched).

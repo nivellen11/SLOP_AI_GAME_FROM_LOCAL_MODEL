@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_META_BONUSES, META_KEY, META_VERSION, ashesForRun, buyUpgrade, bankRun,
   defaultMetaSave, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave,
+  unlockedBoons,
 } from '../src/game/meta.js';
 
 // Meta skeleton (roadmap L-005): pure rules only — main.js owns the
@@ -11,7 +12,7 @@ test('default save has no Ashes, no ranks, and version 1', () => {
   assert.equal(META_KEY, 'emberlight.meta.v1');
   assert.deepEqual(defaultMetaSave(), {
     version: META_VERSION, ashes: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0 },
     runs: 0,
   });
   assert.deepEqual(metaBonuses(null), DEFAULT_META_BONUSES,
@@ -50,7 +51,7 @@ test('corrupt saves fall back and ranks clamp to maxRank', () => {
   });
   assert.deepEqual(clean, {
     version: META_VERSION, ashes: 12, runs: 3,
-    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0 },
+    upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0 },
   }, 'unknown ids dropped, ranks capped, counters floored');
 });
 
@@ -78,7 +79,7 @@ test('buyUpgrade deducts, raises rank, and rejects maxed, unknown and unaffordab
   const bought = buyUpgrade(rich, 'lantern-focus');
   assert.deepEqual(bought, {
     version: META_VERSION, ashes: 90, runs: 0,
-    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0 },
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0 },
   }, 'buy deducts the rank-1 cost and raises only that upgrade');
   assert.equal(rich.ashes, 100, 'input save is untouched');
   assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 9 }, 'hardy-heart'), null, 'insufficient Ashes');
@@ -97,7 +98,40 @@ test('nextUnlock picks the cheapest unmaxed rank, or null when all maxed', () =>
   assert.deepEqual(nextUnlock({ upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 1 } }),
     { id: 'warm-braziers', name: 'Warm Braziers', rank: 2, cost: 25 },
     'cheapest remaining rank wins over a pricier later rank of another upgrade');
-  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99 } }), null,
+  assert.equal(nextUnlock({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99, 'glass-lantern': 99, 'ember-greed': 99 } }), null,
     'all maxed (ranks clamped) means no next unlock');
   assert.deepEqual(nextUnlock('corrupt'), nextUnlock(null), 'corrupt saves fall back like the other rules');
+});
+
+test('Hearth boon unlocks are one-time buys that unlockedBoons() reports', () => {
+  // L-011: glass-lantern / ember-greed are maxRank 1 META_UPGRADES entries
+  // with a `boon` field. They cost 30 once, then show as maxed — buying
+  // them is not a per-rank bonus, and a fresh save unlocks nothing.
+  assert.deepEqual(unlockedBoons(null), [], 'fresh save: classic pool only');
+  assert.equal(nextUpgradeCost(null, 'glass-lantern'), 30);
+  assert.equal(nextUpgradeCost(null, 'ember-greed'), 30);
+  const bought = buyUpgrade({ ...defaultMetaSave(), ashes: 30 }, 'glass-lantern');
+  assert.equal(bought.ashes, 0, 'unlock deducts its single cost');
+  assert.equal(bought.upgrades['glass-lantern'], 1);
+  assert.equal(nextUpgradeCost(bought, 'glass-lantern'), null, 'unlocked boons cannot be bought twice');
+  assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 999, upgrades: { 'glass-lantern': 1 } }, 'glass-lantern'), null);
+  assert.deepEqual(unlockedBoons(bought), ['glass-lantern']);
+  assert.deepEqual(
+    unlockedBoons({ upgrades: { 'ember-greed': 1, 'glass-lantern': 1, 'hardy-heart': 3 } }),
+    ['glass-lantern', 'ember-greed'], 'META_UPGRADES order, ranked upgrades excluded');
+  assert.deepEqual(unlockedBoons('corrupt'), [], 'corrupt saves unlock nothing');
+  // An unlock grant no starting bonus: metaBonuses only reads the three
+  // per-rank upgrades, so unlocking both changes nothing at run start.
+  assert.deepEqual(metaBonuses({ upgrades: { 'glass-lantern': 1, 'ember-greed': 1 } }), DEFAULT_META_BONUSES);
+});
+
+test('ashesForRun pays Ember Greed bonus Ashes from score, sqrt-scaled', () => {
+  // L-011: +1 Ash per 100 score per stack, sqrt(stacks) like other boons.
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, score: 1000 }), 0, 'no stacks pays nothing');
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, score: 1000, emberGreedStacks: 1 }), 10);
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, score: 1000, emberGreedStacks: 4 }), 20, '4 stacks: sqrt = x2');
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, score: 999, emberGreedStacks: 1 }), 9, 'score floors per 100');
+  assert.equal(ashesForRun({ kills: 10, wavesCleared: 2, score: 500, emberGreedStacks: 1 }), 25,
+    'greed stacks on top of the usual earn math');
+  assert.equal(ashesForRun({ kills: 0, wavesCleared: 0, score: -5, emberGreedStacks: -1 }), 0, 'bad values clamp');
 });

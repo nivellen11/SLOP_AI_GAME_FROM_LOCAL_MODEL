@@ -646,6 +646,20 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   108 (pure `src/game/records.js`: score→wave→kills ranking, stable ties,
   `RECORDS_LIMIT` 10, corrupt-entry fallback; game-over insertion with
   "new entry" flag + menu toggle; 236/236 tests).
+- **L-007 Full-window canvas + fullscreen (user brief, 2026-12-30).**
+  The game must fill the browser window at any size instead of sitting
+  in a small fixed 960×600 window: responsive canvas/resize handling,
+  world render and pointer mapping (menus, boon cards) correctly scaled
+  at every size, plus a Fullscreen API toggle (button + key) with a
+  graceful fallback where fullscreen is denied. Presentation only —
+  simulation bounds and waves 1–3 unchanged. Screenshot-verified at
+  several window sizes incl. fullscreen.
+- **L-008 HUD info bar must not cover the game (user brief, 2026-12-30).**
+  The information/HUD bar currently obscures part of the playfield:
+  restructure it so it never covers gameplay — a transparent/compact
+  overlay, or layout space outside the play area — while charge, wave
+  and boon readouts stay readable at a glance. Depends on L-007's
+  full-window layout. Screenshot-verified in the real browser.
 
 ### P1 — Meta + buildcraft (the retention core)
 
@@ -661,10 +675,17 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   implemented: charge already starts at LANTERN_MAX, so a starting-charge
   upgrade would need a max-charge concept instead — deferred, not
   silently substituted.)
-- **L-011 Unlock-pool plumbing.** `boons.js` gains `unlock` requirement
+- ~~**L-011 Unlock-pool plumbing.** `boons.js` gains `unlock` requirement
   field; `rollBoons` filters by save unlocks (tests pass unlock set);
   2 new boons purchasable at Hearth (e.g. *Glass Lantern* pulse-crit,
-  *Ember Greed* score→Ashes). Fresh-save pool = today's 8 exactly.
+  *Ember Greed* score→Ashes). Fresh-save pool = today's 8 exactly.~~ -
+  done iteration 110 (boons carry `unlock`; `rollBoons(rng, count,
+  unlocked)` filters before shuffling so fresh saves roll byte-identical
+  to before; Glass Lantern pulse-crit (25% sqrt-scaled, capped 50%) and
+  Ember Greed (score→bonus Ashes at game over) are one-time 🔥 30
+  maxRank-1 `META_UPGRADES` entries bought via the existing `buyUpgrade`
+  flow; `unlockedBoons()` feeds normal runs, Daily keeps the classic
+  pool; screenshot-verified in headless Chrome, 251/251 tests).
 - **L-012 Trials vow v1.** Two vows (Faster Dark, Fragile Flame) selectable
   at Hearth, applied via meta bonuses, Ashes/score multipliers shown on
   HUD. Tests: multipliers compose, defaults off.

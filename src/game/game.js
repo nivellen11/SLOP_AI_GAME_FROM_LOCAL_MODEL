@@ -18,6 +18,7 @@ import {
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
+  GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
 } from './constants.js';
 import { mulberry32, randRange, pick } from './rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from './waves.js';
@@ -43,6 +44,9 @@ export class Game {
     // exactly the pre-meta behaviour, so headless callers omitting the
     // argument get the same run as before.
     this.metaBonuses = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1 };
+    // Hearth-unlocked boons for the next run (roadmap L-011): set by
+    // startGame(seed, bonuses, unlockedBoons). Empty = the classic pool.
+    this.unlockedBoons = new Set();
     this.reset();
   }
 
@@ -96,6 +100,11 @@ export class Game {
       magnetRadius: MAGNET_BASE_RADIUS * (1 + 0.6 * Math.sqrt(n('ember-magnet'))),
       thornDps: 3 * Math.sqrt(n('thorn-glow')),
       knockbackMult: 1 + 0.8 * Math.sqrt(n('heavy-lantern')),
+      // Glass Lantern (L-011): pulse crit chance scales with sqrt(stacks)
+      // and caps at GLASS_LANTERN_CRIT_MAX; no stack means no roll is
+      // drawn in doPulse(), preserving seeded RNG streams for other runs.
+      pulseCritChance: Math.min(GLASS_LANTERN_CRIT_MAX, GLASS_LANTERN_CRIT_CHANCE * Math.sqrt(n('glass-lantern'))),
+      pulseCritMult: GLASS_LANTERN_CRIT_MULT,
     };
   }
 
@@ -124,7 +133,7 @@ export class Game {
     return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
   }
 
-  startGame(seed, metaBonuses) {
+  startGame(seed, metaBonuses, unlockedBoons = []) {
     // Reseed only when a seed is supplied: the browser passes a fresh one
     // on every start so no two page-load runs replay the same spawn
     // positions, speeds, ember drops and boon rolls, while headless
@@ -140,6 +149,10 @@ export class Game {
       radiusBonus: Number.isFinite(b.radiusBonus) ? Math.max(0, b.radiusBonus) : 0,
       brazierRegenMult: Number.isFinite(b.brazierRegenMult) && b.brazierRegenMult > 0 ? b.brazierRegenMult : 1,
     };
+    // Normalise to a Set of known unlock ids before reset(); unknown ids
+    // are harmless (rollBoons only matches `unlock` fields), and an
+    // omitted argument keeps the classic eight-boon pool.
+    this.unlockedBoons = new Set(unlockedBoons instanceof Set ? unlockedBoons : (unlockedBoons ?? []));
     this.reset();
     this.state = 'playing';
     this.startWave(1);
@@ -405,6 +418,7 @@ export class Game {
     p.pulseCd = PULSE_COOLDOWN;
     this.pulseFlash = PULSE_FLASH_DURATION;
     let hit = 0;
+    let crit = 0;
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
       // A bloom killed here explodes, and a lethal explosion ends the run:
@@ -416,15 +430,23 @@ export class Game {
       const d = dist(e, p);
       if (d <= stats.pulseRadius + e.radius) {
         hit++;
+        // Glass Lantern (L-011): roll per hit only when a stack is held,
+        // so unstacked runs draw no extra RNG. A crit doubles the damage
+        // and leaves a gold flash particle (no RNG, like the hit itself).
+        const isCrit = stats.pulseCritChance > 0 && this.rng() < stats.pulseCritChance;
+        if (isCrit) {
+          crit++;
+          this.addParticle(e.x, e.y, 0, 0, 0.3, '#ffe27a', 4);
+        }
         // An enemy exactly on the player has no radial knockback direction
         // ((0, 0) used to skip the knockback entirely and leave it on top
         // of the player); push it along the player's facing instead.
         const knockDx = d > 0 ? e.x - p.x : p.facing;
         const knockDy = d > 0 ? e.y - p.y : 0;
-        this.damageEnemy(e, stats.pulseDamage, knockDx, knockDy, 46 * stats.knockbackMult);
+        this.damageEnemy(e, stats.pulseDamage * (isCrit ? stats.pulseCritMult : 1), knockDx, knockDy, 46 * stats.knockbackMult);
       }
     }
-    this.emit('pulse', { hit });
+    this.emit('pulse', { hit, crit });
     return true;
   }
 
@@ -816,7 +838,7 @@ export class Game {
     // before separation/embers, and nothing below it calls hurtPlayer().
     if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
       this.state = 'boon';
-      this.offeredBoons = rollBoons(this.rng);
+      this.offeredBoons = rollBoons(this.rng, 3, this.unlockedBoons);
       this.emit('waveclear', { wave: this.wave });
     }
   }

@@ -109,8 +109,10 @@ test('meta Ashes readout and banking are wired', () => {
   assert.ok(main.includes("from './game/meta.js'"), 'main.js imports the pure meta module');
   assert.ok(main.includes('ashesForRun') && main.includes('bankRun(store.get(META_KEY'),
     'game over banks Ashes under META_KEY');
-  assert.ok(main.includes('dailyKey ? {} : metaBonuses(loadMeta())'),
+  assert.ok(main.includes('dailyKey ? {} : metaBonuses(meta)'),
     'Daily runs take no meta bonuses; normal runs do');
+  assert.ok(main.includes('dailyKey ? [] : unlockedBoons(meta)'),
+    'Daily runs keep the classic boon pool; normal runs take Hearth unlocks');
   assert.match(css, /\.meta-info\s*\{/, 'meta readout is styled');
 });
 

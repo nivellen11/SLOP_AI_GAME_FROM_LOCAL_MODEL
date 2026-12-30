@@ -12,7 +12,7 @@
 // nothing.
 import {
   ASHES_PER_BOSS_BANISH, ASHES_PER_ELITE_BANISH, ASHES_PER_KILL,
-  ASHES_PER_WAVE_CLEARED, META_UPGRADES,
+  ASHES_PER_WAVE_CLEARED, EMBER_GREED_SCORE_PER_ASH, META_UPGRADES,
 } from './constants.js';
 
 export const META_KEY = 'emberlight.meta.v1';
@@ -58,12 +58,17 @@ export function sanitizeMetaSave(save) {
 // given; otherwise it derives from wave (the wave the run died on, so
 // wave 1 means no wave was cleared). Every field clamps like a stored
 // counter, so a partial stats object earns only what it can prove.
-export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0 } = {}) {
+export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0, score = 0, emberGreedStacks = 0 } = {}) {
   const cleared = wavesCleared === undefined ? Math.max(0, cleanCount(wave) - 1) : cleanCount(wavesCleared);
+  // Ember Greed (L-011): a boon held during the run converts the final
+  // score into bonus Ashes, sqrt(stacks) like the other boons. No stacks
+  // (the default) pays nothing, so every pre-L-011 earn total is unchanged.
+  const greed = Math.floor((cleanCount(score) / EMBER_GREED_SCORE_PER_ASH) * Math.sqrt(cleanCount(emberGreedStacks)));
   return cleanCount(kills) * ASHES_PER_KILL
     + cleared * ASHES_PER_WAVE_CLEARED
     + cleanCount(bossKills) * ASHES_PER_BOSS_BANISH
-    + cleanCount(eliteKills) * ASHES_PER_ELITE_BANISH;
+    + cleanCount(eliteKills) * ASHES_PER_ELITE_BANISH
+    + greed;
 }
 
 // Fold one finished run into the stored save (pure: returns a new save,
@@ -136,4 +141,12 @@ export function metaBonuses(save) {
     radiusBonus: perRank('lantern-focus', 'radiusPerRank'),
     brazierRegenMult: 1 + perRank('warm-braziers', 'brazierRegenPerRank'),
   };
+}
+
+// Boon ids unlocked by Hearth purchases (roadmap L-011): a META_UPGRADES
+// entry with a `boon` field at rank >= 1. In META_UPGRADES order; a fresh
+// or corrupt save unlocks nothing, so rollBoons() sees today's pool.
+export function unlockedBoons(save) {
+  const { upgrades } = sanitizeMetaSave(save);
+  return META_UPGRADES.filter((def) => def.boon && (upgrades[def.id] ?? 0) >= 1).map((def) => def.boon);
 }

@@ -127,6 +127,18 @@ test('a pulse that hits enemies adds a simultaneous thud', () => {
   assert.equal(oscillators.length, 2, 'muted hit pulse stays silent');
 });
 
+test('a Glass Lantern crit adds a bright tick over the pulse thud', () => {
+  // doPulse() emits { hit, crit }; a crit > 0 must layer a high square
+  // tick on top of whoosh + thud, and crit alone (no hit) must not.
+  const engine = makeEngine();
+  engine.play('pulse', { hit: 1, crit: 1 });
+  assert.equal(oscillators.length, 3, 'whoosh, thud and crit tick');
+  assert.equal(oscillators[2].frequency.start, 1200);
+  assert.equal(oscillators[2].type, 'square');
+  engine.play('pulse', { hit: 0, crit: 1 });
+  assert.equal(oscillators.length, 4, 'crit without a hit adds no tick');
+});
+
 test('the pulse thud deepens and loudens with hit count, capped at 8', () => {
   // The hit-3 values are pinned above; this pins the ends of the scale
   // and the cap, so a crowd-clear cannot deepen/louden without bound.

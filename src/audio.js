@@ -89,6 +89,9 @@ export class AudioEngine {
           const hit = Math.max(1, Math.min(8, Math.floor(Number(data.hit) || 1)));
           this.tone(180 - 12 * hit, 64 - 4 * hit, 0.15, 'triangle',
             Math.round((0.35 + 0.05 * (hit - 1)) * 100) / 100);
+          // A Glass Lantern crit (doPulse() emits { crit }) adds a bright
+          // tick over the thud, so a doubled hit reads as a hit of its own.
+          if (data.crit > 0) this.tone(1200, 800, 0.08, 'square', 0.2);
         }
         break;
       }
