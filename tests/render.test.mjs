@@ -148,6 +148,34 @@ test('lantern is drawn on the dash side while dashing west', () => {
   assert.equal(lantern.y, g.player.y - 10);
 });
 
+test('lantern stays on-canvas at the arena edges', () => {
+  // The lantern is drawn at p.x + facing * 18, p.y - 10 with radius 7, so
+  // a player at the west edge facing west put its centre at x = -4 (over
+  // half the lantern off-canvas) and at the top edge its top clipped 3px.
+  // The lantern is the facing indicator, so it must stay fully visible;
+  // clamping the centre to the lantern radius keeps it on the facing side
+  // (7 < 14, 953 > 946) without changing mid-arena placement.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const lanternAt = (x, y, facing) => {
+    g.player.x = x; g.player.y = y; g.player.facing = facing;
+    mainCtx.arcs.length = 0;
+    renderer.draw(g);
+    const lantern = mainCtx.arcs.find((a) => a.r === 7);
+    assert.ok(lantern, `lantern arc drawn at (${x}, ${y})`);
+    return lantern;
+  };
+  assert.deepEqual(lanternAt(14, 300, -1), { x: 7, y: 290, r: 7 },
+    'west edge facing west: lantern clamped inside, still west of the player');
+  assert.deepEqual(lanternAt(960 - 14, 300, 1), { x: 953, y: 290, r: 7 },
+    'east edge facing east: lantern clamped inside, still east of the player');
+  assert.deepEqual(lanternAt(480, 14, 1), { x: 498, y: 7, r: 7 },
+    'top edge: lantern clamped below the top, still on the facing side');
+  assert.deepEqual(lanternAt(480, 300, 1), { x: 498, y: 290, r: 7 },
+    'mid-arena lantern placement unchanged');
+});
+
 test('bloom draws a blast-radius ring at the player blast radius', () => {
   // A bloom's explosion hurts the player within 72px (strict <) — before
   // this, only its petals marked it as explosive, so killing one next

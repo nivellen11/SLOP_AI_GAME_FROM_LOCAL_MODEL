@@ -227,8 +227,14 @@ export class Renderer {
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.globalAlpha = 1;
-    // Lantern held to the side, facing direction.
-    const lx = p.x + p.facing * 18, ly = p.y - 10;
+    // Lantern held to the side, facing direction. Clamp its centre to the
+    // lantern radius (7) so it stays fully on-canvas at the arena edges:
+    // unclamped, a player at the west edge facing west drew the lantern at
+    // x = -4 (over half off-canvas) and at the top edge its top clipped.
+    // The clamp keeps it on the facing side (7 < PLAYER_RADIUS, and
+    // ARENA_W - 7 > ARENA_W - PLAYER_RADIUS); mid-arena placement is unchanged.
+    const lx = Math.max(7, Math.min(ARENA_W - 7, p.x + p.facing * 18));
+    const ly = Math.max(7, Math.min(ARENA_H - 7, p.y - 10));
     ctx.beginPath();
     ctx.arc(lx, ly, 7, 0, Math.PI * 2);
     ctx.fillStyle = '#fff3b0';

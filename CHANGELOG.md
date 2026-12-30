@@ -3394,3 +3394,53 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 75 - Lantern stays on-canvas at the arena edges - 2026-12-30
+- **Selected improvement:** `drawPlayer()` in `src/render.js` now clamps
+  the lantern centre to the lantern radius (7px), so the lantern is
+  fully visible at the arena edges instead of clipping off-canvas.
+- **Reason:** Baseline was green (139/139) and the committed tree was
+  restored/verified first (`npm run verify` passed before any change),
+  as the previous iteration had failed. Auditing the remaining
+  draw-position sites (the class fixed for health bars in iteration
+  34-era work) found the lantern: drawn at `p.x + facing * 18, p.y - 10`
+  with radius 7, a player at the west edge (x = 14) facing west put its
+  centre at x = -4 — over half the lantern off-canvas, losing the
+  facing indicator exactly when hugging a wall — and at the top edge
+  (y = 14) its top clipped 3px. A post-separation Thorn Glow stale-radius
+  hypothesis was probed first and abandoned: no reachable configuration
+  (blast radius 72 vs. minimum lantern radius 90, separation displacement
+  bounded by the pair minimum) lets a post-separation-only bloom burn
+  and drain charge before a later enemy in the same pass. No simulation,
+  tuning, or balance behaviour changed. Note: the loop prompt said
+  "iteration 72", but the changelog/git history was already at
+  iteration 74, so this entry continues the sequence as 75.
+- **Changes implemented:**
+  - `src/render.js`: lantern centre clamped with `Math.max(7,
+    Math.min(ARENA_W - 7, ...))` / `Math.min(ARENA_H - 7, ...)`, keeping
+    it on the facing side (7 < PLAYER_RADIUS; ARENA_W - 7 >
+    ARENA_W - PLAYER_RADIUS); mid-arena placement is unchanged.
+  - One new test in `tests/render.test.mjs` (139 -> 140 total) pinning
+    west-edge facing west, east-edge facing east, top-edge, and a
+    mid-arena control. Docs updated (`PROGRESS.md` implemented list and
+    test count).
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (139/139); the new test before the fix (`node --test
+  tests/render.test.mjs`: 16 pass / 1 fail) and after (17/17); full
+  `npm run verify` after. No balance probe: rendering only, the
+  simulation is untouched. The temporary probe script was deleted
+  before commit.
+- **Verification results:** Pass, 140/140 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is available,
+  so the lantern position was not visually inspected in a real browser;
+  the coordinates it is drawn at are pinned headlessly. No visual
+  quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

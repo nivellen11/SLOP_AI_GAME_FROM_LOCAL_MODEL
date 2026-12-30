@@ -18,7 +18,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 139 automated tests (96 game + 8 input-queue + 16 render + 15 main/overlay
+- 140 automated tests (96 game + 8 input-queue + 17 render + 15 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -106,6 +106,12 @@ score, best wave, and settings.
   clamped to `y = radius` drew its bar at `y = -8`, entirely off-screen.
   The bar now draws below the body when the above-body position would
   clip (mid-arena and bottom-edge bars are unchanged).
+- The lantern stays on-canvas at the arena edges: drawn at `p.x ± 18,
+  p.y − 10` with radius 7, a player at the west edge facing west put its
+  centre at x = −4 (over half off-canvas) and at the top edge its top
+  clipped. The lantern centre is now clamped to the lantern radius, so
+  it stays fully visible and on the facing side; mid-arena placement is
+  unchanged.
 - `hurtPlayer()` clamps `player.hp` at 0, so an overkill hit (2 damage
   at 1 HP) ends the run at exactly 0 instead of −1.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`
