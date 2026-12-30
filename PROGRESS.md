@@ -9,7 +9,10 @@ stats. Lantern charge drains constantly; braziers in the corners and
 embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
 enemies it passes through. Pause (P/Esc or the HUD pause button), mute
 (M), persistent best
-score, best wave, and settings.
+score, best wave, and settings. A menu "Daily Lantern" button starts
+the shared UTC-date-seeded run for the day (daily best + streak kept
+under `emberlight.daily.v1`); daily runs take the plain seeded path,
+with no meta bonuses.
 
 ## Implemented
 - Pure, seeded simulation (`src/game/`): waves, boons, enemies with light-fear,
@@ -19,8 +22,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 200 automated tests (103 game + 7 RNG + 11 input-queue + 36 render + 23 main/overlay
-  integration tests + 12 audio tests + 5 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 211 automated tests (103 game + 7 RNG + 8 daily + 11 input-queue + 36 render + 25 main/overlay
+  integration tests + 12 audio tests + 6 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -135,6 +138,13 @@ score, best wave, and settings.
   No simulation, tuning, or balance change; dash-only streak and puzzle
   achievements remain for later (no dash-only kill tracking / no puzzles
   exist yet).
+- Daily Lantern (iteration 105, roadmap L-003): pure `src/game/daily.js`
+  derives a UTC-date seed (pinned FNV-1a hash, < 2³¹) and folds finished
+  runs into an `emberlight.daily.v1` record — per-day best score/wave and
+  a consecutive-UTC-day streak that increments once per day (gap resets
+  to 1, corrupt saves fall back). The menu button starts that seed
+  through the plain `startGame(seed)` path (no meta bonuses), with
+  today's seed/streak shown on the menu and in the HUD during the run.
 - The HUD shows enemies remaining ("Remaining 5") counting both enemies
   on the field and those still in the spawn queue, so clearing the
   visible field no longer leaves the player guessing whether more enemies

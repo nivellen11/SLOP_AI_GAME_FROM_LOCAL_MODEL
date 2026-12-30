@@ -4,6 +4,7 @@ import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
 import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES } from './game/constants.js';
 import { boonById } from './game/boons.js';
+import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 
 const canvas = document.getElementById('game');
 canvas.width = ARENA_W;
@@ -13,12 +14,13 @@ const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
+  daily: $('daily'),
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
-  achievementsGameover: $('achievements-gameover'),
+  achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'),
 };
 
 const store = {
@@ -115,6 +117,30 @@ function unlockAchievement(id) {
   showAchievementToast(def);
 }
 
+// Daily Lantern (roadmap L-003): the UTC date key of the run in progress
+// when it was started from the menu's Daily button, else null. Daily runs
+// go through the plain startGame(seed) path, so no meta bonuses (none
+// exist yet) can leak into a shared daily challenge.
+let dailyDate = null;
+
+function renderDailyInfo() {
+  const now = new Date();
+  const today = dailyDateKey(now);
+  const record = sanitizeDailyRecord(store.get(DAILY_KEY, null));
+  const playedToday = record.date === today;
+  els.dailyInfo.textContent =
+    `Daily Lantern · ${today} · seed ${dailySeed(now)} · streak ${record.streak}` +
+    (playedToday ? ` · best ${record.bestScore} (wave ${record.bestWave})` : '');
+  // The HUD readout only means something mid-daily-run; updateHUD() does
+  // not touch it, so this value survives until the next renderDailyInfo().
+  // The seed is re-derived from the run's own date key (not "now"), so it
+  // stays correct if the UTC day rolls over mid-run.
+  const [year, month, day] = (dailyDate ?? '').split('-').map(Number);
+  els.daily.textContent = dailyDate
+    ? `Daily ${dailyDate} · seed ${dailySeed(new Date(Date.UTC(year, month - 1, day)))} · streak ${record.streak}`
+    : '';
+}
+
 function showWaveBanner(text, duration) {
   if (bannerTimeout !== null) clearTimeout(bannerTimeout);
   els.waveBanner.textContent = text;
@@ -145,7 +171,7 @@ function updateSettingsUI() {
   els.shakeBtn.textContent = settings.shake ? 'Screen shake: On' : 'Screen shake: Off';
 }
 
-function startGame() {
+function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = null) {
   // A fresh run must not inherit a pulse/dash queued while not playing:
   // the frame() wasPlaying guard only sees transitions made inside a
   // frame, but Start/Restart clicks transition between frames, so such a
@@ -161,10 +187,19 @@ function startGame() {
   // Fresh seed per run: Game.startGame() without one reuses the
   // construction seed, so every page load would replay the same spawn
   // positions, speeds, ember drops and boon rolls. Math.random is fine
-  // here — it only chooses the seed; the simulation stays seeded.
-  game.startGame(Math.floor(Math.random() * 0x80000000));
+  // here — it only chooses the seed; the simulation stays seeded. The
+  // Daily Lantern passes today's UTC seed instead, with dailyKey set so
+  // the game-over handler can record the daily best/streak.
+  dailyDate = dailyKey;
+  game.startGame(seed);
   showOverlay(null);
   updateHUD();
+  renderDailyInfo();
+}
+
+function startDaily() {
+  const now = new Date();
+  startGame(dailySeed(now), dailyDateKey(now));
 }
 
 function togglePause() {
@@ -218,9 +253,19 @@ function handleEvents() {
       // still leaves a record the HUD and next game-over screen can show.
       const bestWave = Math.max(store.get('emberlight.bestWave', 0), game.wave);
       store.set('emberlight.bestWave', bestWave);
+      // A daily run also folds into the daily record: once per day the
+      // streak may extend, and today's best only ever improves. Normal
+      // runs leave the daily record untouched.
+      let dailySuffix = '';
+      if (dailyDate) {
+        const record = recordDailyResult(store.get(DAILY_KEY, null), dailyDate, game.score, game.wave);
+        store.set(DAILY_KEY, record);
+        dailySuffix = ` · Daily ${dailyDate} best ${record.bestScore} · streak ${record.streak}`;
+      }
       els.finalStats.textContent =
-        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}`;
+        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}${dailySuffix}`;
       renderAchievements();
+      renderDailyInfo();
       showOverlay('gameover');
     }
     // renderBoons() only fills the cards; without showOverlay('boon') the
@@ -386,6 +431,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('start-btn').addEventListener('click', startGame);
+$('daily-btn').addEventListener('click', () => { audio.unlock(); startDaily(); });
 $('resume-btn').addEventListener('click', () => {
   audio.unlock();
   // A Space queued while paused must not fire on resume (see startGame):
@@ -430,5 +476,6 @@ els.shakeBtn.addEventListener('click', () => {
 
 updateSettingsUI();
 renderAchievements();
+renderDailyInfo();
 showOverlay('menu');
 requestAnimationFrame(frame);

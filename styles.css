@@ -69,6 +69,7 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
   pointer-events: none; white-space: nowrap; text-align: center;
 }
 .achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
+.daily-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
 
 @keyframes banner-life {
   0% { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); }

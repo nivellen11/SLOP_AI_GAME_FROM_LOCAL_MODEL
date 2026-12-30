@@ -65,6 +65,21 @@ test('achievements render on menu and game-over, with a toast and cue', () => {
   assert.match(css, /\.achievements\s*\{/, 'overlay lists are styled');
 });
 
+test('Daily Lantern button, menu readout and HUD readout are wired', () => {
+  // L-003: the daily seed/streak are presentation over src/game/daily.js;
+  // index.html needs the button and both readouts, and main.js must seed
+  // the run from the UTC date and record the result under its own key.
+  for (const id of ['daily-btn', 'daily-info', 'daily']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html has #${id}`);
+  }
+  assert.ok(main.includes("from './game/daily.js'"), 'main.js imports the pure daily module');
+  assert.ok(main.includes("DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult"), 'main.js uses the daily seed and record rules');
+  assert.ok(main.includes("$('daily-btn').addEventListener('click'"), 'daily button has a click handler');
+  assert.ok(main.includes('function startDaily()'), 'startDaily derives the seed from today\'s UTC date');
+  assert.ok(main.includes("store.set(DAILY_KEY, record)"), 'daily game overs persist the daily record');
+  assert.match(css, /\.daily-info\s*\{/, 'daily readout is styled');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

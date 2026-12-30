@@ -615,11 +615,14 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   done iteration 104 (`scripts/perf-baseline.mjs`: worst-case draw median
   0.6 ms / p95 0.9 ms, sim step p95 0.2 ms, ~15.8 ms headroom vs a 60 Hz
   frame; live headless rAF uncapped at 240 fps, so CPU timings are the gate).
-- **L-003 Daily Lantern.** UTC-date seed → `startGame(seed)` from a menu
+- ~~**L-003 Daily Lantern.** UTC-date seed → `startGame(seed)` from a menu
   "Daily Lantern" button; daily best + streak in `localStorage`
   (`emberlight.daily.v1`); HUD/menu shows today's seed + streak. Meta
   bonuses OFF for daily fairness (documented). Tests: same date ⇒ same
-  seed in two calls; streak increments once/day (stubbed clock).
+  seed in two calls; streak increments once/day (stubbed clock).~~ —
+  done iteration 105 (pure `src/game/daily.js`: pinned FNV-1a UTC seed,
+  per-day best + once-per-day streak with corrupt-save fallback; menu
+  button + menu/HUD readouts; 211/211 tests).
 - **L-004 Seed display + share/import.** Game-over/victory shows seed;
   copy-share text (seed/wave/score/build); menu "Play a seed" input.
   Tests: exported seed reproduces identical wave-1 composition.

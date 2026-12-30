@@ -5006,3 +5006,65 @@ Append-only history. Newest entries at the bottom.
   changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 105 - Daily Lantern (roadmap L-003) - 2026-12-30
+- **Selected improvement:** The Daily Lantern: a menu button that starts
+  the shared UTC-date-seeded run for the day, with a per-day best and a
+  consecutive-day streak persisted under `emberlight.daily.v1`.
+  (The loop prompt said "iteration 2", but the changelog/git history
+  was already at iteration 104, so this entry continues the sequence
+  as 105, as iterations 102-104 did.)
+- **Reason:** Baseline was green (200/200) with no recorded known bugs,
+  and L-003 is the next P0 foundation in `docs/ROADMAP-2027.md` after
+  L-001 (RNG serialization) and L-002 (perf baseline). It is a
+  retention/product-completeness feature with no simulation, tuning, or
+  balance surface: every daily run goes through the plain
+  `startGame(seed)` path, so no meta bonuses (none exist yet; L-005
+  must keep daily exempt) can leak into a shared challenge.
+- **Changes implemented:**
+  - New pure, DOM-free `src/game/daily.js` (new-file reason: the seed
+    and streak rules are shared by menu/HUD/game-over handling and must
+    be testable without the DOM harness, like `rng.js`): `dailyDateKey`
+    (UTC `YYYY-MM-DD`), `dailySeed` (pinned FNV-1a hash of the date
+    key, masked to the < 2^31 seed range; 2026-12-30 = 1311144343),
+    `sanitizeDailyRecord` (corrupt/non-object/overflow-date/negative
+    counters fall back to a fresh record), and `recordDailyResult`
+    (pure fold: same-day runs only improve the per-day best, the streak
+    increments once per day on a consecutive UTC day, a gap of 2+ days
+    restarts it at 1, a new day's best starts from this run alone).
+  - `src/main.js`: `startGame(seed, dailyKey)` takes an optional seed
+    and daily date (normal starts keep the random seed and clear the
+    daily flag); `startDaily()` seeds from `new Date()`; a `gameover`
+    on a daily run records the result and appends the daily best/streak
+    to the final stats; `renderDailyInfo()` shows today's seed/streak
+    (plus today's best once played) on the menu and a `Daily <date> ·
+    seed … · streak …` readout in the HUD, re-deriving the seed from
+    the run's date key so a mid-run UTC rollover cannot mislabel it.
+  - `index.html` / `styles.css`: `#daily-btn`, `#daily-info`, and HUD
+    `#daily` (in the run group, after `best-wave`); `.daily-info`
+    styling. No existing DOM id or handler order changed.
+- **Files affected:** `src/game/daily.js` (new), `src/main.js`,
+  `index.html`, `styles.css`, `tests/daily.test.mjs` (new),
+  `tests/main.test.mjs`, `tests/ui.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (200/200); `node --test tests/daily.test.mjs` (8/8) after writing the
+  module; `node --test tests/daily.test.mjs tests/main.test.mjs
+  tests/ui.test.mjs` (39/39); `node scripts/capture-shots.mjs`
+  (menu/play PNGs written to `C:\Temp\opencode\emberlight-daily-shots`,
+  no page errors); full `npm run verify` after (syntax check + 211/211,
+  incl. the 180-second headless smoke test).
+- **Verification results:** Pass, 211/211. The daily seed/streak rules
+  are pinned by pure tests with explicit dates (the stubbed clock), and
+  the button/game-over persistence is pinned through the real
+  `frame()`/`handleEvents()` loop with the stubbed DOM. The capture
+  script ran clean in headless Chrome, but the PNGs sit outside the
+  workspace and the read tool denies external directories, so the menu
+  was not visually inspected — no visual quality is claimed.
+- **Remaining limitations:** Daily runs are only ever started from the
+  menu button (pause/game-over restarts are normal random runs, by
+  design for now); the daily record tracks the last played day only,
+  not a full history. Daily pressure is unvalidated by human play.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.

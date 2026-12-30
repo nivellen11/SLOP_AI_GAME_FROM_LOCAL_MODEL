@@ -73,6 +73,8 @@ globalThis.performance = { now: () => fakeNow };
 let rafCallback;
 globalThis.requestAnimationFrame = (fn) => { rafCallback = fn; return 1; };
 
+import { dailyDateKey, dailySeed } from '../src/game/daily.js';
+
 const { game, frame } = await import('../src/main.js');
 assert.equal(typeof rafCallback, 'function', 'main.js schedules its frame loop');
 
@@ -696,4 +698,59 @@ test('a world event is appended to the wave/boss banner and shown in the HUD', (
   game.event = null;
   drive(1);
   assert.equal(byId.get('event').textContent, '', 'HUD readout clears when the event ends');
+});
+
+test('Daily Lantern starts today\'s UTC-seeded run and shows seed and streak', () => {
+  // The daily is the one seeded run shared by every player today: the
+  // button must start Game with dailySeed(new Date()) (not a random
+  // seed), and the menu/HUD must show today's seed and stored streak.
+  localStorage.setItem('emberlight.daily.v1', JSON.stringify(null));
+  byId.get('daily-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'daily button starts a run');
+  assert.equal(game.seed, dailySeed(new Date()), 'run uses today\'s UTC seed');
+  assert.equal(game.wave, 1, 'daily run starts at wave 1');
+  assert.ok(byId.get('menu').classList.contains('hidden'), 'menu hidden once playing');
+  const today = dailyDateKey(new Date());
+  assert.ok(byId.get('daily-info').textContent.includes(`seed ${dailySeed(new Date())}`),
+    `menu shows today's seed, got: ${byId.get('daily-info').textContent}`);
+  assert.ok(byId.get('daily-info').textContent.includes(today), 'menu shows today\'s date');
+  assert.ok(byId.get('daily').textContent.includes(`Daily ${today}`),
+    `HUD shows the daily readout, got: ${byId.get('daily').textContent}`);
+  assert.ok(byId.get('daily').textContent.includes(`streak ${0}`), 'HUD shows the stored streak');
+});
+
+test('daily game over records daily best and streak once per day', () => {
+  // Two daily runs ending on the same UTC day: the first records a
+  // streak of 1, the second may only improve today's best — the streak
+  // must not count runs, it counts days.
+  localStorage.setItem('emberlight.daily.v1', 'null');
+  const killDailyRun = () => {
+    byId.get('daily-btn')._handlers.click();
+    assert.equal(game.state, 'playing', 'daily run starts');
+    game.wave = 3;
+    game.player.hp = 1;
+    game.player.invuln = 0;
+    game.player.dashTime = 0;
+    game.spawnQueue = ['shade'];
+    game.enemies = [{
+      type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
+      maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    }];
+    for (let i = 0; i < 10 && game.state !== 'gameover'; i++) drive(1);
+    assert.equal(game.state, 'gameover', 'contact ends the daily run');
+    return game.score;
+  };
+  const today = dailyDateKey(new Date());
+  const firstScore = killDailyRun();
+  const first = JSON.parse(localStorage.getItem('emberlight.daily.v1'));
+  assert.deepEqual(first, { version: 1, date: today, bestScore: firstScore, bestWave: 3, streak: 1 },
+    'first daily game over records today\'s best and a streak of 1');
+  assert.ok(byId.get('final-stats').textContent.includes(`Daily ${today} best ${firstScore} · streak 1`),
+    `final stats show the daily record, got: ${byId.get('final-stats').textContent}`);
+
+  const secondScore = killDailyRun();
+  const second = JSON.parse(localStorage.getItem('emberlight.daily.v1'));
+  assert.equal(second.streak, 1, 'a second same-day run does not extend the streak');
+  assert.equal(second.bestWave, 3, 'daily best wave is a per-day maximum');
+  assert.equal(second.bestScore, Math.max(firstScore, secondScore), 'daily best score is a per-day maximum');
 });
