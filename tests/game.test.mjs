@@ -710,6 +710,59 @@ test('dash strikes enemies it passes through, once per dash', () => {
   assert.ok(e.x > x0, 'knocked along the dash direction');
 });
 
+test('dash strike emits a dashhit event once per dash, not for enemies behind', () => {
+  // Feedback pin: doDash() emits 'dash' before any strike happens, and a
+  // non-lethal strike emitted nothing at all (only a killing strike got a
+  // 'kill'), so a dash through an enemy sounded identical to a dash
+  // through empty air. Each struck enemy must emit exactly one 'dashhit'
+  // (the dashHitId once-per-dash rule), and a second dash emits again.
+  const g = new Game(4); g.startGame(); g.drainEvents();
+  const e = { type: 'shade', x: g.player.x + 5, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  assert.equal(g.doDash(1, 0), true);
+  g.drainEvents(); // drop the 'dash' start cue; only strike events count below
+  step(g, 12, {});
+  const first = g.drainEvents().filter((ev) => ev.type === 'dashhit');
+  assert.equal(first.length, 1, 'one dashhit despite overlapping the whole dash');
+  assert.equal(first[0].enemyType, 'shade', 'enemy kind rides as enemyType, not the event type');
+  assert.equal(e.hp, 98);
+  // An enemy behind the dash is not struck and emits no dashhit.
+  e.x = g.player.x - 40; e.y = g.player.y;
+  g.player.dashCd = 0;
+  assert.equal(g.doDash(1, 0), true);
+  g.drainEvents();
+  step(g, 12, {});
+  assert.equal(g.drainEvents().filter((ev) => ev.type === 'dashhit').length, 0,
+    'enemy behind the dash emits no dashhit');
+  assert.equal(e.hp, 98, 'enemy behind the dash is untouched');
+  // A second dash through the enemy emits a fresh dashhit.
+  e.x = g.player.x + 5; e.y = g.player.y;
+  g.player.dashCd = 0;
+  assert.equal(g.doDash(1, 0), true);
+  g.drainEvents();
+  step(g, 12, {});
+  assert.equal(g.drainEvents().filter((ev) => ev.type === 'dashhit').length, 1,
+    'second dash strikes (and emits) again');
+  assert.equal(e.hp, 97);
+});
+
+test('kill events keep their event type, with the enemy kind as enemyType', () => {
+  // Regression pin for the emit() shadowing found by the dashhit work:
+  // damageEnemy() emitted { type: enemy.type }, and emit() spread the
+  // payload after `type`, so every kill arrived as an event typed
+  // 'shade'/'skitter' and the audio 'kill' case never fired. The event
+  // type must survive; the enemy kind is carried as enemyType.
+  const g = new Game(4); g.startGame(); g.drainEvents();
+  const e = { type: 'shade', x: 200, y: 200, radius: 13, hp: 1, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies.push(e);
+  g.damageEnemy(e, 1);
+  const kills = g.drainEvents().filter((ev) => ev.type === 'kill');
+  assert.equal(kills.length, 1, 'exactly one kill event');
+  assert.equal(kills[0].enemyType, 'shade');
+  assert.equal(kills[0].x, e.x);
+  assert.equal(kills[0].y, e.y);
+});
+
 test('dash does not strike enemies behind it', () => {
   const g = new Game(4); g.startGame();
   const e = { type: 'shade', x: g.player.x - 40, y: g.player.y, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };

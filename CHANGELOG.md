@@ -4397,3 +4397,62 @@ Append-only history. Newest entries at the bottom.
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and
   uncommitted.
+
+## Iteration 94 — Dash strikes tick, and kill events stop shadowing their type — 2026-12-30
+- **Selected improvement:** A dash strike now emits a `dashhit` event
+  and plays a short high tick distinct from the dash whoosh; fixing it
+  also restored the `kill` audio cue, which `emit()`'s payload spreading
+  had silently suppressed. (The loop prompt said "iteration 12", but
+  the changelog/git history was already at iteration 93, so this entry
+  continues the sequence as 94.) Restoration first: baseline
+  `npm run verify` was re-run green (171/171) before any change.
+- **Reason:** Baseline was green with no recorded known bugs, and
+  iteration 93 left exactly this gap: "dash-strike hits still have no
+  distinct cue". `doDash()` emits `dash` before any strike happens, and
+  a non-lethal strike emitted nothing at all (only a killing one got a
+  `kill`), so dashing through an enemy sounded identical to dashing
+  through empty air — the same feedback-truth class as the pulse thud
+  in iteration 93. Writing the pinning test surfaced the root cause
+  for the new event: `emit()` built `{ type, ...data }`, so a payload
+  field named `type` overwrote the event type (the probe showed the
+  strike arriving as `{ type: 'shade' }`). The same shadowing hit the
+  pre-existing `kill` emission, so the `kill` audio case never fired
+  either.
+- **Changes implemented:**
+  - `src/game/game.js`: the dash-strike loop emits `dashhit`
+    (`{ enemyType, x, y }`) after `damageEnemy()`, once per struck
+    enemy under the existing `dashHitId` once-per-dash rule; `emit()`
+    now builds `{ ...data, type }` so the event type always wins, and
+    the `kill` emission carries the enemy kind as `enemyType` instead
+    of `type`. No simulation, tuning, damage, or balance behaviour
+    changed. `main.js` needed no change: `handleEvents()` already
+    forwards the whole event to `audio.play()`.
+  - `src/audio.js`: new `dashhit` case — a short 900→250 Hz square
+    tick (0.08 s), distinct from the rising 220→660 dash sweep and
+    the pulse's low thud.
+  - Tests (+3, 171 → 174): a game test that a dash emits exactly one
+    `dashhit` per struck enemy (none behind, a fresh one on a second
+    dash), a game test that a `kill` event keeps `type: 'kill'` with
+    `enemyType` intact, and a stubbed-`AudioContext` audio test for
+    the tick (frequency/type/clock, muted silent).
+- **Files affected:** `src/game/game.js`, `src/audio.js`,
+  `tests/game.test.mjs`, `tests/audio.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (171/171); the two new tests first against the old code (2 fail —
+  the dashhit test and the audio test); a temporary probe after the
+  emit fix showing the strike arriving as
+  `{ enemyType: 'shade', x, y, type: 'dashhit' }` (deleted before
+  commit); `node --test tests/game.test.mjs tests/audio.test.mjs`
+  after (106/106); full `npm run verify` after.
+- **Verification results:** Pass, 174/174 (syntax check + full suite
+  incl. the 180-second headless smoke test and the browser tests).
+  Headless only: the tick and restored kill cue are pinned via the
+  stubbed `AudioContext` oscillator records; no browser was used to
+  hear them and no listening quality is claimed.
+- **Remaining limitations:** The dash tick does not scale with strike
+  count (each strike ticks separately, as it should, but a multi-enemy
+  dash is just repeated ticks); the pulse thud still does not scale
+  with hit count. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

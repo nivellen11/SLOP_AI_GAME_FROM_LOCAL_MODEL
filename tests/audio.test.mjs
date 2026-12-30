@@ -116,6 +116,23 @@ test('a pulse that hits enemies adds a simultaneous thud', () => {
   assert.equal(oscillators.length, 2, 'muted hit pulse stays silent');
 });
 
+test('a dash strike plays a short high tick, distinct from the dash whoosh', () => {
+  // The dash-strike loop emits 'dashhit' per struck enemy (doDash()'s
+  // 'dash' fires before any strike), so a connecting dash must sound
+  // different from a dash through empty air — a bright tick, unlike the
+  // rising dash sweep and the pulse's low thud.
+  const engine = makeEngine();
+  engine.play('dashhit', { enemyType: 'shade', x: 400, y: 300 });
+  assert.equal(oscillators.length, 1, 'one oscillator for a dash strike');
+  assert.equal(oscillators[0].frequency.start, 900);
+  assert.equal(oscillators[0].frequency.end, 250);
+  assert.equal(oscillators[0].type, 'square');
+  assert.equal(oscillators[0].startedAt, 1, 'starts at the context clock');
+  engine.setMuted(true);
+  engine.play('dashhit', { enemyType: 'shade', x: 400, y: 300 });
+  assert.equal(oscillators.length, 1, 'muted dash strike stays silent');
+});
+
 test('muted and unknown events produce no sound', () => {
   const engine = makeEngine();
   engine.setMuted(true);

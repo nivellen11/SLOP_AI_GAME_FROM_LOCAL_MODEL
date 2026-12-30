@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 171 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 6 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
+- 174 automated tests (99 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 7 audio tests + 4 UI/DOM-CSS contract tests + 2 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -245,6 +245,15 @@ score, best wave, and settings.
   event and `AudioEngine.play()` layers a low thud on the whoosh when
   `hit > 0` (hit 0 / no data stays whoosh-only); pinned by stubbed-`AudioContext`
   tests.
+- A dash strike sounds different from a dash through empty air: the dash
+  loop now emits `dashhit` per struck enemy (`doDash()`'s `dash` fires
+  before any strike, and a non-lethal strike emitted nothing), and
+  `AudioEngine.play()` answers it with a short high tick distinct from the
+  rising dash sweep and the pulse thud. Implementing it surfaced an
+  `emit()` shadowing bug: spreading the payload after `type` turned every
+  `kill` event into one typed by enemy kind (`'shade'`, …), so the `kill`
+  audio case never fired either. `emit()` now puts `type` last and the
+  enemy kind rides as `enemyType`; pinned by game and audio tests.
 - `npm run verify` gate; `opencode.json` permission rules; this Ralph setup.
 - Blooms draw a faint ring at `BLOOM_BLAST_PLAYER_RADIUS` (72px, the
   strict player-blast radius in `explode()`), so killing a bloom next

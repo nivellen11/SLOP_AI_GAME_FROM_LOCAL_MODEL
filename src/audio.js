@@ -54,6 +54,11 @@ export class AudioEngine {
         if (data.hit > 0) this.tone(180, 60, 0.15, 'triangle', 0.35);
         break;
       case 'dash': this.tone(220, 660, 0.14, 'triangle', 0.3); break;
+      // The dash-strike loop emits 'dashhit' per struck enemy (doDash()'s
+      // 'dash' fires before any strike), so a connecting dash layers a
+      // short high tick on the whoosh — distinct from both the rising
+      // dash sweep and the pulse's low thud.
+      case 'dashhit': this.tone(900, 250, 0.08, 'square', 0.3); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;

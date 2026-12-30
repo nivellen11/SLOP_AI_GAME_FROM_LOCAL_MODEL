@@ -156,7 +156,11 @@ export class Game {
   }
 
   emit(type, data = {}) {
-    this.events.push({ type, ...data });
+    // type last: a payload field named `type` (kill/dashhit carry the
+    // enemy's kind) must not shadow the event type — spreading data
+    // second turned every 'kill' into an event typed 'shade'/'skitter',
+    // so handleEvents()/audio never saw a 'kill' at all.
+    this.events.push({ ...data, type });
   }
 
   addParticle(x, y, vx, vy, life, color, size) {
@@ -274,7 +278,7 @@ export class Game {
       if (this.rng() < 0.55) {
         this.embers.push({ x: enemy.x, y: enemy.y, radius: 6, value: EMBER_CHARGE_VALUE });
       }
-      this.emit('kill', { type: enemy.type, x: enemy.x, y: enemy.y });
+      this.emit('kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y });
     }
   }
 
@@ -425,6 +429,12 @@ export class Game {
         if (dist(e, p) < e.radius + p.radius) {
           e.dashHitId = p.dashId;
           this.damageEnemy(e, DASH_DAMAGE, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult);
+          // doDash()'s 'dash' fires before any strike happens, and a
+          // non-lethal strike emitted nothing (only a killing one got a
+          // 'kill'), so dashing through an enemy sounded identical to
+          // dashing through empty air. Emit per strike, after the damage,
+          // mirroring doPulse()'s hit count arriving after its kills.
+          this.emit('dashhit', { enemyType: e.type, x: e.x, y: e.y });
         }
       }
     } else if (len > 0) {
