@@ -184,10 +184,15 @@ export class Renderer {
       }
     }
     if (e.hp < e.maxHp) {
+      // Above the body, unless that would clip off the top edge: enemies
+      // are clamped to y >= radius, so a damaged enemy at the top edge
+      // drew its bar at y = -8, entirely off-canvas. Draw below the body
+      // there instead; at the bottom edge the above-body bar still fits.
+      const barY = e.y - e.radius - 8 < 0 ? e.y + e.radius + 4 : e.y - e.radius - 8;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(e.x - e.radius, e.y - e.radius - 8, e.radius * 2, 4);
+      ctx.fillRect(e.x - e.radius, barY, e.radius * 2, 4);
       ctx.fillStyle = '#ffcf6b';
-      ctx.fillRect(e.x - e.radius, e.y - e.radius - 8, (e.radius * 2) * (e.hp / e.maxHp), 4);
+      ctx.fillRect(e.x - e.radius, barY, (e.radius * 2) * (e.hp / e.maxHp), 4);
     }
   }
 

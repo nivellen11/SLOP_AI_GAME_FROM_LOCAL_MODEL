@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 113 automated tests (85 game + 8 input-queue + 12 render + 8 main/overlay
+- 114 automated tests (85 game + 8 input-queue + 13 render + 8 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -56,6 +56,10 @@ score and settings.
   on the field and those still in the spawn queue, so clearing the
   visible field no longer leaves the player guessing whether more enemies
   are still coming from the arena edges.
+- Enemy health bars stay on-canvas at the top edge: a damaged enemy
+  clamped to `y = radius` drew its bar at `y = -8`, entirely off-screen.
+  The bar now draws below the body when the above-body position would
+  clip (mid-arena and bottom-edge bars are unchanged).
 - `hurtPlayer()` clamps `player.hp` at 0, so an overkill hit (2 damage
   at 1 HP) ends the run at exactly 0 instead of −1.
 - The boon overlay is actually shown on wave clear (`showOverlay('boon')`

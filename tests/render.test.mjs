@@ -11,12 +11,15 @@ import { BOSS_SUMMON_WARNING } from '../src/game/constants.js';
 function makeCtx() {
   const arcs = [];
   const rotates = [];
+  const fillRects = [];
   const gradient = { addColorStop() {} };
   const ctx = {
     arcs,
     rotates,
+    fillRects,
     save() {}, restore() {}, translate() {}, beginPath() {},
-    moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {}, fillRect() {},
+    moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
+    fillRect(x, y, w, h) { fillRects.push({ x, y, w, h }); },
     strokeRect() {}, clearRect() {}, drawImage() {},
     rotate(a) { rotates.push(a); },
     createRadialGradient: () => gradient,
@@ -276,4 +279,34 @@ test('dart still faces the player during wind-up, before the burst locks', () =>
   assert.ok(mainCtx.rotates.includes(0), `wind-up diamond points at the player (east), got rotates ${mainCtx.rotates}`);
   const eyes = mainCtx.arcs.filter((a) => a.r === 2.5);
   assert.ok(eyes.every((a) => a.x > 300), `wind-up eyes face the player east, got ${JSON.stringify(eyes)}`);
+});
+
+test('health bar stays on-canvas at the top edge, below instead of above', () => {
+  // Enemies clamp to y >= radius, so the above-body bar (y - radius - 8)
+  // landed at y = -8 for a damaged enemy at the top edge: entirely
+  // off-canvas, no HP feedback at all. The bar must move below the body
+  // there, stay above mid-arena, and stay above at the bottom edge.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.embers = []; g.particles = [];
+  const shade = (y) => ({
+    type: 'shade', x: 480, y, radius: 13, hp: 1, maxHp: 3,
+    speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  });
+  // Both bar rects (background 26 wide, foreground hp/maxHp of that)
+  // share x and height; the floor fillRect is the only other one.
+  const barYs = () => mainCtx.fillRects
+    .filter((r) => r.x === 467 && r.h === 4)
+    .map((r) => r.y);
+  g.enemies = [shade(13)]; // top edge: y === radius
+  renderer.draw(g);
+  assert.deepEqual(barYs(), [30, 30], 'top-edge bar drawn below the body (13 + 13 + 4)');
+  mainCtx.fillRects.length = 0;
+  g.enemies = [shade(300)];
+  renderer.draw(g);
+  assert.deepEqual(barYs(), [279, 279], 'mid-arena bar stays above the body');
+  mainCtx.fillRects.length = 0;
+  g.enemies = [shade(600 - 13)]; // bottom edge: y === ARENA_H - radius
+  renderer.draw(g);
+  assert.deepEqual(barYs(), [566, 566], 'bottom-edge bar stays above the body');
 });

@@ -2469,3 +2469,48 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 56 — Enemy health bar stays on-canvas at the top edge — 2026-12-30
+- **Selected improvement:** `drawEnemy()` now draws a damaged enemy's
+  health bar below the body when the above-body position would clip
+  off the top edge, instead of drawing it at `y = -8`.
+- **Reason:** Baseline was restored and green at the start of this
+  iteration — `npm run verify` passed 113/113 and `npm run test:ralph`
+  passed 42/42, so the previous iteration's exit code 1 did not
+  reproduce on the committed tree and no repair was needed. A fresh
+  presentation probe confirmed a real defect: enemies clamp to
+  `y >= radius`, so a damaged enemy at the top edge drew its health
+  bar at `y - radius - 8 = -8` (height 4), entirely off-canvas — no
+  HP feedback at all for an enemy the player had just hit. The
+  regular edge-spawn minimum-distance hypothesis probed alongside it
+  came back clean (0 of 4000 spawns inside 160px), so it was dropped.
+- **Changes implemented:**
+  - `src/render.js`: `barY` is `e.y + e.radius + 4` when
+    `e.y - e.radius - 8 < 0`, else the previous above-body position.
+    Mid-arena and bottom-edge bars are unchanged; a below-body bar at
+    the bottom edge would itself clip, so only the top edge flips.
+  - `tests/render.test.mjs`: the canvas stub now records `fillRect`
+    calls; one new test pins the bar at y=30 (below) for a top-edge
+    shade, y=279 (above) mid-arena, and y=566 (above) at the bottom
+    edge. Verified to fail before the fix (bar at -8) and pass after.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (113/113) and `npm run test:ralph` (42/42); temporary probes in
+  `C:\Temp\opencode` (shell deletion was permission-denied in this
+  environment, so they remain outside the repo and unstaged);
+  `node --test tests/render.test.mjs` before the fix (12 pass /
+  1 fail) and after (13/13).
+- **Verification results:** Pass, 114/114 on full `npm run verify`
+  after (syntax check + full suite incl. the 180-second headless
+  smoke test). No browser is available, so the bar was not visually
+  inspected in a real browser; its coordinates are pinned headlessly.
+  No visual quality is claimed. No balance probe: rendering only,
+  the simulation is untouched.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.
