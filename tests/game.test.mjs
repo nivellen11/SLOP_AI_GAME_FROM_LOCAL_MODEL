@@ -670,6 +670,35 @@ test('brazier refuel boundary is strict at BRAZIER_RADIUS + PLAYER_RADIUS', () =
   assert.ok(mk(86) < 20, 'exactly 86px: on the ring edge, only drain applies');
 });
 
+test('meta bonuses raise starting HP, lantern radius and brazier regen', () => {
+  // L-005: startGame(seed, bonuses) applies the Hearth bonuses at reset;
+  // omitting them (or passing {}) keeps the pre-meta starting state.
+  const plain = new Game(3); plain.startGame();
+  assert.equal(plain.player.maxHp, 6, 'no bonuses: base HP');
+  const baseRadius = plain.lanternRadius();
+
+  const g = new Game(3);
+  g.startGame(undefined, { maxHpBonus: 2, radiusBonus: 24, brazierRegenMult: 1.45 });
+  assert.equal(g.player.maxHp, 8, 'Hardy Heart ranks add starting HP');
+  assert.equal(g.player.hp, 8, 'player starts at full bonus HP');
+  assert.ok(Math.abs(g.lanternRadius() - (baseRadius + 24)) < 1e-9, 'Lantern Focus widens the starting lantern');
+
+  // Warm Braziers: 1.45x regen at a brazier, same as the bonus says.
+  const mk = (bonuses) => {
+    const run = new Game(3); run.startGame(undefined, bonuses);
+    run.spawnQueue = [];
+    run.enemies = [{ type: 'shade', x: ARENA_W - 40, y: ARENA_H - 40, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+    run.player.x = BRAZIERS[0].x; run.player.y = BRAZIERS[0].y; run.player.charge = 20;
+    step(run, 30);
+    return run.player.charge;
+  };
+  assert.ok(mk({ brazierRegenMult: 1.45 }) > mk({}), 'bonus regen refuels faster than base regen');
+
+  const bad = new Game(3); bad.startGame(undefined, { maxHpBonus: -1, radiusBonus: NaN, brazierRegenMult: 0 });
+  assert.equal(bad.player.maxHp, 6, 'negative/NaN bonuses fall back to no bonus');
+  assert.ok(Math.abs(bad.lanternRadius() - baseRadius) < 1e-9, 'NaN radius bonus adds nothing');
+});
+
 test('dash grants movement and a cooldown', () => {
   const g = new Game(4); g.startGame();
   const x0 = g.player.x;

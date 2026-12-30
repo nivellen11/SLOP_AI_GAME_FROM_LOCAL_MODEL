@@ -821,3 +821,44 @@ test('game over shows the seed and share text; the share button copies it', () =
   assert.deepEqual(copied, [expected], 'share button copies the share line');
   assert.equal(byId.get('share-feedback').textContent, 'Copying…', 'copy is acknowledged');
 });
+
+test('game over banks Ashes under emberlight.meta.v1 and shows the banked count', () => {
+  // L-005: every finished run banks Ashes (kills + cleared waves +
+  // boss/elite banishes), the menu shows the banked total, and a
+  // normal run takes meta bonuses while a Daily run takes none.
+  localStorage.setItem('emberlight.meta.v1', 'null');
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'fresh run starts');
+  assert.equal(byId.get('meta-info').textContent, '🔥 Ashes banked: 0',
+    'startGame re-renders the banked count from the cleared save');
+  game.kills = 10;
+  game.wave = 3; // two waves cleared
+  game.player.hp = 1;
+  game.player.invuln = 0;
+  game.player.dashTime = 0;
+  game.spawnQueue = ['shade'];
+  game.enemies = [{
+    type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
+    maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+  }];
+  for (let i = 0; i < 10 && game.state !== 'gameover'; i++) drive(1);
+  assert.equal(game.state, 'gameover', 'contact ends the run');
+  // 10 kills * 1 + 2 cleared waves * 5 = 20 Ashes, first finished run.
+  assert.deepEqual(JSON.parse(localStorage.getItem('emberlight.meta.v1')), {
+    version: 1, ashes: 20,
+    upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 1,
+  }, 'game over banks the earn math under META_KEY');
+  assert.ok(byId.get('final-stats').textContent.includes('+20 Ashes (banked 20)'),
+    `final stats report the banked Ashes, got: ${byId.get('final-stats').textContent}`);
+  assert.equal(byId.get('meta-info').textContent, '🔥 Ashes banked: 20');
+
+  // A stored Hardy Heart rank raises the next normal run's HP, but a
+  // Daily run stays bonus-free even with the same save.
+  localStorage.setItem('emberlight.meta.v1', JSON.stringify({
+    version: 1, ashes: 20, upgrades: { 'hardy-heart': 2, 'lantern-focus': 0, 'warm-braziers': 0 }, runs: 1,
+  }));
+  byId.get('restart-btn-2')._handlers.click();
+  assert.equal(game.player.maxHp, 8, 'normal run takes the meta HP bonus');
+  byId.get('daily-btn')._handlers.click();
+  assert.equal(game.player.maxHp, 6, 'Daily run takes no meta bonuses');
+});

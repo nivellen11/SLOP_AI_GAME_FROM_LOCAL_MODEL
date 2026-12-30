@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 219 automated tests (103 game + 7 RNG + 8 daily + 5 seed + 11 input-queue + 36 render + 27 main/overlay
-  integration tests + 12 audio tests + 7 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 227 automated tests (104 game + 5 meta + 7 RNG + 8 daily + 5 seed + 11 input-queue + 36 render + 28 main/overlay
+  integration tests + 12 audio tests + 8 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -145,6 +145,16 @@ with no meta bonuses.
   to 1, corrupt saves fall back). The menu button starts that seed
   through the plain `startGame(seed)` path (no meta bonuses), with
   today's seed/streak shown on the menu and in the HUD during the run.
+- Meta skeleton (iteration 107, roadmap L-005): pure `src/game/meta.js`
+  banks Ashes (`emberlight.meta.v1`) on every finished run — 1 per
+  banish, 5 per cleared wave, 25 per boss and 5 per elite banish — with
+  corrupt-save fallback and ranks capped at 3. `metaBonuses(save)`
+  derives starting HP (+1/rank), lantern radius (+12/rank) and brazier
+  regen (×1.15/rank) for Hardy Heart / Lantern Focus / Warm Braziers,
+  applied via `Game.startGame(seed, bonuses)`; Daily runs pass `{}` (no
+  bonuses, still bank Ashes). Menu shows the banked Ashes count and
+  game over reports the Ashes earned. No purchase flow yet (L-010
+  Hearth); a fresh save derives exactly the pre-meta starting state.
 - Seed display + share/import (iteration 106, roadmap L-004): pure
   `src/game/seed.js` (`parseSeed` accepts a bare decimal seed
   0–2147483647 or a pasted share line; `formatShareText` renders

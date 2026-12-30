@@ -5128,8 +5128,73 @@ Append-only history. Newest entries at the bottom.
   browser, so no visual claim is made for them.
 - **Remaining limitations:** Seed import lives only on the menu (pause
   and game-over restarts stay random, as with the daily). The menu
-  scrolls inside the 600px stage at the captured viewport — all
+  scrolls inside the 600px stage at the captured viewport - all
   content stays reachable, but it no longer fits without scrolling.
   The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
   were left untouched and uncommitted.
+
+## Iteration 107 - Meta skeleton: Ashes banking and starting bonuses (roadmap L-005) - 2026-12-30
+- **Selected improvement:** The L-005 meta skeleton: a pure
+  `src/game/meta.js` that banks Ashes on every finished run and derives
+  starting bonuses from Hearth upgrade ranks, wired through
+  `Game.startGame(seed, bonuses)` and `main.js` persistence. (The loop
+  prompt said "iteration 4", but the changelog/git history was already
+  at iteration 106, so this entry continues the sequence as 107, as
+  iterations 102-106 did.)
+- **Reason:** Baseline was green (219/219) with no recorded known bugs,
+  and L-005 is the next P0 foundation in `docs/ROADMAP-2027.md` after
+  L-001/L-002/L-003/L-004. Death currently banks nothing beyond best
+  score/wave; the skeleton makes every run productive (soft currency,
+  Hades-style) without a shop UI yet, and unlocks L-010 (Hearth).
+- **Changes implemented:**
+  - New pure, DOM-free `src/game/meta.js` (new-file reason: meta is a
+    distinct pure domain — currency, save shape, bonus derivation —
+    that must not bloat `game.js` and must stay testable without the
+    DOM harness, like `daily.js`/`seed.js`): `defaultMetaSave` /
+    `sanitizeMetaSave` (version 1, unknown upgrade ids dropped,
+    counters floored, ranks capped at `maxRank`), `ashesForRun`
+    (1 per banish, 5 per cleared wave — death wave counts as
+    unfinished — 25 per boss banish, 5 per elite banish), `bankRun`
+    (pure fold: Ashes add, runs count, input untouched), and
+    `metaBonuses(save)` (Hardy Heart +1 max HP/rank, Lantern Focus
+    +12 lantern radius/rank, Warm Braziers ×1.15 regen/rank, all
+    capped at 3 ranks). Tuning lives in `constants.js`
+    (`ASHES_*`, `META_UPGRADES`).
+  - `src/game/game.js`: `startGame(seed, metaBonuses)` normalises and
+    stores the bonuses before `reset()`, so starting HP, the
+    `derivedStats()` radius bonus and brazier regen read them.
+    Omitting the argument (or `{}`) is exactly the pre-meta state, so
+    the bot smoke gate and all seeded tests are unchanged.
+  - `src/main.js`: `loadMeta()`/`renderMetaInfo()` persist under
+    `emberlight.meta.v1` and show the banked count on the menu (and
+    after banking); the game-over handler banks the run (boss/elite
+    counts tracked from kill events) and reports `+N Ashes (banked M)`.
+    Normal and seed-import runs take `metaBonuses(loadMeta())`;
+    Daily runs pass `{}` — no bonuses, still bank Ashes.
+  - `index.html` / `styles.css`: `#meta-info` readout on the menu.
+- **Files affected:** `src/game/meta.js` (new), `src/game/constants.js`,
+  `src/game/game.js`, `src/main.js`, `index.html`, `styles.css`,
+  `tests/meta.test.mjs` (new), `tests/game.test.mjs`,
+  `tests/main.test.mjs`, `tests/ui.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (219/219); targeted `node --test tests/meta.test.mjs
+  tests/ui.test.mjs` (13/13), `tests/game.test.mjs` (104/104),
+  `tests/main.test.mjs` (28/28, after fixing one test that asserted
+  the menu readout before a start re-rendered it from a cleared save);
+  `node scripts/capture-shots.mjs` (menu/play PNGs, no page errors);
+  full `npm run verify` after.
+- **Verification results:** Pass, 227/227 (syntax check + full suite,
+  incl. the 180-second headless smoke test). Earn math, corrupt-save
+  fallback, rank caps and bonus application are pinned by pure/game/
+  main tests. The capture script ran clean, but the menu scrolls
+  inside the 600px stage and the new Ashes line sits below the
+  captured fold, so it was not visually inspected — no visual quality
+  is claimed for it (its text is pinned headlessly).
+- **Remaining limitations:** No purchase flow — upgrade ranks can only
+  be set by hand-editing the save until the Hearth screen (L-010).
+  Ashes have no spend yet, so their earn rates are unvalidated by
+  human play. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

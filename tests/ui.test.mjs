@@ -101,6 +101,19 @@ test('seed import and game-over share line are wired', () => {
   assert.match(css, /\.overlay\s*\{[^}]*overflow-y: auto/, 'tall overlay content scrolls instead of clipping');
 });
 
+test('meta Ashes readout and banking are wired', () => {
+  // L-005: the banked-Ashes readout lives on the menu, main.js persists
+  // under META_KEY via the pure rules in src/game/meta.js, banks on
+  // game over, and exempts Daily runs from bonuses (they still bank).
+  assert.ok(html.includes('id="meta-info"'), 'index.html has #meta-info');
+  assert.ok(main.includes("from './game/meta.js'"), 'main.js imports the pure meta module');
+  assert.ok(main.includes('ashesForRun') && main.includes('bankRun(store.get(META_KEY'),
+    'game over banks Ashes under META_KEY');
+  assert.ok(main.includes('dailyKey ? {} : metaBonuses(loadMeta())'),
+    'Daily runs take no meta bonuses; normal runs do');
+  assert.match(css, /\.meta-info\s*\{/, 'meta readout is styled');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

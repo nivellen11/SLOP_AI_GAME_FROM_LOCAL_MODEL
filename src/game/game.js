@@ -38,6 +38,11 @@ export class Game {
   constructor(seed = 1) {
     this.seed = seed;
     this.rng = mulberry32(seed);
+    // Meta-progression bonuses for the next run (roadmap L-005): set by
+    // startGame(seed, bonuses) before reset() reads them. Defaults are
+    // exactly the pre-meta behaviour, so headless callers omitting the
+    // argument get the same run as before.
+    this.metaBonuses = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1 };
     this.reset();
   }
 
@@ -60,7 +65,7 @@ export class Game {
     this.pulseFlash = 0;
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
-      hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
+      hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
     };
@@ -81,7 +86,9 @@ export class Game {
       // ember vacuum, and 8.2x knockback. First stack keeps full value.
       // Vital Ember stays linear (discrete HP), as do the already-exponential
       // Steady Flame / Swift Dash.
-      radiusBonus: 25 * Math.sqrt(n('wide-lantern')),
+      // Meta (L-005) radius is a flat starting bonus under the boon's
+      // sqrt stacking; it is set by startGame() and never changes mid-run.
+      radiusBonus: this.metaBonuses.radiusBonus + 25 * Math.sqrt(n('wide-lantern')),
       drainMult: Math.pow(0.7, n('steady-flame')),
       dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
       pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
@@ -117,12 +124,22 @@ export class Game {
     return Math.min(LIGHT_FEAR_SLOW_MAX, LIGHT_FEAR_SLOW + tier * LIGHT_FEAR_WEAKEN_PER_TIER);
   }
 
-  startGame(seed) {
+  startGame(seed, metaBonuses) {
     // Reseed only when a seed is supplied: the browser passes a fresh one
     // on every start so no two page-load runs replay the same spawn
     // positions, speeds, ember drops and boon rolls, while headless
     // callers that omit it keep the construction seed (reproducible).
     if (seed !== undefined) { this.seed = seed; this.rng = mulberry32(seed); }
+    // Meta bonuses (roadmap L-005) are set before reset() so the starting
+    // HP/radius/regen read them. Normalise defensively: omitted or
+    // malformed values fall back to the no-bonus defaults, so a bad
+    // caller can never grant negative HP or a dead lantern.
+    const b = metaBonuses ?? {};
+    this.metaBonuses = {
+      maxHpBonus: Number.isFinite(b.maxHpBonus) ? Math.max(0, Math.floor(b.maxHpBonus)) : 0,
+      radiusBonus: Number.isFinite(b.radiusBonus) ? Math.max(0, b.radiusBonus) : 0,
+      brazierRegenMult: Number.isFinite(b.brazierRegenMult) && b.brazierRegenMult > 0 ? b.brazierRegenMult : 1,
+    };
     this.reset();
     this.state = 'playing';
     this.startWave(1);
@@ -522,10 +539,10 @@ export class Game {
       return;
     }
 
-    // Braziers restore charge.
+    // Braziers restore charge (scaled by the meta Warm Braziers bonus).
     for (const b of BRAZIERS) {
       if (dist(p, b) < BRAZIER_RADIUS + p.radius) {
-        p.charge = Math.min(LANTERN_MAX, p.charge + BRAZIER_REGEN * dt);
+        p.charge = Math.min(LANTERN_MAX, p.charge + BRAZIER_REGEN * this.metaBonuses.brazierRegenMult * dt);
       }
     }
 

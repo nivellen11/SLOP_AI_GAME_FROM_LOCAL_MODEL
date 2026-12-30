@@ -70,6 +70,7 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 }
 .achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
 .daily-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
+.meta-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
 /* Seed import (menu) and share line (game over): same gold-on-deep-blue
    treatment as the daily readout, with the error/feedback lines in the
    warning tone used for boss HP. */

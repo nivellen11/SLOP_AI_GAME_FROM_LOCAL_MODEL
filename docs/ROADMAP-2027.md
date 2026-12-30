@@ -630,12 +630,16 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   parsing, `formatShareText` canonical build; menu seed form with
   invalid-input rejection and Enter-submit guard; game-over seed +
   share line + clipboard copy; 219/219 tests).
-- **L-005 Meta skeleton (Epic A core, no UI yet).** New pure
+- ~~**L-005 Meta skeleton (Epic A core, no UI yet).** New pure
   `src/game/meta.js`: Ashes earn/bank rules, save-shape defaults +
   versioning, `metaBonuses(save)` derivation; `main.js` persists
   `emberlight.meta.v1`, banks Ashes on death/victory, shows banked count
   on menu. Bot smoke gate still passes with empty meta. Tests for earn
-  math, corrupt-save fallback, bonus stacking caps.
+  math, corrupt-save fallback, bonus stacking caps.~~ — done iteration
+  107 (pure `src/game/meta.js`: 1 Ash/kill, 5/cleared wave, 25/boss,
+  5/elite, capped 3-rank upgrades deriving HP/radius/brazier-regen
+  bonuses via `Game.startGame(seed, bonuses)`; daily exempt from
+  bonuses, still banks; menu banked-count readout; 227/227 tests).
 - **L-006 Hall of Records.** Top-10 local runs (score/wave/seed/build
   icons/date) persisted, shown on game-over + menu toggle. Tests: insert
   ordering, cap, tie handling, corrupt-data fallback.

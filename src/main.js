@@ -6,6 +6,7 @@ import { ARENA_W, ARENA_H, PULSE_COST, ENEMY_TYPES } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
+import { META_KEY, ashesForRun, bankRun, metaBonuses, sanitizeMetaSave } from './game/meta.js';
 
 const canvas = document.getElementById('game');
 canvas.width = ARENA_W;
@@ -21,7 +22,7 @@ const els = {
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
-  achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'),
+  achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
   seedForm: $('seed-form'), seedInput: $('seed-input'), seedMessage: $('seed-message'),
   shareText: $('share-text'), shareFeedback: $('share-feedback'),
 };
@@ -122,9 +123,27 @@ function unlockAchievement(id) {
 
 // Daily Lantern (roadmap L-003): the UTC date key of the run in progress
 // when it was started from the menu's Daily button, else null. Daily runs
-// go through the plain startGame(seed) path, so no meta bonuses (none
-// exist yet) can leak into a shared daily challenge.
+// go through the plain startGame(seed) path with no meta bonuses, so the
+// shared challenge stays identical for every player; they still bank
+// Ashes on game over, like any finished run.
 let dailyDate = null;
+// Boss/elite banishes in the run in progress, counted from kill events
+// for the Ashes earn math (game.kills alone cannot split them). Reset
+// on every startGame().
+let runBossKills = 0;
+let runEliteKills = 0;
+
+// Meta-progression (roadmap L-005): the banked Ashes and Hearth upgrade
+// ranks, persisted under META_KEY by the pure rules in src/game/meta.js.
+// No purchase flow yet (L-010); this iteration banks Ashes on game over
+// and shows the banked count on the menu.
+function loadMeta() {
+  return sanitizeMetaSave(store.get(META_KEY, null));
+}
+
+function renderMetaInfo() {
+  els.metaInfo.textContent = `🔥 Ashes banked: ${loadMeta().ashes}`;
+}
 // Share line for the most recent game over (roadmap L-004): built in the
 // gameover handler and copied by the share button. Empty until a run ends.
 let lastShareText = '';
@@ -197,10 +216,16 @@ function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = nul
   // Daily Lantern passes today's UTC seed instead, with dailyKey set so
   // the game-over handler can record the daily best/streak.
   dailyDate = dailyKey;
-  game.startGame(seed);
+  runBossKills = 0;
+  runEliteKills = 0;
+  // Meta bonuses apply to normal (and seed-import) runs only: a Daily
+  // run passes {} so the shared seed stays the same challenge for
+  // everyone, whatever each player's Hearth looks like.
+  game.startGame(seed, dailyKey ? {} : metaBonuses(loadMeta()));
   showOverlay(null);
   updateHUD();
   renderDailyInfo();
+  renderMetaInfo();
 }
 
 function startDaily() {
@@ -268,8 +293,18 @@ function handleEvents() {
         store.set(DAILY_KEY, record);
         dailySuffix = ` · Daily ${dailyDate} best ${record.bestScore} · streak ${record.streak}`;
       }
+      // Bank this run's Ashes (roadmap L-005): every finished run earns,
+      // including daily runs (they just take no meta bonuses). The wave
+      // the run died on counts as unfinished, so wavesCleared is wave-1.
+      const runStats = {
+        kills: game.kills, wavesCleared: Math.max(0, game.wave - 1),
+        bossKills: runBossKills, eliteKills: runEliteKills,
+      };
+      const ashesEarned = ashesForRun(runStats);
+      const meta = bankRun(store.get(META_KEY, null), runStats);
+      store.set(META_KEY, meta);
       els.finalStats.textContent =
-        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}${dailySuffix} · Seed ${game.seed}`;
+        `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}${dailySuffix} · Seed ${game.seed} · +${ashesEarned} Ashes (banked ${meta.ashes})`;
       // The seed is what makes this run replayable: show the share line
       // (seed/wave/score/build) and keep it for the copy button. Seed
       // runs go through the plain startGame(seed) path, so the imported
@@ -282,6 +317,7 @@ function handleEvents() {
       els.shareFeedback.textContent = '';
       renderAchievements();
       renderDailyInfo();
+      renderMetaInfo();
       showOverlay('gameover');
     }
     // renderBoons() only fills the cards; without showOverlay('boon') the
@@ -293,6 +329,10 @@ function handleEvents() {
     }
     if (ev.type === 'hurt') waveDamaged = true;
     if (ev.type === 'kill') {
+      // Count boss/elite banishes for the Ashes earn math (L-005); the
+      // achievement unlocks below keep their own checks.
+      if (ENEMY_TYPES[ev.enemyType]?.boss) runBossKills += 1;
+      if (ev.elite) runEliteKills += 1;
       if (ENEMY_TYPES[ev.enemyType]?.boss) unlockAchievement(`${ev.enemyType}-slayer`);
       if (ev.elite) unlockAchievement('elite-slayer');
       if (game.kills >= 100) unlockAchievement('century');
@@ -523,5 +563,6 @@ els.shakeBtn.addEventListener('click', () => {
 updateSettingsUI();
 renderAchievements();
 renderDailyInfo();
+renderMetaInfo();
 showOverlay('menu');
 requestAnimationFrame(frame);
