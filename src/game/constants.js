@@ -771,6 +771,28 @@ export const DECAGON_DAMAGE = 2;
 export const DECAGON_KNOCKBACK = 24;
 export const DECAGON_FLASH_DURATION = 0.22; // render.js decagon flash value
 
+// Ember Dodecagon: a thin dodecagonal annulus — an enemy is hit when
+// its dodecagon distance (the max projection on six axes 30 degrees
+// apart) falls between DODECAGON_INNER and the derived DODECAGON_OUTER.
+// The extra 30-degree axes pull the diagonal in: points just inside
+// the Decagon's inner edge along a diagonal (e.g. (101,101), dec
+// distance ~141) fall below DODECAGON_INNER here, while the
+// body-touching outer edge still cuts both diagonal corners. It
+// spares the inner band the pulse already covers and fires only when
+// at least DODECAGON_MIN living enemies crowd the ring. Not
+// pulse-family: hits acolyte-shielded enemies like Flare and Spark.
+// No RNG draw. Evolution: Sundodecagon (DODECAGON_OUTER_PER_STACK
+// pre-wired).
+export const DODECAGON_COST = 7;
+export const DODECAGON_COOLDOWN = 4.5;
+export const DODECAGON_INNER = 140;
+export const DODECAGON_OUTER = 190;
+export const DODECAGON_OUTER_PER_STACK = 15; // Sundodecagon: +dodecagon outer range per stack
+export const DODECAGON_MIN = 2;
+export const DODECAGON_DAMAGE = 2;
+export const DODECAGON_KNOCKBACK = 24;
+export const DODECAGON_FLASH_DURATION = 0.22; // render.js dodecagon flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

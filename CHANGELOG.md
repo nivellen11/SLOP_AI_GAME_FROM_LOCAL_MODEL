@@ -8786,3 +8786,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Sundecagon|unlock-gated" tests/game.test.mjs tests/meta.test.mjs` and Hearth-pattern `tests/main.test.mjs`, then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 439/439, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 214 - Ember Dodecagon auto-attack - 2026-12-30
+- **Selected improvement:** Ember Dodecagon, a new auto-attack: a thin dodecagonal annulus - dodecagon distance (max projection on six axes 30 degrees apart) between `DODECAGON_INNER` (140) and the derived `DODECAGON_OUTER` (190, body-touching outer edge) - dispatched last after Decagon between pulses. `DODECAGON_DAMAGE` 2, knockback 24, cost 7, 4.5 s `dodecagonCd`, fires only with at least `DODECAGON_MIN` (2) living enemies in the ring. `DODECAGON_OUTER_PER_STACK` (15px) and `derivedStats().dodecagonOuter` are pre-wired for a Sundodecagon evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; the Dodecagon's six-strip metric with Shell/Frame/Hexring/Octring/Decagon's inner cutoff is a geometry none of them has (diagonal points just inside Decagon's inner edge, e.g. (101,101), fall below the inner edge), on the Decagon precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DODECAGON_*` tuning constants.
+  - `src/game/game.js`: `dodecagonCd`/`dodecagonFlash` state, `derivedStats().dodecagonOuter`, `doEmberDodecagon()` with pulse-cooldown/no-earlier-attack dispatch last (the Decagon result is now captured as `decagoned` so Dodecagon never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two dodecagon-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `dodecagon` cue; `src/main.js` + `index.html`: Dodecagon HUD chip mirroring the gate.
+  - Tests: two Ember Dodecagon cases (dodec-annulus hits vs inner/diagonal-inside/corner/out-of-range sparing, including the (101,101) point Decagon hits, and all gate waits). Seven pre-existing setups now also hold `dodecagonCd = 99` - Dodecagon legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Dodecagon|Decagon" tests/game.test.mjs` (5/5), then `node --test tests/game.test.mjs tests/main.test.mjs tests/render.test.mjs tests/audio.test.mjs` (373/373), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 441/441, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Dodecagon balance is unprobed by human playtest; Sundodecagon evolution not yet implemented (pre-wired only).

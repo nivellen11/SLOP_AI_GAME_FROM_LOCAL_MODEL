@@ -177,6 +177,8 @@ export class AudioEngine {
       case 'octring': this.tone(175, 262, 0.14, 'triangle', 0.28); break;
       // Ember Decagon: a decagonal-ring chime, a step below the octring's.
       case 'decagon': this.tone(165, 247, 0.14, 'triangle', 0.28); break;
+      // Ember Dodecagon: a dodecagonal-ring chime, a step below the decagon's.
+      case 'dodecagon': this.tone(155, 233, 0.14, 'triangle', 0.28); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;
