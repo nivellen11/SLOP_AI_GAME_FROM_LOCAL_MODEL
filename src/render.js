@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_TYPES, PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_TYPES, LANTERN_DRAW_RADIUS, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -33,6 +33,12 @@ export class Renderer {
     this.floor.height = ARENA_H;
     this.buildFloor(this.floor.getContext('2d'));
     this.time = 0;
+    // Render-only walk-bob state: the previous draw's player position and
+    // the bob phase advanced from the distance travelled between draws.
+    // The simulation has no "moving" flag, and lastDx/lastDy persist
+    // while idle, so movement is read from position change here instead.
+    this._bobPhase = 0;
+    this._prevPlayer = null;
   }
 
   draw(game, shake = 0, dt = 1 / 60) {
@@ -421,16 +427,85 @@ export class Renderer {
 
   drawPlayer(ctx, game) {
     const p = game.player;
+    // Walk bob (render-only): advance the phase by the distance travelled
+    // since the last draw and bob the body vertically. A jump of over
+    // 40px is a teleport (new run / test repositioning, not movement at
+    // up to 620px/s over one capped frame), so reset the phase there.
+    // Dashing suppresses the bob — the dash trail below reads instead.
+    let bobY = 0;
+    if (this._prevPlayer) {
+      const moved = Math.hypot(p.x - this._prevPlayer.x, p.y - this._prevPlayer.y);
+      if (moved > 40) {
+        this._bobPhase = 0;
+      } else if (moved > 0.001 && p.dashTime <= 0) {
+        this._bobPhase += Math.min(moved, 5) * PLAYER_BOB_PHASE_PER_PX;
+        bobY = Math.sin(this._bobPhase) * PLAYER_BOB_AMPLITUDE;
+      }
+    }
+    this._prevPlayer = { x: p.x, y: p.y };
+    const bodyY = p.y + bobY;
+    if (p.dashTime > 0 && (p.dashDx || p.dashDy)) {
+      // Dash trail: fading ghost ellipses behind the dash direction,
+      // drawn under the body. Only while dashing; the simulation's
+      // particles are untouched.
+      const len = Math.hypot(p.dashDx, p.dashDy) || 1;
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.22 - i * 0.05;
+        ctx.beginPath();
+        ctx.ellipse(p.x - (p.dashDx / len) * i * 12, p.y - (p.dashDy / len) * i * 12,
+          13, 12, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffb347';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (p.invuln > 0 && Math.floor(this.time * 14) % 2 === 0 && p.dashTime <= 0) {
       ctx.globalAlpha = 0.45;
     }
+    // Ground shadow, then the cloak: a deep slate ellipse under the body
+    // with a gold hem trim, so the keeper reads as a cloaked figure
+    // rather than a plain disc. The cloak and hem are offset below the
+    // body centre, leaving the body arc itself at (p.x, bodyY).
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#e8e2d0';
+    ctx.ellipse(p.x + 3, bodyY + 5, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(p.x, bodyY + 3, 17, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#2a3450';
+    ctx.fill();
+    ctx.strokeStyle = '#4a5a8c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, bodyY + 3, 15, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Body with a top-left light gradient (shading/highlight), hood and
+    // face, keeping the cream-and-gold identity of the old disc.
+    const bodyGrad = ctx.createRadialGradient(p.x - 5, bodyY - 5, 0, p.x + 5, bodyY + 5, 16);
+    bodyGrad.addColorStop(0, '#f4ecd6');
+    bodyGrad.addColorStop(0.55, '#d9cfae');
+    bodyGrad.addColorStop(1, '#a08d68');
+    ctx.beginPath();
+    ctx.arc(p.x, bodyY, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.strokeStyle = '#ffb347';
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, bodyY - 4, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#3d4d7a';
+    ctx.fill();
+    ctx.strokeStyle = '#5a6a9e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x - 3, bodyY - 6, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff8e0';
+    ctx.fill();
     ctx.globalAlpha = 1;
     if (game.embers.length > 0) {
       // Magnet-pull telegraph: embers are drawn toward the player only
@@ -448,20 +523,42 @@ export class Renderer {
       ctx.stroke();
     }
     // Lantern held to the side, facing direction. Clamp its centre to the
-    // lantern radius (7) so it stays fully on-canvas at the arena edges:
-    // unclamped, a player at the west edge facing west drew the lantern at
-    // x = -4 (over half off-canvas) and at the top edge its top clipped.
-    // The clamp keeps it on the facing side (7 < PLAYER_RADIUS, and
-    // ARENA_W - 7 > ARENA_W - PLAYER_RADIUS); mid-arena placement is unchanged.
-    const lx = Math.max(7, Math.min(ARENA_W - 7, p.x + p.facing * 18));
-    const ly = Math.max(7, Math.min(ARENA_H - 7, p.y - 10));
+    // lantern radius (LANTERN_DRAW_RADIUS) so it stays fully on-canvas at
+    // the arena edges: unclamped, a player at the west edge facing west
+    // drew the lantern at x = -4 (over half off-canvas) and at the top
+    // edge its top clipped. The clamp keeps it on the facing side
+    // (7 < PLAYER_RADIUS, and ARENA_W - 7 > ARENA_W - PLAYER_RADIUS);
+    // mid-arena placement is unchanged. Not bobbed: the lantern marks
+    // facing, so it stays fixed relative to the simulation position.
+    const lx = Math.max(LANTERN_DRAW_RADIUS, Math.min(ARENA_W - LANTERN_DRAW_RADIUS, p.x + p.facing * 18));
+    const ly = Math.max(LANTERN_DRAW_RADIUS, Math.min(ARENA_H - LANTERN_DRAW_RADIUS, p.y - 10));
+    // Warm halo, then the glowing core, then cage bars and a handle cap
+    // over it: a held lantern, not a dot.
+    const halo = ctx.createRadialGradient(lx, ly, 0, lx, ly, 16);
+    halo.addColorStop(0, 'rgba(255, 179, 71, 0.35)');
+    halo.addColorStop(1, 'rgba(255, 140, 46, 0)');
     ctx.beginPath();
-    ctx.arc(lx, ly, 7, 0, Math.PI * 2);
+    ctx.arc(lx, ly, 16, 0, Math.PI * 2);
+    ctx.fillStyle = halo;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lx, ly, LANTERN_DRAW_RADIUS, 0, Math.PI * 2);
     ctx.fillStyle = '#fff3b0';
     ctx.shadowColor = '#ffb347';
     ctx.shadowBlur = 16;
     ctx.fill();
     ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#8a6a2e';
+    ctx.lineWidth = 1.5;
+    for (const off of [-3.5, 0, 3.5]) {
+      ctx.beginPath();
+      ctx.moveTo(lx + off, ly - LANTERN_DRAW_RADIUS);
+      ctx.lineTo(lx + off, ly + LANTERN_DRAW_RADIUS);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(lx, ly, 8, Math.PI, Math.PI * 2);
+    ctx.stroke();
   }
 
   drawParticle(ctx, p) {

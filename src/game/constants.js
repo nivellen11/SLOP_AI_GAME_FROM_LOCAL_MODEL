@@ -42,6 +42,14 @@ export const BRAZIER_FLAME_HEIGHT = 24;
 export const BRAZIER_FLAME_INNER_HEIGHT = 14;
 export const MAGNET_BASE_RADIUS = 56;
 
+// Render-only keeper dressing (render.js): the lantern is drawn at this
+// radius, and the body bobs vertically by this amplitude while the
+// player moves, advancing by this phase per pixel travelled. These only
+// size the drawing; the simulation is untouched.
+export const LANTERN_DRAW_RADIUS = 7;
+export const PLAYER_BOB_AMPLITUDE = 2;
+export const PLAYER_BOB_PHASE_PER_PX = 0.3;
+
 export const ENEMY_TYPES = {
   shade:   { hp: 3,  speed: 58,  radius: 13, damage: 1, score: 10 },
   skitter: { hp: 2,  speed: 118, radius: 9,  damage: 1, score: 15 },

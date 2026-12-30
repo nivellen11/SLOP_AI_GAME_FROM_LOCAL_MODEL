@@ -14,6 +14,7 @@ function makeCtx() {
   const fillRects = [];
   const ellipses = [];
   const quads = [];
+  const segments = [];
   const order = [];
   const gradient = { addColorStop() {} };
   const ctx = {
@@ -22,12 +23,15 @@ function makeCtx() {
     fillRects,
     ellipses,
     quads,
+    segments,
     order,
     save() { order.push('save'); },
     restore() { order.push('restore'); },
     translate(x, y) { order.push(`translate(${x},${y})`); },
     beginPath() {},
-    moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
+    moveTo(x, y) { segments.push({ kind: 'moveTo', x, y }); },
+    lineTo(x, y) { segments.push({ kind: 'lineTo', x, y }); },
+    closePath() {}, stroke() {}, fill() {},
     fillRect(x, y, w, h) { fillRects.push({ x, y, w, h }); },
     strokeRect() {}, clearRect() {},
     drawImage() { order.push('drawImage'); },
@@ -260,7 +264,10 @@ test('braziers draw as stone bowls: tripod legs, coal bed, glow pool, two flame 
     assert.ok(at.some((a) => a.r > BRAZIER_GLOW_RADIUS * 0.8 && a.r < BRAZIER_GLOW_RADIUS * 1.2),
       `glow-pool arc at ${key}, got ${JSON.stringify(at)}`);
   }
-  assert.equal(mainCtx.ellipses.length, 4, 'one ground shadow per brazier');
+  // Player shadow/cloak ellipses also exist now; count only the
+  // brazier ground shadows (centred on a brazier, ry 9).
+  assert.equal(mainCtx.ellipses.filter((e) => e.ry === 9).length, 4,
+    'one ground shadow per brazier');
   assert.ok(mainCtx.arcs.filter((a) => a.r === 5).length >= 12,
     'three tripod legs per brazier');
   assert.equal(mainCtx.quads.length, 16,
@@ -551,4 +558,81 @@ test('magnet ring shows the real pull radius while embers are on the field', () 
   assert.ok(radii.some((r) => Math.abs(r - 123.2) < 1e-9),
     `magnet ring grows with stacks (123.2), got ${JSON.stringify(radii)}`);
   assert.ok(!radii.includes(56), 'magnet ring must not stay at the base radius');
+});
+
+test('player draws as a cloaked keeper with a caged lantern', () => {
+  // The player used to be a plain cream circle with a 7px lantern dot.
+  // The keeper dressing must show a cloak (ellipse under the body), a
+  // hood and face highlight, a gold hem, a warm halo and cage bars over
+  // the lantern core — without moving the pinned body/lantern arcs.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const p = g.player; // (480, 300), facing east, idle: bob is 0
+  assert.ok(mainCtx.ellipses.some((e) => e.x === p.x && e.y === p.y + 3 && e.rx === 17 && e.ry === 16),
+    `cloak ellipse under the body, got ${JSON.stringify(mainCtx.ellipses)}`);
+  assert.ok(mainCtx.ellipses.some((e) => e.x === p.x + 3 && e.y === p.y + 5 && e.rx === 14 && e.ry === 6),
+    'ground shadow under the keeper');
+  assert.ok(mainCtx.arcs.some((a) => a.x === p.x && a.y === p.y - 4 && a.r === 9),
+    'hood arc above the body centre');
+  assert.ok(mainCtx.arcs.some((a) => a.x === p.x - 3 && a.y === p.y - 6 && a.r === 3.5),
+    'face highlight');
+  assert.ok(mainCtx.arcs.some((a) => a.x === p.x && a.y === p.y + 3 && a.r === 15),
+    'cloak hem arc offset below the body centre');
+  const lx = p.x + 18, ly = p.y - 10;
+  assert.ok(mainCtx.arcs.some((a) => a.x === lx && a.y === ly && a.r === 16),
+    'warm halo around the lantern');
+  assert.ok(mainCtx.arcs.some((a) => a.x === lx && a.y === ly && a.r === 7),
+    'lantern core unchanged at r 7');
+  const bars = [];
+  for (let i = 0; i + 1 < mainCtx.segments.length; i++) {
+    const a = mainCtx.segments[i], b = mainCtx.segments[i + 1];
+    if (a.kind === 'moveTo' && b.kind === 'lineTo' && a.x === b.x && a.x >= lx - 4 && a.x <= lx + 4
+        && a.y === ly - 7 && b.y === ly + 7) bars.push(a.x);
+  }
+  assert.ok(bars.length >= 2, `cage bars run through the lantern, got ${JSON.stringify(mainCtx.segments)}`);
+});
+
+test('walk bob offsets the body only while the player is moving', () => {
+  // Render-only bob from position change between draws: a step east
+  // bobs the body off the simulation position, and a redraw with no
+  // movement returns the body to p.y exactly. The lantern is not bobbed
+  // (its placement is pinned by the lantern tests).
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  let body = mainCtx.arcs.find((a) => a.r === 14);
+  assert.deepEqual({ x: body.x, y: body.y }, { x: g.player.x, y: g.player.y },
+    'idle keeper is centred on the simulation position');
+  g.update(1 / 60, { dx: 1 });
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  body = mainCtx.arcs.find((a) => a.r === 14);
+  assert.equal(body.x, g.player.x, 'bob is vertical only');
+  assert.ok(Math.abs(body.y - g.player.y) > 0.5,
+    `moving keeper bobs off p.y (body y ${body.y} vs player y ${g.player.y})`);
+  const lantern = mainCtx.arcs.find((a) => a.r === 7);
+  assert.equal(lantern.y, g.player.y - 10, 'lantern stays at p.y - 10 while bobbing');
+  mainCtx.arcs.length = 0;
+  renderer.draw(g); // no movement since the last draw
+  body = mainCtx.arcs.find((a) => a.r === 14);
+  assert.equal(body.y, g.player.y, 'bob settles back to p.y when idle');
+});
+
+test('dash draws a trail behind the dash direction, and only while dashing', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const onDashLine = (e) => e.x >= g.player.x + 12 && Math.abs(e.y - g.player.y) < 1e-9;
+  assert.equal(mainCtx.ellipses.filter(onDashLine).length, 0,
+    'no trail ellipses while idle');
+  g.update(1 / 60, { dx: -1, dash: true }); // dash west: trail trails east
+  mainCtx.ellipses.length = 0;
+  renderer.draw(g);
+  const trail = mainCtx.ellipses.filter(onDashLine);
+  assert.equal(trail.length, 3, `three trail ellipses behind a west dash, got ${JSON.stringify(mainCtx.ellipses)}`);
+  assert.ok(trail.every((e) => Math.abs(e.y - g.player.y) < 1e-9), 'trail follows the dash line');
 });

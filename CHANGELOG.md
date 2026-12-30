@@ -3923,3 +3923,64 @@ Append-only history. Newest entries at the bottom.
   no balance or mechanic changes. The pre-existing uncommitted changes
   to `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 86 - Player as a cloaked keeper - 2026-12-30
+- **Selected improvement:** The next visual-programme backlog item:
+  `drawPlayer()` now draws a cloaked keeper — shaded body with hood and
+  face highlight, deep-slate cloak with gold hem and ground shadow, and
+  a held lantern with a warm halo, glowing core, cage bars and a handle
+  cap — instead of a plain cream disc with a 7px dot.
+- **Reason:** Baseline screenshots (iteration 84) showed the player as
+  a bare circle; the keeper is the focus of every light hole, so it is
+  the highest-impact remaining flat sprite. Purely render-side: the
+  simulation, tuning and balance are unchanged, and the pinned body
+  arc (r 14 at `p.x, p.y` when idle) and lantern arc (r 7 at
+  `p.x + facing * 18, p.y - 10`, clamped) keep their exact placement.
+- **Changes implemented:**
+  - `src/render.js`: `drawPlayer()` adds a ground shadow, cloak ellipse
+    and gold hem arc below the body centre, a top-left radial-gradient
+    body shading with a hood arc and face highlight, a warm radial halo
+    around the lantern, and three cage bars plus a handle cap over the
+    core. A render-only walk bob offsets the body by
+    `sin(phase) * PLAYER_BOB_AMPLITUDE` with the phase advanced from
+    the distance travelled between draws (the simulation has no
+    "moving" flag and `lastDx/lastDy` persist while idle); jumps over
+    40px (teleports / a new run) reset the phase, dashing suppresses
+    the bob, and the lantern is not bobbed. While dashing, three fading
+    ghost ellipses are drawn behind the dash direction under the body.
+    The invulnerability blink still covers the whole figure.
+  - `src/game/constants.js`: render-only `LANTERN_DRAW_RADIUS` (7, the
+    lantern clamp/arc radius, previously a literal in `drawPlayer()`),
+    `PLAYER_BOB_AMPLITUDE` (2) and `PLAYER_BOB_PHASE_PER_PX` (0.3).
+  - `tests/render.test.mjs`: the canvas stub now records `moveTo`/
+    `lineTo` segments; three new tests pin the cloak/hood/highlight/
+    hem/halo/cage-bars geometry, the walk bob (moving offsets the body
+    only, idle settles back to `p.y`, lantern unbobbed), and the dash
+    trail (three ellipses on the dash line behind a west dash, none
+    while idle). The brazier ground-shadow assertion now counts only
+    `ry === 9` ellipses, since the keeper adds two more.
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `tests/render.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (151/151); the three new render tests before the implementation
+  (22 pass / 3 fail, the expected missing dressing); `node --test
+  tests/render.test.mjs tests/main.test.mjs` after (44/44); full
+  `npm run verify` after (154/154, incl. the 180-second headless
+  smoke test and the browser test). No balance probe: rendering only,
+  the simulation is untouched. Before/after screenshots via
+  `node scripts/capture-shots.mjs` (headless Chrome) were captured and
+  viewed; the in-repo screenshot copies were removed before commit.
+- **Verification results:** Pass, 154/154. Visually verified: the
+  after screenshot shows the cloak, hood/highlight and caged, haloed
+  lantern where the before shot showed a plain disc with a dot.
+  Honest limits: the walk bob and dash trail are animation effects
+  pinned headlessly, not seen as live animation in a static capture,
+  and the fine detail is subtle at game scale under the darkness
+  overlay, as with the braziers.
+- **Remaining limitations:** Enemies, particles, lighting and UI are
+  still flat/primitive — see the visual programme backlog in
+  `PROGRESS.md` (next: enemy shading and silhouettes). Simulation
+  untouched; no balance or mechanic changes. The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

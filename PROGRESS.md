@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 151 automated tests (97 game + 8 input-queue + 22 render + 19 main/overlay
+- 154 automated tests (97 game + 8 input-queue + 25 render + 19 main/overlay
   integration tests + 4 audio tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
@@ -256,6 +256,15 @@ score, best wave, and settings.
   radius exceeds the lantern radius; like the brazier/bloom rings it is
   drawn before the darkness overlay and its edge is safe, matching the
   strict `<` pull check in `update()`.
+- The player draws as a cloaked keeper (iteration 86): a shaded body with
+  hood and face highlight, a deep-slate cloak with gold hem and ground
+  shadow, and a held lantern with a warm halo, glowing core, cage bars and
+  a handle cap — instead of a plain disc with a dot. A render-only walk
+  bob offsets the body from the distance travelled between draws (the
+  lantern stays fixed at `p.y - 10`), and a dash draws fading ghost
+  ellipses behind the dash direction. Render-only: no simulation,
+  tuning, or balance behaviour changed, and the pinned body/lantern arcs
+  are unchanged when idle.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
@@ -415,25 +424,27 @@ Done:
   coal bed, ground shadow) with a two-tongue animated flame, ember glow
   pool and rising sparks, all flickering/swaying from the real animation
   clock with per-brazier phases. Refuel ring and simulation unchanged.
+- Player as a cloaked keeper (iteration 86): shaded body with hood and
+  face highlight, deep-slate cloak with gold hem and ground shadow, held
+  lantern with warm halo, cage bars and handle cap; render-only walk bob
+  from distance travelled between draws and fading dash-trail ghosts.
+  Pinned body/lantern arcs unchanged when idle; simulation unchanged.
 
 Backlog, in priority order (pick the next un-done item):
-1. Player as a cloaked keeper: body shading/highlight, cloak hem, held
-   lantern with cage bars and warm halo; walk bob (render-only, from
-   movement state) and dash trail.
-2. Enemy shading and silhouettes: radial body shading, rim light when in
+1. Enemy shading and silhouettes: radial body shading, rim light when in
    the lantern, distinct per-type details (shade wisps, skitter legs,
    brute horns, bloom petals with glow, boss crowns/horns); keep eyes and
    telegraph rings exactly as pinned.
-3. Particles with character: ember sparks rising from braziers, pulse
+2. Particles with character: ember sparks rising from braziers, pulse
    shockwave debris, dash streaks, death bursts — simulation particle
    fields only if needed; prefer render-side effects where possible.
-4. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
+3. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
    glow warmth tint, subtle drifting dust motes in light holes.
-5. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
+4. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
    score), boon cards with hover/selected states and icons, menu/pause/
    game-over panels with consistent spacing and gold-on-deep-blue
    hierarchy; keep every DOM id and handler unchanged.
-6. Wave/boss banner animation: fade/slide-in instead of instant show.
+5. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a
