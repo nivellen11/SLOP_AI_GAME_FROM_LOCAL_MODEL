@@ -38,6 +38,12 @@ with no meta bonuses.
   `tetradecagon` audio cue. `TETRADECAGON_OUTER_PER_STACK` and
   `derivedStats().tetradecagonOuter` are pre-wired for a
   Suntetradecagon evolution (next iteration).
+- Suntetradecagon, the Ember Tetradecagon evolution (iteration 217): a Hearth 🔥 30
+  Epic boon. Each stack extends the Tetradecagon outer edge by
+  `TETRADECAGON_OUTER_PER_STACK` 15px (`derivedStats().tetradecagonOuter`), at the
+  same cost, cooldown, damage, knockback and inner edge. No stack means
+  the original 190px outer edge; no RNG change; the tetradecagon outlines
+  already draw at the derived outer range.
 - Sundodecagon, the Ember Dodecagon evolution (iteration 215): a Hearth 🔥 30
   Epic boon. Each stack extends the Dodecagon outer edge by
   `DODECAGON_OUTER_PER_STACK` 15px (`derivedStats().dodecagonOuter`), at the
