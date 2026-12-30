@@ -18,7 +18,7 @@ import {
   CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
   BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
   FLANK_COST, FLANK_COOLDOWN, FLANK_RANGE, FLANK_HALF_ANGLE, FLANK_HALF_ANGLE_PER_STACK, FLANK_MIN, FLANK_DAMAGE, FLANK_KNOCKBACK, FLANK_FLASH_DURATION,
-  ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
+  ARC_COST, ARC_COOLDOWN, ARC_RANGE, ARC_HALF_ANGLE, ARC_HALF_ANGLE_PER_STACK, ARC_MIN, ARC_DAMAGE, ARC_KNOCKBACK, ARC_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -255,6 +255,8 @@ export class Game {
       backdraftHalfAngle: BACKDRAFT_HALF_ANGLE + BACKDRAFT_HALF_ANGLE_PER_STACK * n('sunbackdraft'),
       // Sunflank: each stack widens the Ember Flank side cones.
       flankHalfAngle: FLANK_HALF_ANGLE + FLANK_HALF_ANGLE_PER_STACK * n('sunflank'),
+      // Sunarc: each stack widens the Ember Arc front sector.
+      arcHalfAngle: ARC_HALF_ANGLE + ARC_HALF_ANGLE_PER_STACK * n('sunarc'),
     };
   }
 
@@ -1262,7 +1264,8 @@ export class Game {
   // only when no earlier auto-attack fired this step. The sector faces
   // along lastDx/lastDy (initially east), beyond the pulse radius
   // (the pulse already covers close range) out to ARC_RANGE, within
-  // ARC_HALF_ANGLE of the facing axis. It fires only when at least
+  // derivedStats().arcHalfAngle of the facing axis (Sunarc widens it).
+  // It fires only when at least
   // ARC_MIN living enemies crowd the arc. Not pulse-family:
   // acolyte-shielded enemies take it. Returns false without consuming
   // charge or cooldown when the gate fails or too few enemies crowd
@@ -1273,7 +1276,7 @@ export class Game {
     const { pulseRadius: pulseR } = this.derivedStats();
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const ux = p.lastDx / len, uy = p.lastDy / len;
-    const cosLimit = Math.cos(ARC_HALF_ANGLE);
+    const cosLimit = Math.cos(this.derivedStats().arcHalfAngle);
     const inArc = (e) => {
       const d = dist(e, p);
       if (d <= pulseR + e.radius || d > ARC_RANGE + e.radius) return false;

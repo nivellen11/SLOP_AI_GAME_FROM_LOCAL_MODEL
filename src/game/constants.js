@@ -344,6 +344,7 @@ export const ARC_COST = 7;
 export const ARC_COOLDOWN = 4;
 export const ARC_RANGE = 200;
 export const ARC_HALF_ANGLE = 0.85;
+export const ARC_HALF_ANGLE_PER_STACK = 0.12;
 export const ARC_MIN = 2;
 export const ARC_DAMAGE = 2;
 export const ARC_KNOCKBACK = 24;
@@ -752,6 +753,7 @@ export const META_UPGRADES = [
   { id: 'suncross', name: 'Suncross', maxRank: 1, costs: [30], boon: 'suncross', desc: 'Unlocks the Suncross boon: Ember Cross arms widen per stack' },
   { id: 'sunbackdraft', name: 'Sunbackdraft', maxRank: 1, costs: [30], boon: 'sunbackdraft', desc: 'Unlocks the Sunbackdraft boon: Backdraft cone widens per stack' },
   { id: 'sunflank', name: 'Sunflank', maxRank: 1, costs: [30], boon: 'sunflank', desc: 'Unlocks the Sunflank boon: Ember Flank cones widen per stack' },
+  { id: 'sunarc', name: 'Sunarc', maxRank: 1, costs: [30], boon: 'sunarc', desc: 'Unlocks the Sunarc boon: Ember Arc widens per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

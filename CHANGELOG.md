@@ -7547,3 +7547,35 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Arc has no boon evolution yet; range,
   half-angle, cost and cooldown balance are unprobed by human
   playtest.
+
+## Iteration 167 - Sunarc boon - Ember Arc evolution - 2026-12-30
+- **Selected improvement:** Sunarc, the Ember Arc evolution, the last
+  auto-attack without one after iteration 166 added Ember Arc.
+- **Reason:** Every other auto-attack has a per-stack Hearth evolution
+  widening one parameter; Arc was the only one still missing its.
+- **Changes implemented:**
+  - `src/game/constants.js`: `ARC_HALF_ANGLE_PER_STACK` 0.12 and a
+    `sunarc` one-time 🔥 30 `META_UPGRADES` entry.
+  - `src/game/boons.js`: `sunarc` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().arcHalfAngle` (base +
+    per-stack); `doEmberArc()` uses it for the sector test, at the same
+    cost, cooldown, damage, knockback and range. No RNG draw; the
+    sector flash in `src/render.js` now draws at the widened angle.
+  - Tests: a game test pins no-stack vs one-stack half-angle (enemy
+    0.91 rad off the east axis spared without, hit with one stack),
+    pool/meta pins for the new unlock, and Hearth card count 27 -> 28
+    with the vow card index 25 -> 26; sanitized-save fixtures gained
+    `'sunarc': 0` (and the all-maxed fixture `'sunarc': 99`).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` on game + meta + main +
+  render (302/302), then full `npm run verify` (syntax check + full
+  suite incl. the 180-second headless smoke test) - see verification
+  result.
+- **Verification results:** Pass - 370/370, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Half-angle balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.

@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 369 automated tests (198 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 370 automated tests (199 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -272,7 +272,13 @@ with no meta bonuses.
   close range (pulse) and rear/sides (Backdraft/Flank); ignores the
   acolyte shield like Flare and Spark. No manual key, no RNG draw. HUD
   chip mirrors the gate; a sector flash draws after the darkness while
-  playing; a distinct `arc` audio cue. No evolution yet.
+  playing; a distinct `arc` audio cue. Evolution: Sunarc (iteration 167).
+- Sunarc, the Ember Arc evolution (iteration 167): a Hearth 🔥 30
+  Epic boon. Each stack widens the Arc front sector by
+  `ARC_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().arcHalfAngle`),
+  at the same cost, cooldown, damage and knockback. No stack means the
+  original 0.85 rad sector; no RNG change; the sector flash now draws
+  at the widened angle.
 - Sunbackdraft, the Backdraft evolution (iteration 163): a Hearth 🔥 30
   Epic boon. Each stack widens the Backdraft rear cone by
   `BACKDRAFT_HALF_ANGLE_PER_STACK` (0.12 rad, `derivedStats().backdraftHalfAngle`),
