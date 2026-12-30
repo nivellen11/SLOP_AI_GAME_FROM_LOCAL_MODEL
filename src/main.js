@@ -7,6 +7,7 @@ import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
 import { META_KEY, ashesForRun, bankRun, metaBonuses, sanitizeMetaSave } from './game/meta.js';
+import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
 canvas.width = ARENA_W;
@@ -25,6 +26,7 @@ const els = {
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
   seedForm: $('seed-form'), seedInput: $('seed-input'), seedMessage: $('seed-message'),
   shareText: $('share-text'), shareFeedback: $('share-feedback'),
+  recordsBtn: $('records-btn'), recordsMenu: $('records-menu'), recordsGameover: $('records-gameover'),
 };
 
 const store = {
@@ -147,6 +149,16 @@ function renderMetaInfo() {
 // Share line for the most recent game over (roadmap L-004): built in the
 // gameover handler and copied by the share button. Empty until a run ends.
 let lastShareText = '';
+
+// Hall of Records (roadmap L-006): the top-10 finished runs, persisted
+// under RECORDS_KEY by the pure rules in src/game/records.js. Rendered
+// into both containers (menu toggle and game over) from the same stored
+// table, so they can never disagree.
+function renderRecords() {
+  const text = formatRecords(store.get(RECORDS_KEY, null));
+  els.recordsMenu.textContent = text;
+  els.recordsGameover.textContent = text;
+}
 
 function renderDailyInfo() {
   const now = new Date();
@@ -315,6 +327,20 @@ function handleEvents() {
       });
       els.shareText.textContent = lastShareText;
       els.shareFeedback.textContent = '';
+      // Record this run in the Hall of Records (roadmap L-006): every
+      // finished run is offered, the pure ranking keeps the top 10.
+      // qualifiesForRecords runs before the insert so the game-over
+      // table can flag a run that made it.
+      const recordEntry = {
+        score: game.score, wave: game.wave, seed: game.seed, kills: game.kills,
+        boonCounts: game.boonCounts, date: dailyDateKey(new Date()),
+      };
+      const madeTheHall = qualifiesForRecords(store.get(RECORDS_KEY, null), recordEntry);
+      store.set(RECORDS_KEY, addRecord(store.get(RECORDS_KEY, null), recordEntry));
+      renderRecords();
+      if (madeTheHall) {
+        els.recordsGameover.textContent = `★ New Hall of Records entry!\n${els.recordsGameover.textContent}`;
+      }
       renderAchievements();
       renderDailyInfo();
       renderMetaInfo();
@@ -538,6 +564,16 @@ $('pause-btn').addEventListener('click', () => {
   audio.unlock();
   togglePause();
 });
+els.recordsBtn.addEventListener('click', () => {
+  // Menu toggle for the Hall of Records (L-006): blur first, like the
+  // settings buttons, so Enter/Space cannot re-fire the toggle instead
+  // of starting a run. Re-render so the toggle always shows the latest
+  // table, including runs finished since the menu last rendered.
+  document.activeElement?.blur?.();
+  renderRecords();
+  els.recordsMenu.classList.toggle('hidden');
+  els.recordsBtn.setAttribute?.('aria-expanded', String(!els.recordsMenu.classList.contains('hidden')));
+});
 $('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
 $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
 els.muteBtn.addEventListener('click', () => {
@@ -564,5 +600,6 @@ updateSettingsUI();
 renderAchievements();
 renderDailyInfo();
 renderMetaInfo();
+renderRecords();
 showOverlay('menu');
 requestAnimationFrame(frame);

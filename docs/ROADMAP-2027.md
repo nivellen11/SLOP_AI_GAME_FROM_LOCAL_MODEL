@@ -640,9 +640,12 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   5/elite, capped 3-rank upgrades deriving HP/radius/brazier-regen
   bonuses via `Game.startGame(seed, bonuses)`; daily exempt from
   bonuses, still banks; menu banked-count readout; 227/227 tests).
-- **L-006 Hall of Records.** Top-10 local runs (score/wave/seed/build
+- ~~**L-006 Hall of Records.** Top-10 local runs (score/wave/seed/build
   icons/date) persisted, shown on game-over + menu toggle. Tests: insert
-  ordering, cap, tie handling, corrupt-data fallback.
+  ordering, cap, tie handling, corrupt-data fallback.~~ — done iteration
+  108 (pure `src/game/records.js`: score→wave→kills ranking, stable ties,
+  `RECORDS_LIMIT` 10, corrupt-entry fallback; game-over insertion with
+  "new entry" flag + menu toggle; 236/236 tests).
 
 ### P1 — Meta + buildcraft (the retention core)
 

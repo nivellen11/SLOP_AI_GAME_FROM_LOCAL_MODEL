@@ -265,3 +265,7 @@ export const META_UPGRADES = [
   { id: 'lantern-focus', name: 'Lantern Focus', maxRank: 3, radiusPerRank: 12 },
   { id: 'warm-braziers', name: 'Warm Braziers', maxRank: 3, brazierRegenPerRank: 0.15 },
 ];
+
+// Hall of Records (roadmap L-006): how many finished runs the local
+// top-runs table keeps. Score ranks first, then wave, then kills.
+export const RECORDS_LIMIT = 10;

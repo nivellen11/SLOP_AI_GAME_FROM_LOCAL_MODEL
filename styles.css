@@ -71,6 +71,15 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
 .achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
 .daily-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
 .meta-info { color: var(--gold); font-size: 13px; line-height: 1.6; }
+/* Hall of Records (L-006): one ranked line per finished run, like the
+   share line — gold on deep blue, pre-line so formatRecords()'s
+   newline-joined table renders as separate rows. */
+.records {
+  max-width: 620px; padding: 12px 18px; text-align: left; white-space: pre-line;
+  background: rgba(255, 207, 107, .07); border: 1px solid rgba(255, 207, 107, .25);
+  border-radius: 10px; color: var(--gold); font-size: 13px; line-height: 1.7;
+}
+.records:empty { display: none; }
 /* Seed import (menu) and share line (game over): same gold-on-deep-blue
    treatment as the daily readout, with the error/feedback lines in the
    warning tone used for boss HP. */

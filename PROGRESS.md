@@ -22,8 +22,8 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 227 automated tests (104 game + 5 meta + 7 RNG + 8 daily + 5 seed + 11 input-queue + 36 render + 28 main/overlay
-  integration tests + 12 audio tests + 8 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 236 automated tests (104 game + 5 meta + 7 RNG + 8 daily + 5 seed + 7 records + 11 input-queue + 36 render + 29 main/overlay
+  integration tests + 12 audio tests + 9 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -155,6 +155,14 @@ with no meta bonuses.
   bonuses, still bank Ashes). Menu shows the banked Ashes count and
   game over reports the Ashes earned. No purchase flow yet (L-010
   Hearth); a fresh save derives exactly the pre-meta starting state.
+- Hall of Records (iteration 108, roadmap L-006): pure `src/game/records.js`
+  keeps a top-10 local table (`emberlight.records.v1`) of finished runs
+  ranked by score, then wave, then kills (ties keep insertion order, so a
+  full table rejects an exactly-tied 11th run). Every game over inserts
+  the run (score/wave/seed/kills/build/date); the game-over screen shows
+  the table and flags a run that made it, and a menu "🏆 Hall of Records"
+  toggle shows the same table. Corrupt/malformed stored entries fall back
+  or drop individually. No simulation, tuning, or balance change.
 - Seed display + share/import (iteration 106, roadmap L-004): pure
   `src/game/seed.js` (`parseSeed` accepts a bare decimal seed
   0–2147483647 or a pasted share line; `formatShareText` renders

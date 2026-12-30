@@ -5198,3 +5198,73 @@ Append-only history. Newest entries at the bottom.
   human play. The pre-existing uncommitted changes to `ralph.ps1`,
   `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 108 - Hall of Records (roadmap L-006) - 2026-12-30
+- **Selected improvement:** The L-006 Hall of Records: a top-10 local
+  table of finished runs (score/wave/seed/build icons/date) persisted
+  under `emberlight.records.v1`, shown on game over and behind a menu
+  toggle. (The loop prompt said "iteration 5", but the changelog/git
+  history was already at iteration 107, so this entry continues the
+  sequence as 108, as iterations 102-107 did.)
+- **Reason:** Baseline was green (227/227) with no recorded known bugs,
+  and L-006 is the last remaining P0 foundation in
+  `docs/ROADMAP-2027.md` after L-001..L-005. A finished run currently
+  leaves only best score/wave and banked Ashes; the table gives every
+  run a comparable, shareable place without any simulation, tuning, or
+  balance surface.
+- **Changes implemented:**
+  - New pure, DOM-free `src/game/records.js` (new-file reason: the
+    ranking, cap, corrupt-data and formatting rules are shared by the
+    game-over and menu rendering and must be testable without the DOM
+    harness, like `daily.js`/`meta.js`/`seed.js`): `RECORDS_KEY` /
+    `RECORDS_VERSION`, `defaultRecords` / `sanitizeRecords` (non-object
+    or non-array tables fall back empty; malformed entries — bad
+    score/wave/seed/date — drop individually, kills/boonCounts clamp),
+    `addRecord` (pure fold, capped at `RECORDS_LIMIT` 10 from
+    `constants.js`), `qualifiesForRecords`, and `formatRecords`
+    (ranked one-line rows with build icons in canonical `BOONS`
+    order). Ranking is score, then wave, then kills; the sort is
+    stable, so an earlier run stays ahead of a later exactly-tied one
+    and a full table rejects an 11th exactly-tied run.
+  - `src/main.js`: the `gameover` handler offers every finished run
+    (score, wave, seed, kills, boonCounts, UTC date) to the table via
+    `qualifiesForRecords` (checked before the insert) then `addRecord`;
+    the game-over screen shows the table and prefixes "★ New Hall of
+    Records entry!" when the run made it. `renderRecords()` feeds both
+    containers from the same stored table, and a new menu
+    `#records-btn` toggle (blurs focus like the settings buttons)
+    shows/hides `#records-menu`.
+  - `index.html` / `styles.css`: `#records-btn` / `#records-menu`
+    (initially hidden) on the menu, `#records-gameover` on game over,
+    and a `.records` panel style (gold-on-deep-blue, `white-space:
+    pre-line`).
+- **Files affected:** `src/game/records.js` (new),
+  `src/game/constants.js`, `src/main.js`, `index.html`, `styles.css`,
+  `tests/records.test.mjs` (new), `tests/main.test.mjs`,
+  `tests/ui.test.mjs`, `PROGRESS.md`, `docs/ROADMAP-2027.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (227/227); `node --test tests/records.test.mjs` (7/7); targeted
+  `node --test tests/records.test.mjs tests/ui.test.mjs
+  tests/main.test.mjs` (45/45, after fixing one test that assumed the
+  DOM stub parsed the HTML `hidden` class); `node
+  scripts/capture-shots.mjs` (menu/play PNGs, no page errors; the menu
+  screenshot was inspected after copying it into the workspace — it
+  renders, with the records toggle below the fold behind the existing
+  menu scroll); full `npm run verify` after.
+- **Verification results:** Pass, 236/236 (syntax check + full suite,
+  incl. the 180-second headless smoke test). Ordering, cap, tie
+  handling (stable insertion order + full-table rejection), corrupt
+  fallback, and build-icon formatting are pinned by pure tests;
+  game-over persistence, ranking, the new-entry flag, and the menu
+  toggle are pinned through the real `frame()`/`handleEvents()` loop
+  with the stubbed DOM. The game-over records table itself was not
+  captured in the browser (the capture script only drives menu →
+  play), so no visual quality is claimed for it — its text is pinned
+  headlessly.
+- **Remaining limitations:** The table is local-only (no cross-device
+  sharing); the menu records toggle sits below the captured fold like
+  the seed form and Ashes readout, so the menu scrolls at the captured
+  viewport. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

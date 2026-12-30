@@ -114,6 +114,22 @@ test('meta Ashes readout and banking are wired', () => {
   assert.match(css, /\.meta-info\s*\{/, 'meta readout is styled');
 });
 
+test('Hall of Records is shown on game over and behind a menu toggle', () => {
+  // L-006: the top-10 table lives in src/game/records.js; index.html
+  // needs the toggle and both containers, and main.js must record each
+  // finished run under RECORDS_KEY via the pure ranking.
+  for (const id of ['records-btn', 'records-menu', 'records-gameover']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html has #${id}`);
+  }
+  assert.ok(html.includes('id="records-menu" class="records hidden"'),
+    'menu records start hidden behind the toggle');
+  assert.ok(main.includes("from './game/records.js'"), 'main.js imports the pure records module');
+  assert.ok(main.includes('store.set(RECORDS_KEY, addRecord(store.get(RECORDS_KEY'),
+    'game over records the run under RECORDS_KEY');
+  assert.ok(main.includes("els.recordsBtn.addEventListener('click'"), 'menu toggle has a click handler');
+  assert.match(css, /\.records\s*\{[^}]*white-space: pre-line/, 'records render as separate rows');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

@@ -862,3 +862,63 @@ test('game over banks Ashes under emberlight.meta.v1 and shows the banked count'
   byId.get('daily-btn')._handlers.click();
   assert.equal(game.player.maxHp, 6, 'Daily run takes no meta bonuses');
 });
+
+test('game over records the run in the Hall of Records, ranked, with a menu toggle', () => {
+  // L-006: every finished run is offered to the top-10 table under
+  // RECORDS_KEY (score/wave/seed/kills/build/date), the game-over
+  // screen shows it and flags a run that made it, and the menu toggle
+  // shows the same table.
+  const killRun = ({ score, wave, kills, boonCounts }) => {
+    byId.get('start-btn')._handlers.click();
+    assert.equal(game.state, 'playing', 'fresh run starts');
+    game.score = score;
+    game.wave = wave;
+    game.kills = kills;
+    game.boonCounts = boonCounts;
+    game.player.hp = 1;
+    game.player.invuln = 0;
+    game.player.dashTime = 0;
+    game.spawnQueue = ['shade'];
+    game.enemies = [{
+      type: 'shade', x: game.player.x, y: game.player.y, radius: 13, hp: 99,
+      maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0,
+    }];
+    for (let i = 0; i < 10 && game.state !== 'gameover'; i++) drive(1);
+    assert.equal(game.state, 'gameover', 'contact ends the run');
+  };
+
+  localStorage.setItem('emberlight.records.v1', 'null');
+  killRun({ score: 1234, wave: 3, kills: 5, boonCounts: { 'bright-pulse': 2, 'wide-lantern': 1 } });
+  const first = JSON.parse(localStorage.getItem('emberlight.records.v1'));
+  assert.deepEqual(first, {
+    version: 1,
+    entries: [{
+      score: 1234, wave: 3, seed: game.seed, kills: 5,
+      boonCounts: { 'bright-pulse': 2, 'wide-lantern': 1 }, date: dailyDateKey(new Date()),
+    }],
+  }, 'first finished run is recorded with seed, build and date');
+  assert.ok(byId.get('records-gameover').textContent.includes('#1 Score 1234 · Wave 3'),
+    `game-over table shows the run, got: ${byId.get('records-gameover').textContent}`);
+  assert.ok(byId.get('records-gameover').textContent.includes('✦ ×2'),
+    'game-over table shows the build as icons');
+  assert.ok(byId.get('records-gameover').textContent.includes('★ New Hall of Records entry!'),
+    'a run that makes the table is flagged on game over');
+
+  killRun({ score: 100, wave: 2, kills: 1, boonCounts: {} });
+  const second = JSON.parse(localStorage.getItem('emberlight.records.v1'));
+  assert.deepEqual(second.entries.map((e) => e.score), [1234, 100],
+    'the lower run ranks behind the earlier leader');
+  assert.ok(byId.get('records-menu').textContent.indexOf('#1 Score 1234')
+    < byId.get('records-menu').textContent.indexOf('#2 Score 100'),
+    'menu table is ranked the same way');
+
+  // The menu toggle hides the table again on a second click. (The stub
+  // elements do not parse the HTML class attribute, so set the initial
+  // hidden state the markup declares — pinned by tests/ui.test.mjs.)
+  byId.get('records-menu').classList.add('hidden');
+  assert.ok(byId.get('records-menu').classList.contains('hidden'), 'records hidden until toggled');
+  byId.get('records-btn')._handlers.click();
+  assert.ok(!byId.get('records-menu').classList.contains('hidden'), 'toggle shows the records');
+  byId.get('records-btn')._handlers.click();
+  assert.ok(byId.get('records-menu').classList.contains('hidden'), 'toggle hides the records again');
+});
