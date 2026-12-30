@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS, activeSynergies, synergyCompletes } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES, ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS, ELITE_SCORE_MULT, EMBER_CHARGE_VALUE, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS, LANTERN_DRAIN_PER_SEC, WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS, FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT, ECHO_DELAY, ECHO_DELAY_PER_STACK, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_DAMAGE_MULT, DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, SOLAR_CROWD_MIN, SOLAR_BONUS_DAMAGE, GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK, COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT, DASH_DAMAGE, DASH_KNOCKBACK, DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT, NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION, SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS, REVERBERATION_MIN_STACKS, REVERBERATION_ECHOES, FLICKER_AMPLITUDE, FLICKER_BURST_BONUS, FLICKER_BURST_PERIOD, RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS, CONTACT_INVULN, LEECH_CONTACT_CHARGE_DRAIN, LEECH_LIGHT_FEAR_MULT, SPITTER_RANGE, SPITTER_HOLD_RANGE, SPITTER_WINDUP_TIME, SPITTER_COOLDOWN, SPITTER_PROJECTILE_SPEED, SPITTER_PROJECTILE_DAMAGE, THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT, SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS, WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL, HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL, PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -908,14 +908,29 @@ test('husk enrages once at half HP and summons skitters on the halved interval',
   assert.ok(Math.abs(at.h.summonTimer - HUSK_ENRAGE_SUMMON_INTERVAL) < 1e-9, 'enraged summon resets to the halved interval');
   step(at.g, 1);
   assert.equal(at.g.events.filter((e) => e.type === 'enrage').length, 1, 'enrage fires exactly once');
-  // Pyre at low HP does not enrage yet (L-026 Pyre lands in a later iteration).
-  const g = new Game(99); g.startGame(); g.spawnQueue = [];
-  g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
-  const p = { type: 'pyre', x: g.player.x + 200, y: g.player.y, radius: 30, hp: 10, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
-  g.enemies = [p];
-  step(g, 1);
-  assert.ok(!p.enraged, 'pyre does not enrage yet');
-  assert.ok(Math.abs(p.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'pyre keeps the normal interval');
+});
+
+test('pyre enrages once at half HP and summons blooms on the halved interval', () => {
+  const make = (hp) => {
+    const g = new Game(99); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate the enrage check from auto-attacks
+    const p = { type: 'pyre', x: g.player.x + 200, y: g.player.y, radius: 30, hp, maxHp: 90, speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 0.001 };
+    g.enemies = [p];
+    return { g, p };
+  };
+  const above = make(46); // 46 > 90 * 0.5
+  step(above.g, 1);
+  assert.equal(above.p.enraged, undefined, 'above the fraction: no enrage');
+  assert.ok(Math.abs(above.p.summonTimer - BOSS_SUMMON_INTERVAL) < 1e-9, 'calm pyre keeps the normal interval');
+  const at = make(45); // 45 <= 90 * 0.5
+  step(at.g, 1);
+  assert.equal(at.p.enraged, true, 'at PYRE_ENRAGE_FRACTION: enraged');
+  assert.equal(at.g.events.filter((e) => e.type === 'enrage').length, 1, 'one enrage event');
+  assert.equal(at.g.events.find((e) => e.type === 'enrage').enemyType, 'pyre', 'enrage event carries the boss kind');
+  assert.equal(at.g.enemies.filter((e) => e.type === 'bloom').length, 2, 'enraged summon lands blooms');
+  assert.ok(Math.abs(at.p.summonTimer - PYRE_ENRAGE_SUMMON_INTERVAL) < 1e-9, 'enraged summon resets to the halved interval');
+  step(at.g, 1);
+  assert.equal(at.g.events.filter((e) => e.type === 'enrage').length, 1, 'enrage fires exactly once');
 });
 
 test('enraged warden moves at WARDEN_ENRAGE_SPEED_MULT', () => {
@@ -948,6 +963,22 @@ test('enraged husk moves at HUSK_ENRAGE_SPEED_MULT', () => {
   const enraged = make(37);
   step(enraged.g, 1);
   assert.ok(Math.abs(enraged.x0 - enraged.h.x - HUSK_ENRAGE_SPEED_MULT) < 1e-9, 'enraged husk moves faster');
+});
+
+test('enraged pyre moves at PYRE_ENRAGE_SPEED_MULT', () => {
+  const make = (hp) => {
+    const g = new Game(99); g.startGame(); g.spawnQueue = [];
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99; // isolate speed from auto-attacks
+    const p = { type: 'pyre', x: g.player.x + 300, y: g.player.y, radius: 30, hp, maxHp: 90, speed: 60, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 };
+    g.enemies = [p];
+    return { g, p, x0: p.x };
+  };
+  const calm = make(46);
+  step(calm.g, 1);
+  assert.ok(Math.abs(calm.x0 - calm.p.x - 1) < 1e-9, 'calm pyre moves at base speed');
+  const enraged = make(45);
+  step(enraged.g, 1);
+  assert.ok(Math.abs(enraged.x0 - enraged.p.x - PYRE_ENRAGE_SPEED_MULT) < 1e-9, 'enraged pyre moves faster');
 });
 
 test('a summon blocked by the field cap retries instead of losing its turn', () => {

@@ -459,9 +459,8 @@ with no meta bonuses.
   HP falls to `WARDEN_ENRAGE_FRACTION` (0.5) of maxHp it enrages exactly
   once (`enrage` event), moving at `WARDEN_ENRAGE_SPEED_MULT` (1.5×) and
   summoning shades every `WARDEN_ENRAGE_SUMMON_INTERVAL` (2 s, halved).
-  Checked in the enemy loop on any HP-loss path; Pyre unaffected (its
-  enrage lands in a later iteration). Rendered with a steady red ring.
-  No charge, cooldown, or RNG draw.
+  Checked in the enemy loop on any HP-loss path. Rendered with a steady
+  red ring. No charge, cooldown, or RNG draw.
 - Husk enrage (iteration 137, roadmap L-026 second boss): the Husk enrages
   once at `HUSK_ENRAGE_FRACTION` (0.5) of maxHp — 1.5× speed and skitter
   summons every `HUSK_ENRAGE_SUMMON_INTERVAL` (2 s, halved), same shape as
@@ -469,6 +468,12 @@ with no meta bonuses.
   The `enrage` event now carries `enemyType` (a `type` payload field was
   shadowed by `emit()` putting the event type last). Rendered with the
   same steady red ring. No charge, cooldown, or RNG draw.
+- Pyre enrage (iteration 138, roadmap L-026 third boss): the Pyre enrages
+  once at `PYRE_ENRAGE_FRACTION` (0.5) of maxHp — 1.5× speed and bloom
+  summons every `PYRE_ENRAGE_SUMMON_INTERVAL` (2 s, halved), same shape
+  as the Warden/Husk but doubling its exploding-bloom pressure. Rendered
+  with the same steady red ring. No charge, cooldown, or RNG draw.
+  L-026 is complete.
 - Leech enemy (iteration 131, roadmap L-022; waves 6+, 1 + ⌊wave/5⌋): a
   charge-drainer — a landed contact hit costs 1 HP plus `LEECH_CONTACT_CHARGE_DRAIN`
   (12) extra charge beyond `hurtPlayer()`'s flat 8, and its light-fear is
@@ -1092,9 +1097,9 @@ contact hits with attenuated light-fear; see Implemented above.
 L-025 is done: Splitter (iteration 134, wave 10+ burst into two
 splitlings) and Acolyte (iteration 135, pulse-shield aura — other
 enemies within 110px take no pulse/echo damage or knockback).
-L-026 is in progress: Warden enrage done (iteration 136, 50% HP →
-1.5× speed, 2 s summons) and Husk enrage done (iteration 137, same
-shape, skitter summons); Pyre enrage remains.
+L-026 is done: Warden enrage (iteration 136), Husk enrage (iteration
+137) and Pyre enrage (iteration 138) — all at 50% HP, 1.5× speed, 2 s
+summons (shades / skitters / blooms).
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

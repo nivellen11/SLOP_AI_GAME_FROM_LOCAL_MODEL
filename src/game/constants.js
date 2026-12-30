@@ -338,14 +338,18 @@ export const BOSS_SUMMON_INTERVAL = 4;
 // maxHp it enrages exactly once — it moves faster and summons twice as
 // often for the rest of the fight. The Warden and Husk use the same
 // fraction/multiplier/interval; the Husk's existing knockback resist
-// makes its speed surge close distance a pulse cannot hold back. Pyre's
-// enrage lands in a later iteration; non-boss enemies never enrage.
+// makes its speed surge close distance a pulse cannot hold back, and the
+// Pyre's halved bloom summons double its exploding pressure. Non-boss
+// enemies never enrage.
 export const WARDEN_ENRAGE_FRACTION = 0.5;
 export const WARDEN_ENRAGE_SPEED_MULT = 1.5;
 export const WARDEN_ENRAGE_SUMMON_INTERVAL = 2;
 export const HUSK_ENRAGE_FRACTION = 0.5;
 export const HUSK_ENRAGE_SPEED_MULT = 1.5;
 export const HUSK_ENRAGE_SUMMON_INTERVAL = 2;
+export const PYRE_ENRAGE_FRACTION = 0.5;
+export const PYRE_ENRAGE_SPEED_MULT = 1.5;
+export const PYRE_ENRAGE_SUMMON_INTERVAL = 2;
 // Render-only telegraph: render.js pulses a ring around a boss when its
 // summonTimer is within this many seconds of expiring, so an incoming
 // summon pair is visible before it appears on the 60px ring (like the

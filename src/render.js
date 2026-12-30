@@ -568,7 +568,7 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    if ((e.type === 'warden' || e.type === 'husk') && e.enraged) {
+    if ((e.type === 'warden' || e.type === 'husk' || e.type === 'pyre') && e.enraged) {
       // Enrage telegraph (L-026): a steady red ring marks the faster,
       // faster-summing boss, distinct from the summon-warning pulse.
       ctx.beginPath();

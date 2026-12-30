@@ -6478,3 +6478,33 @@ Append-only history. Newest entries at the bottom.
   at/below the threshold, not mid-damage; Pyre enrage not yet
   implemented. Pre-existing uncommitted user changes were left
   untouched; only this iteration's files were staged.
+
+## Iteration 138 - Pyre enrage (L-026 third boss) - 2026-12-30
+- **Selected improvement:** Pyre enrage at 50% HP, third and final of
+  three L-026 boss enrages (Warden iteration 136, Husk iteration 137).
+- **Reason:** L-026 is in progress and the Pyre pattern mirrors the
+  other two with no new key, charge cost, or RNG draw; its existing
+  light-fear immunity and bloom summons make the doubled bloom
+  pressure distinct.
+- **Changes implemented:**
+  - `src/game/constants.js`: `PYRE_ENRAGE_FRACTION` (0.5),
+    `PYRE_ENRAGE_SPEED_MULT` (1.5), `PYRE_ENRAGE_SUMMON_INTERVAL` (2).
+  - `src/game/game.js`: enrage check, speed multiplier and summon
+    interval now cover the Pyre alongside Warden and Husk.
+  - `src/render.js`: the steady red enrage ring now also draws on an
+    enraged Pyre.
+  - Tests: Pyre threshold (46/90 calm, 45/90 enraged, exactly one
+    event carrying `enemyType: 'pyre'`, bloom summons on the halved
+    interval) and Pyre speed multiplier. The old "pyre does not
+    enrage" assertion was replaced by the new behaviour.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (204/204); full `npm run verify` (syntax
+  check + full suite, incl. 180-second headless smoke test).
+- **Verification results:** Pass - 321/321, `VERIFY OK` (incl. the
+  180-second headless smoke test). No visual verification
+  claimed: headless only; the Pyre ring reuses the Warden/Husk path.
+  Pre-existing uncommitted user changes were left untouched; only this
+  iteration's files were staged.

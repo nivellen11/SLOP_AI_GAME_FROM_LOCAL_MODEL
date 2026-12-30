@@ -804,10 +804,9 @@ timing or area of attacks.
   event.
 - **L-025 Splitter + Acolyte.** Two types in two iterations if split;
   Acolyte pulse-shield aura with clear visual. Waves 10+.
-- **L-026 Boss enrage phases.** Warden DONE iteration 136 and Husk DONE
-  iteration 137: at 50% HP, 1.5× speed and summons every 2 s instead of
-  4, once only (Husk summons skitters). Pyre enrage remains — split into
-  3 tasks, one boss per iteration.
+- **L-026 Boss enrage phases.** DONE: Warden iteration 136, Husk
+  iteration 137, Pyre iteration 138 — at 50% HP, 1.5× speed and summons
+  every 2 s instead of 4, once only (shades / skitters / blooms).
 - **L-027 Elite affixes.** 1-affix seeded roll on elites (Swift/Armored/
   Vampiric/Explosive), iconography, bestiary data. Extends iteration-99
   elite system.

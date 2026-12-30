@@ -17,6 +17,7 @@ import {
   BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES,
   WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL,
   HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL,
+  PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL,
   ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS,
   ELITE_SCORE_MULT,
   SPAWN_MIN_PLAYER_DIST,
@@ -1035,9 +1036,10 @@ export class Game {
       const charmed = e.type === 'bloom' && (e.charmTimer ?? 0) > 0;
       // Boss enrage (L-026): checked here, on any HP loss path, so a
       // hand-built boss at or below the fraction enrages on its next step
-      // too. Once only; Pyre is unaffected until its enrage lands.
+      // too. Once only.
       const enrageFraction = e.type === 'warden' ? WARDEN_ENRAGE_FRACTION
-        : e.type === 'husk' ? HUSK_ENRAGE_FRACTION : null;
+        : e.type === 'husk' ? HUSK_ENRAGE_FRACTION
+        : e.type === 'pyre' ? PYRE_ENRAGE_FRACTION : null;
       if (enrageFraction !== null && !e.enraged && e.hp > 0 && e.maxHp > 0
           && e.hp <= e.maxHp * enrageFraction) {
         e.enraged = true;
@@ -1116,7 +1118,8 @@ export class Game {
         : this.lightSlowFactor();
       let speed = e.speed
         * ((e.type === 'warden' && e.enraged ? WARDEN_ENRAGE_SPEED_MULT
-          : e.type === 'husk' && e.enraged ? HUSK_ENRAGE_SPEED_MULT : 1))
+          : e.type === 'husk' && e.enraged ? HUSK_ENRAGE_SPEED_MULT
+          : e.type === 'pyre' && e.enraged ? PYRE_ENRAGE_SPEED_MULT : 1))
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
         * (windingSpit ? SPITTER_WINDUP_FACTOR : 1)
         * (inLight && e.type !== 'pyre' && !inBurst ? lightSlow : 1)
@@ -1204,7 +1207,9 @@ export class Game {
         const summonInterval = e.type === 'warden' && e.enraged
           ? WARDEN_ENRAGE_SUMMON_INTERVAL
           : e.type === 'husk' && e.enraged
-            ? HUSK_ENRAGE_SUMMON_INTERVAL : BOSS_SUMMON_INTERVAL;
+            ? HUSK_ENRAGE_SUMMON_INTERVAL
+            : e.type === 'pyre' && e.enraged
+              ? PYRE_ENRAGE_SUMMON_INTERVAL : BOSS_SUMMON_INTERVAL;
         if (e.summonTimer === undefined) e.summonTimer = summonInterval;
         e.summonTimer -= dt;
         // Fill only the slots actually free among LIVING enemies: the
