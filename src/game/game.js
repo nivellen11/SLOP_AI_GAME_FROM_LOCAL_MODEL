@@ -317,7 +317,12 @@ export class Game {
       const d = dist(e, p);
       if (d <= stats.pulseRadius + e.radius) {
         hit++;
-        this.damageEnemy(e, stats.pulseDamage, e.x - p.x, e.y - p.y, 46 * stats.knockbackMult);
+        // An enemy exactly on the player has no radial knockback direction
+        // ((0, 0) used to skip the knockback entirely and leave it on top
+        // of the player); push it along the player's facing instead.
+        const knockDx = d > 0 ? e.x - p.x : p.facing;
+        const knockDy = d > 0 ? e.y - p.y : 0;
+        this.damageEnemy(e, stats.pulseDamage, knockDx, knockDy, 46 * stats.knockbackMult);
       }
     }
     this.emit('pulse', { hit });
@@ -454,7 +459,8 @@ export class Game {
       if (e.spawnGrace > 0) e.spawnGrace -= dt;
       if (e.touchCd > 0) e.touchCd -= dt;
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
-      const d = Math.hypot(toPlayer.x, toPlayer.y) || 1;
+      const toPlayerLen = Math.hypot(toPlayer.x, toPlayer.y);
+      const d = toPlayerLen || 1;
       // Darts cycle rest -> wind-up (slow, telegraphed) -> burst (locked
       // direction, ignores light-fear) -> rest. Lazy-initialised so
       // hand-built enemy objects still advance the cycle.
@@ -494,8 +500,13 @@ export class Game {
       if (e.type === 'skitter') {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
       }
-      let moveX = inBurst ? e.dartDx : toPlayer.x / d;
-      let moveY = inBurst ? e.dartDy : toPlayer.y / d;
+      // An enemy exactly on the player has no toward-player vector:
+      // toPlayer / d would be (0, 0) and it would freeze on the player,
+      // hitting on every invulnerability cycle. Drift east instead
+      // (deterministic, as for the dart burst lock and coincident
+      // separation); a bursting dart keeps its locked direction.
+      let moveX = inBurst ? e.dartDx : (toPlayerLen > 0 ? toPlayer.x / d : 1);
+      let moveY = inBurst ? e.dartDy : (toPlayerLen > 0 ? toPlayer.y / d : 0);
       if (e.type === 'skitter') {
         // Zigzag: steer by a sine wobble off the straight line to the player
         // (same phase as the speed pulsation above). Rotating the unit move

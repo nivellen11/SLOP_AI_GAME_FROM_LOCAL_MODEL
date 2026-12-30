@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 131 automated tests (91 game + 8 input-queue + 14 render + 14 main/overlay
+- 133 automated tests (93 game + 8 input-queue + 14 render + 14 main/overlay
   integration tests + 4 audio tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -57,6 +57,13 @@ score and settings.
   the strike loop, instead of after it. Dashing west from the west edge
   overshot to x ≈ 3.67 for the strike check, so a shade 24px east (inside
   the 27px strike range from the clamped position) was missed.
+- Enemies exactly on the player no longer freeze there: the toward-player
+  vector is (0, 0), so the move divided by `hypot || 1` produced (0, 0)
+  and contact hit on every invulnerability cycle forever, while a pulse
+  damaged but never knocked the enemy away (its knockback direction was
+  also (0, 0)). A coincident enemy now drifts east at its light-slowed
+  speed (bursting darts keep their locked direction), and a pulse pushes
+  a coincident enemy along the player's facing.
 - Movement input is normalised for any non-zero vector, not just
   diagonals: a fractional input such as `{ dx: 0.5 }` walks at full
   speed and records a unit `lastDx/lastDy`, so the next stationary dash

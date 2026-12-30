@@ -3096,3 +3096,58 @@ Append-only history. Newest entries at the bottom.
   uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 69 - Enemies exactly on the player no longer freeze there - 2026-12-30
+- **Selected improvement:** Fix the zero-vector coincidence hole in both
+  enemy movement and pulse knockback: an enemy at the player's exact
+  position now drifts east instead of freezing, and a pulse pushes a
+  coincident enemy along the player's facing instead of not knocking
+  it back at all.
+- **Reason:** Baseline was green (131/131) with no recorded known bugs,
+  so this iteration probed the remaining zero-vector sites (the class
+  fixed for dart burst locks in iteration 65 and coincident separation
+  earlier). A probe confirmed a real stuck state: a shade at the
+  player's exact position moved 0 px/step (the toward-player vector
+  divided by `hypot || 1` is (0, 0)) and hit contact damage every
+  0.9 s invulnerability cycle indefinitely, while `doPulse()` dealt
+  damage with a (0, 0) knockback direction, so `damageEnemy()` skipped
+  the knockback and the enemy stayed on top of the player. No tuning
+  numbers changed. Note: the loop prompt said "iteration 63", but the
+  changelog/git history was already at iteration 68, so this entry
+  continues the sequence as 69.
+- **Changes implemented:**
+  - `src/game/game.js`: the enemy loop keeps the raw `toPlayerLen`
+    alongside the `|| 1` fallback used for `inLight`; a non-bursting
+    enemy with `toPlayerLen === 0` moves east (1, 0) at its normal
+    light-slowed speed instead of (0, 0) (bursting darts still use
+    their locked `dartDx/dartDy`; the skitter wobble rotates the
+    fallback unit vector, preserving magnitude). In `doPulse()`, a
+    coincident enemy (`d === 0`) is knocked along `p.facing`
+    horizontally instead of with a zero vector.
+  - Two new tests in `tests/game.test.mjs` (131 -> 133 total): a
+    coincident shade moves east and still lands its contact hit, and
+    a pulse damages a coincident shade and knocks it 46px along both
+    facing directions. Verified fail-before (x stayed 480; knockback
+    480 !== 526) / pass-after.
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (131/131); temporary probes before (enemy stationary through 10
+  steps, pulse moved it 0px) and after; the two new tests before
+  the fix (2 fail) and after (9/9 with the coincident/dart pattern);
+  an 8-seed x 600 s invariant fuzz after the change (byte-identical
+  outcomes to before — exact coincidence never occurs randomly);
+  full `npm run verify` after. No balance probe: only the exact
+  zero-distance case changes, and the 180-second progression-gate
+  smoke test still passes. The temporary probe scripts were deleted
+  before commit.
+- **Verification results:** Pass, 133/133 (syntax check + full suite
+  incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still does not gate
+  player-initiated pulse/dash hits (by design). The pre-existing
+  uncommitted changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted.

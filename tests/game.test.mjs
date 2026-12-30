@@ -1650,3 +1650,38 @@ test('headless smoke: 180 simulated seconds progress through waves, never crash'
     assert.ok(g.score > 0, `seed ${seed}: kills score points`);
   }
 });
+
+test('an enemy exactly on the player moves away instead of freezing on them', () => {
+  // Regression pin: with the enemy at the player's exact position the
+  // toward-player vector is (0, 0), so the move divided by `hypot || 1`
+  // produced (0, 0) and the enemy never left — contact hit on a 0.9 s
+  // invulnerability cycle forever, unpushable by movement. A coincident
+  // enemy now drifts east (the deterministic fallback, as for the dart
+  // burst lock and coincident separation) instead of freezing.
+  const g = new Game(1); g.startGame(); g.spawnQueue = [];
+  const px = g.player.x, py = g.player.y;
+  const e = { type: 'shade', x: px, y: py, radius: 13, hp: 99, maxHp: 99, speed: 58, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [e];
+  step(g, 1);
+  assert.ok(e.x > px, `coincident enemy moves east, got x=${e.x} from ${px}`);
+  assert.equal(e.y, py, 'fallback drift is purely horizontal');
+  assert.equal(g.player.hp, 5, 'the step still lands its contact hit');
+});
+
+test('a pulse knocks an enemy exactly on the player away in the facing direction', () => {
+  // Same zero-vector hole in doPulse(): the knockback direction was
+  // (e.x - p.x, e.y - p.y) = (0, 0), so damageEnemy skipped the knockback
+  // and the enemy stayed on top of the player. The pulse now pushes a
+  // coincident enemy along the player's facing, like a normal radial
+  // knockback with a defined direction.
+  for (const facing of [1, -1]) {
+    const g = new Game(1); g.startGame();
+    g.player.facing = facing;
+    const e = { type: 'shade', x: g.player.x, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+    g.enemies = [e];
+    assert.equal(g.doPulse(), true);
+    assert.equal(e.hp, 96, 'pulse still damages the coincident enemy');
+    assert.equal(e.x, g.player.x + facing * 46, `knockback follows facing ${facing}`);
+    assert.equal(e.y, g.player.y, 'knockback is horizontal for a coincident enemy');
+  }
+});
