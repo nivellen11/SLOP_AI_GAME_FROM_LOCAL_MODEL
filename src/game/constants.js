@@ -280,6 +280,22 @@ export const RING_DAMAGE = 2;
 export const RING_KNOCKBACK = 24;
 export const RING_FLASH_DURATION = 0.22; // render.js ring flash value
 
+// Ember Cross: a plus-shaped auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Unlike the one-way
+// Radiant Lance beam it runs both ways along the last movement axis and
+// both ways along the perpendicular, and only when at least CROSS_MIN
+// living enemies touch an arm — a crossroads cluster the line, annulus
+// and splash shapes all miss. Not pulse-family: acolyte-shielded enemies
+// take it like Flare and Spark. No RNG draw.
+export const CROSS_COST = 7;
+export const CROSS_COOLDOWN = 4.5;
+export const CROSS_RANGE = 175;
+export const CROSS_HALF_WIDTH = 16;
+export const CROSS_MIN = 2;
+export const CROSS_DAMAGE = 2;
+export const CROSS_KNOCKBACK = 24;
+export const CROSS_FLASH_DURATION = 0.22; // render.js cross flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

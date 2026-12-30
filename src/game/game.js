@@ -15,6 +15,7 @@ import {
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
   RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
+  CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -112,6 +113,8 @@ export class Game {
     this.tetherFlash = 0; // Lantern Tether ring flash (render only, decays in update())
     this.sunshotFlash = 0; // Sunshot tracer flash (render only, decays in update())
     this.ringFlash = 0; // Radiant Ring annulus flash (render only, decays in update())
+    this.crossFlash = 0; // Ember Cross plus flash (render only, decays in update())
+    this.crossDx = 1; this.crossDy = 0; // axis of the last Ember Cross (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -126,7 +129,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1114,6 +1117,49 @@ export class Game {
     return true;
   }
 
+  // Ember Cross: a plus-shaped auto-attack. The caller (update()) fires
+  // it only between pulses — pulse on cooldown — and only when no
+  // earlier auto-attack fired this step. The cross runs both ways along
+  // lastDx/lastDy (initially east) and both ways along the perpendicular
+  // axis, beyond the pulse radius (the pulse already covers close
+  // range); an enemy is hit when its body touches either arm: the
+  // along/perp projection of one axis within CROSS_RANGE and the other
+  // within CROSS_HALF_WIDTH. It fires only when at least CROSS_MIN
+  // living enemies touch an arm. Not pulse-family: acolyte-shielded
+  // enemies take it. Returns false without consuming charge or cooldown
+  // when the gate fails or too few enemies touch an arm.
+  doEmberCross() {
+    const p = this.player;
+    if (p.crossCd > 0 || p.pulseCd <= 0 || p.charge < CROSS_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    const inArm = (e) => {
+      if (dist(e, p) <= pulseR + e.radius) return false;
+      const along = (e.x - p.x) * ux + (e.y - p.y) * uy;
+      const perp = (e.x - p.x) * uy - (e.y - p.y) * ux;
+      const onAxis = Math.abs(along) <= CROSS_RANGE + e.radius && Math.abs(perp) <= CROSS_HALF_WIDTH + e.radius;
+      const onPerp = Math.abs(perp) <= CROSS_RANGE + e.radius && Math.abs(along) <= CROSS_HALF_WIDTH + e.radius;
+      return onAxis || onPerp;
+    };
+    if (this.enemies.filter((e) => !e.dead && inArm(e)).length < CROSS_MIN) return false;
+    p.charge -= CROSS_COST;
+    p.crossCd = CROSS_COOLDOWN;
+    this.crossFlash = CROSS_FLASH_DURATION;
+    this.crossDx = ux; this.crossDy = uy;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-cross
+      if (inArm(e)) {
+        hit++;
+        this.damageEnemy(e, CROSS_DAMAGE, e.x - p.x, e.y - p.y, CROSS_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('cross', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1160,6 +1206,7 @@ export class Game {
     p.sunshotCd = Math.max(0, p.sunshotCd - dt);
     p.javelinCd = Math.max(0, p.javelinCd - dt);
     p.ringCd = Math.max(0, p.ringCd - dt);
+    p.crossCd = Math.max(0, p.crossCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1167,6 +1214,7 @@ export class Game {
     this.tetherFlash = Math.max(0, this.tetherFlash - dt);
     this.sunshotFlash = Math.max(0, this.sunshotFlash - dt);
     this.ringFlash = Math.max(0, this.ringFlash - dt);
+    this.crossFlash = Math.max(0, this.crossFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1343,11 +1391,17 @@ export class Game {
     // Radiant Ring fills the crowded-band gap between pulses: only while
     // the pulse is on cooldown and no earlier auto-attack fired this
     // step. doRadiantRing() rechecks cooldown/charge and the band count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && p.pulseCd > 0) this.doRadiantRing();
+    const ringed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && p.pulseCd > 0 && this.doRadiantRing();
+
+    // Ember Cross fills the crossroads gap between pulses: only while the
+    // pulse is on cooldown and no earlier auto-attack fired this step.
+    // doEmberCross() rechecks cooldown/charge and the arm count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && p.pulseCd > 0) this.doEmberCross();
 
     if (this.state !== 'playing') {
-      // A sunshot or radiant ring killed a bloom whose explosion ended
-      // the run: same stop-the-step rule as after the auto-pulse above.
+      // A sunshot, radiant ring or ember cross killed a bloom whose
+      // explosion ended the run: same stop-the-step rule as after the
+      // auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }

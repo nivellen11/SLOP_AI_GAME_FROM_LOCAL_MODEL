@@ -7287,3 +7287,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range balance is unprobed by human
   playtest; every auto-attack now has an evolution, so the next P0b
   step is a new attack rather than another evolution.
+
+## Iteration 160 - Ember Cross plus-shaped auto-attack - 2026-12-30
+- **Selected improvement:** Ember Cross, a new auto-attack continuing
+  the P0b attack-expansion direction, the first new attack since
+  iteration 159 completed every existing auto-attack's evolution.
+- **Reason:** Every existing shape was a disc, cone, line, chain,
+  enemy-centred splash, pull, snipe, projectile or annulus; a plus
+  along the movement axis and its perpendicular, both ways, clears
+  crossroads clusters the one-way Lance and the full Ring miss.
+- **Changes implemented:**
+  - `src/game/constants.js`: `CROSS_COST` 7, `CROSS_COOLDOWN` 4.5,
+    `CROSS_RANGE` 175, `CROSS_HALF_WIDTH` 16, `CROSS_MIN` 2,
+    `CROSS_DAMAGE` 2, `CROSS_KNOCKBACK` 24, `CROSS_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `crossCd` on the player and `crossFlash` /
+    `crossDx` / `crossDy` fields; `doEmberCross()` fires only on a
+    pulse-on-cooldown step where no earlier auto-attack fired, hits
+    every living enemy beyond the pulse radius whose body touches
+    either arm when at least CROSS_MIN touch an arm, knocking each
+    radially outward. Not pulse-family (acolyte shield ignored);
+    death-step guard shared with the Ring phase. No manual key, no
+    RNG draw.
+  - Presentation: `cross-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), a plus flash at the recorded axis
+    after the darkness while playing (`src/render.js`), and a distinct
+    `cross` audio cue (`src/audio.js`).
+  - Tests: two game tests pin arm hits in both directions on both
+    axes (diagonal and out-of-range spared, cost/cooldown/flash/event)
+    and the pulse-ready/cooldown/charge/sparse-arm gates.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (189/189), then game + main + render + audio (292/292); full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 360/360, `VERIFY OK`. No visual
+  verification claimed: headless only; the cross flash is pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Cross has no boon evolution yet; range,
+  half-width, cost and cooldown balance are unprobed by human playtest.

@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 358 automated tests (187 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 360 automated tests (189 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -248,6 +248,17 @@ with no meta bonuses.
   cost, cooldown, damage and knockback. No stack means the original
   205px band; no RNG change; the annulus flash now draws at the widened
   range.
+- Ember Cross, a new auto-attack (iteration 160, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it sweeps a plus along the last movement
+  direction and its perpendicular, both ways, beyond the pulse radius
+  out to `CROSS_RANGE` (175, half-width 16) — unlike the one-way
+  Radiant Lance beam. It fires only when at least `CROSS_MIN` (2) living
+  enemies touch an arm, dealing `CROSS_DAMAGE` 2 with radial knockback
+  24, cost 7, 4.5 s `crossCd`. Not pulse-family, so acolyte-shielded
+  enemies take it like Flare and Spark. No manual key, no RNG draw. HUD
+  chip mirrors the gate; the plus flash draws after the darkness while
+  playing; a distinct `cross` audio cue. No evolution yet.
 - Sunshot, a new auto-attack (iteration 154, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash, sunfall or tether fired this step), it snipes the farthest
