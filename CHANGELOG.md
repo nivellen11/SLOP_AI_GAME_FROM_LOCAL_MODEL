@@ -8656,3 +8656,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** `node --test tests/game.test.mjs tests/meta.test.mjs tests/main.test.mjs` (302/302), then full `npm run verify` (syntax check + full suite incl. the headless smoke test) - see verification result.
 - **Verification results:** Pass - 424/424, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 204 - Ember Broadside auto-attack - 2026-12-30
+- **Selected improvement:** Ember Broadside, a new auto-attack: two thin Euclidean annulus sectors on the axis perpendicular to the last movement direction between `BROADSIDE_INNER` (140) and the derived `BROADSIDE_OUTER` (190, body-touching outer edge) within `BROADSIDE_HALF_ANGLE` (0.5 rad), dispatched last after Diagonal between pulses. `BROADSIDE_DAMAGE` 2, knockback 24, cost 7, 4.5 s `broadsideCd`, fires only with at least `BROADSIDE_MIN` (2) living enemies on the perpendicular. `BROADSIDE_OUTER_PER_STACK` (15px) and `derivedStats().broadsideOuter` are pre-wired for a Sunbroadside evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; perpendicular thin-annulus sectors combine Flank's side facing with Shell's inner cutoff in a geometry neither has (and spares Diagonal's 45-degree sectors), on the Diagonal precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BROADSIDE_*` tuning constants.
+  - `src/game/game.js`: `broadsideCd`/`broadsideFlash`/`broadsideDx`/`broadsideDy` state, `derivedStats().broadsideOuter`, `doEmberBroadside()` with pulse-cooldown/no-earlier-attack dispatch last (the Diagonal result is now captured as `diagonaled` so Broadside never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: two perpendicular sector-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `broadside` cue; `src/main.js` + `index.html`: Broadside HUD chip mirroring the gate.
+  - Tests: two Ember Broadside cases (perpendicular-annulus hits vs inner/forward/diagonal/out-of-range sparing, and all gate waits). One pre-existing setup (Sunwake) now also holds `broadsideCd = 99` - Broadside legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Broadside|Ember Diagonal|Sundiagonal" tests/game.test.mjs` (5/5), full `node --test tests/game.test.mjs` (255/255), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 426/426, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Broadside balance is unprobed by human playtest; Sunbroadside evolution not yet implemented (pre-wired only).

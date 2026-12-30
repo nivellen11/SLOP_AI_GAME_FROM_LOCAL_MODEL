@@ -677,6 +677,31 @@ export const DIAGONAL_DAMAGE = 2;
 export const DIAGONAL_KNOCKBACK = 24;
 export const DIAGONAL_FLASH_DURATION = 0.22; // render.js diagonal flash value
 
+// Ember Broadside: two thin Euclidean annulus sectors on the axis
+// perpendicular to the last movement direction (90 degrees either side
+// of travel) — an enemy is hit when its Euclidean distance falls
+// between BROADSIDE_INNER and the derived BROADSIDE_OUTER and its
+// absolute projection on the perpendicular axis reaches at least
+// cos(BROADSIDE_HALF_ANGLE) of that distance. Unlike Ember Flank's
+// side cones it spares the inner band the pulse already covers, and
+// unlike Ember Diagonal it spares the diagonal directions. The
+// half-angle stays narrow (0.5 rad) so the two sectors do not merge
+// into a full annulus. It fires only when at least BROADSIDE_MIN
+// living enemies crowd the perpendicular. Not pulse-family: hits
+// acolyte-shielded enemies like Flare and Spark. No RNG draw.
+// Evolution: Sunbroadside (BROADSIDE_OUTER_PER_STACK pre-wired, like
+// Sundiagonal was).
+export const BROADSIDE_COST = 7;
+export const BROADSIDE_COOLDOWN = 4.5;
+export const BROADSIDE_INNER = 140;
+export const BROADSIDE_OUTER = 190;
+export const BROADSIDE_OUTER_PER_STACK = 15; // Sunbroadside: +broadside outer range per stack
+export const BROADSIDE_HALF_ANGLE = 0.5;
+export const BROADSIDE_MIN = 2;
+export const BROADSIDE_DAMAGE = 2;
+export const BROADSIDE_KNOCKBACK = 24;
+export const BROADSIDE_FLASH_DURATION = 0.22; // render.js broadside flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

@@ -19,6 +19,24 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Broadside, a new auto-attack (iteration 204, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Diagonal, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  Euclidean distance falls between `BROADSIDE_INNER` (140) and the
+  derived `BROADSIDE_OUTER` (190, body-touching outer edge) and whose
+  absolute projection on the axis perpendicular to
+  `lastDx`/`lastDy` (initially north/south) reaches at least
+  `cos(BROADSIDE_HALF_ANGLE)` (0.5 rad) of that distance — two thin
+  perpendicular annulus sectors, unlike Flank's side cones (no inner
+  cutoff) and Diagonal's 45-degree sectors. `BROADSIDE_DAMAGE` 2 with
+  knockback 24, cost 7, 4.5 s `broadsideCd`. Not pulse-family, so
+  acolyte-shielded enemies take it like Flare and Spark. No manual
+  key, no RNG draw. HUD chip mirrors the gate; two perpendicular
+  sector outlines draw after the darkness while playing; a distinct
+  `broadside` audio cue. `BROADSIDE_OUTER_PER_STACK` and
+  `derivedStats().broadsideOuter` are pre-wired for a Sunbroadside
+  evolution (next iteration).
 - Sundiagonal, the Ember Diagonal evolution (iteration 203): a Hearth 🔥 30
   Epic boon. Each stack extends the Diagonal outer edge by
   `DIAGONAL_OUTER_PER_STACK` 15px (`derivedStats().diagonalOuter`), at the
