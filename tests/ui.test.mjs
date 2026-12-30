@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
+const html = read('../index.html');
+const css = read('../styles.css');
+const main = read('../src/main.js');
+
+// UI design pass (iteration 90): CSS/DOM regrouping only. Every HUD id
+// and its document order are what updateHUD() and the main tests drive,
+// so regrouping must not rename, drop, or reorder them.
+test('HUD ids are preserved in order and grouped into four panels', () => {
+  const ids = ['hp', 'charge-fill', 'charge', 'wave', 'score', 'kills', 'best', 'best-wave',
+    'pulse-cd', 'dash-cd', 'boss', 'remaining', 'pause-btn'];
+  const positions = ids.map((id) => html.indexOf(`id="${id}"`));
+  assert.ok(positions.every((p) => p >= 0), 'every HUD id still present in index.html');
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'HUD ids keep their original order');
+  assert.equal((html.match(/class="hud-group /g) ?? []).length, 4, 'four hud-group panels');
+  const hud = html.slice(html.indexOf('id="hud"'), html.indexOf('id="wave-banner"'));
+  for (const cls of ['hud-group--vitals', 'hud-group--run', 'hud-group--abilities', 'hud-group--field']) {
+    assert.ok(hud.includes(cls), `HUD group ${cls} present`);
+  }
+});
+
+test('overlays and buttons share one panel treatment', () => {
+  assert.match(css, /\.overlay\s*\{[^}]*border: 1px solid/, 'overlays get a gold-rimmed border');
+  assert.match(css, /\.overlay h2\s*\{[^}]*letter-spacing/, 'overlay headings share the gold hierarchy');
+  assert.match(css, /button:focus-visible\s*\{[^}]*outline: 2px solid var\(--gold\)/, 'keyboard focus is visible');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'hover lift is disabled for reduced motion');
+});
+
+test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
+  assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
+  assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');
+  assert.match(css, /\.boon-desc\s*\{[^}]*flex: 1/, 'description flexes so card footers align');
+  assert.ok(main.includes('class="boon-desc"'), 'renderBoons marks the description');
+  assert.ok(main.includes('class="boon-stacks"'), 'renderBoons marks the stack count');
+  assert.ok(main.includes('class="boon-key"'), 'renderBoons marks the key hint');
+  assert.ok(main.includes('Already held ×${stacks}'), 'stack-count text is unchanged');
+});

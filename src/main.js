@@ -109,7 +109,10 @@ function renderBoons() {
     // Show held stacks: most boons have diminishing returns, so picking
     // blind between a fresh boon and a 4th stack is a real decision.
     const stacks = game.boonCounts[id] ?? 0;
-    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span>${boon.desc}</span>${stacks ? `<small>Already held ×${stacks}</small>` : ''}<small>Press ${i + 1}</small>`;
+    // Class names only (boon-desc / boon-stacks / boon-key) so styles.css
+    // can badge the icon, align card footers and lift hovered cards;
+    // the text the main tests pin ("Already held ×N") is unchanged.
+    card.innerHTML = `<span class="boon-icon">${boon.icon}</span><strong>${boon.name}</strong><span class="boon-desc">${boon.desc}</span>${stacks ? `<small class="boon-stacks">Already held ×${stacks}</small>` : ''}<small class="boon-key">Press ${i + 1}</small>`;
     card.addEventListener('click', () => {
       audio.unlock();
       // Only on a real transition: clearing unconditionally would drop a

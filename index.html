@@ -15,10 +15,19 @@
       <canvas id="game" width="960" height="600" aria-label="Emberlight game canvas"></canvas>
 
       <div id="hud" class="hud hidden">
-        <span id="hp" aria-label="Health"></span>
-        <span class="charge-wrap"><span id="charge-fill"></span><span id="charge"></span></span>
-        <span id="wave"></span><span id="score"></span><span id="kills"></span><span id="best"></span><span id="best-wave"></span>
-        <span id="pulse-cd"></span><span id="dash-cd"></span><span id="boss"></span><span id="remaining"></span>
+        <div class="hud-group hud-group--vitals">
+          <span id="hp" aria-label="Health"></span>
+          <span class="charge-wrap"><span id="charge-fill"></span><span id="charge"></span></span>
+        </div>
+        <div class="hud-group hud-group--run">
+          <span id="wave"></span><span id="score"></span><span id="kills"></span><span id="best"></span><span id="best-wave"></span>
+        </div>
+        <div class="hud-group hud-group--abilities">
+          <span id="pulse-cd"></span><span id="dash-cd"></span>
+        </div>
+        <div class="hud-group hud-group--field">
+          <span id="boss"></span><span id="remaining"></span>
+        </div>
         <button id="pause-btn" type="button" aria-label="Pause">⏸ Pause</button>
       </div>
 

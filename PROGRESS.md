@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 164 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
-  integration tests + 4 audio tests + 1 real-browser smoke test) including
+- 167 automated tests (97 game + 8 input-queue + 35 render + 19 main/overlay
+  integration tests + 4 audio tests + 3 UI/DOM-CSS contract tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
   (`tests/browser.test.mjs`, `npm run test:browser`) drives the real game
@@ -280,6 +280,14 @@ score, best wave, and settings.
   instead of 3 dots. Render-side only (plus naming the existing
   `pulseFlash` duration `PULSE_FLASH_DURATION`); particle fields, update
   rule, RNG consumption and balance are unchanged.
+- UI design pass (iteration 90): HUD regrouped into one panel with four
+  groups (vitals, run, abilities, field) in the original DOM order and
+  ids, pause button pinned right; boon cards get a gold icon badge,
+  hover/focus lift and aligned footers; menu/pause/boon/game-over share
+  one gold-rimmed deep-blue panel treatment, visible `:focus-visible`
+  outlines, and a reduced-motion guard. CSS/DOM only plus boon-card
+  class names — no handler, text, simulation, or balance behaviour
+  changed.
 - Darkness/lighting polish (iteration 89): light holes use a five-stop
   falloff (full-strength core to 35% of the radius, then mid/edge
   shoulder stops) instead of one linear ramp, so the lantern edge
@@ -472,13 +480,17 @@ Done:
   deterministic drifting dust motes inside the lantern and brazier
   holes. Render-only; hole radii, strengths and darkness alpha
   unchanged.
+- UI design pass (iteration 90): HUD as one grouped panel (vitals /
+  run / abilities / field) with every DOM id and handler unchanged,
+  boon cards with a gold icon badge and hover/focus lift, and
+  consistent gold-on-deep-blue panels for menu/pause/boon/game-over.
+  Visually verified by before/after headless-Chrome screenshots for
+  menu, HUD/play, pause and game-over; boon cards were pinned
+  headlessly (a blind bot died before clearing wave 1, so no live
+  boon capture).
 
 Backlog, in priority order (pick the next un-done item):
-1. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
-   score), boon cards with hover/selected states and icons, menu/pause/
-   game-over panels with consistent spacing and gold-on-deep-blue
-   hierarchy; keep every DOM id and handler unchanged.
-2. Wave/boss banner animation: fade/slide-in instead of instant show.
+1. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

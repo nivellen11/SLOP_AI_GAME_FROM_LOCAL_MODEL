@@ -4173,3 +4173,67 @@ Append-only history. Newest entries at the bottom.
   pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
   `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 90 - UI design pass - 2026-12-30
+- **Selected improvement:** The visual-programme backlog's first item:
+  HUD as a grouped panel, boon cards with icon badges and hover/focus
+  states, and consistent gold-on-deep-blue panels for
+  menu/pause/boon/game-over.
+- **Reason:** Baseline was green (164/164) and before screenshots
+  showed the HUD as loose text wrapping over the arena (pause button
+  spilling to a second row) and overlays as borderless flat dark
+  rectangles, while boon icons were bare glyphs. The backlog required
+  every DOM id and handler to stay unchanged; this pass is CSS/DOM
+  grouping plus boon-card class names only, so no gameplay behaviour
+  is at risk.
+- **Changes implemented:**
+  - `index.html`: HUD spans regrouped into four `.hud-group` divs
+    (vitals, run, abilities, field) in the original DOM order; every
+    id, aria-label, and the pause button are unchanged.
+  - `styles.css`: HUD is one gradient panel (gold rim, dividers
+    between groups, inset charge bar, red hearts, `#boss:empty`
+    hidden) sized to fit a single row at 960px; overlays share a
+    gold-rimmed deep-blue gradient panel with consistent gap,
+    heading scale and a controls sub-panel, `#final-stats` boxed,
+    direct overlay buttons min-width 220px; buttons get hover lift,
+    gold `:focus-visible` outline and primary glow; boon cards get a
+    58px gold icon badge, `-5px` hover/focus lift with gold glow,
+    flexed description and a pill key hint; small-screen stacking and
+    a `prefers-reduced-motion` guard added.
+  - `src/main.js`: `renderBoons()` marks the description, stack
+    count and key hint with `boon-desc` / `boon-stacks` /
+    `boon-key` classes; the pinned "Already held ×N" text and all
+    handlers are unchanged.
+  - `tests/ui.test.mjs` (new, 3 tests): HUD ids present in original
+    order inside four groups, shared overlay/button treatment
+    (border, focus outline, reduced motion), and boon-card badge,
+    hover/focus lift, footer alignment and class names. The browser
+    smoke test now asserts four `.hud-group`s and a bordered,
+    gradient HUD in a live page, and captures a pause screenshot.
+- **Files affected:** `index.html`, `styles.css`, `src/main.js`,
+  `tests/ui.test.mjs`, `tests/browser.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (164/164); `node --test tests/ui.test.mjs tests/main.test.mjs
+  tests/browser.test.mjs` after (23/23, including a first run that
+  caught and fixed a bad regex in the new UI test itself);
+  `node --test tests/ui.test.mjs` after the fix (3/3); full
+  `npm run verify` after. Before/after screenshots via
+  `scripts/capture-shots.mjs`, plus a temporary pulse-drift capture
+  (deleted before commit) for pause and game-over panels.
+- **Verification results:** Pass, 167/167. Visually verified: the
+  after menu shot shows the gold-rimmed panel and boxed controls;
+  the play shot shows one-row grouped HUD panel where the before
+  shot wrapped the pause button; temporary captures show pause and
+  game-over sharing the same panel treatment. Honest limits: the
+  boon overlay was not captured live — blind pulse bots died before
+  clearing wave 1, so card badge/hover appearance is pinned only by
+  the headless DOM/CSS tests and the existing card click tests, not
+  seen in a screenshot.
+- **Remaining limitations:** Wave/boss banner animation is the only
+  remaining visual-programme backlog item. Simulation untouched;
+  no balance or mechanic changes. The pre-existing uncommitted
+  changes to `ralph.ps1`, `README.md`, `package.json`,
+  `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
+  untouched and uncommitted; screenshot/temp capture artifacts were
+  removed before commit.

@@ -96,6 +96,16 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     assert.equal(await page.locator('#wave').textContent(), 'Wave 1');
     assert.ok(await page.locator('#menu').isHidden());
 
+    // UI design pass: the HUD is one grouped panel (four groups, original
+    // ids in order), not loose text over the arena.
+    assert.equal(await page.locator('.hud-group').count(), 4, 'HUD renders four groups');
+    const hudStyle = await page.evaluate(() => {
+      const s = getComputedStyle(document.getElementById('hud'));
+      return { borderTopWidth: s.borderTopWidth, backgroundImage: s.backgroundImage };
+    });
+    assert.notEqual(hudStyle.borderTopWidth, '0px', 'HUD panel has a border');
+    assert.ok(hudStyle.backgroundImage.includes('gradient'), 'HUD panel uses a gradient background');
+
     // Lantern drains while playing.
     await page.waitForFunction(() => {
       const n = parseInt(document.getElementById('charge').textContent, 10);
@@ -123,6 +133,8 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     // Keyboard pause / resume.
     await page.keyboard.press('KeyP');
     await page.locator('#pause').waitFor({ state: 'visible' });
+    const pauseShot = await page.screenshot({ path: path.join(shotDir, 'pause.png') });
+    assert.ok(pauseShot.length > 5000, 'pause screenshot is non-trivial');
     await page.locator('#resume-btn').click();
     await page.locator('#pause').waitFor({ state: 'hidden' });
 
