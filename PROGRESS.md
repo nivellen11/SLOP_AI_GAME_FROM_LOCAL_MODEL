@@ -397,6 +397,21 @@ with no meta bonuses.
   pre-wired in iteration 180), at the same cost, cooldown, damage,
   knockback and range. No stack means the original 1.2 rad half-angle;
   no RNG change; the rear-wedge flash still draws at the base range.
+- Ember Pincer, a new auto-attack (iteration 182, continuing the P0b
+  direction now that every attack has an evolution): between pulses
+  (pulse on cooldown, no earlier auto-attack fired this step), it opens
+  twin cones both ways along the last movement direction
+  (`lastDx`/`lastDy`, initially east) beyond the pulse radius out to
+  `PINCER_RANGE` (185) within `PINCER_HALF_ANGLE` (0.5 rad) when at
+  least `PINCER_MIN` (2) living enemies crowd the two cones combined —
+  `PINCER_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `pincerCd`. One
+  enemy ahead and one behind trigger it where neither Flare's forward
+  cone nor Backdraft's rear cone alone would; ignores the acolyte
+  shield like Flare and Spark. No manual key, no RNG draw. HUD chip
+  mirrors the gate; two wedges draw after the darkness while playing;
+  a distinct `pincer` audio cue. `PINCER_HALF_ANGLE_PER_STACK` and
+  `derivedStats().pincerHalfAngle` are pre-wired for a Sunpincer
+  evolution.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

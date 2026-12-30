@@ -26,6 +26,7 @@ import {
   SCOUR_COST, SCOUR_COOLDOWN, SCOUR_RANGE, SCOUR_RANGE_PER_STACK, SCOUR_MAX_HP, SCOUR_MIN, SCOUR_DAMAGE, SCOUR_KNOCKBACK, SCOUR_FLASH_DURATION,
   TAIL_COST, TAIL_COOLDOWN, TAIL_RANGE, TAIL_HALF_WIDTH, TAIL_HALF_WIDTH_PER_STACK, TAIL_MIN, TAIL_DAMAGE, TAIL_KNOCKBACK, TAIL_FLASH_DURATION,
   WAKE_COST, WAKE_COOLDOWN, WAKE_RANGE, WAKE_HALF_ANGLE, WAKE_HALF_ANGLE_PER_STACK, WAKE_MIN, WAKE_DAMAGE, WAKE_KNOCKBACK, WAKE_FLASH_DURATION,
+  PINCER_COST, PINCER_COOLDOWN, PINCER_RANGE, PINCER_HALF_ANGLE, PINCER_HALF_ANGLE_PER_STACK, PINCER_MIN, PINCER_DAMAGE, PINCER_KNOCKBACK, PINCER_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -142,6 +143,8 @@ export class Game {
     this.tailFlash = 0; // Ember Tail rear-corridor flash (render only, decays in update())
     this.wakeFlash = 0; // Ember Wake rear-sector flash (render only, decays in update())
     this.wakeDx = -1; this.wakeDy = 0; // rear axis of the last Ember Wake (render only)
+    this.pincerFlash = 0; // Ember Pincer twin-cone flash (render only, decays in update())
+    this.pincerDx = 1; this.pincerDy = 0; // forward axis of the last Ember Pincer (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -156,7 +159,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -289,6 +292,8 @@ export class Game {
       tailHalfWidth: TAIL_HALF_WIDTH + TAIL_HALF_WIDTH_PER_STACK * n('suntail'),
       // Sunwake: each stack widens the Ember Wake rear sector.
       wakeHalfAngle: WAKE_HALF_ANGLE + WAKE_HALF_ANGLE_PER_STACK * n('sunwake'),
+      // Sunpincer: each stack widens both Ember Pincer cones.
+      pincerHalfAngle: PINCER_HALF_ANGLE + PINCER_HALF_ANGLE_PER_STACK * n('sunpincer'),
     };
   }
 
@@ -1609,6 +1614,47 @@ export class Game {
     return true;
   }
 
+  // Ember Pincer: twin cones along the last movement direction, both
+  // ways. The caller (update()) fires it only between pulses — pulse on
+  // cooldown — and only when no earlier auto-attack fired this step.
+  // Each cone spans derivedStats().pincerHalfAngle either side of the
+  // forward and rear axes, beyond the pulse radius and out to
+  // PINCER_RANGE — forward plus rear at once, where Flare's forward cone
+  // and Backdraft's rear cone each need two enemies on one side. It
+  // fires only when at least PINCER_MIN living enemies crowd the two
+  // cones combined. Not pulse-family: acolyte-shielded enemies take it.
+  // Returns false without consuming charge or cooldown when the gate fails.
+  doPincer() {
+    const p = this.player;
+    if (p.pincerCd > 0 || p.pulseCd <= 0 || p.charge < PINCER_COST) return false;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    const pulseR = this.derivedStats().pulseRadius;
+    const cosLimit = Math.cos(this.derivedStats().pincerHalfAngle);
+    const inPincer = (e) => {
+      const d = dist(e, p);
+      if (d <= pulseR + e.radius || d > PINCER_RANGE + e.radius) return false;
+      const along = ((e.x - p.x) * ux + (e.y - p.y) * uy) / d;
+      return Math.abs(along) >= cosLimit;
+    };
+    if (this.enemies.filter((e) => !e.dead && inPincer(e)).length < PINCER_MIN) return false;
+    p.charge -= PINCER_COST;
+    p.pincerCd = PINCER_COOLDOWN;
+    this.pincerFlash = PINCER_FLASH_DURATION;
+    this.pincerDx = ux; this.pincerDy = uy;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-pincer
+      if (inPincer(e)) {
+        hit++;
+        this.damageEnemy(e, PINCER_DAMAGE, e.x - p.x, e.y - p.y, PINCER_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('pincer', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1666,6 +1712,7 @@ export class Game {
     p.scourCd = Math.max(0, p.scourCd - dt);
     p.tailCd = Math.max(0, p.tailCd - dt);
     p.wakeCd = Math.max(0, p.wakeCd - dt);
+    p.pincerCd = Math.max(0, p.pincerCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -1684,6 +1731,7 @@ export class Game {
     this.scourFlash = Math.max(0, this.scourFlash - dt);
     this.tailFlash = Math.max(0, this.tailFlash - dt);
     this.wakeFlash = Math.max(0, this.wakeFlash - dt);
+    this.pincerFlash = Math.max(0, this.pincerFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1918,7 +1966,13 @@ export class Game {
     // Ember Wake fills the broad rear-fan gap between pulses: only while
     // the pulse is on cooldown and no earlier auto-attack fired this
     // step. doWake() rechecks cooldown/charge and the sector count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && p.pulseCd > 0) this.doWake();
+    const waked = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && p.pulseCd > 0 && this.doWake();
+
+    // Ember Pincer fills the split front/rear gap between pulses: only
+    // while the pulse is on cooldown and no earlier auto-attack fired
+    // this step. doPincer() rechecks cooldown/charge and the combined
+    // twin-cone count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && p.pulseCd > 0) this.doPincer();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

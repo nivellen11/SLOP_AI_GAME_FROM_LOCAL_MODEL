@@ -475,6 +475,24 @@ export const WAKE_DAMAGE = 2;
 export const WAKE_KNOCKBACK = 24;
 export const WAKE_FLASH_DURATION = 0.22; // render.js wake flash value
 
+// Ember Pincer: twin cones along the last movement direction, both ways.
+// Unlike Flare (forward only, aimed at a pair) and Backdraft (rear only)
+// it opens forward and rear at once, at a moderate PINCER_HALF_ANGLE, in
+// the band beyond the pulse radius out to PINCER_RANGE; it fires only
+// when at least PINCER_MIN living enemies crowd the two cones combined,
+// so one enemy ahead and one behind trigger it where neither single cone
+// would. Not pulse-family: acolyte-shielded enemies take it like Flare
+// and Spark. No RNG draw.
+export const PINCER_COST = 7;
+export const PINCER_COOLDOWN = 4.5;
+export const PINCER_RANGE = 185;
+export const PINCER_HALF_ANGLE = 0.5;
+export const PINCER_HALF_ANGLE_PER_STACK = 0.12; // Sunpincer: +cone angle per stack
+export const PINCER_MIN = 2;
+export const PINCER_DAMAGE = 2;
+export const PINCER_KNOCKBACK = 24;
+export const PINCER_FLASH_DURATION = 0.22; // render.js pincer flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

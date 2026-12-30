@@ -8108,3 +8108,47 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Sector-angle balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 182 - Ember Pincer auto-attack - 2026-12-30
+- **Selected improvement:** Ember Pincer, a new auto-attack between
+  pulses opening twin cones both ways along the last movement
+  direction beyond the pulse radius out to `PINCER_RANGE` (185) within
+  `PINCER_HALF_ANGLE` (0.5 rad) when at least `PINCER_MIN` (2) living
+  enemies crowd the two cones combined (`PINCER_DAMAGE` 2, knockback
+  24, cost 7, 4.5 s `pincerCd`).
+- **Reason:** Iteration 181 finished the last evolution, so the next
+  P0b step is a new attack. Flare is forward-only and Backdraft
+  rear-only, so a split front/rear pair never triggered either; the
+  Pincer covers that distribution with Wake's cone math run on both
+  axes, dispatched last so it never double-fires with an earlier attack.
+- **Changes implemented:**
+  - `src/game/constants.js`: `PINCER_COST/COOLDOWN/RANGE/HALF_ANGLE/
+    HALF_ANGLE_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`PINCER_HALF_ANGLE_PER_STACK` reserved for a future Sunpincer
+    evolution).
+  - `src/game/game.js`: `doPincer()` (twin-cone check rechecked per
+    target, death-step guard), `pincerCd` init/decay, `pincerFlash`
+    and `pincerDx/pincerDy` render state, `derivedStats().pincerHalfAngle`
+    pre-wired for Sunpincer; dispatched last in the between-pulses
+    chain, capturing the Wake result so it never double-fires.
+  - `src/render.js`: playing-only, after-darkness wedges on both axes
+    at `PINCER_RANGE` using the derived half-angle. `src/audio.js`:
+    distinct `pincer` cue. `index.html` / `src/main.js`: `pincer-cd`
+    HUD chip mirroring the cooldown/charge gate, no key to press.
+  - Tests: two Pincer cases (split front/rear hit sparing side, close
+    and out-of-range enemies; gate waits for pulse-ready, cooldown,
+    low charge, too few enemies, and an off-cone pair). The Suntail
+    setup gained `pincerCd = 99` - its rear pair sits inside the
+    Pincer cones (isolation, per AGENT_LESSONS 2026-12-30).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Ember Pincer|Suntail|Ember Wake"`
+  (6/6), then full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 393/393, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Twin-cone balance is unprobed by human
+  playtest; no Sunpincer evolution yet
+  (`PINCER_HALF_ANGLE_PER_STACK` is reserved for it).
