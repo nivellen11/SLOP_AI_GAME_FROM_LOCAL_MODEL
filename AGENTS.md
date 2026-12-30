@@ -56,8 +56,12 @@ An iteration is done only when:
 - Read `PROGRESS.md` + `CHANGELOG.md` tail + `git log --oneline -10` first.
 - Pick **exactly one** meaningful improvement, implement, verify, document,
   commit, stop. Do not start the next improvement.
-- Priority: fix regressions → playable → core gameplay → feedback/usability →
-  depth → visuals/audio → measurable performance → maintainability.
+- **Active queue:** read [Quality 30](docs/QUALITY-30.md) and take the first
+  unchecked Q task. Only a broken build or blocking regression takes precedence.
+  Follow its evidence, audit and STOP rules. P0b and historical next steps are retired.
+- Keep deterministic auto-attacks (no Space activation) and manual dash.
+  Freeze new attacks, polygon variants and evolutions. Consolidate mechanics
+  and improve decisions about light, movement and risk. Never invent filler.
 - Never weaken or delete a failing test to make a change pass; fix the code
   or record the blocker honestly.
 - **Never modify `ralph.ps1`, `RALPH_PROMPT.md`, or `opencode.json`** during

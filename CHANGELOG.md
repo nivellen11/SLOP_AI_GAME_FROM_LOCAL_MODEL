@@ -8852,3 +8852,13 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Hexadecagon|Tetradecagon|Dodecagon" tests/game.test.mjs` (8/8), then `node --test tests/game.test.mjs tests/main.test.mjs tests/render.test.mjs tests/audio.test.mjs` (379/379), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 447/447, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Hexadecagon balance is unprobed by human playtest; Sunhexadecagon evolution not yet implemented (pre-wired only).
+
+## 2026-12-30 23:32 +01:00 — Ralph planning update (before Q01)
+
+- Retired the recurring P0b attack quota. AGENTS.md and RALPH_PROMPT.md now
+  select the first pending task in docs/QUALITY-30.md. This dedicated checklist
+  keeps task order and acceptance criteria together across runner restarts.
+- PROGRESS.md points to the queue and docs/ROADMAP-2027.md is archived.
+  Q01 addresses HUD overflow. Q10/Q20/Q30 audit the whole loop.
+- Verification: npm run verify passed (447 passed, 0 skipped). No game or
+  runner changes. Queue selection and creating STOP depend on agent compliance.

@@ -3,10 +3,8 @@
 > **Status:** Research and design only. Written 2026-12-30 at the user's request.
 > **No game code was changed for this document.** It is a backlog and direction
 > brief for future autonomous iterations (the Ralph loop).
-> **How to use:** Pick exactly one numbered task (L-###) per iteration, in
-> priority order unless `PROGRESS.md` records a regression. Follow `AGENTS.md`:
-> one meaningful improvement, `npm run verify` green, docs updated, commit on
-> `ralph`, stop. Do not renumber tasks; mark them done in place.
+> **Archived backlog.** [Quality 30](QUALITY-30.md) supersedes all task
+> selection instructions below. Do not resume this list automatically.
 > **Related docs:** `GAME_DESIGN.md` (current design), `ARCHITECTURE.md`
 > (current stack), `PROGRESS.md` (state + the earlier "Roguelike depth ideas"
 > list, whose items are absorbed into Epics C/D/E below).
@@ -675,15 +673,12 @@ justification, weakening tests, touching `ralph.ps1`/`RALPH_PROMPT.md`/
   radius) and recheck the bot gate — waves 1–3 difficulty is validated
   by bot survival, so re-probe before/after and record the numbers.
 
-### P0b — Attack build-out (user brief, 2026-12-30 — do in order right after L-007–L-009, ahead of P1)
+### P0b — Attack build-out (closed, historical tasks only)
 
 Standing direction: every ability auto-triggers on deterministic in-sim
 criteria (charge/cooldown/targets in range) — never a manual activation
-key, and L-016's manual aimed Flare is superseded by L-056. One task =
-one new attack or one attack-changing upgrade/evolution, end to end
-(sim in `src/game/`, tuning in `constants.js`, HUD readout, tests,
-bot-gate recheck, screenshot). Not reskins: each must change targeting,
-timing or area of attacks.
+key, and L-016's manual aimed Flare is superseded by L-056.
+L-056 through L-059 are complete. No follow-on variants.
 
 - **L-056 First new auto-ability.** One additional attack with its own
   auto-trigger and charge/cooldown costs — e.g. the Flare cone auto-fired

@@ -16,18 +16,14 @@ and stop. Do not start a second improvement.
 5. If the previous iteration left a broken build, your job is to restore a
    working, verifiable state first - before any new feature.
 
-## 2. Choose one improvement
-Evaluate the game against: gameplay depth and feel, feedback/usability,
-visual quality, audio, technical quality, and product completeness
-(menu/pause/settings/save). Generate several candidate improvements, then
-pick the single most valuable achievable one. Prioritise, in order:
-critical fixes, playability, core gameplay, player feedback,
-meaningful depth, visuals/audio, measurable performance, polish.
-
-Avoid: rewrites, speculative abstractions, doc-only changes describing
-intended work, cosmetic changes with no practical value, and features
-added merely to add code. If the game is already solid, prefer balancing,
-testing, and polish.
+## 2. Follow the quality queue
+Read docs/QUALITY-30.md. Take only the first unchecked Q task, regardless
+of the runner's attempt number. A broken build or blocking regression
+gets its own repair iteration without advancing the queue. Ignore older
+backlogs, P0b and "next iteration" notes. Never add attacks, polygons,
+reskins or evolutions. Keep auto-attacks in the simulation and manual dash.
+State the Q ID, player problem and acceptance check before editing.
+If blocked or finished, follow the roadmap STOP rule. Never fill time.
 
 ## 3. Implement
 - Keep the simulation pure and DOM-free (src/game/); presentation stays in
@@ -44,12 +40,13 @@ testing, and polish.
 ## 4. Verify
 Run npm run verify (syntax check plus the full test suite including the
 180-second headless gameplay smoke test). It must pass. If it fails, fix
-the cause - do not claim success. Do not claim visual quality was verified
-unless you actually inspected rendered output; there is no browser in this
-environment, so prefer headless-testable changes and say so honestly.
+the cause. Apply the evidence gates in docs/QUALITY-30.md too. Check actual
+browser availability and skipped tests. Only claim visual inspection when
+you inspected rendered output. Never present bot runs as human playtests.
 
 ## 5. Document and commit
-1. Update PROGRESS.md (implemented, known issues, opportunities).
+1. Update PROGRESS.md with the Q ID and result. Check off the task in
+   docs/QUALITY-30.md only when all acceptance checks pass in this change.
 2. Append an entry to CHANGELOG.md with: timestamp, improvement, reason,
    changes, files affected, tests run, verification result, limitations.
 3. Inspect git status and git diff --stat, stage only this iteration files,
@@ -58,6 +55,5 @@ environment, so prefer headless-testable changes and say so honestly.
 4. Confirm the working tree is clean. Then stop - the loop starts a fresh
    session for the next improvement.
 
-If you cannot complete a safe, verified improvement, make the smallest
-honest progress (for example fix a test, document a verified limitation),
-record it, and commit that instead of leaving a broken tree.
+Leave partial work unchecked. Follow docs/QUALITY-30.md for retries,
+blockers and the final STOP. Never commit filler to satisfy the runner.

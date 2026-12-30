@@ -1,0 +1,149 @@
+# Emberlight | Quality 30
+
+Make the first 15 minutes legible. Players should understand where their
+light went, when to risk a trip to a brazier and how a boon changes play.
+This queue supersedes P0b, old roadmaps and all pending polygon evolutions.
+Keep attacks automatic and dash manual. No new attacks, evolutions, shape
+variants, currencies, modes or unrelated features. Merging and pruning count.
+
+## Run one task
+
+1. Pick the first unchecked row in file order. The runner counter resets.
+   Fix a broken build or blocking regression first in a separate iteration.
+   Keep the same Q ID across retries and small verified partial commits.
+2. Reproduce the problem. Record the baseline, expected player benefit and
+   check. If already solved, add a missing regression check or supply fresh
+   reproducible evidence. Never change balance just to make a diff.
+3. Run the gates below and AGENTS.md Definition of Done. Change only that
+   row from [ ] to [x] in the verified completion commit. Include Q ID,
+   measurements, limitations and any audit in CHANGELOG.md. Update PROGRESS.md.
+   Keep personal edits out of commits. Never stage logs, captures or STOP.
+4. If a push fails, pause before picking another task until delivery is
+   confirmed. For an unresolved blocker, missing queue or no safe useful
+   step, report the reason and leave pending work unchecked. For admin-only
+   issues follow ADMIN_SUGGESTIONS.md. After delivering Q30 or finding every
+   row checked, stop permanently until the owner sets a new direction.
+   **To pause the runner**, create the ignored root file `STOP` if absent
+   and end the session. Never remove it or resume the old backlog.
+
+## Evidence required
+
+- Always run `npm run verify`. Keep deterministic tests. Before retiring a
+  mechanic, specify its replacement and cover equivalent behavior, saved IDs,
+  costs and edge cases. Preserve legacy coverage. Never silence failures.
+- UI or rendering changes require real browser checks at 1280×720, 1366×768
+  and 1920×1080. Capture affected states, measure bounds and check visibility,
+  overlap and focus. No clipping, hiding overflow as a fix or shrinking text
+  to fit. Record skipped tests. If the browser is unavailable, the gate is open.
+  Distinguish automated measurements from visual review. Read MING_ART_HANDOFF.md
+  in this directory before art work.
+- For balance or combat changes compare before and after with seeds 1–20,
+  180 seconds each at 60 Hz, same movement, dash, boon policy and initial
+  bonuses. Record the command and baseline revision. Report paired wave
+  wins/ties/losses, deaths, median kills, time below 25% charge and relevant
+  trigger counts. Explain tradeoffs. Pure refactors require identical traces.
+- At Q10, Q20 and Q30 audit the whole loop from menu through boon, death
+  and restart. Include HUD bounds, light economy, build choices, browser
+  errors and top remaining risk. Compare to the previous checkpoint.
+
+## 01–03 | Make the arena readable
+
+- [ ] Q01 **Fit the live HUD.** Keep HP, charge, dash, pulse, wave and boss
+  danger visible. Remove passive timers from the live strip. Assert document
+  width ≤ viewport, HUD inside stage and arena unobstructed during combat.
+- [ ] Q02 **Move detail to pause.** Group relevant abilities and boons by
+  purpose. Verify keyboard access, long lists, frozen timers and clean resume.
+- [ ] Q03 **Protect the viewport.** Exercise resize, fullscreen exit, boss
+  banner and longest boon cards. Assert visible controls and correct pointer
+  mapping after each transition. Keep these checks in the browser suite.
+
+## 04–08 | Consolidate redundant attacks
+
+- [ ] Q04 **Measure redundancy.** Add a repeatable comparison using the
+  protocol above. Count opportunities, actual fires, hits, charge and overlap
+  by family. Identify candidates and a baseline for later audits.
+- [ ] Q05 **Share ring geometry.** Replace repeated polygon hit calculations
+  with one parameterized implementation. Preserve boundaries, body radius,
+  rotation and seeded event traces for every existing shape.
+- [ ] Q06 **Unify ring execution.** Share target checks, cost, cooldown and
+  damage handling. Verify one charge debit per fire and immediate stop on death.
+- [ ] Q07 **Collapse duplicate triggers.** Give redundant polygon rings one
+  active family slot and one cooldown. Keep old IDs readable. Compare charge
+  and survival against Q04 and test that aliases cannot fire twice.
+- [ ] Q08 **Clean the draft.** Consolidate obsolete ring offers into one
+  meaningful choice. Map legacy stacks, descriptions and effects consistently.
+  Test old data, no duplicate choices and unchanged unrelated unlocks.
+
+## 09–12 | Make automatic combat predictable
+
+- [ ] Q09 **Lock priority rules.** Test simultaneous targets, insufficient
+  charge, cooldown expiry and lethal reactions. Assert exact firing order,
+  skipped costs and at most one winner per exclusive dispatch.
+- [ ] Q10 **Replace the boolean chain.** Use ordered short-circuit dispatch
+  for competing attacks. Preserve independent reactions and Q09 traces.
+  Run the first whole-loop audit and record the baseline.
+- [ ] Q11 **Unify readiness.** Share pure eligibility checks between the
+  simulation and displayed statuses. Test range, cost and cooldown boundaries
+  without consuming RNG or mutating state during reads.
+- [ ] Q12 **Isolate combat tests.** Provide a test-only way to select active
+  attacks. Replace brittle cooldown suppression in one representative suite.
+  Retain full-loadout integration coverage and all behavioral assertions.
+
+## 13–17 | Distinguish builds using existing boons
+
+- [ ] Q13 **Guardian.** Make holding enemies at the light boundary viable
+  with radius and control boons. Compare contact frequency at equal investment.
+- [ ] Q14 **Pyromancer.** Tune existing burn and blast interactions for
+  clustered enemies. Compare grouped versus isolated damage and cap chain hits.
+- [ ] Q15 **Shadow Walker.** Give an existing mobility boon a low-light
+  tradeoff. Test crossing the threshold both ways and prevent permanent bonuses.
+- [ ] Q16 **Stormkeeper.** Use existing ranged or tether targeting to reward
+  spacing between enemies. Verify deterministic target choice and no repeat hit
+  on a single target. No extra projectile or attack type.
+- [ ] Q17 **Ember Reaper.** Reward committed dash strikes through existing
+  ember recovery. Bound gain per dash. Compare misses, single and multi-kills.
+
+## 18–21 | Restore the light economy
+
+- [ ] Q18 **Explain spending.** Show the cause of major charge losses without
+  adding timers. Test automatic spend, contact and passive drain separately.
+- [ ] Q19 **Preserve escape choices.** Measure automatic spending near empty.
+  Tune low-charge priority if needed. Verify dash remains free at zero charge
+  and no deadlock where every attack waits indefinitely.
+- [ ] Q20 **Check brazier camping.** Compare stationary, corner-camping and
+  mobile routes. Tune refill exposure only if camping dominates. Verify a safe
+  recovery window and run the second whole-loop audit.
+- [ ] Q21 **Reward ember routes.** Compare detours against ignoring drops.
+  Tune pickup value or attraction to preserve a reason to move. Test charge
+  cap, full-charge pickups and interaction with magnet upgrades.
+
+## 22–25 | Give enemies readable counterplay
+
+- [ ] Q22 **Skitters.** Telegraph a committed approach so lateral movement
+  matters. Test warning before impact and a successful sidestep.
+- [ ] Q23 **Brutes.** Make heavy pressure punish standing still. Verify a
+  readable wind-up, bounded turning and a recovery window for escape.
+- [ ] Q24 **Blooms.** Align explosion warning, delay and damage radius.
+  Test escape at the edge and chain reactions without invisible damage.
+- [ ] Q25 **Boss pressure.** Address one measured unfair overlap in a boss
+  wave. Replay the seed and demonstrate a reachable escape route at normal speed.
+
+## 26–28 | Prioritize danger over spectacle
+
+- [ ] Q26 **Effect hierarchy.** Keep enemy tells, projectiles and the player
+  legible under overlapping flashes. Check a dense combat frame and reduced FX.
+- [ ] Q27 **Movement feedback.** Align keeper facing, dash and hurt frames
+  with simulation timing. Check diagonal movement, pause and animation recovery.
+- [ ] Q28 **Critical cues.** Prioritize low light, damage and boss warnings
+  over repetitive attack sounds. Test burst limits, mute and equivalent visual cues.
+
+## 29–30 | Validate the first 15 minutes
+
+- [ ] Q29 **Playtest.** Run the short comparison plus up to 15 minutes each
+  on seeds 1, 7 and 42 or until death. Compare all five builds at equal spend.
+  Record time to first boon, deaths, low-light time and dominant choices.
+  Separate human observations from automation. Rank reproducible issues.
+- [ ] Q30 **Close the highest-impact issue.** Fix the top reproducible Q29
+  problem and replay its case. If none exists, verify the release candidate
+  without filler. Run the final audit, compare with Q10/Q20, list unresolved
+  risks and human checks still needed. Deliver the result and create STOP.

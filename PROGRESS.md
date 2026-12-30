@@ -1,5 +1,11 @@
 # Progress — Emberlight
 
+## Active queue — [Quality 30](docs/QUALITY-30.md)
+
+Start at the first unchecked Q item. All older "next iteration" notes,
+including Sunhexadecagon, are historical. P0b is closed. No new attacks
+or evolutions. The checklist is the single source of task status.
+
 ## Następna praca graficzna zlecona przez właściciela
 
 Zestaw Ming Image 0.2 Design jest gotowy w `assets/ming/`. Przed kolejną pracą graficzną przeczytaj [instrukcję dla Ralph Loop](docs/MING_ART_HANDOFF.md). Wszystkie trzy etapy są ukończone: 1 (animacja bohatera), 2 (przeciwnicy i rekwizyty) i 3 (arena).
@@ -10,7 +16,7 @@ A complete first run loop: main menu → waves of Shades/Skitters/Brutes/Blooms
 divisible by 10 and by a Pyre on waves divisible by 15) → 1-of-3 boon
 choice between waves → game over with score/best
 stats. Lantern charge drains constantly; braziers in the corners and
-embers refuel it. Pulse (Space) clears a ring; dash (Shift) also strikes
+embers refuel it. Pulse fires automatically; dash (Shift) also strikes
 enemies it passes through. Pause (P/Esc or the HUD pause button), mute
 (M), persistent best
 score, best wave, and settings. A menu "Daily Lantern" button starts
@@ -37,7 +43,7 @@ with no meta bonuses.
   outlines draw after the darkness while playing; a distinct
   `hexadecagon` audio cue. `HEXADECAOGON_OUTER_PER_STACK` and
   `derivedStats().hexadecagonOuter` are pre-wired for a
-  Sunhexadecagon evolution (next iteration).
+  Sunhexadecagon evolution (cancelled under Quality 30).
 - Ember Tetradecagon, a new auto-attack (iteration 216, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Dodecagon, between pulses (pulse on cooldown, no earlier
@@ -1838,8 +1844,7 @@ one task per iteration, P0 foundations first: RNG state serialization,
 perf baseline, Daily Lantern, seed sharing, meta skeleton, Hall of Records).
 The depth ideas above are absorbed into its Epics C/D/E; the backlog there
 supersedes them. New file justified in CHANGELOG iteration 101 per
-`AGENTS.md`. This section is a pointer only — the roadmap doc is the
-working backlog; mark tasks done there and mirror status here.
+`AGENTS.md`. This section records the previous backlog. Use Quality 30 now.
 L-007 (full-window canvas + fullscreen) and L-008 (HUD bar must not
 cover the playfield) were added as P0 user-brief tasks on 2026-12-30;
 both are presentation-only (simulation untouched). L-009 (auto-trigger
