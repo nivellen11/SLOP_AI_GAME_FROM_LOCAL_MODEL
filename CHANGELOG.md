@@ -7025,3 +7025,38 @@ Append-only history. Newest entries at the bottom.
   inspection, not inspected in a browser.
 - **Remaining limitations:** Tether has no boon evolution yet; pull
   strength/range balance is unprobed by human playtest.
+
+## Iteration 153 - Suntether boon - Lantern Tether evolution - 2026-12-30
+- **Selected improvement:** Suntether, the Lantern Tether evolution, the
+  last auto-attack still without a boon evolution after iteration 152.
+- **Reason:** Every other auto-attack had gained a per-stack boon
+  evolution; Tether was the only one left, and its range/pull are the
+  two knobs that matter for a positioning attack.
+- **Changes implemented:**
+  - `src/game/constants.js`: `TETHER_RANGE_PER_STACK` 20 and
+    `TETHER_PULL_PER_STACK` 8, plus a `suntether` 🔥 30 one-time Hearth
+    unlock (19th META_UPGRADES entry).
+  - `src/game/boons.js`: `suntether` Epic boon (⛓) gated on that unlock.
+  - `src/game/game.js`: `derivedStats().tetherRange`/`tetherPull`
+    (base + per-stack); `doTether()` uses them for the range gate and
+    pull step, at the same cost, cooldown and touch gap. No RNG draw.
+  - `src/render.js`: the tether flash ring now draws at
+    `derivedStats().tetherRange` instead of the base constant.
+  - Tests: one game test pins no-stack vs one-stack range/pull (205px
+    enemy: out of base range, pulled 50px with one stack), pool/meta
+    pins for the new unlock, and Hearth card count 20 -> 21 with the
+    vow card index 18 -> 19.
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/meta.test.mjs tests/main.test.mjs tests/render.test.mjs`
+  (281/281); full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test).
+- **Verification results:** Pass - 349/349, `VERIFY OK`. No visual
+  verification claimed: headless only; the widened ring is pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Range/pull balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.

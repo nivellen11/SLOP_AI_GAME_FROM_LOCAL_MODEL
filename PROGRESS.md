@@ -210,6 +210,12 @@ with no meta bonuses.
   the same cost, cooldown, damage and knockback. No stack means the
   original 70px splash; no RNG change; the splash flash still draws at
   the base radius.
+- Suntether, the Lantern Tether evolution (iteration 153): a Hearth 🔥 30
+  Epic boon. Each stack widens the Tether range by `TETHER_RANGE_PER_STACK`
+  (20px, `derivedStats().tetherRange`) and strengthens the pull by
+  `TETHER_PULL_PER_STACK` (8px, `derivedStats().tetherPull`), at the same
+  cost, cooldown and touch gap. No stack means the original 190px/42px
+  Tether; no RNG change; the flash ring now draws at the widened range.
 - Lantern Tether, a new auto-attack (iteration 152, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash or sunfall fired this step), when at least two living enemies

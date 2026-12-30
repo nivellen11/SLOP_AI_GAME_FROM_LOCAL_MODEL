@@ -224,7 +224,9 @@ export const SUNFALL_FLASH_DURATION = 0.22; // render.js splash flash value
 export const TETHER_COST = 6;
 export const TETHER_COOLDOWN = 4;
 export const TETHER_RANGE = 190;
+export const TETHER_RANGE_PER_STACK = 20; // Suntether: +range per stack
 export const TETHER_PULL = 42;
+export const TETHER_PULL_PER_STACK = 8; // Suntether: +pull per stack
 export const TETHER_GAP = 4;
 export const TETHER_MIN = 2;
 export const TETHER_FLASH_DURATION = 0.25; // render.js ring flash value
@@ -625,6 +627,7 @@ export const META_UPGRADES = [
   { id: 'counterflare', name: 'Counterflare', maxRank: 1, costs: [30], boon: 'counterflare', desc: 'Unlocks the Counterflare boon: Ember Reprisal bursts reach further per stack' },
   { id: 'sunlance', name: 'Sunlance', maxRank: 1, costs: [30], boon: 'sunlance', desc: 'Unlocks the Sunlance boon: Radiant Lance corridors widen per stack' },
   { id: 'sunshower', name: 'Sunshower', maxRank: 1, costs: [30], boon: 'sunshower', desc: 'Unlocks the Sunshower boon: Sunfall splashes reach further per stack' },
+  { id: 'suntether', name: 'Suntether', maxRank: 1, costs: [30], boon: 'suntether', desc: 'Unlocks the Suntether boon: Lantern Tether reaches further and pulls harder per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

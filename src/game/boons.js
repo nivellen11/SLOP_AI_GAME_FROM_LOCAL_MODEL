@@ -30,6 +30,7 @@ export const BOONS = [
   { id: 'counterflare', icon: '✹', name: 'Counterflare',     desc: 'Ember Reprisal burst radius grows by 25px per stack.', rarity: 'epic', unlock: 'counterflare' },
   { id: 'sunlance',     icon: '➔', name: 'Sunlance',         desc: 'Radiant Lance corridor widens by 8px per stack.', rarity: 'epic', unlock: 'sunlance' },
   { id: 'sunshower',    icon: '☔', name: 'Sunshower',        desc: 'Sunfall splash radius grows by 15px per stack.', rarity: 'epic', unlock: 'sunshower' },
+  { id: 'suntether',    icon: '⛓', name: 'Suntether',        desc: 'Lantern Tether range grows by 20px and pull by 8px per stack.', rarity: 'epic', unlock: 'suntether' },
 ];
 
 export function boonById(id) {
