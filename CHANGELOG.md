@@ -4789,3 +4789,115 @@ Append-only history. Newest entries at the bottom.
   changes to `ralph.ps1`, `README.md`, `package.json`,
   `.gitattributes`, and `tests/ralph-runner.test.ps1` were left
   untouched and uncommitted.
+
+## Iteration 101 — Docs: 2027 roadmap, Steam research, engine decision — 2026-12-30
+- **Selected improvement:** None to the game. At the user's request, a
+  deep-research roadmap was written for future looper iterations:
+  what Steam/Steam Deck actually reward in 2026, what would give
+  Emberlight depth, progression, atmosphere and a winnable 2027 target,
+  and whether a ready-made engine would speed development.
+- **Reason:** The game is a complete arena loop (100 iterations: 8 boons,
+  5 enemies, 3 bosses, world events, elites) with no meta-progression,
+  no win/endgame, one fixed arena, and no retention systems. The earlier
+  "Roguelike depth ideas" list in `PROGRESS.md` needed expansion into a
+  researched, prioritized, iteration-sized backlog.
+- **Changes implemented (docs only, no game code touched):**
+  - New file `docs/ROADMAP-2027.md` (new-file reason recorded here per
+    `AGENTS.md`): audit of strengths/gaps; Steam Best-of-2026, Steam
+    Deck, GameDiscoverCo units, incremental-trend and Zukowski discovery
+    research with sources; engine verdict — stay on vanilla Canvas 2D,
+    Godot only as a future native fork, PixiJS only as a profiled
+    spike (§4, with re-decision triggers); CC0 asset pipeline rules
+    (Kenney/itch/Freesound, `assets/CREDITS.md`); six design pillars and
+    twelve epics (Hearth meta-progression, buildcraft synergies/
+    evolutions/Flare/lanterns, procedural world + camera + occlusion,
+    Night/victory/Endless Nightfall, resource-attacking enemies and
+    boss phases, adaptive music/codex/death-echoes, Daily Lantern/
+    achievements/Hall of Records/seasons, staged local co-op with
+    Remote Play before any netcode, accessibility/Deck, Steam
+    business, tech hardening, live seasons); looper backlog L-001…L-055
+    (P0 foundations → P4 moonshots, one task per iteration, forbidden
+    moves listed); Steam/business brief; metrics and risks.
+  - `PROGRESS.md`: pointer section under the depth-ideas list; backlog
+    there is absorbed into the roadmap epics.
+- **Files affected:** `docs/ROADMAP-2027.md` (new), `PROGRESS.md`,
+  `CHANGELOG.md`. No `src/`, `tests/`, `index.html`, or `styles.css`
+  changes.
+- **Tests executed:** None — docs-only change. `npm run verify` could
+  not be run from the research session's sandbox (node/npm are not on
+  the sandbox PATH; the interpreter lives under an nvm directory the
+  sandbox denies), and a separate Ralph iteration was concurrently
+  editing `src/` in the same tree, so a gate run would have tested its
+  in-flight work, not this change. The loop runner's own independent
+  verification remains the gate for the tree.
+- **Verification results:** Docs-only by construction: this iteration's
+  diff is exactly the three files above (`git status` / `git diff` for
+  those paths). No claim is made that the tree passed verify at the
+  moment of writing.
+- **Remaining limitations:** Research is a snapshot dated 2026-12-30 and
+  relies on tier lists/estimates for 2026 figures; engine/business facts
+  must be re-checked before spending money. The roadmap's ideas are
+  unimplemented and unvalidated by human feel (its own task L-040).
+  Pre-existing uncommitted changes (`ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, `tests/ralph-runner.test.ps1`, and
+  untracked dotfiles) were left untouched and uncommitted.
+
+## Iteration 102 — Achievements v1 (local, 9 unlocks) — 2026-12-30
+- **Selected improvement:** Persistent achievements (depth idea 6 /
+  roadmap L-036, partial): reach wave 10/20/30, banish each boss type,
+  elite slayer, 100 kills in a run, and a damage-free wave clear.
+  (The loop prompt said "iteration 21", but the changelog/git history
+  was already at iteration 100, and iteration 101's roadmap docs were
+  present uncommitted in the working tree when this iteration started,
+  so this entry continues the sequence as 102.)
+- **Reason:** Baseline was green (189/189) with no recorded known bugs.
+  Achievements are product-completeness (persistent menu/game-over
+  record, like best score/wave) with no gameplay, tuning, or balance
+  surface: they are evaluated in `main.js` from simulation events that
+  already exist (`wave`/`boss`/`kill`/`hurt`/`waveclear`), keeping the
+  simulation pure and DOM-free. The roadmap's P0 foundation L-001
+  (RNG serialization) remains the next P0 task for a fresh session;
+  this iteration's work was already complete and verified before the
+  roadmap landed, so it was finished rather than discarded.
+- **Changes implemented:**
+  - `src/main.js`: `ACHIEVEMENTS` definition (9 ids), `loadAchievements()`
+    (fresh read from `emberlight.achievements` on every use; non-array
+    or unknown-id values count as none), `renderAchievements()` on both
+    the menu and game-over overlays (placeholder text when none),
+    `unlockAchievement()` (idempotent, persists, renders, plays the
+    cue, toasts), and `handleEvents()` evaluation — wave thresholds,
+    boss/elite/century kills, and a per-wave `waveDamaged` flag reset
+    on `wave`/`boss` and checked on `waveclear`. Rendered once at init.
+  - `src/audio.js`: `achievement` cue — two-note rising chime
+    (784 → 1046 Hz), distinct from the start motif.
+  - `index.html` / `styles.css`: `#achievement-toast` (banner-style,
+    above the wave banner), `#achievements-menu`,
+    `#achievements-gameover`, and `.achievement-toast` / `.achievements`
+    styling. No simulation, tuning, or balance behaviour changed.
+- **Files affected:** `src/main.js`, `src/audio.js`, `index.html`,
+  `styles.css`, `tests/main.test.mjs`, `tests/audio.test.mjs`,
+  `tests/ui.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`. The iteration-101
+  roadmap doc files (`docs/ROADMAP-2027.md`, plus its `PROGRESS.md` /
+  `CHANGELOG.md` entries) were already present uncommitted and are
+  carried forward in this commit, as in iteration 12.
+- **Tests executed:** baseline `npm run verify` before the change
+  (189/189); the 4 new tests before the implementation (4 fail: 2
+  main, audio, UI) and after (`node --test tests/main.test.mjs
+  tests/audio.test.mjs tests/ui.test.mjs`, 40/40); full `npm run
+  verify` after (193/193 incl. the 180-second headless smoke test and
+  browser tests). The first targeted run also caught two test-authoring
+  issues (a kill helper that wave-cleared and overwrote the toast under
+  test, and a UI contract searching for a literal key stored in a
+  constant) — both fixed in the tests, not by weakening assertions.
+- **Verification results:** Pass, 193/193. Headless only: unlocks,
+  persistence, rendering, toast and cue are pinned through the real
+  `frame()`/`handleEvents()` loop and the stubbed `AudioContext`;
+  no browser screenshot or human play-test, so no visual quality is
+  claimed.
+- **Remaining limitations:** 9 of the roadmap L-036 planned 20
+  achievements; dash-only kill streak (no kill-source tracking) and
+  puzzle flawless (no puzzles) are not yet achievable. Achievement
+  pressure/effects are none by design — no gameplay effect. The
+  pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and `tests/ralph-runner.test.ps1`
+  were left untouched and uncommitted.

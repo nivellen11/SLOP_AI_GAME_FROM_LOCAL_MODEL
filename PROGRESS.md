@@ -19,8 +19,8 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 189 automated tests (103 game + 11 input-queue + 36 render + 21 main/overlay
-  integration tests + 11 audio tests + 4 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
+- 193 automated tests (103 game + 11 input-queue + 36 render + 23 main/overlay
+  integration tests + 12 audio tests + 5 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
   (`tests/browser.test.mjs`, `npm run test:browser`) drive the real game
@@ -121,6 +121,14 @@ score, best wave, and settings.
   a maximum across runs), shown in the final stats and a "Best wave N" HUD
   readout — the design doc promised best score/wave persistence, but only
   the score was ever stored.
+- Achievements v1 (iteration 102, roadmap L-036 partial): 9 persistent
+  `emberlight.achievements` unlocks evaluated in `main.js` from existing
+  simulation events (reach wave 10/20/30, banish each boss type, elite
+  slayer, 100 kills in a run, damage-free wave clear), shown on the menu
+  and game-over overlays with a banner-style toast and two-note chime.
+  No simulation, tuning, or balance change; dash-only streak and puzzle
+  achievements remain for later (no dash-only kill tracking / no puzzles
+  exist yet).
 - The HUD shows enemies remaining ("Remaining 5") counting both enemies
   on the field and those still in the spawn queue, so clearing the
   visible field no longer leaves the player guessing whether more enemies
@@ -701,11 +709,14 @@ priority, not a commitment.
    shown in the HUD: banish N brutes, clear a wave without taking a hit,
    gather N embers, reach the far brazier before the wave ends.
    Completion grants a boon pick or score bonus; expiry just fizzles.
-6. **Achievements.** Persistent `localStorage` list shown on the menu
+6. ~~**Achievements.** Persistent `localStorage` list shown on the menu
    and game-over screen: first boss of each type, reach wave 10/20/30,
    no-damage wave, dash-only kill streak, first 100 kills, clear a
    puzzle flawlessly. No gameplay effect by default; a small
-   "achievement" toast in the banner style is enough.
+   "achievement" toast in the banner style is enough.~~ — done v1
+   iteration 102 (9 achievements incl. elite slayer; dash-only streak
+   and puzzle flawless still open, and the roadmap L-036 set of 20 is
+   not yet complete).
 7. ~~**World events / weather.** Seeded mid-run modifiers: fog surge
    (lantern radius shrinks), ember storm (extra drops), restless dark
    (enemies faster, charge drains slower). One active event at a time,
@@ -723,3 +734,19 @@ priority, not a commitment.
 10. **Endgame.** A final boss / endless mode after wave 30 (e.g. the
     Pyre and Warden combined, or scaling "nightfall" waves) so the
     current three-boss rotation has a destination.
+
+## Roadmap 2027 (user brief, 2026-12-30) — research doc, no code changed
+
+`docs/ROADMAP-2027.md` holds the full deep-research brief: Steam/Best-of-2026
+and Steam Deck evidence, roguelite meta/buildcraft lessons, the engine
+decision (**stay on vanilla Canvas 2D; Godot only as a future native fork,
+PixiJS only as a profiled spike** — see its §4), twelve epics (Hearth meta,
+buildcraft, bigger world, victory/endgame, enemies, atmosphere/story,
+dailies/achievements, staged co-op, accessibility/Deck, Steam business,
+tech hardening, live seasons), and a looper-ready backlog (**L-001…L-055**,
+one task per iteration, P0 foundations first: RNG state serialization,
+perf baseline, Daily Lantern, seed sharing, meta skeleton, Hall of Records).
+The depth ideas above are absorbed into its Epics C/D/E; the backlog there
+supersedes them. New file justified in CHANGELOG iteration 101 per
+`AGENTS.md`. This section is a pointer only — the roadmap doc is the
+working backlog; mark tasks done there and mirror status here.

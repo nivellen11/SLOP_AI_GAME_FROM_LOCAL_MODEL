@@ -49,6 +49,22 @@ test('wave/boss banner fades and slides in, holds, then fades out', () => {
     'banner animation is disabled for reduced motion');
 });
 
+test('achievements render on menu and game-over, with a toast and cue', () => {
+  // Persistence lives in main.js (like best score/wave): the toast and
+  // both overlay lists need real ids in index.html, and the unlock path
+  // must persist under its own key and play a cue.
+  for (const id of ['achievement-toast', 'achievements-menu', 'achievements-gameover']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html has #${id}`);
+  }
+  assert.ok(main.includes("ACHIEVEMENT_KEY = 'emberlight.achievements'"),
+    'main.js defines the persisted achievement key');
+  assert.ok(main.includes('store.get(ACHIEVEMENT_KEY') && main.includes('store.set(ACHIEVEMENT_KEY'),
+    'main.js loads and persists the achievement list');
+  assert.ok(main.includes("audio.play('achievement')"), 'unlocks play the achievement cue');
+  assert.match(css, /\.achievement-toast\s*\{/, 'toast is styled');
+  assert.match(css, /\.achievements\s*\{/, 'overlay lists are styled');
+});
+
 test('boon cards get an icon badge, hover/focus lift, and aligned footers', () => {
   assert.match(css, /\.boon-icon\s*\{[^}]*border-radius: 50%/, 'icon sits in a circular badge');
   assert.match(css, /\.boon-card:hover, \.boon-card:focus-visible/, 'hovered and focused cards lift');

@@ -61,6 +61,15 @@ canvas { width: 100%; height: auto; display: block; background: #141a2e; border:
      animationDuration with it): fade/slide in, hold, fade out. */
   animation: banner-life 1.4s ease-out forwards;
 }
+/* Achievement toast: a smaller, higher banner-style notice than the
+   wave banner, shown briefly when unlockAchievement() persists a new id. */
+.achievement-toast {
+  position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
+  font-size: 20px; color: var(--gold); text-shadow: 0 2px 10px #000;
+  pointer-events: none; white-space: nowrap; text-align: center;
+}
+.achievements { color: var(--dim); font-size: 13px; line-height: 1.6; }
+
 @keyframes banner-life {
   0% { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); }
   14% { opacity: 1; transform: translate(-50%, -50%); }

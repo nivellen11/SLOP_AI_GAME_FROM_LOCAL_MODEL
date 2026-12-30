@@ -17,6 +17,8 @@ const els = {
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
   muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'),
+  achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
+  achievementsGameover: $('achievements-gameover'),
 };
 
 const store = {
@@ -54,6 +56,64 @@ const WORLD_EVENT_LABELS = {
   'ember-storm': '🔥 Ember storm: every banish drops an ember',
   'restless-dark': '👁 Restless dark: enemies faster, drain slower',
 };
+
+// Achievements: persistent (localStorage, like best score/wave) and purely
+// presentational — no gameplay effect. Evaluated in handleEvents() from
+// simulation events the game already emits (wave/boss/kill/hurt/waveclear);
+// the simulation itself knows nothing about them.
+const ACHIEVEMENTS = [
+  { id: 'wave-10', name: 'Deep into the Dark', desc: 'Reach wave 10' },
+  { id: 'wave-20', name: 'Night Deepens', desc: 'Reach wave 20' },
+  { id: 'wave-30', name: 'Keeper of the Deep Night', desc: 'Reach wave 30' },
+  { id: 'warden-slayer', name: 'Warden Slayer', desc: 'Banish the Warden' },
+  { id: 'husk-slayer', name: 'Husk Breaker', desc: 'Banish the Husk' },
+  { id: 'pyre-slayer', name: 'Pyre Quencher', desc: 'Banish the Pyre' },
+  { id: 'elite-slayer', name: 'Elite Hunter', desc: 'Banish an elite enemy' },
+  { id: 'century', name: 'Century of Light', desc: 'Banish 100 enemies in one run' },
+  { id: 'untouched', name: 'Untouched', desc: 'Clear a wave without taking damage' },
+];
+const ACHIEVEMENT_KEY = 'emberlight.achievements';
+let waveDamaged = false; // any hurt landed since the current wave started
+let achievementTimeout = null;
+
+function loadAchievements() {
+  // Read fresh from storage on every use (not a cached Set): a stored
+  // value that is not an array of known ids counts as no achievements,
+  // and tests/main can reset the list by writing the key directly.
+  const raw = store.get(ACHIEVEMENT_KEY, []);
+  return Array.isArray(raw) ? raw.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
+}
+
+function renderAchievements() {
+  const unlocked = new Set(loadAchievements());
+  const text = ACHIEVEMENTS.filter((a) => unlocked.has(a.id))
+    .map((a) => `${a.name} — ${a.desc}`).join(' · ')
+    || 'No achievements yet — banish bosses, reach deep waves, clear a wave untouched.';
+  els.achievementsMenu.textContent = text;
+  els.achievementsGameover.textContent = text;
+}
+
+function showAchievementToast(def) {
+  if (achievementTimeout !== null) clearTimeout(achievementTimeout);
+  els.achievementToast.textContent = `✦ Achievement: ${def.name} — ${def.desc}`;
+  els.achievementToast.classList.remove('hidden');
+  achievementTimeout = setTimeout(() => {
+    achievementTimeout = null;
+    els.achievementToast.classList.add('hidden');
+  }, 2600);
+}
+
+function unlockAchievement(id) {
+  const def = ACHIEVEMENTS.find((a) => a.id === id);
+  if (!def) return;
+  const unlocked = loadAchievements();
+  if (unlocked.includes(id)) return; // idempotent: one toast, one stored id
+  unlocked.push(id);
+  store.set(ACHIEVEMENT_KEY, unlocked);
+  renderAchievements();
+  audio.play('achievement');
+  showAchievementToast(def);
+}
 
 function showWaveBanner(text, duration) {
   if (bannerTimeout !== null) clearTimeout(bannerTimeout);
@@ -160,12 +220,28 @@ function handleEvents() {
       store.set('emberlight.bestWave', bestWave);
       els.finalStats.textContent =
         `Score ${game.score} · Wave ${game.wave} · ${game.kills} shades banished · Best score ${best} · Best wave ${bestWave}`;
+      renderAchievements();
       showOverlay('gameover');
     }
     // renderBoons() only fills the cards; without showOverlay('boon') the
     // overlay stayed hidden and mouse players could not pick a boon (only
     // the 1/2/3 keys, handled in frame(), worked).
-    if (ev.type === 'waveclear') { renderBoons(); showOverlay('boon'); }
+    if (ev.type === 'waveclear') {
+      if (!waveDamaged) unlockAchievement('untouched');
+      renderBoons(); showOverlay('boon');
+    }
+    if (ev.type === 'hurt') waveDamaged = true;
+    if (ev.type === 'kill') {
+      if (ENEMY_TYPES[ev.enemyType]?.boss) unlockAchievement(`${ev.enemyType}-slayer`);
+      if (ev.elite) unlockAchievement('elite-slayer');
+      if (game.kills >= 100) unlockAchievement('century');
+    }
+    if (ev.type === 'wave' || ev.type === 'boss') {
+      waveDamaged = false;
+      for (const threshold of [10, 20, 30]) {
+        if (ev.wave >= threshold) unlockAchievement(`wave-${threshold}`);
+      }
+    }
     if (ev.type === 'event') pendingEvent = WORLD_EVENT_LABELS[ev.id] ? ` · ${WORLD_EVENT_LABELS[ev.id]}` : '';
     if (ev.type === 'wave') { showWaveBanner(`Wave ${ev.wave}${pendingEvent}`, 1400); pendingEvent = ''; }
     if (ev.type === 'boss') {
@@ -353,5 +429,6 @@ els.shakeBtn.addEventListener('click', () => {
 });
 
 updateSettingsUI();
+renderAchievements();
 showOverlay('menu');
 requestAnimationFrame(frame);

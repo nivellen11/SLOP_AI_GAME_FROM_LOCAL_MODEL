@@ -218,6 +218,20 @@ test('a world event plays a low falling sweep, distinct from wave and boss', () 
   assert.equal(oscillators.length, 1, 'muted event stays silent');
 });
 
+test('an achievement unlock plays a two-note rising chime', () => {
+  // main.js calls audio.play('achievement') when unlockAchievement() adds
+  // a new id; without a case the toast would be silent behind the HUD.
+  const engine = makeEngine();
+  engine.play('achievement');
+  assert.equal(oscillators.length, 2, 'two notes in the achievement chime');
+  assert.deepEqual(oscillators.map((o) => o.frequency.start), [784, 1046]);
+  assert.ok(oscillators[1].startedAt > oscillators[0].startedAt,
+    'second note is delayed, not simultaneous');
+  engine.setMuted(true);
+  engine.play('achievement');
+  assert.equal(oscillators.length, 2, 'muted achievement stays silent');
+});
+
 test('muted and unknown events produce no sound', () => {
   const engine = makeEngine();
   engine.setMuted(true);

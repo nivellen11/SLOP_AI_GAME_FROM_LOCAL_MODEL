@@ -587,6 +587,86 @@ test('gamepad stick moves the player through the real frame loop', () => {
   assert.ok(game.player.x > startX, `stick east moved the player (${startX} -> ${game.player.x})`);
 });
 
+test('achievements unlock on wave, boss, elite and century kills, persist and toast', () => {
+  // Achievements are presentation/persistence only (like best score): no
+  // simulation change, but the list must persist across runs, render on
+  // both the menu and game-over overlays, and toast once per unlock.
+  const stored = () => JSON.parse(localStorage.getItem('emberlight.achievements') ?? '[]');
+  localStorage.setItem('emberlight.achievements', JSON.stringify([]));
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'fresh run starts');
+  assert.deepEqual(stored(), [], 'starting a run does not unlock anything');
+
+  game.startWave(10); // a boss wave: reaching wave 10, not 20/30 yet
+  drive(1);
+  assert.ok(stored().includes('wave-10'), 'wave 10 unlocks wave-10');
+  assert.ok(!stored().includes('wave-20'), 'wave 10 does not unlock wave-20');
+  const toast = byId.get('achievement-toast');
+  assert.ok(!toast.classList.contains('hidden'), 'unlock shows the toast');
+  assert.ok(toast.textContent.includes('Deep into the Dark'),
+    `toast names the achievement, got: ${toast.textContent}`);
+  assert.ok(byId.get('achievements-menu').textContent.includes('Deep into the Dark'),
+    'menu lists the unlocked achievement');
+  assert.ok(byId.get('achievements-gameover').textContent.includes('Deep into the Dark'),
+    'game-over overlay lists the same achievement');
+
+  // Duplicate wave events do not duplicate the stored id or re-toast.
+  game.startWave(10);
+  drive(1);
+  assert.equal(stored().filter((id) => id === 'wave-10').length, 1, 'unlock is idempotent');
+
+  const kill = (enemy) => {
+    // Keep one spawn queued so the step does not wave-clear (which would
+    // unlock 'untouched' and overwrite the toast under test).
+    game.spawnQueue = ['shade'];
+    game.enemies = [enemy];
+    game.damageEnemy(enemy, 999);
+    drive(1);
+  };
+  const mk = (type, elite = false) => ({
+    type, x: game.player.x + 200, y: game.player.y, radius: 30, hp: 999, maxHp: 999,
+    speed: 0, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, elite,
+  });
+  kill(mk('warden'));
+  assert.ok(stored().includes('warden-slayer'), 'banishing a Warden unlocks warden-slayer');
+  assert.ok(toast.textContent.includes('Warden Slayer'), 'toast names the boss achievement');
+
+  kill(mk('shade', true));
+  assert.ok(stored().includes('elite-slayer'), 'banishing an elite unlocks elite-slayer');
+
+  game.kills = 99;
+  kill(mk('shade'));
+  assert.ok(stored().includes('century'), 'the 100th kill of a run unlocks century');
+});
+
+test('untouched achievement needs a damage-free wave clear', () => {
+  localStorage.setItem('emberlight.achievements', JSON.stringify([]));
+  const stored = () => JSON.parse(localStorage.getItem('emberlight.achievements') ?? '[]');
+  byId.get('start-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'fresh run starts');
+  drive(1); // drain the wave 1 event, resetting the damage flag
+  game.player.hp = 6;
+  game.player.invuln = 0;
+  game.player.dashTime = 0;
+  assert.equal(game.hurtPlayer(1, game.player.x + 10, game.player.y), true, 'hit lands');
+  drive(1);
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon', 'damaged wave still clears');
+  assert.ok(!stored().includes('untouched'), 'a wave taken damage does not unlock untouched');
+
+  byId.get('boon-cards').children[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'boon pick starts the next wave');
+  game.spawnQueue = [];
+  game.enemies = [];
+  for (let i = 0; i < 10 && game.state !== 'boon'; i++) drive(1);
+  assert.equal(game.state, 'boon', 'clean wave clears');
+  assert.ok(stored().includes('untouched'), 'a damage-free wave clear unlocks untouched');
+  byId.get('boon-cards').children[0]._handlers.click();
+  assert.equal(game.state, 'playing', 'left in play for later tests');
+});
+
 test('a world event is appended to the wave/boss banner and shown in the HUD', () => {
   // startWave() emits 'event' before 'wave'/'boss'; handleEvents() must put
   // the event on that same banner (not overwrite it with a second banner),
