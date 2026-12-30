@@ -14,6 +14,7 @@ import {
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
   SUNSHOT_COST, SUNSHOT_COOLDOWN, SUNSHOT_RANGE, SUNSHOT_RANGE_PER_STACK, SUNSHOT_DAMAGE, SUNSHOT_KNOCKBACK, SUNSHOT_FLASH_DURATION,
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
+  RING_COST, RING_COOLDOWN, RING_RANGE, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -110,6 +111,7 @@ export class Game {
     this.sunfallX = 0; this.sunfallY = 0; // centre of the last Sunfall blast
     this.tetherFlash = 0; // Lantern Tether ring flash (render only, decays in update())
     this.sunshotFlash = 0; // Sunshot tracer flash (render only, decays in update())
+    this.ringFlash = 0; // Radiant Ring annulus flash (render only, decays in update())
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
     this.pendingEchoCount = 0; // novas still to fire for the current pulse
@@ -124,7 +126,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -1078,6 +1080,38 @@ export class Game {
     return true;
   }
 
+  // Radiant Ring: an annulus auto-attack. The caller (update()) fires it
+  // only between pulses — pulse on cooldown — and only when no earlier
+  // auto-attack fired this step. It hits every living enemy in the band
+  // beyond the pulse radius out to RING_RANGE (body-touching, like the
+  // pulse), and only when at least RING_MIN enemies crowd that band.
+  // Returns false without consuming charge or cooldown when the gate
+  // fails or the band is too sparse.
+  doRadiantRing() {
+    const p = this.player;
+    if (p.ringCd > 0 || p.pulseCd <= 0 || p.charge < RING_COST) return false;
+    const pulseR = this.derivedStats().pulseRadius;
+    const inBand = (e) => {
+      const d = dist(e, p);
+      return d > pulseR + e.radius && d <= RING_RANGE + e.radius;
+    };
+    if (this.enemies.filter((e) => !e.dead && inBand(e)).length < RING_MIN) return false;
+    p.charge -= RING_COST;
+    p.ringCd = RING_COOLDOWN;
+    this.ringFlash = RING_FLASH_DURATION;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-ring
+      if (inBand(e)) {
+        hit++;
+        this.damageEnemy(e, RING_DAMAGE, e.x - p.x, e.y - p.y, RING_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('ring', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -1123,12 +1157,14 @@ export class Game {
     p.tetherCd = Math.max(0, p.tetherCd - dt);
     p.sunshotCd = Math.max(0, p.sunshotCd - dt);
     p.javelinCd = Math.max(0, p.javelinCd - dt);
+    p.ringCd = Math.max(0, p.ringCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
     this.sunfallFlash = Math.max(0, this.sunfallFlash - dt);
     this.tetherFlash = Math.max(0, this.tetherFlash - dt);
     this.sunshotFlash = Math.max(0, this.sunshotFlash - dt);
+    this.ringFlash = Math.max(0, this.ringFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -1300,11 +1336,16 @@ export class Game {
     // Ember Javelin fills the nearest mid-range gap between pulses: only
     // while the pulse is on cooldown and no earlier auto-attack fired
     // this step. doJavelin() rechecks cooldown/charge/range.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && p.pulseCd > 0) this.doJavelin();
+    const javelined = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && p.pulseCd > 0 && this.doJavelin();
+
+    // Radiant Ring fills the crowded-band gap between pulses: only while
+    // the pulse is on cooldown and no earlier auto-attack fired this
+    // step. doRadiantRing() rechecks cooldown/charge and the band count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && p.pulseCd > 0) this.doRadiantRing();
 
     if (this.state !== 'playing') {
-      // A sunshot killed a bloom whose explosion ended the run: same
-      // stop-the-step rule as after the auto-pulse above.
+      // A sunshot or radiant ring killed a bloom whose explosion ended
+      // the run: same stop-the-step rule as after the auto-pulse above.
       this.enemies = this.enemies.filter((e) => !e.dead);
       return;
     }

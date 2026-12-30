@@ -264,6 +264,21 @@ export const JAVELIN_SPEED_PER_STACK = 60; // Sunjavelin: +speed per stack, so J
 export const JAVELIN_RADIUS = 6;
 export const JAVELIN_LIFE = 0.6;
 
+// Radiant Ring: an annulus auto-attack fired between pulses (pulse on
+// cooldown, no earlier auto-attack fired this step). Unlike the pulse /
+// Reprisal discs it hits only the band beyond the pulse radius out to
+// RING_RANGE, and only when at least RING_MIN living enemies crowd that
+// band — a ring of approaching enemies the pulse cannot yet reach and
+// the single-target snipes cannot clear together. Not pulse-family:
+// acolyte-shielded enemies take it like Flare and Spark. No RNG draw.
+export const RING_COST = 7;
+export const RING_COOLDOWN = 4;
+export const RING_RANGE = 205;
+export const RING_MIN = 2;
+export const RING_DAMAGE = 2;
+export const RING_KNOCKBACK = 24;
+export const RING_FLASH_DURATION = 0.22; // render.js ring flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

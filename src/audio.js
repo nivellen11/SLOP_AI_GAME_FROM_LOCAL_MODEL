@@ -118,6 +118,9 @@ export class AudioEngine {
       case 'sunshot': this.tone(1900, 900, 0.1, 'square', 0.28); break;
       // Ember Javelin: a swift whoosh distinct from the sunshot snap.
       case 'javelin': this.tone(1400, 2400, 0.12, 'sine', 0.3); break;
+      // Radiant Ring: a hollow expanding chime, distinct from the
+      // javelin whoosh and the sunfall boom.
+      case 'ring': this.tone(980, 520, 0.16, 'triangle', 0.3); break;
       case 'ember': this.tone(880, 1320, 0.1, 'sine', 0.3); break;
       case 'kill': this.tone(300, 120, 0.12, 'square', 0.2); break;
       case 'explode': this.tone(120, 40, 0.35, 'sawtooth', 0.5); break;

@@ -7216,3 +7216,43 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/speed balance is unprobed by
   human playtest; every auto-attack now has an evolution, so the
   next P0b step is a new attack rather than another evolution.
+
+## Iteration 158 - Radiant Ring annulus auto-attack - 2026-12-30
+- **Selected improvement:** Radiant Ring, a new auto-attack continuing
+  the P0b attack-expansion direction, the first new attack since
+  iteration 157 completed every existing auto-attack's evolution.
+- **Reason:** Every existing shape was a disc, cone, line, chain,
+  enemy-centred splash, pull, snipe or projectile; an annulus band
+  beyond the pulse radius clears a ring of approaching enemies the
+  pulse cannot yet reach and single-target snipes cannot clear
+  together.
+- **Changes implemented:**
+  - `src/game/constants.js`: `RING_COST` 7, `RING_COOLDOWN` 4,
+    `RING_RANGE` 205, `RING_MIN` 2, `RING_DAMAGE` 2,
+    `RING_KNOCKBACK` 24, `RING_FLASH_DURATION` 0.22.
+  - `src/game/game.js`: `ringCd` on the player and a `ringFlash`
+    field; `doRadiantRing()` fires only on a pulse-on-cooldown step
+    where no earlier auto-attack fired, hits every living enemy with
+    distance beyond the derived pulse radius out to `RING_RANGE`
+    when at least `RING_MIN` crowd the band, knocking each outward.
+    Not pulse-family (acolyte shield ignored); death-step guard
+    shared with the Sunshot phase. No manual key, no RNG draw.
+  - Presentation: `ring-cd` HUD chip mirroring the gate
+    (`src/main.js`, `index.html`), an annulus flash at the real
+    `RING_RANGE` after the darkness while playing (`src/render.js`),
+    and a distinct `ring` audio cue (`src/audio.js`).
+  - Tests: two game tests pin band hits (inside/outside spared,
+    cost/cooldown/flash/event) and the pulse-ready/cooldown/charge/
+    sparse-band gates; no existing test needed a `ringCd` hold.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/main.js`, `src/render.js`, `src/audio.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs`
+  (186/186), then `tests/game.test.mjs` + render + main + audio
+  (289/289); full `npm run verify` (syntax check + full suite incl.
+  the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 357/357, `VERIFY OK`. No visual
+  verification claimed: headless only; the ring flash is pinned by
+  code inspection, not inspected in a browser.
+- **Remaining limitations:** Ring has no boon evolution yet; band
+  width, cost and cooldown balance are unprobed by human playtest.

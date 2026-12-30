@@ -51,7 +51,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 355 automated tests (184 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
+- 357 automated tests (186 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 40 render + 34 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -232,6 +232,16 @@ with no meta bonuses.
   `JAVELIN_LIFE` still covers the extended range; cost, cooldown,
   damage and knockback unchanged. No stack means the original
   230px/460 Javelin; no RNG change.
+- Radiant Ring, a new auto-attack (iteration 158, continuing the P0b
+  direction past L-059): between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy in the band
+  beyond the pulse radius out to `RING_RANGE` (205) when at least
+  `RING_MIN` (2) crowd it — an annulus, unlike the pulse/Reprisal
+  discs, the cone, line, chain and enemy-centred splash. `RING_DAMAGE`
+  2 with knockback 24 outward, cost 7, 4 s `ringCd`. Not pulse-family,
+  so acolyte-shielded enemies take it like Flare and Spark. No manual
+  key, no RNG draw. HUD chip mirrors the gate; the annulus flash draws
+  after the darkness while playing; a distinct `ring` audio cue.
 - Sunshot, a new auto-attack (iteration 154, continuing the P0b
   direction past L-059): between pulses (pulse on cooldown, no flare,
   lash, sunfall or tether fired this step), it snipes the farthest
