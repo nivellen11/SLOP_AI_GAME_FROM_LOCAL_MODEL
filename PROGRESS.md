@@ -371,8 +371,13 @@ with no meta bonuses.
   rear Backdraft cone; ignores the acolyte shield like Flare and
   Spark. No manual key, no RNG draw. HUD chip mirrors the gate; a rear
   line draws after the darkness while playing; a distinct `tail` audio
-  cue. Evolution: Suntail (next iteration, `TAIL_HALF_WIDTH_PER_STACK`
-  reserved).
+  cue. Evolution: Suntail (iteration 179).
+- Suntail, the Ember Tail evolution (iteration 179): a Hearth 🔥 30
+  Epic boon. Each stack widens the Tail rear corridor by
+  `TAIL_HALF_WIDTH_PER_STACK` (4px, `derivedStats().tailHalfWidth`),
+  at the same cost, cooldown, damage, knockback and range. No stack
+  means the original 16px half-width; no RNG change; the rear-line
+  flash still draws at the base range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

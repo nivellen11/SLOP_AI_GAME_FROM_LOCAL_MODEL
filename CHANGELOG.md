@@ -7994,3 +7994,39 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Range/cost/cooldown balance is unprobed
   by human playtest; no Suntail evolution yet
   (`TAIL_HALF_WIDTH_PER_STACK` is reserved for it).
+
+## Iteration 179 - Suntail boon - Ember Tail evolution - 2026-12-30
+- **Selected improvement:** Suntail, the Ember Tail evolution: a
+  Hearth 🔥 30 Epic boon (one-time unlock) whose stacks widen the
+  Tail rear corridor by `TAIL_HALF_WIDTH_PER_STACK` (4px) via
+  `derivedStats().tailHalfWidth`.
+- **Reason:** Iteration 178 reserved `TAIL_HALF_WIDTH_PER_STACK` for
+  exactly this evolution and pre-wired `doTail()` to the derived
+  half-width; completing it finishes the attack/evolution pair
+  started last iteration with the smallest possible slice, on the
+  Sunscour precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `suntail` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `suntail` `META_UPGRADES` unlock
+    (maxRank 1, costs [30]); the width constant and the
+    `derivedStats()` wiring already existed from iteration 178.
+  - Tests: one Suntail scaling case (0/1/2 stacks; a rear pair at
+    perpendicular 31px fires only with a stack), fresh-pool and
+    unlock-map pins, meta unlock pins; sanitized-save fixtures
+    gained `'suntail': 0` (and the all-maxed fixture
+    `'suntail': 99`); Hearth card count 33 -> 34 and the vow-card
+    index 31 -> 32.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`,
+  `tests/game.test.mjs`, `tests/meta.test.mjs`,
+  `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Suntail|Ember Tail"`
+  (3/3) and `"Suntail|Ember Tail|Sunscour|unlock-gated|Hearth"`
+  (10/10), then full `npm run verify` (syntax check + full suite
+  incl. the 180-second headless smoke test) - see verification
+  result.
+- **Verification results:** Pass - 388/388, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Corridor-width balance is unprobed by
+  human playtest; every auto-attack now has an evolution again, so
+  the next P0b step is a new attack rather than another evolution.
