@@ -16,6 +16,7 @@ import {
   ENEMY_HP_TIER_WAVES, ENEMY_HP_PER_TIER,
   BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, MAX_ENEMIES,
   WARDEN_ENRAGE_FRACTION, WARDEN_ENRAGE_SPEED_MULT, WARDEN_ENRAGE_SUMMON_INTERVAL,
+  HUSK_ENRAGE_FRACTION, HUSK_ENRAGE_SPEED_MULT, HUSK_ENRAGE_SUMMON_INTERVAL,
   ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS,
   ELITE_SCORE_MULT,
   SPAWN_MIN_PLAYER_DIST,
@@ -456,7 +457,7 @@ export class Game {
       // Bosses summon on their own timer from spawn (see
       // BOSS_SUMMON_INTERVAL); non-bosses never summon, so 0 suffices.
       summonTimer: def.boss ? BOSS_SUMMON_INTERVAL : 0,
-      enraged: false, // Warden only (L-026): set once at WARDEN_ENRAGE_FRACTION.
+      enraged: false, // Bosses (L-026): set once at their enrage fraction.
     });
   }
 
@@ -1032,13 +1033,15 @@ export class Game {
       // omit charmTimer, which reads as uncharmed).
       if (e.charmTimer > 0) e.charmTimer -= dt;
       const charmed = e.type === 'bloom' && (e.charmTimer ?? 0) > 0;
-      // Warden enrage (L-026): checked here, on any HP loss path, so a
-      // hand-built Warden at or below the fraction enrages on its next
-      // step too. Once only; Husk/Pyre are unaffected.
-      if (e.type === 'warden' && !e.enraged && e.hp > 0 && e.maxHp > 0
-          && e.hp <= e.maxHp * WARDEN_ENRAGE_FRACTION) {
+      // Boss enrage (L-026): checked here, on any HP loss path, so a
+      // hand-built boss at or below the fraction enrages on its next step
+      // too. Once only; Pyre is unaffected until its enrage lands.
+      const enrageFraction = e.type === 'warden' ? WARDEN_ENRAGE_FRACTION
+        : e.type === 'husk' ? HUSK_ENRAGE_FRACTION : null;
+      if (enrageFraction !== null && !e.enraged && e.hp > 0 && e.maxHp > 0
+          && e.hp <= e.maxHp * enrageFraction) {
         e.enraged = true;
-        this.emit('enrage', { type: 'warden', x: e.x, y: e.y });
+        this.emit('enrage', { enemyType: e.type, x: e.x, y: e.y });
       }
       const toPlayer = { x: p.x - e.x, y: p.y - e.y };
       const toPlayerLen = Math.hypot(toPlayer.x, toPlayer.y);
@@ -1112,7 +1115,8 @@ export class Game {
         ? 1 - (1 - this.lightSlowFactor()) * LEECH_LIGHT_FEAR_MULT
         : this.lightSlowFactor();
       let speed = e.speed
-        * (e.type === 'warden' && e.enraged ? WARDEN_ENRAGE_SPEED_MULT : 1)
+        * ((e.type === 'warden' && e.enraged ? WARDEN_ENRAGE_SPEED_MULT
+          : e.type === 'husk' && e.enraged ? HUSK_ENRAGE_SPEED_MULT : 1))
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
         * (windingSpit ? SPITTER_WINDUP_FACTOR : 1)
         * (inLight && e.type !== 'pyre' && !inBurst ? lightSlow : 1)
@@ -1194,11 +1198,13 @@ export class Game {
         : e.type === 'husk' ? 'skitter'
         : e.type === 'pyre' ? 'bloom' : null;
       if (summon && !e.dead && this.state === 'playing') {
-        // An enraged Warden summons on the halved interval; the timer
+        // An enraged boss summons on the halved interval; the timer
         // already running keeps its value and the new interval applies
         // from the next reset.
         const summonInterval = e.type === 'warden' && e.enraged
-          ? WARDEN_ENRAGE_SUMMON_INTERVAL : BOSS_SUMMON_INTERVAL;
+          ? WARDEN_ENRAGE_SUMMON_INTERVAL
+          : e.type === 'husk' && e.enraged
+            ? HUSK_ENRAGE_SUMMON_INTERVAL : BOSS_SUMMON_INTERVAL;
         if (e.summonTimer === undefined) e.summonTimer = summonInterval;
         e.summonTimer -= dt;
         // Fill only the slots actually free among LIVING enemies: the

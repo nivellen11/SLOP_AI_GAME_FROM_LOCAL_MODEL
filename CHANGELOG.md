@@ -6445,3 +6445,36 @@ Append-only history. Newest entries at the bottom.
   at/below the threshold, not mid-damage; Husk/Pyre enrages not yet
   implemented. Pre-existing uncommitted user changes were left
   untouched; only this iteration's files were staged.
+
+## Iteration 137 - Husk enrage (L-026 second boss) - 2026-12-30
+- **Selected improvement:** Husk enrage at 50% HP, second of three
+  L-026 boss enrages (Pyre remains).
+- **Reason:** L-026 is in progress and the Husk pattern mirrors the
+  Warden one with no new key, charge cost, or RNG draw; its existing
+  knockback resist makes the speed surge close distance differently.
+- **Changes implemented:**
+  - `src/game/constants.js`: `HUSK_ENRAGE_FRACTION` (0.5),
+    `HUSK_ENRAGE_SPEED_MULT` (1.5), `HUSK_ENRAGE_SUMMON_INTERVAL` (2).
+  - `src/game/game.js`: enrage check, speed multiplier and summon
+    interval now cover Warden and Husk; the `enrage` event carries
+    `enemyType` instead of a `type` payload field that `emit()` shadowed.
+  - `src/render.js`: the steady red enrage ring now also draws on an
+    enraged Husk.
+  - Tests: Husk threshold (38/75 calm, 37/75 enraged, exactly one
+    event carrying `enemyType: 'husk'`, skitter summons on the halved
+    interval), Husk speed multiplier, and a pin that the Pyre still
+    does not enrage. The old "husk does not enrage" assertion was
+    replaced by the new behaviour.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `tests/game.test.mjs`, `PROGRESS.md`,
+  `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test tests/game.test.mjs
+  tests/render.test.mjs` (202/202); full `npm run verify` (syntax
+  check + full suite, incl. 180-second headless smoke test).
+- **Verification results:** Pass - 319/319, `VERIFY OK`.
+  No visual verification claimed: headless only; the Husk ring reuses
+  the Warden enrage ring path.
+- **Remaining limitations:** Enrage fires on the first enemy-loop step
+  at/below the threshold, not mid-damage; Pyre enrage not yet
+  implemented. Pre-existing uncommitted user changes were left
+  untouched; only this iteration's files were staged.
