@@ -36,6 +36,7 @@ import {
   RHOMBUS_COST, RHOMBUS_COOLDOWN, RHOMBUS_INNER, RHOMBUS_OUTER, RHOMBUS_OUTER_PER_STACK, RHOMBUS_MIN, RHOMBUS_DAMAGE, RHOMBUS_KNOCKBACK, RHOMBUS_FLASH_DURATION,
   CRESCENT_COST, CRESCENT_COOLDOWN, CRESCENT_INNER, CRESCENT_OUTER, CRESCENT_OUTER_PER_STACK, CRESCENT_HALF_ANGLE, CRESCENT_MIN, CRESCENT_DAMAGE, CRESCENT_KNOCKBACK, CRESCENT_FLASH_DURATION,
   ECLIPSE_COST, ECLIPSE_COOLDOWN, ECLIPSE_INNER, ECLIPSE_OUTER, ECLIPSE_OUTER_PER_STACK, ECLIPSE_HALF_ANGLE, ECLIPSE_MIN, ECLIPSE_DAMAGE, ECLIPSE_KNOCKBACK, ECLIPSE_FLASH_DURATION,
+  DIAGONAL_COST, DIAGONAL_COOLDOWN, DIAGONAL_INNER, DIAGONAL_OUTER, DIAGONAL_OUTER_PER_STACK, DIAGONAL_HALF_ANGLE, DIAGONAL_MIN, DIAGONAL_DAMAGE, DIAGONAL_KNOCKBACK, DIAGONAL_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -165,6 +166,8 @@ export class Game {
     this.crescentDx = 1; this.crescentDy = 0; // facing axis of the last Ember Crescent (render only)
     this.eclipseFlash = 0; // Ember Eclipse sector flash (render only, decays in update())
     this.eclipseDx = -1; this.eclipseDy = 0; // rear axis of the last Ember Eclipse (render only)
+    this.diagonalFlash = 0; // Ember Diagonal sector flash (render only, decays in update())
+    this.diagonalDx = 1; this.diagonalDy = 0; // movement axis of the last Ember Diagonal (render only)
     this.starDx = 1; this.starDy = 0; // movement axis of the last Ember Star (render only)
     this.sunshotX = 0; this.sunshotY = 0; // target position of the last Sunshot
     this.pendingEcho = 0; // seconds until a scheduled Echo Pulse nova fires
@@ -180,7 +183,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
     };
@@ -333,6 +336,8 @@ export class Game {
       crescentOuter: CRESCENT_OUTER + CRESCENT_OUTER_PER_STACK * n('suncrescent'),
       // Suneclipse: each stack extends the Ember Eclipse sector's outer range.
       eclipseOuter: ECLIPSE_OUTER + ECLIPSE_OUTER_PER_STACK * n('suneclipse'),
+      // Sundiagonal: each stack extends the Ember Diagonal sectors' outer range.
+      diagonalOuter: DIAGONAL_OUTER + DIAGONAL_OUTER_PER_STACK * n('sundiagonal'),
     };
   }
 
@@ -2050,6 +2055,54 @@ export class Game {
     return true;
   }
 
+  // Ember Diagonal: four thin Euclidean annulus sectors on the two
+  // diagonal axes 45 degrees either side of lastDx/lastDy (initially
+  // east). An enemy is hit when its Euclidean distance falls between
+  // DIAGONAL_INNER and the derived diagonalOuter and its absolute
+  // projection on either diagonal axis reaches at least
+  // cos(DIAGONAL_HALF_ANGLE) of that distance. The inner edge spares
+  // what the pulse covers; the narrow half-angle spares the cardinal
+  // and perpendicular directions that Shell's full annulus hits. The
+  // caller (update()) fires it only between pulses — pulse on
+  // cooldown — and only when no earlier auto-attack fired this step.
+  // It fires only when at least DIAGONAL_MIN living enemies crowd the
+  // diagonals. Not pulse-family: acolyte-shielded enemies take it.
+  // Returns false without consuming charge or cooldown when the gate
+  // fails or too few enemies crowd the diagonals.
+  doEmberDiagonal() {
+    const p = this.player;
+    if (p.diagonalCd > 0 || p.pulseCd <= 0 || p.charge < DIAGONAL_COST) return false;
+    const outer = this.derivedStats().diagonalOuter;
+    const len = Math.hypot(p.lastDx, p.lastDy) || 1;
+    const ux = p.lastDx / len, uy = p.lastDy / len;
+    // Diagonals: u+v and u-v are perpendicular unit axes (as in Ember X).
+    const d1x = (ux - uy) / Math.SQRT2, d1y = (uy + ux) / Math.SQRT2;
+    const d2x = (ux + uy) / Math.SQRT2, d2y = (uy - ux) / Math.SQRT2;
+    const cosLimit = Math.cos(DIAGONAL_HALF_ANGLE);
+    const inDiagonal = (e) => {
+      const d = dist(e, p);
+      if (d <= DIAGONAL_INNER || d > outer + e.radius) return false;
+      return Math.abs((e.x - p.x) * d1x + (e.y - p.y) * d1y) / d >= cosLimit
+        || Math.abs((e.x - p.x) * d2x + (e.y - p.y) * d2y) / d >= cosLimit;
+    };
+    if (this.enemies.filter((e) => !e.dead && inDiagonal(e)).length < DIAGONAL_MIN) return false;
+    p.charge -= DIAGONAL_COST;
+    p.diagonalCd = DIAGONAL_COOLDOWN;
+    this.diagonalFlash = DIAGONAL_FLASH_DURATION;
+    this.diagonalDx = ux; this.diagonalDy = uy;
+    let hit = 0;
+    for (const e of [...this.enemies]) {
+      if (e.dead) continue;
+      if (this.state !== 'playing') break; // lethal bloom explosion mid-diagonal
+      if (inDiagonal(e)) {
+        hit++;
+        this.damageEnemy(e, DIAGONAL_DAMAGE, e.x - p.x, e.y - p.y, DIAGONAL_KNOCKBACK * this.derivedStats().knockbackMult);
+      }
+    }
+    this.emit('diagonal', { hit });
+    return true;
+  }
+
   doDash(dx, dy) {
     const p = this.player;
     if (p.dashCd > 0 || p.dashTime > 0) return false;
@@ -2117,6 +2170,7 @@ export class Game {
     p.rhombusCd = Math.max(0, p.rhombusCd - dt);
     p.crescentCd = Math.max(0, p.crescentCd - dt);
     p.eclipseCd = Math.max(0, p.eclipseCd - dt);
+    p.diagonalCd = Math.max(0, p.diagonalCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
@@ -2145,6 +2199,7 @@ export class Game {
     this.rhombusFlash = Math.max(0, this.rhombusFlash - dt);
     this.crescentFlash = Math.max(0, this.crescentFlash - dt);
     this.eclipseFlash = Math.max(0, this.eclipseFlash - dt);
+    this.diagonalFlash = Math.max(0, this.diagonalFlash - dt);
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
@@ -2432,7 +2487,13 @@ export class Game {
     // only while the pulse is on cooldown and no earlier auto-attack
     // fired this step. doEmberEclipse() rechecks cooldown/charge and
     // the eclipse count.
-    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && p.pulseCd > 0) this.doEmberEclipse();
+    const eclipsed = !pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && p.pulseCd > 0 && this.doEmberEclipse();
+
+    // Ember Diagonal fills the diagonal thin-annulus gap between
+    // pulses: only while the pulse is on cooldown and no earlier
+    // auto-attack fired this step. doEmberDiagonal() rechecks
+    // cooldown/charge and the diagonal count.
+    if (!pulsed && !flared && !lashed && !sunfalled && !tethered && !sunshotted && !javelined && !ringed && !crossed && !backdrafted && !flanked && !arced && !xed && !enveloped && !broken && !farfalled && !scoured && !tailed && !waked && !pincered && !diamonded && !squared && !hexed && !octagoned && !shelled && !starred && !rhombused && !crescented && !eclipsed && p.pulseCd > 0) this.doEmberDiagonal();
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

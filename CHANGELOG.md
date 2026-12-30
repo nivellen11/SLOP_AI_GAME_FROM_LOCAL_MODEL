@@ -8630,3 +8630,17 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Suneclipse|Ember Eclipse|Suncrescent|unlock-gated" tests/game.test.mjs tests/meta.test.mjs` (6/6), `node --test --test-name-pattern="Hearth" tests/main.test.mjs` (4/4), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 421/421, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
+
+## Iteration 202 - Ember Diagonal auto-attack - 2026-12-30
+- **Selected improvement:** Ember Diagonal, a new auto-attack: four narrow thin Euclidean annulus sectors on the two diagonal axes (45 degrees either side of the last movement direction) between `DIAGONAL_INNER` (140) and the derived `DIAGONAL_OUTER` (190, body-touching outer edge) within `DIAGONAL_HALF_ANGLE` (0.5 rad), dispatched last after Eclipse between pulses. `DIAGONAL_DAMAGE` 2, knockback 24, cost 7, 4.5 s `diagonalCd`, fires only with at least `DIAGONAL_MIN` (2) living enemies on the diagonals. `DIAGONAL_OUTER_PER_STACK` (15px) and `derivedStats().diagonalOuter` are pre-wired for a Sundiagonal evolution.
+- **Reason:** The P0b standing direction keeps adding one new attack per iteration now that every previous attack has an evolution; diagonal thin-annulus sectors combine X's diagonals with Shell's inner cutoff in a geometry neither has (the 0.5 rad half-angle keeps the four sectors distinct from the cardinal/perpendicular directions), on the Eclipse precedent.
+- **Changes implemented:**
+  - `src/game/constants.js`: `DIAGONAL_*` tuning constants.
+  - `src/game/game.js`: `diagonalCd`/`diagonalFlash`/`diagonalDx`/`diagonalDy` state, `derivedStats().diagonalOuter`, `doEmberDiagonal()` with pulse-cooldown/no-earlier-attack dispatch last (the Eclipse result is now captured as `eclipsed` so Diagonal never double-fires with it), cooldown and flash decay.
+  - `src/render.js`: four diagonal sector-outline flashes after the darkness, playing only.
+  - `src/audio.js`: distinct `diagonal` cue; `src/main.js` + `index.html`: Diagonal HUD chip mirroring the gate.
+  - Tests: two Ember Diagonal cases (diagonal-annulus hits vs inner/cardinal/side/out-of-range sparing, and all gate waits). Three pre-existing setups (Envelop waits, Sunwake, Sunpincer) now also hold `diagonalCd = 99` - Diagonal legitimately fired there; no assertions weakened.
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`, `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`, `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Ember Diagonal" tests/game.test.mjs` (2/2), full `node --test tests/game.test.mjs` (252/252), `node --test tests/render.test.mjs tests/main.test.mjs tests/audio.test.mjs` (103/103), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 423/423, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Diagonal balance is unprobed by human playtest; Sundiagonal evolution not yet implemented (pre-wired only).

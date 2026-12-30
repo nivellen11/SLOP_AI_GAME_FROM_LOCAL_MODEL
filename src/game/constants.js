@@ -653,6 +653,30 @@ export const ECLIPSE_DAMAGE = 2;
 export const ECLIPSE_KNOCKBACK = 24;
 export const ECLIPSE_FLASH_DURATION = 0.22; // render.js eclipse flash value
 
+// Ember Diagonal: four thin Euclidean annulus sectors on the two diagonal
+// axes (45 degrees either side of the last movement direction) — an enemy
+// is hit when its Euclidean distance falls between DIAGONAL_INNER and the
+// derived DIAGONAL_OUTER and its projection on either diagonal axis
+// reaches at least cos(DIAGONAL_HALF_ANGLE) of that distance. Unlike
+// Ember X's diagonal arms it spares the inner band the pulse already
+// covers, and unlike Shell's full annulus it spares the cardinal and
+// perpendicular directions. The half-angle stays narrow (0.5 rad) so the
+// four sectors do not merge into a full annulus. It fires only when at
+// least DIAGONAL_MIN living enemies crowd the diagonals. Not
+// pulse-family: hits acolyte-shielded enemies like Flare and Spark.
+// No RNG draw. Evolution: Sundiagonal (DIAGONAL_OUTER_PER_STACK
+// pre-wired, like Suneclipse was).
+export const DIAGONAL_COST = 7;
+export const DIAGONAL_COOLDOWN = 4.5;
+export const DIAGONAL_INNER = 140;
+export const DIAGONAL_OUTER = 190;
+export const DIAGONAL_OUTER_PER_STACK = 15; // Sundiagonal: +diagonal outer range per stack
+export const DIAGONAL_HALF_ANGLE = 0.5;
+export const DIAGONAL_MIN = 2;
+export const DIAGONAL_DAMAGE = 2;
+export const DIAGONAL_KNOCKBACK = 24;
+export const DIAGONAL_FLASH_DURATION = 0.22; // render.js diagonal flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;

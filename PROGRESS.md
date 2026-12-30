@@ -19,6 +19,25 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Ember Diagonal, a new auto-attack (iteration 202, continuing the P0b
+  direction now that every attack has an evolution): dispatched last,
+  after Eclipse, between pulses (pulse on cooldown, no earlier
+  auto-attack fired this step), it hits every living enemy whose
+  Euclidean distance falls between `DIAGONAL_INNER` (140) and the
+  derived `DIAGONAL_OUTER` (190, body-touching outer edge) and whose
+  absolute projection on either diagonal axis (45 degrees either side
+  of `lastDx`/`lastDy`, initially east) reaches at least
+  `cos(DIAGONAL_HALF_ANGLE)` (0.5 rad) of that distance — four narrow
+  diagonal thin-annulus sectors, unlike X's diagonal arms (no inner
+  cutoff) and Shell's full annulus (cardinal directions included) —
+  when at least `DIAGONAL_MIN` (2) crowd the diagonals.
+  `DIAGONAL_DAMAGE` 2 with knockback 24, cost 7, 4.5 s `diagonalCd`.
+  Not pulse-family, so acolyte-shielded enemies take it like Flare
+  and Spark. No manual key, no RNG draw. HUD chip mirrors the gate;
+  four diagonal sector outlines draw after the darkness while
+  playing; a distinct `diagonal` audio cue. `DIAGONAL_OUTER_PER_STACK`
+  and `derivedStats().diagonalOuter` are pre-wired for a Sundiagonal
+  evolution (next iteration).
 - Suneclipse, the Ember Eclipse evolution (iteration 201): a Hearth 🔥 30
   Epic boon. Each stack extends the Eclipse outer edge by
   `ECLIPSE_OUTER_PER_STACK` 15px (`derivedStats().eclipseOuter`), at the
