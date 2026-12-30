@@ -4040,3 +4040,71 @@ Append-only history. Newest entries at the bottom.
   or mechanic changes. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 88 - Particles with character - 2026-12-30
+- **Selected improvement:** The next visual-programme backlog item:
+  simulation particles are no longer constant-size dots, a pulse now
+  throws shockwave debris, and brazier sparks streak upward.
+- **Reason:** Baseline was green (158/158) and the visual programme
+  (iteration 84) prioritises this after floor/braziers/player/enemies.
+  Death, dash-strike, hurt and ember-pickup bursts all read as the same
+  flat gold dots, and the pulse flash was a bare ring. The backlog
+  preferred render-side effects where possible, and every effect here
+  is derivable from state already on screen (`vx`/`vy`/`life`, and
+  `pulseFlash`), so no simulation particle fields or RNG consumption
+  were needed. Dash streaks already existed (iteration 86 ghost
+  ellipses) and were left as-is.
+- **Changes implemented:**
+  - `src/render.js`: `drawParticle()` draws a velocity streak (tail
+    offset backwards by `PARTICLE_TRAIL_TIME` seconds of travel) with a
+    brightened core, shrinking from full size to
+    `PARTICLE_MIN_SIZE_FRACTION` (35%) as life runs out, instead of a
+    plain dot. New `drawPulseDebris()` draws 14 deterministic sparks
+    (`tileHash` jitter, no RNG) on an ease-out expanding ring at the
+    real `derivedStats().pulseRadius`, derived from `pulseFlash` /
+    `PULSE_FLASH_DURATION`, after the darkness and only while playing
+    (like the flash ring itself). Brazier sparks go from 3 dots to 5
+    upward streaks with head dots (`BRAZIER_SPARK_*` constants).
+  - `src/game/constants.js`: render-only `PARTICLE_TRAIL_TIME` (0.04),
+    `PARTICLE_MIN_SIZE_FRACTION` (0.35), `PULSE_DEBRIS_COUNT` (14),
+    `PULSE_DEBRIS_SIZE` (1.5), `BRAZIER_SPARK_COUNT` (5),
+    `BRAZIER_SPARK_HEIGHT` (20), `BRAZIER_SPARK_SIZE` (1.6), plus
+    `PULSE_FLASH_DURATION` (0.22) naming the value `doPulse()` already
+    set.
+  - `src/game/game.js`: `doPulse()` sets `pulseFlash` from
+    `PULSE_FLASH_DURATION` instead of the literal 0.22 — no behaviour
+    change.
+  - `tests/render.test.mjs`: three new tests pin the particle streak
+    tail/head shrink (fresh, half-life and expired), the pulse debris
+    riding the half-expanded ring (and none when expired or in `boon`
+    state), and one upward streak + head dot per brazier spark. All
+    three failed against the pre-change code (missing constants first,
+    then the old dot drawing).
+- **Files affected:** `src/render.js`, `src/game/constants.js`,
+  `src/game/game.js`, `tests/render.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (158/158); the three new render tests before the implementation
+  (fail); `node --test tests/render.test.mjs tests/game.test.mjs`
+  after (129/129); full `npm run verify` after (161/161, incl. the
+  180-second headless smoke test and the browser test). No balance
+  probe: rendering only apart from the named `pulseFlash` constant.
+  Before/after screenshots via `scripts/capture-shots.mjs` (headless
+  Chrome) plus a temporary immediate-capture script (deleted before
+  commit) that screenshots 80 ms after the pulse, inside the flash.
+- **Verification results:** Pass, 161/161. Visually verified: the
+  immediate-capture shot shows the pulse ring with gold debris dots
+  riding it; the standard capture (500 ms after the pulse) is
+  indistinguishable, as expected since the flash has expired.
+  Honest limits: particle streaks and brazier spark streaks are
+  pinned headlessly but too small to distinguish at game scale in
+  static captures, as with earlier dressing; no death burst was
+  captured live, and death bursts remain a single gold colour (no
+  per-enemy-type colours — that would need a simulation-side field).
+- **Remaining limitations:** Darkness/lighting and UI are still
+  flat/primitive - see the visual programme backlog in `PROGRESS.md`
+  (next: darkness/lighting polish). Simulation particle fields,
+  update rule and RNG consumption unchanged; no balance or mechanic
+  changes. The pre-existing uncommitted changes to `ralph.ps1`,
+  `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

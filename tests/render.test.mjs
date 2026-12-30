@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_GLOW_RADIUS, BOSS_SUMMON_WARNING } from '../src/game/constants.js';
+import { BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_GLOW_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -710,6 +710,76 @@ test('shade wisps sway with the animation clock, not with draw count', () => {
   };
   assert.deepEqual(wispTipsAt(0), wispTipsAt(0), 'same time draws the same wisps');
   assert.notDeepEqual(wispTipsAt(0.5), wispTipsAt(0), 'wisp tips move as the clock advances');
+});
+
+test('particles draw as velocity streaks that shrink as they fade', () => {
+  // Simulation particles used to be plain constant-size dots, so a death
+  // burst read as a spray of circles, not sparks. A particle must now draw
+  // a streak from a tail offset backwards along its velocity, with a head
+  // radius that shrinks from its full size to a fraction as life runs out.
+  const { renderer, mainCtx } = makeRenderer();
+  const halfLife = { x: 200, y: 200, vx: 100, vy: 0, life: 0.4, maxLife: 0.8, color: '#ffb347', size: 4 };
+  renderer.drawParticle(mainCtx, halfLife);
+  const streak = mainCtx.segments;
+  assert.equal(streak.length, 2, 'one tail-to-head segment per particle');
+  assert.deepEqual(streak[0], { kind: 'moveTo', x: 200 - 100 * PARTICLE_TRAIL_TIME, y: 200 },
+    'tail sits backwards along the velocity');
+  assert.deepEqual(streak[1], { kind: 'lineTo', x: 200, y: 200 }, 'head at the particle position');
+  const head = mainCtx.arcs.find((a) => a.x === 200 && a.y === 200);
+  assert.ok(Math.abs(head.r - 4 * (0.35 + 0.65 * 0.5)) < 1e-9,
+    `half-life head shrinks to 67.5% of size, got r=${head.r}`);
+  // Fresh and spent controls: full size at birth, floor fraction at expiry.
+  mainCtx.arcs.length = 0; mainCtx.segments.length = 0;
+  renderer.drawParticle(mainCtx, { ...halfLife, life: 0.8 });
+  assert.equal(mainCtx.arcs.find((a) => a.x === 200).r, 4, 'fresh particle at full size');
+  mainCtx.arcs.length = 0;
+  renderer.drawParticle(mainCtx, { ...halfLife, life: 0 });
+  assert.ok(Math.abs(mainCtx.arcs.find((a) => a.x === 200).r - 4 * 0.35) < 1e-9,
+    'expired particle at the size floor, not zero');
+});
+
+test('pulse shockwave debris expands with the pulse flash, only while playing', () => {
+  // The flash ring alone read as a flat outline. Deterministic debris on
+  // the expanding ring (a pure function of pulseFlash) must ride it out
+  // from the player, and must not freeze behind the boon overlay.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const debrisAt = () => mainCtx.arcs.filter((a) => a.r >= 1.5 && a.r < 4
+    && Math.hypot(a.x - g.player.x, a.y - g.player.y) > 82
+    && Math.hypot(a.x - g.player.x, a.y - g.player.y) < 98);
+  g.pulseFlash = PULSE_FLASH_DURATION / 2; // progress 0.5, ease-out 0.75 -> 82.9..97.5px at base radius
+  renderer.draw(g);
+  assert.equal(debrisAt().length, PULSE_DEBRIS_COUNT,
+    `debris rides the half-expanded ring, got ${JSON.stringify(mainCtx.arcs)}`);
+  mainCtx.arcs.length = 0;
+  g.pulseFlash = 0;
+  renderer.draw(g);
+  assert.deepEqual(debrisAt(), [], 'no debris once the flash expires');
+  mainCtx.arcs.length = 0;
+  g.pulseFlash = PULSE_FLASH_DURATION / 2; g.state = 'boon';
+  renderer.draw(g);
+  assert.deepEqual(debrisAt(), [], 'no debris frozen behind the boon overlay');
+});
+
+test('brazier sparks rise as streaks, one short line per spark', () => {
+  // Brazier sparks used to be plain 1.6px dots. They now streak upward
+  // (tail below the head, along the climb) with a head dot, so the flame
+  // reads as rising embers rather than static specks.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  renderer.drawBraziers(mainCtx, g);
+  // Only sparks use lineTo (flame tongues use moveTo + quadratic curves),
+  // so the lineTo count is exactly one streak per spark per brazier.
+  assert.equal(mainCtx.segments.filter((s) => s.kind === 'lineTo').length, BRAZIER_SPARK_COUNT * 4,
+    'one streak per spark per brazier');
+  assert.equal(mainCtx.arcs.filter((a) => a.r === 1.6).length, BRAZIER_SPARK_COUNT * 4,
+    'one head dot per spark per brazier');
+  let lastMove = null;
+  for (const s of mainCtx.segments) {
+    if (s.kind === 'moveTo') lastMove = s;
+    else assert.ok(lastMove && s.y < lastMove.y, 'every spark streak points upward from its tail');
+  }
 });
 
 test('dash draws a trail behind the dash direction, and only while dashing', () => {

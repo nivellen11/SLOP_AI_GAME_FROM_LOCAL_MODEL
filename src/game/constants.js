@@ -40,7 +40,23 @@ export const BRAZIER_COAL_RADIUS = 13;
 export const BRAZIER_GLOW_RADIUS = 36;
 export const BRAZIER_FLAME_HEIGHT = 24;
 export const BRAZIER_FLAME_INNER_HEIGHT = 14;
+export const BRAZIER_SPARK_COUNT = 5;
+export const BRAZIER_SPARK_HEIGHT = 20;
+export const BRAZIER_SPARK_SIZE = 1.6;
 export const MAGNET_BASE_RADIUS = 56;
+
+// Render-only particle dressing (render.js): simulation particles draw as
+// velocity streaks (tail offset backwards by this many seconds of travel)
+// shrinking to this fraction of their size as life runs out, and a pulse
+// throws this many deterministic debris sparks on its expanding ring.
+// PULSE_FLASH_DURATION is the pulseFlash value doPulse() sets; render.js
+// derives the shockwave's expansion progress from it. The simulation is
+// otherwise untouched: particles keep the same fields and update rule.
+export const PARTICLE_TRAIL_TIME = 0.04;
+export const PARTICLE_MIN_SIZE_FRACTION = 0.35;
+export const PULSE_FLASH_DURATION = 0.22;
+export const PULSE_DEBRIS_COUNT = 14;
+export const PULSE_DEBRIS_SIZE = 1.5;
 
 // Render-only keeper dressing (render.js): the lantern is drawn at this
 // radius, and the body bobs vertically by this amplitude while the

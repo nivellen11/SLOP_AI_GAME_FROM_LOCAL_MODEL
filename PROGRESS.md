@@ -19,7 +19,7 @@ score, best wave, and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 158 automated tests (97 game + 8 input-queue + 29 render + 19 main/overlay
+- 161 automated tests (97 game + 8 input-queue + 32 render + 19 main/overlay
   integration tests + 4 audio tests + 1 real-browser smoke test) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke test
@@ -270,6 +270,16 @@ score, best wave, and settings.
   legs, brute/husk horns, bloom petal glow, dart facets, Warden crown
   and Pyre flame tongues, all under the pinned eyes/telegraphs.
   Render-only; no simulation, tuning, or balance behaviour changed.
+- Particles draw with character (iteration 88): simulation particles are
+  velocity streaks (tail offset backwards along `vx/vy`) with a
+  brightened core that shrinks from full size to 35% as life runs out, so
+  death/dash-strike/ember bursts read as flying embers; a pulse throws
+  14 deterministic debris sparks on an ease-out expanding ring at the
+  real pulse radius, drawn with the flash after the darkness and only
+  while playing; brazier sparks are now 5 upward streaks per flame
+  instead of 3 dots. Render-side only (plus naming the existing
+  `pulseFlash` duration `PULSE_FLASH_DURATION`); particle fields, update
+  rule, RNG consumption and balance are unchanged.
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move
@@ -441,18 +451,21 @@ Done:
   legs, brute/husk horns, bloom petal glow + core, dart facet seams,
   Warden crown spikes, Pyre flame tongues. Eyes, telegraph rings and
   health bars keep their pinned geometry; simulation unchanged.
+- Particles with character (iteration 88): simulation particles as
+  velocity streaks with a brightened core shrinking to 35% as they fade,
+  14 deterministic debris sparks riding the pulse flash ring, and
+  5 upward streak sparks per brazier flame (dash ghost-trail streaks
+  already existed from iteration 86). Render-side only; simulation
+  particle fields, update rule and RNG consumption unchanged.
 
 Backlog, in priority order (pick the next un-done item):
-1. Particles with character: ember sparks rising from braziers, pulse
-   shockwave debris, dash streaks, death bursts — simulation particle
-   fields only if needed; prefer render-side effects where possible.
-2. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
+1. Darkness/lighting polish: softer multi-stop lantern falloff, brazier
    glow warmth tint, subtle drifting dust motes in light holes.
-3. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
+2. UI design pass: HUD as a grouped panel (hearts / charge bar / wave /
    score), boon cards with hover/selected states and icons, menu/pause/
    game-over panels with consistent spacing and gold-on-deep-blue
    hierarchy; keep every DOM id and handler unchanged.
-4. Wave/boss banner animation: fade/slide-in instead of instant show.
+3. Wave/boss banner animation: fade/slide-in instead of instant show.
 
 ## Quality assessment
 Playable baseline, mechanically complete for its scope. Now verified in a

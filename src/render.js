@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, ENEMY_SKITTER_LEG_LENGTH, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
@@ -95,6 +95,7 @@ export class Renderer {
       ctx.strokeStyle = `rgba(255, 207, 107, ${game.pulseFlash * 3})`;
       ctx.lineWidth = 3;
       ctx.stroke();
+      this.drawPulseDebris(ctx, game);
     }
     ctx.restore();
   }
@@ -281,15 +282,24 @@ export class Renderer {
         BRAZIER_FLAME_INNER_HEIGHT * innerFlicker, 6,
         1.8 * Math.sin(this.time * 7.9 + phase + 1.3),
         ['#fff3b0', '#ffd76a', 'rgba(255, 179, 71, 0)']);
-      // Ember sparks rising off the flame, fading as they climb. Their
-      // positions are a pure function of the animation clock (no RNG),
-      // so a paused frame freezes them instead of popping.
-      for (let i = 0; i < 3; i++) {
-        const progress = (this.time * 0.55 + i * 0.37 + phase * 0.11) % 1;
-        ctx.beginPath();
-        ctx.arc(b.x + (i - 1) * 4 + Math.sin(this.time * 5 + phase + i * 2) * 2,
-          b.y - 2 - progress * 16, 1.6, 0, Math.PI * 2);
+      // Ember sparks rising off the flame, fading as they climb: a short
+      // upward streak with a head dot, not a static speck. Their positions
+      // are a pure function of the animation clock (no RNG), so a paused
+      // frame freezes them instead of popping.
+      for (let i = 0; i < BRAZIER_SPARK_COUNT; i++) {
+        const progress = (this.time * 0.55 + i * 0.21 + phase * 0.11) % 1;
+        const x = b.x + (i - 2) * 3 + Math.sin(this.time * 5 + phase + i * 2) * 2;
+        const y = b.y - 2 - progress * BRAZIER_SPARK_HEIGHT;
         ctx.globalAlpha = (1 - progress) * 0.9;
+        ctx.strokeStyle = '#ffcf6b';
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 3);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, BRAZIER_SPARK_SIZE, 0, Math.PI * 2);
         ctx.fillStyle = '#ffcf6b';
         ctx.fill();
       }
@@ -724,11 +734,50 @@ export class Renderer {
   }
 
   drawParticle(ctx, p) {
-    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    // A spark, not a dot: a streak from a tail offset backwards along the
+    // velocity (so death bursts and dash strikes read as flying embers),
+    // shrinking to PARTICLE_MIN_SIZE_FRACTION as life runs out, with a
+    // brightened core. Purely render-side: the particle's fields and the
+    // simulation update rule are unchanged.
+    const progress = p.maxLife > 0 ? Math.max(0, Math.min(1, p.life / p.maxLife)) : 0;
+    const radius = p.size * (PARTICLE_MIN_SIZE_FRACTION + (1 - PARTICLE_MIN_SIZE_FRACTION) * progress);
+    ctx.globalAlpha = progress;
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = Math.max(1, radius);
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.moveTo(p.x - p.vx * PARTICLE_TRAIL_TIME, p.y - p.vy * PARTICLE_TRAIL_TIME);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = shadeHex(p.color, '#ffffff', 0.45);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Shockwave debris riding the pulse flash ring: deterministic sparks on
+  // an ease-out expanding ring at the real pulse radius, a pure function
+  // of pulseFlash (no RNG, so a paused frame freezes them). Drawn with the
+  // flash, after the darkness and only while playing.
+  drawPulseDebris(ctx, game) {
+    const progress = Math.max(0, Math.min(1, 1 - game.pulseFlash / PULSE_FLASH_DURATION));
+    const ease = 1 - (1 - progress) ** 2;
+    const radius = game.derivedStats().pulseRadius * ease;
+    for (let i = 0; i < PULSE_DEBRIS_COUNT; i++) {
+      const angle = (i / PULSE_DEBRIS_COUNT) * Math.PI * 2 + tileHash(i, 7) * 0.35;
+      const r = radius * (0.85 + tileHash(i, 13) * 0.15);
+      ctx.globalAlpha = (1 - progress) * 0.9;
+      ctx.beginPath();
+      ctx.arc(game.player.x + Math.cos(angle) * r, game.player.y + Math.sin(angle) * r,
+        PULSE_DEBRIS_SIZE + tileHash(i, 19) * 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 ? '#ffb347' : '#ffcf6b';
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
   }
 
