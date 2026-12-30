@@ -19,6 +19,12 @@ under `emberlight.daily.v1`); daily runs take the plain seeded path,
 with no meta bonuses.
 
 ## Implemented
+- Suneclipse, the Ember Eclipse evolution (iteration 201): a Hearth 🔥 30
+  Epic boon. Each stack extends the Eclipse outer edge by
+  `ECLIPSE_OUTER_PER_STACK` 15px (`derivedStats().eclipseOuter`), at the
+  same cost, cooldown, damage, knockback, inner edge and half-angle. No
+  stack means the original 190px outer edge; no RNG change; the sector
+  outlines already draw at the derived outer range.
 - Ember Eclipse, a new auto-attack (iteration 200, continuing the P0b
   direction now that every attack has an evolution): dispatched last,
   after Crescent, between pulses (pulse on cooldown, no earlier

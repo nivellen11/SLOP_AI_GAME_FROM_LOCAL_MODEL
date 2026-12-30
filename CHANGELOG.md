@@ -8618,3 +8618,15 @@ Append-only history. Newest entries at the bottom.
 - **Tests executed:** targeted `node --test --test-name-pattern="Ember Eclipse|Ember Crescent" tests/game.test.mjs` (5/5), full `node --test tests/game.test.mjs` (249/249), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
 - **Verification results:** Pass - 420/420, `VERIFY OK`. No visual verification claimed: headless only.
 - **Remaining limitations:** Eclipse balance is unprobed by human playtest; Suneclipse evolution not yet implemented (pre-wired only).
+
+## Iteration 201 - Suneclipse boon - Ember Eclipse evolution - 2026-12-30
+- **Selected improvement:** Suneclipse, the Ember Eclipse evolution: a Hearth 30-Ash Epic boon (one-time unlock) whose stacks extend the eclipse's outer edge by `ECLIPSE_OUTER_PER_STACK` (15px) via `derivedStats().eclipseOuter`, which iteration 200 had already pre-wired into `doEmberEclipse()` and the render outlines.
+- **Reason:** Iteration 200 reserved `ECLIPSE_OUTER_PER_STACK` for exactly this evolution; completing it finishes the attack/evolution pair started last iteration with the smallest possible slice, on the Suncrescent (iteration 199) precedent.
+- **Changes implemented:**
+  - `src/game/boons.js`: `suneclipse` Epic boon, unlock-gated.
+  - `src/game/constants.js`: `suneclipse` `META_UPGRADES` unlock (maxRank 1, costs [30]); the outer-edge constant and the `derivedStats()` wiring already existed from iteration 200.
+  - Tests: one Suneclipse scaling case (0/1/2 stacks; a rear 210/206 pair fires only with a stack), fresh-pool and unlock-map pins, meta unlock pins; sanitized-save fixtures gained `'suneclipse': 0` (and the all-maxed fixture `'suneclipse': 99`); Hearth card count 44 -> 45 and the vow-card index 42 -> 43.
+- **Files affected:** `src/game/boons.js`, `src/game/constants.js`, `tests/game.test.mjs`, `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test --test-name-pattern="Suneclipse|Ember Eclipse|Suncrescent|unlock-gated" tests/game.test.mjs tests/meta.test.mjs` (6/6), `node --test --test-name-pattern="Hearth" tests/main.test.mjs` (4/4), then full `npm run verify` (syntax check + full suite incl. the 180-second headless smoke test) - see verification result.
+- **Verification results:** Pass - 421/421, `VERIFY OK`. No visual verification claimed: headless only.
+- **Remaining limitations:** Outer-edge growth is unprobed by human playtest; every auto-attack now has an evolution again, so the next P0b step is a new attack rather than another evolution.
