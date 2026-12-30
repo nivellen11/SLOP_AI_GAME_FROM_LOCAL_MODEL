@@ -8266,3 +8266,49 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Band-extension balance is unprobed by
   human playtest; every auto-attack now has an evolution again, so
   the next P0b step is a new attack rather than another evolution.
+
+## Iteration 186 - Ember Square auto-attack - 2026-12-30
+- **Selected improvement:** Ember Square, a new auto-attack dispatched
+  last (after Diamond) between pulses, hitting every living enemy
+  beyond the pulse radius whose Chebyshev distance is within
+  `SQUARE_RANGE` (195) when at least `SQUARE_MIN` (2) fall inside it
+  (`SQUARE_DAMAGE` 2, knockback 24, cost 7, 4.5 s `squareCd`).
+- **Reason:** Iteration 185 finished the last evolution, so the next
+  P0b step is a new attack. The Diamond band is Manhattan (full range
+  on the axes, only `range / sqrt(2)` diagonally); a Chebyshev square
+  reaches full range on the diagonals too, covering corner crowds the
+  rotated-square band misses.
+- **Changes implemented:**
+  - `src/game/constants.js`: `SQUARE_COST/COOLDOWN/RANGE/
+    RANGE_PER_STACK/MIN/DAMAGE/KNOCKBACK/FLASH_DURATION`
+    (`SQUARE_RANGE_PER_STACK` reserved for a future Sunsquare
+    evolution).
+  - `src/game/game.js`: `doSquare()` (Euclidean pulse-radius inner
+    edge, Chebyshev outer edge with a `range * sqrt(2)` Euclidean
+    bound so corners are reachable, death-step guard), `squareCd`
+    init/decay, `squareFlash` render state, `derivedStats().squareRange`
+    pre-wired for Sunsquare; dispatched last in the between-pulses
+    chain.
+  - `src/render.js`: playing-only, after-darkness axis-aligned square
+    flash at the derived range. `src/audio.js`: distinct `square` cue.
+    `index.html` / `src/main.js`: `square-cd` HUD chip mirroring the
+    cooldown/charge gate, no key to press.
+  - Tests: two Square cases (diagonal/corner pair hit sparing close
+    and out-of-range enemies; gate waits for pulse-ready, cooldown,
+    low charge, too few enemies, and an out-of-range pair). The
+    Envelop-waits, Suntail, Sunwake and Sunpincer setups gained
+    `squareCd = 99` — their pairs fall inside the Chebyshev band
+    (isolation, per the AGENT_LESSONS precedent).
+- **Files affected:** `src/game/constants.js`, `src/game/game.js`,
+  `src/render.js`, `src/audio.js`, `src/main.js`, `index.html`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** targeted
+  `node --test --test-name-pattern="Ember Square|Ember Diamond|Sundiamond"`
+  (5/5), full `tests/game.test.mjs` (228/228), then full
+  `npm run verify` (syntax check + full suite incl. the 180-second
+  headless smoke test) - see verification result.
+- **Verification results:** Pass - 399/399, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Square-band balance is unprobed by human
+  playtest; no Sunsquare evolution yet (`SQUARE_RANGE_PER_STACK` is
+  reserved for it).

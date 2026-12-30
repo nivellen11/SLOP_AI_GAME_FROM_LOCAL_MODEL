@@ -509,6 +509,22 @@ export const DIAMOND_DAMAGE = 2;
 export const DIAMOND_KNOCKBACK = 24;
 export const DIAMOND_FLASH_DURATION = 0.22; // render.js diamond flash value
 
+// Ember Square: an axis-aligned square (Chebyshev-distance) band beyond
+// the pulse radius out to SQUARE_RANGE. Unlike the rotated-square
+// Diamond its outer edge reaches SQUARE_RANGE on the diagonals as well
+// as the cardinal axes, so it covers corner crowds the Manhattan band
+// misses. It fires only when at least SQUARE_MIN living enemies fall
+// inside it. Not pulse-family: acolyte-shielded enemies take it like
+// Flare and Spark. No RNG draw.
+export const SQUARE_COST = 7;
+export const SQUARE_COOLDOWN = 4.5;
+export const SQUARE_RANGE = 195;
+export const SQUARE_RANGE_PER_STACK = 20; // Sunsquare: +band range per stack
+export const SQUARE_MIN = 2;
+export const SQUARE_DAMAGE = 2;
+export const SQUARE_KNOCKBACK = 24;
+export const SQUARE_FLASH_DURATION = 0.22; // render.js square flash value
+
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
