@@ -5767,3 +5767,45 @@ Append-only history. Newest entries at the bottom.
   drawing or distinct audio cue; it is a boon property shown on the
   boon card and Hearth only. Pre-existing uncommitted user changes
   were left untouched; only this iteration's files were staged.
+
+## Iteration 119 - Trials vows v1: Faster Dark + Fragile Flame (roadmap L-012) - 2026-12-30
+- **Selected improvement:** Two free, toggleable Hearth difficulty
+  vows with score/Ashes multipliers.
+- **Reason:** P0b (L-056–L-059) is complete; L-012 is the next
+  roadmap item. Vows give returning players a voluntary difficulty
+  ladder without touching balance for default runs.
+- **Changes implemented:**
+  - `src/game/constants.js`: `TRIAL_VOWS` — Faster Dark (drain ×1.25,
+    score/Ashes ×1.25) and Fragile Flame (HP −2, score/Ashes ×1.5).
+  - `src/game/meta.js`: sanitised `vows` map in the save shape,
+    `toggleVow()` (unknown id → null, input untouched),
+    `metaBonuses()` composes vows multiplicatively (drain/score/Ashes)
+    and additively on HP; `ashesForRun()` gains an `ashesMult` param
+    floored once at the end (default 1 = unchanged totals).
+  - `src/game/game.js`: `startGame()` normalises the new multipliers
+    and allows `maxHpBonus` down to −4 (2 HP floor in `reset()`); the
+    drain line multiplies by `drainMult`; kill and ember-pickup score
+    multiply by `scoreMult`, floored to stay integral.
+  - `src/main.js` + `index.html`: Hearth renders vow toggle cards
+    after the upgrades (keyboard/D-pad focus order included); the
+    run's `ashesMult`/vow names are captured at start for game-over
+    banking; HUD `vow` readout shows active vows and score multiplier.
+    Daily runs ignore vows like other meta bonuses.
+  - Tests: meta (vow composition, toggle, Ashes multiplier, save
+    shape), game (drain/HP/score under vows, 2 HP floor), main
+    (Hearth toggle persistence + HUD readout). Existing deep-equals
+    updated for the new save/bonus fields; the old `maxHpBonus: -1`
+    fallback expectation became the −99 → 2 HP floor.
+- **Files affected:** `src/game/constants.js`, `src/game/meta.js`,
+  `src/game/game.js`, `src/main.js`, `index.html`,
+  `tests/meta.test.mjs`, `tests/game.test.mjs`, `tests/main.test.mjs`,
+  `PROGRESS.md`, `docs/ROADMAP-2027.md`, `CHANGELOG.md`.
+- **Tests executed:** `node --test` meta+game+main (167/167); full
+  `npm run verify` (see below).
+- **Verification results:** Pass — `npm run verify` (syntax check +
+  full suite, incl. the 180-second headless smoke test): 274/274,
+  `VERIFY OK`.
+- **Remaining limitations:** No distinct audio cue for vowing (reuses
+  the Hearth sound). No visual verification claimed: no rendered
+  output was inspected. Pre-existing uncommitted user changes were
+  left untouched; only this iteration's files were staged.

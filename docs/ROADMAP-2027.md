@@ -734,7 +734,9 @@ timing or area of attacks.
   pool; screenshot-verified in headless Chrome, 251/251 tests).
 - **L-012 Trials vow v1.** Two vows (Faster Dark, Fragile Flame) selectable
   at Hearth, applied via meta bonuses, Ashes/score multipliers shown on
-  HUD. Tests: multipliers compose, defaults off.
+  HUD. Tests: multipliers compose, defaults off. — done iteration 119
+  (free Hearth toggles via pure `toggleVow()`; `metaBonuses()` composes
+  drain/score/Ashes multipliers and HP delta; Daily runs ignore vows).
 - **L-013 Boon rarity.** Common/Rare/Epic weights + card styling/badges;
   Epic slot guaranteed every 5th draft. Distinct from pool filter.
 - **L-014 New boons ×4 (build-defining epics).** e.g. Solar Crown, Comet

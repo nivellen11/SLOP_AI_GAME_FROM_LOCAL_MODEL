@@ -2,11 +2,11 @@ import { Game } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, ENEMY_TYPES, META_UPGRADES } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, FLARE_COST, SPARK_COST, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
 import { boonById } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
-import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, unlockedBoons } from './game/meta.js';
+import { META_KEY, ashesForRun, buyUpgrade, bankRun, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave, toggleVow, unlockedBoons } from './game/meta.js';
 import { RECORDS_KEY, addRecord, formatRecords, qualifiesForRecords } from './game/records.js';
 
 const canvas = document.getElementById('game');
@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
-  daily: $('daily'),
+  daily: $('daily'), vow: $('vow'),
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), flareCd: $('flare-cd'), sparkCd: $('spark-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'),
   menu: $('menu'), pause: $('pause'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
@@ -168,6 +168,11 @@ let dailyDate = null;
 // on every startGame().
 let runBossKills = 0;
 let runEliteKills = 0;
+// Trial vows active for the run in progress (L-012): captured at start,
+// because the game-over handler must bank with this run's Ashes multiplier
+// even if the saved vows changed before the run ended.
+let runAshesMult = 1;
+let runVowNames = [];
 
 // Meta-progression (roadmap L-005): the banked Ashes and Hearth upgrade
 // ranks, persisted under META_KEY by the pure rules in src/game/meta.js.
@@ -221,6 +226,16 @@ function buyHearthUpgrade(id) {
   renderHearth();
 }
 
+function toggleHearthVow(id) {
+  const toggled = toggleVow(loadMeta(), id);
+  if (!toggled) return;
+  store.set(META_KEY, toggled);
+  const def = TRIAL_VOWS.find((v) => v.id === id);
+  els.hearthMessage.textContent = `${def?.name ?? id} ${toggled.vows[id] ? 'vowed — harder runs, richer rewards' : 'relinquished'} · 🔥 ${toggled.ashes} left`;
+  audio.play('hearth');
+  renderHearth();
+}
+
 function renderHearth() {
   const save = loadMeta();
   els.hearthBalance.textContent = `🔥 Ashes: ${save.ashes} · ${save.runs} runs banked`;
@@ -239,6 +254,17 @@ function renderHearth() {
     button.textContent = `${def.name} — Rank ${rank}/${def.maxRank}\n${def.desc}\n${cost === null ? (def.boon ? 'UNLOCKED' : 'MAX') : `Buy rank ${rank + 1} · 🔥 ${cost}`}`;
     button.disabled = cost === null || save.ashes < cost;
     button.addEventListener('click', () => { audio.unlock(); buyHearthUpgrade(def.id); });
+    els.hearthList.appendChild(button);
+    hearthButtons.push(button);
+  }
+  // Trial vows (L-012): free toggles, not purchases — appended after the
+  // upgrades so keyboard/D-pad focus order reaches them before Back.
+  for (const def of TRIAL_VOWS) {
+    const button = document.createElement('button');
+    button.className = 'hearth-card';
+    button.type = 'button';
+    button.textContent = `Trial: ${def.name} — ${save.vows?.[def.id] ? 'VOWED' : 'not vowed'}\n${def.desc}\nTap to ${save.vows?.[def.id] ? 'relinquish' : 'vow'}`;
+    button.addEventListener('click', () => { audio.unlock(); toggleHearthVow(def.id); });
     els.hearthList.appendChild(button);
     hearthButtons.push(button);
   }
@@ -354,7 +380,10 @@ function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = nul
   // shared seed stays the same challenge for everyone, whatever each
   // player's Hearth looks like.
   const meta = loadMeta();
-  game.startGame(seed, dailyKey ? {} : metaBonuses(meta), dailyKey ? [] : unlockedBoons(meta));
+  const bonuses = dailyKey ? {} : metaBonuses(meta);
+  runAshesMult = bonuses.ashesMult ?? 1;
+  runVowNames = dailyKey ? [] : TRIAL_VOWS.filter((v) => meta.vows?.[v.id]).map((v) => v.name);
+  game.startGame(seed, bonuses, dailyKey ? [] : unlockedBoons(meta));
   showOverlay(null);
   updateHUD();
   renderDailyInfo();
@@ -434,6 +463,7 @@ function handleEvents() {
         bossKills: runBossKills, eliteKills: runEliteKills,
         // Ember Greed (L-011) converts final score into bonus Ashes.
         score: game.score, emberGreedStacks: game.boonCounts['ember-greed'] ?? 0,
+        ashesMult: runAshesMult,
       };
       const ashesEarned = ashesForRun(runStats);
       const meta = bankRun(store.get(META_KEY, null), runStats);
@@ -564,6 +594,11 @@ function updateHUD() {
   // the whole wave: keep it visible in the HUD so the player can plan
   // around fog/restless dark after the banner fades.
   els.event.textContent = game.event ? WORLD_EVENT_LABELS[game.event] ?? '' : '';
+  // Trials vows (L-012): show the active vows and their score multiplier
+  // for the whole run, so the reward for the extra danger stays visible.
+  els.vow.textContent = runVowNames.length
+    ? `Trial: ${runVowNames.join(' + ')} · Score ×${(game.metaBonuses.scoreMult ?? 1).toFixed(2).replace(/\.?0+$/, '')}`
+    : '';
 }
 
 export function frame(now) {

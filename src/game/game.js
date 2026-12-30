@@ -49,7 +49,7 @@ export class Game {
     // startGame(seed, bonuses) before reset() reads them. Defaults are
     // exactly the pre-meta behaviour, so headless callers omitting the
     // argument get the same run as before.
-    this.metaBonuses = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1 };
+    this.metaBonuses = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1, drainMult: 1, scoreMult: 1, ashesMult: 1 };
     // Hearth-unlocked boons for the next run (roadmap L-011): set by
     // startGame(seed, bonuses, unlockedBoons). Empty = the classic pool.
     this.unlockedBoons = new Set();
@@ -77,7 +77,7 @@ export class Game {
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
-      hp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus, maxHp: PLAYER_MAX_HP + this.metaBonuses.maxHpBonus,
+      hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
@@ -163,10 +163,16 @@ export class Game {
     // malformed values fall back to the no-bonus defaults, so a bad
     // caller can never grant negative HP or a dead lantern.
     const b = metaBonuses ?? {};
+    const mult = (v) => Number.isFinite(v) && v > 0 ? v : 1;
     this.metaBonuses = {
-      maxHpBonus: Number.isFinite(b.maxHpBonus) ? Math.max(0, Math.floor(b.maxHpBonus)) : 0,
+      // Fragile Flame (L-012) makes maxHpBonus negative: allow down to -4
+      // so starting HP never drops below the 2 HP floor in reset().
+      maxHpBonus: Number.isFinite(b.maxHpBonus) ? Math.max(-4, Math.floor(b.maxHpBonus)) : 0,
       radiusBonus: Number.isFinite(b.radiusBonus) ? Math.max(0, b.radiusBonus) : 0,
-      brazierRegenMult: Number.isFinite(b.brazierRegenMult) && b.brazierRegenMult > 0 ? b.brazierRegenMult : 1,
+      brazierRegenMult: mult(b.brazierRegenMult),
+      drainMult: mult(b.drainMult),
+      scoreMult: mult(b.scoreMult),
+      ashesMult: mult(b.ashesMult),
     };
     // Normalise to a Set of known unlock ids before reset(); unknown ids
     // are harmless (rollBoons only matches `unlock` fields), and an
@@ -358,7 +364,9 @@ export class Game {
     if (enemy.hp <= 0 && !enemy.dead) {
       enemy.dead = true;
       this.kills += 1;
-      this.score += ENEMY_TYPES[enemy.type].score * (enemy.elite ? ELITE_SCORE_MULT : 1);
+      // Trials vows (L-012): score multiplier applies to the whole kill
+      // award, floored so score stays integral.
+      this.score += Math.floor(ENEMY_TYPES[enemy.type].score * (enemy.elite ? ELITE_SCORE_MULT : 1) * this.metaBonuses.scoreMult);
       this.burst(enemy.x, enemy.y, enemy.type === 'warden' ? 40 : 10, '#ffb347');
       // A bloom killed by a blast after a lethal explosion must not chain
       // another explosion after gameover: the killing bloom's own blast
@@ -626,7 +634,7 @@ export class Game {
     // Lantern always drains; a dark lantern (charge 0) is a real threat.
     // Restless dark slows the drain (its enemies are faster, above) so the
     // event trades pressure for time, not both at once.
-    p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * (this.event === 'restless-dark' ? RESTLESS_DRAIN_MULT : 1) * dt);
+    p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * this.metaBonuses.drainMult * (this.event === 'restless-dark' ? RESTLESS_DRAIN_MULT : 1) * dt);
 
     // Movement (dash overrides walk movement).
     let dx = input.dx ?? 0, dy = input.dy ?? 0;
@@ -1043,7 +1051,7 @@ export class Game {
       if (dist(ember, p) < p.radius + ember.radius) {
         ember.taken = true;
         p.charge = Math.min(LANTERN_MAX, p.charge + ember.value);
-        this.score += 10;
+        this.score += Math.floor(10 * this.metaBonuses.scoreMult);
         this.burst(ember.x, ember.y, 4, '#ffcf6b', 70);
         this.emit('ember', { x: ember.x, y: ember.y });
       }

@@ -22,7 +22,7 @@ with no meta bonuses.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 267 automated tests (117 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
+- 274 automated tests (117 game + 10 meta + 7 RNG + 8 daily + 5 seed + 7 records + 12 input-queue + 39 render + 33 main/overlay
   integration tests + 14 audio tests + 11 UI/DOM-CSS contract tests + 3 real-browser smoke tests) including
   a 180-second headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7). The browser smoke tests
@@ -132,6 +132,16 @@ with no meta bonuses.
   lengthen it ×1.25 compounding). A just-dropped segment waits one
   step so the dash strike stays the only hit on its drop step. No
   charge, cooldown, or RNG draw; no stack means no segments.
+- Trials vows (iteration 119, roadmap L-012): two free, toggleable
+  Hearth modifiers — Faster Dark (lantern drain ×1.25) and Fragile
+  Flame (−2 starting HP, floored at 2) — each multiplying score and
+  Ashes (×1.25 / ×1.5, composing multiplicatively with each other and
+  additively with Hardy Heart on HP). Pure `toggleVow()` in
+  `src/game/meta.js` (sanitised `vows` map, unknown ids → null);
+  `metaBonuses()` folds them into `drainMult`/`scoreMult`/`ashesMult`,
+  applied in `Game.startGame()` (drain, kill/ember score floored) and
+  captured per-run in `main.js` for game-over Ashes banking. Daily
+  runs ignore vows. HUD shows the active vow(s) and score multiplier.
 - Chain Spark, the second new auto-ability (iteration 117, roadmap
   L-058): on a pulse-ready step where no pulse fired, the simulation
   strikes the nearest living enemy within `SPARK_RANGE` (170) for
@@ -919,8 +929,9 @@ L-056 (Flare cone into the densest pair, between pulses) is done
 Hearth-unlocked boon) is done (iteration 116). L-058 (Chain Spark
 auto-ability plus its Arc Web evolution) is done (iteration 117).
 L-059 (Ember Trail: dashes leave a lingering damaging light trail,
-Hearth-unlocked boon) is done (iteration 118). P0b is complete; the
-next roadmap tier is P1 (L-012 Trials vows).
+Hearth-unlocked boon) is done (iteration 118). P0b is complete.
+L-012 (Trials vows v1: Faster Dark + Fragile Flame) is done
+(iteration 119); the next roadmap item is P1 L-013 Boon rarity.
 
 ## Agent learning loop (iteration 112)
 `AGENT_LESSONS.md` (cross-session lessons, two-strikes rule) and

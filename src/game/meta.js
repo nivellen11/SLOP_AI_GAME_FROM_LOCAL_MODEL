@@ -13,6 +13,7 @@
 import {
   ASHES_PER_BOSS_BANISH, ASHES_PER_ELITE_BANISH, ASHES_PER_KILL,
   ASHES_PER_WAVE_CLEARED, EMBER_GREED_SCORE_PER_ASH, META_UPGRADES,
+  TRIAL_VOWS,
 } from './constants.js';
 
 export const META_KEY = 'emberlight.meta.v1';
@@ -21,7 +22,7 @@ export const META_VERSION = 1;
 // Starting bonuses for a run with no meta save: exactly today's
 // behaviour, so headless callers that pass {} or omit the argument get
 // the pre-meta game bit for bit.
-export const DEFAULT_META_BONUSES = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1 };
+export const DEFAULT_META_BONUSES = { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1, drainMult: 1, scoreMult: 1, ashesMult: 1 };
 
 const cleanCount = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 
@@ -31,6 +32,7 @@ export function defaultMetaSave() {
     version: META_VERSION,
     ashes: 0,
     upgrades: Object.fromEntries(META_UPGRADES.map(({ id }) => [id, 0])),
+    vows: Object.fromEntries(TRIAL_VOWS.map(({ id }) => [id, false])),
     runs: 0,
   };
 }
@@ -50,6 +52,9 @@ export function sanitizeMetaSave(save) {
     version: META_VERSION,
     ashes: cleanCount(save.ashes),
     upgrades,
+    // Trials vows (L-012): only known ids, only strict true counts — a
+    // hand-edited save can never invent a vow or a reward multiplier.
+    vows: Object.fromEntries(TRIAL_VOWS.map(({ id }) => [id, save.vows?.[id] === true])),
     runs: cleanCount(save.runs),
   };
 }
@@ -58,17 +63,22 @@ export function sanitizeMetaSave(save) {
 // given; otherwise it derives from wave (the wave the run died on, so
 // wave 1 means no wave was cleared). Every field clamps like a stored
 // counter, so a partial stats object earns only what it can prove.
-export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0, score = 0, emberGreedStacks = 0 } = {}) {
+export function ashesForRun({ kills = 0, wave = 1, wavesCleared, bossKills = 0, eliteKills = 0, score = 0, emberGreedStacks = 0, ashesMult = 1 } = {}) {
   const cleared = wavesCleared === undefined ? Math.max(0, cleanCount(wave) - 1) : cleanCount(wavesCleared);
   // Ember Greed (L-011): a boon held during the run converts the final
   // score into bonus Ashes, sqrt(stacks) like the other boons. No stacks
   // (the default) pays nothing, so every pre-L-011 earn total is unchanged.
   const greed = Math.floor((cleanCount(score) / EMBER_GREED_SCORE_PER_ASH) * Math.sqrt(cleanCount(emberGreedStacks)));
-  return cleanCount(kills) * ASHES_PER_KILL
+  // Trials vows (L-012): the run's Ashes multiplier applies to the whole
+  // earn, floored once at the end; 1 (the default) leaves totals unchanged.
+  const mult = Number.isFinite(ashesMult) && ashesMult > 0 ? ashesMult : 1;
+  return Math.floor((
+    cleanCount(kills) * ASHES_PER_KILL
     + cleared * ASHES_PER_WAVE_CLEARED
     + cleanCount(bossKills) * ASHES_PER_BOSS_BANISH
     + cleanCount(eliteKills) * ASHES_PER_ELITE_BANISH
-    + greed;
+    + greed
+  ) * mult);
 }
 
 // Fold one finished run into the stored save (pure: returns a new save,
@@ -134,13 +144,34 @@ export function nextUnlock(save) {
 }
 
 export function metaBonuses(save) {
-  const { upgrades } = sanitizeMetaSave(save);
+  const { upgrades, vows } = sanitizeMetaSave(save);
   const perRank = (id, field) => (upgrades[id] ?? 0) * (UPGRADES_BY_ID[id]?.[field] ?? 0);
-  return {
+  const bonuses = {
     maxHpBonus: perRank('hardy-heart', 'hpPerRank'),
     radiusBonus: perRank('lantern-focus', 'radiusPerRank'),
     brazierRegenMult: 1 + perRank('warm-braziers', 'brazierRegenPerRank'),
+    drainMult: 1, scoreMult: 1, ashesMult: 1,
   };
+  // Trials vows (L-012) compose multiplicatively on drain/score/Ashes and
+  // additively on starting HP, so two vows stack on every multiplier and
+  // Hardy Heart can offset Fragile Flame. Off by default.
+  for (const def of TRIAL_VOWS) {
+    if (!vows[def.id]) continue;
+    bonuses.drainMult *= def.drainMult;
+    bonuses.scoreMult *= def.scoreMult;
+    bonuses.ashesMult *= def.ashesMult;
+    bonuses.maxHpBonus += def.hpDelta;
+  }
+  return bonuses;
+}
+
+// Toggle a Trial vow (roadmap L-012): a pure fold like buyUpgrade —
+// returns a new save with the vow flipped, or null for an unknown id, so
+// the Hearth can explain instead of silently doing nothing. No cost.
+export function toggleVow(save, id) {
+  if (!TRIAL_VOWS.some((v) => v.id === id)) return null;
+  const previous = sanitizeMetaSave(save);
+  return { ...previous, vows: { ...previous.vows, [id]: !previous.vows[id] } };
 }
 
 // Boon ids unlocked by Hearth purchases (roadmap L-011): a META_UPGRADES

@@ -335,6 +335,17 @@ export const META_UPGRADES = [
   { id: 'ember-trail', name: 'Ember Trail', maxRank: 1, costs: [30], boon: 'ember-trail', desc: 'Unlocks the Ember Trail boon: dashes leave a lingering light trail that burns enemies' },
 ];
 
+// Trials vows (roadmap L-012): free, toggleable difficulty modifiers set at
+// the Hearth. Each multiplies score/Ashes on every run while active and
+// composes multiplicatively with the other vow and with upgrade bonuses.
+// Faster Dark only speeds the lantern drain; Fragile Flame costs starting
+// HP (floored at 2 by Game.startGame). Daily runs ignore vows, like the
+// other meta bonuses.
+export const TRIAL_VOWS = [
+  { id: 'faster-dark', name: 'Faster Dark', drainMult: 1.25, scoreMult: 1.25, ashesMult: 1.25, hpDelta: 0, desc: 'Lantern drains 25% faster · +25% score and Ashes' },
+  { id: 'fragile-flame', name: 'Fragile Flame', drainMult: 1, scoreMult: 1.5, ashesMult: 1.5, hpDelta: -2, desc: 'Start with 2 less HP · +50% score and Ashes' },
+];
+
 // Glass Lantern boon (L-011): each pulse hit independently crits for
 // GLASS_LANTERN_CRIT_MULT damage, with chance scaling with sqrt(stacks)
 // like the other boons and capped so stacked Glass Lanterns never crit

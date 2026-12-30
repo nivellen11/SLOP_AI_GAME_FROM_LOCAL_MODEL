@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_META_BONUSES, META_KEY, META_VERSION, ashesForRun, buyUpgrade, bankRun,
   defaultMetaSave, metaBonuses, nextUnlock, nextUpgradeCost, sanitizeMetaSave,
-  unlockedBoons,
+  toggleVow, unlockedBoons,
 } from '../src/game/meta.js';
 
 // Meta skeleton (roadmap L-005): pure rules only — main.js owns the
@@ -13,6 +13,7 @@ test('default save has no Ashes, no ranks, and version 1', () => {
   assert.deepEqual(defaultMetaSave(), {
     version: META_VERSION, ashes: 0,
     upgrades: { 'hardy-heart': 0, 'lantern-focus': 0, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
+    vows: { 'faster-dark': false, 'fragile-flame': false },
     runs: 0,
   });
   assert.deepEqual(metaBonuses(null), DEFAULT_META_BONUSES,
@@ -52,18 +53,44 @@ test('corrupt saves fall back and ranks clamp to maxRank', () => {
   assert.deepEqual(clean, {
     version: META_VERSION, ashes: 12, runs: 3,
     upgrades: { 'hardy-heart': 3, 'lantern-focus': 2, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
+    vows: { 'faster-dark': false, 'fragile-flame': false },
   }, 'unknown ids dropped, ranks capped, counters floored');
 });
 
 test('metaBonuses scale per rank and cap at maxRank', () => {
   assert.deepEqual(metaBonuses({ upgrades: { 'hardy-heart': 2, 'lantern-focus': 1, 'warm-braziers': 3 } }),
-    { maxHpBonus: 2, radiusBonus: 12, brazierRegenMult: 1.45 });
+    { maxHpBonus: 2, radiusBonus: 12, brazierRegenMult: 1.45, drainMult: 1, scoreMult: 1, ashesMult: 1 });
   assert.deepEqual(metaBonuses({ upgrades: { 'hardy-heart': 99, 'lantern-focus': 99, 'warm-braziers': 99 } }),
-    { maxHpBonus: 3, radiusBonus: 36, brazierRegenMult: 1.45 },
+    { maxHpBonus: 3, radiusBonus: 36, brazierRegenMult: 1.45, drainMult: 1, scoreMult: 1, ashesMult: 1 },
     'over-cap stored ranks never stack past maxRank');
   const bonuses = metaBonuses(null);
   bonuses.maxHpBonus = 99;
   assert.equal(DEFAULT_META_BONUSES.maxHpBonus, 0, 'metaBonuses returns a fresh object');
+});
+
+test('Trial vows compose multiplicatively and offset Hardy Heart on HP', () => {
+  assert.deepEqual(metaBonuses({ vows: { 'faster-dark': true } }),
+    { maxHpBonus: 0, radiusBonus: 0, brazierRegenMult: 1, drainMult: 1.25, scoreMult: 1.25, ashesMult: 1.25 });
+  assert.deepEqual(metaBonuses({ vows: { 'fragile-flame': true, 'faster-dark': true }, upgrades: { 'hardy-heart': 3 } }),
+    { maxHpBonus: 1, radiusBonus: 0, brazierRegenMult: 1, drainMult: 1.25, scoreMult: 1.875, ashesMult: 1.875 },
+    'both vows: drain x1.25, score/Ashes x1.25 x1.5, HP +3 - 2');
+  assert.deepEqual(metaBonuses({ vows: { 'unknown-vow': true, 'faster-dark': 'yes' } }), DEFAULT_META_BONUSES,
+    'unknown ids and non-true values are ignored');
+});
+
+test('toggleVow flips one vow without mutating, null for unknown ids', () => {
+  const off = defaultMetaSave();
+  const on = toggleVow(off, 'fragile-flame');
+  assert.equal(on.vows['fragile-flame'], true);
+  assert.equal(off.vows['fragile-flame'], false, 'input save untouched');
+  assert.equal(toggleVow(on, 'fragile-flame').vows['fragile-flame'], false);
+  assert.equal(toggleVow(on, 'no-such-vow'), null);
+});
+
+test('ashesForRun applies the run Ashes multiplier, floored once', () => {
+  assert.equal(ashesForRun({ kills: 10, wavesCleared: 2, ashesMult: 1.25 }), 25);
+  assert.equal(ashesForRun({ kills: 1, wavesCleared: 0, ashesMult: 1.5 }), 1, '1.5 floors to 1');
+  assert.equal(ashesForRun({ kills: 10, wavesCleared: 2, ashesMult: 0 }), 20, 'bad multiplier falls back to 1');
 });
 
 test('nextUpgradeCost escalates per rank and is null when maxed or unknown', () => {
@@ -80,6 +107,7 @@ test('buyUpgrade deducts, raises rank, and rejects maxed, unknown and unaffordab
   assert.deepEqual(bought, {
     version: META_VERSION, ashes: 90, runs: 0,
     upgrades: { 'hardy-heart': 0, 'lantern-focus': 1, 'warm-braziers': 0, 'glass-lantern': 0, 'ember-greed': 0, 'echo-pulse': 0, 'arc-web': 0, 'ember-trail': 0 },
+    vows: { 'faster-dark': false, 'fragile-flame': false },
   }, 'buy deducts the rank-1 cost and raises only that upgrade');
   assert.equal(rich.ashes, 100, 'input save is untouched');
   assert.equal(buyUpgrade({ ...defaultMetaSave(), ashes: 9 }, 'hardy-heart'), null, 'insufficient Ashes');

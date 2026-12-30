@@ -1027,9 +1027,34 @@ test('meta bonuses raise starting HP, lantern radius and brazier regen', () => {
   };
   assert.ok(mk({ brazierRegenMult: 1.45 }) > mk({}), 'bonus regen refuels faster than base regen');
 
-  const bad = new Game(3); bad.startGame(undefined, { maxHpBonus: -1, radiusBonus: NaN, brazierRegenMult: 0 });
-  assert.equal(bad.player.maxHp, 6, 'negative/NaN bonuses fall back to no bonus');
+  const bad = new Game(3); bad.startGame(undefined, { maxHpBonus: -99, radiusBonus: NaN, brazierRegenMult: 0 });
+  assert.equal(bad.player.maxHp, 2, 'HP bonus floors at 2 HP (Fragile Flame allows negative, not below the floor)');
   assert.ok(Math.abs(bad.lanternRadius() - baseRadius) < 1e-9, 'NaN radius bonus adds nothing');
+});
+
+test('Trial vows drain faster, cost HP and multiply score (L-012)', () => {
+  const mk = (bonuses) => {
+    const run = new Game(3); run.startGame(undefined, bonuses);
+    run.spawnQueue = []; run.enemies = []; run.player.x = ARENA_W / 2; run.player.y = ARENA_H / 2;
+    return run;
+  };
+  const plain = mk({}); const fast = mk({ drainMult: 1.25 });
+  const c0 = plain.player.charge, f0 = fast.player.charge;
+  step(plain, 6); step(fast, 6);
+  assert.ok(f0 - fast.player.charge > c0 - plain.player.charge, 'drainMult 1.25 drains more per step');
+  assert.equal(mk({ maxHpBonus: -2 }).player.maxHp, 4, 'Fragile Flame: 6 - 2 HP');
+  assert.equal(mk({ maxHpBonus: -2, drainMult: 1, scoreMult: 1.5, ashesMult: 1.5 }).metaBonuses.scoreMult, 1.5);
+  // Kill score: a shade worth 10 floors to 12 at x1.25, 15 at x1.5.
+  const killScore = (scoreMult) => {
+    const run = mk({ scoreMult });
+    run.spawnQueue = []; run.enemies = [];
+    run.player.pulseCd = 99; run.player.flareCd = 99; run.player.sparkCd = 99;
+    run.damageEnemy({ type: 'shade', x: 10, y: 10, radius: 13, hp: 1, maxHp: 1, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }, 5, 0, 0);
+    return run.score;
+  };
+  assert.equal(killScore(1), 10);
+  assert.equal(killScore(1.25), 12);
+  assert.equal(killScore(1.5), 15);
 });
 
 test('dash grants movement and a cooldown', () => {
