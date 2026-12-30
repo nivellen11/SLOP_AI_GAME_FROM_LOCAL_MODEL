@@ -16,7 +16,7 @@ import {
   JAVELIN_COST, JAVELIN_COOLDOWN, JAVELIN_RANGE, JAVELIN_RANGE_PER_STACK, JAVELIN_DAMAGE, JAVELIN_KNOCKBACK, JAVELIN_SPEED, JAVELIN_SPEED_PER_STACK, JAVELIN_RADIUS, JAVELIN_LIFE,
   RING_COST, RING_COOLDOWN, RING_RANGE, RING_RANGE_PER_STACK, RING_MIN, RING_DAMAGE, RING_KNOCKBACK, RING_FLASH_DURATION,
   CROSS_COST, CROSS_COOLDOWN, CROSS_RANGE, CROSS_HALF_WIDTH, CROSS_HALF_WIDTH_PER_STACK, CROSS_MIN, CROSS_DAMAGE, CROSS_KNOCKBACK, CROSS_FLASH_DURATION,
-  BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
+  BACKDRAFT_COST, BACKDRAFT_COOLDOWN, BACKDRAFT_RANGE, BACKDRAFT_HALF_ANGLE, BACKDRAFT_HALF_ANGLE_PER_STACK, BACKDRAFT_MIN, BACKDRAFT_DAMAGE, BACKDRAFT_KNOCKBACK, BACKDRAFT_FLASH_DURATION,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
@@ -245,6 +245,8 @@ export class Game {
       ringRange: RING_RANGE + RING_RANGE_PER_STACK * n('sunring'),
       // Suncross: each stack widens the Ember Cross arms by a fixed half-width.
       crossHalfWidth: CROSS_HALF_WIDTH + CROSS_HALF_WIDTH_PER_STACK * n('suncross'),
+      // Sunbackdraft: each stack widens the Backdraft rear cone.
+      backdraftHalfAngle: BACKDRAFT_HALF_ANGLE + BACKDRAFT_HALF_ANGLE_PER_STACK * n('sunbackdraft'),
     };
   }
 
@@ -1181,7 +1183,7 @@ export class Game {
     const { pulseRadius: pulseR } = this.derivedStats();
     const len = Math.hypot(p.lastDx, p.lastDy) || 1;
     const rx = -p.lastDx / len, ry = -p.lastDy / len;
-    const cosLimit = Math.cos(BACKDRAFT_HALF_ANGLE);
+    const cosLimit = Math.cos(this.derivedStats().backdraftHalfAngle);
     const inCone = (e) => {
       const d = dist(e, p);
       if (d <= pulseR + e.radius || d > BACKDRAFT_RANGE + e.radius) return false;

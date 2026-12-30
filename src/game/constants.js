@@ -308,6 +308,7 @@ export const BACKDRAFT_COST = 7;
 export const BACKDRAFT_COOLDOWN = 4;
 export const BACKDRAFT_RANGE = 180;
 export const BACKDRAFT_HALF_ANGLE = 0.6;
+export const BACKDRAFT_HALF_ANGLE_PER_STACK = 0.12;
 export const BACKDRAFT_MIN = 2;
 export const BACKDRAFT_DAMAGE = 2;
 export const BACKDRAFT_KNOCKBACK = 24;
@@ -714,6 +715,7 @@ export const META_UPGRADES = [
   { id: 'sunjavelin', name: 'Sunjavelin', maxRank: 1, costs: [30], boon: 'sunjavelin', desc: 'Unlocks the Sunjavelin boon: Ember Javelin reaches further and flies faster per stack' },
   { id: 'sunring', name: 'Sunring', maxRank: 1, costs: [30], boon: 'sunring', desc: 'Unlocks the Sunring boon: Radiant Ring reaches further per stack' },
   { id: 'suncross', name: 'Suncross', maxRank: 1, costs: [30], boon: 'suncross', desc: 'Unlocks the Suncross boon: Ember Cross arms widen per stack' },
+  { id: 'sunbackdraft', name: 'Sunbackdraft', maxRank: 1, costs: [30], boon: 'sunbackdraft', desc: 'Unlocks the Sunbackdraft boon: Backdraft cone widens per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },

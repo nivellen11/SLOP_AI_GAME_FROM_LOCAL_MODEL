@@ -7399,3 +7399,37 @@ Append-only history. Newest entries at the bottom.
 - **Remaining limitations:** Backdraft has no boon evolution yet;
   range, half-angle, cost and cooldown balance are unprobed by
   human playtest.
+
+## Iteration 163 - Sunbackdraft boon - Backdraft cone widens per stack - 2026-12-30
+- **Selected improvement:** Sunbackdraft, the Backdraft evolution, the
+  last auto-attack without one after iteration 162 added Backdraft.
+- **Reason:** Every other auto-attack has a per-stack Hearth evolution
+  widening one parameter; the Backdraft was the only one still missing
+  its.
+- **Changes implemented:**
+  - `src/game/constants.js`: `BACKDRAFT_HALF_ANGLE_PER_STACK` 0.12 and a
+    `sunbackdraft` one-time 🔥 30 `META_UPGRADES` entry.
+  - `src/game/boons.js`: `sunbackdraft` Epic boon entry.
+  - `src/game/game.js`: `derivedStats().backdraftHalfAngle` (base +
+    per-stack); `doBackdraft()` uses it for the cone test, at the same
+    cost, cooldown, damage, knockback and range. No RNG draw; the
+    wedge flash in `src/render.js` now draws at the widened angle.
+  - Tests: a game test pins no-stack vs one-stack half-angle (enemy
+    0.65 rad off the rear axis spared without, hit with one stack),
+    pool/meta pins for the new unlock, and Hearth card count 25 -> 26
+    with the vow card index 23 -> 24; sanitized-save fixtures gained
+    `'sunbackdraft': 0` (and the all-maxed fixture
+    `'sunbackdraft': 99`).
+- **Files affected:** `src/game/constants.js`, `src/game/boons.js`,
+  `src/game/game.js`, `src/render.js`, `tests/game.test.mjs`,
+  `tests/meta.test.mjs`, `tests/main.test.mjs`, `PROGRESS.md`,
+  `CHANGELOG.md`.
+- **Tests executed:** targeted `node --test` on game + meta + main +
+  render (296/296), then full `npm run verify` (syntax check + full
+  suite incl. the 180-second headless smoke test) - see verification
+  result.
+- **Verification results:** Pass - 364/364, `VERIFY OK`. No visual
+  verification claimed: headless only.
+- **Remaining limitations:** Half-angle balance is unprobed by human
+  playtest; every auto-attack now has an evolution, so the next P0b
+  step is a new attack rather than another evolution.
