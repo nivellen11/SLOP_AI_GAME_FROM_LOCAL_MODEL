@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 92 automated tests (75 game + 6 input-queue + 7 render + 4 main/overlay
+- 94 automated tests (76 game + 6 input-queue + 8 render + 4 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -121,6 +121,11 @@ score and settings.
   to yourself is a visible choice, not a surprise hit; the blast radii
   and damage are now named `BLOOM_BLAST_*` constants instead of literals
   in `explode()`.
+- Braziers draw a faint ring at the real refuel boundary
+  (`BRAZIER_RADIUS + PLAYER_RADIUS`, 86px, strict `<` in `update()`), so
+  standing in the 125px darkness glow but outside the refuel zone no
+  longer looks like refuelling; the boundary is pinned by a game test
+  (85px refuels, exactly 86px only drains).
 - Dead enemies no longer act in the enemy loop: `update()` iterates a
   snapshot of `enemies` and skips dead ones, so a boss killed by a pulse
   on a summon tick no longer summons shades, dead enemies do not move

@@ -4,7 +4,7 @@ import { mulberry32 } from '../src/game/rng.js';
 import { buildWave, isBossWave, bossTypeForWave } from '../src/game/waves.js';
 import { rollBoons, BOONS } from '../src/game/boons.js';
 import { Game, BRAZIERS } from '../src/game/game.js';
-import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE } from '../src/game/constants.js';
+import { ARENA_W, ARENA_H, ENEMY_TYPES, BOSS_SUMMON_RADIUS, BOSS_SUMMON_MIN_PLAYER_DIST, BOSS_SUMMON_INTERVAL, SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BRAZIER_RADIUS, PLAYER_RADIUS } from '../src/game/constants.js';
 
 const step = (g, n, input = {}) => { for (let i = 0; i < n; i++) g.update(1 / 60, input); };
 
@@ -525,6 +525,24 @@ test('brazier refuels the lantern', () => {
   g.player.x = BRAZIERS[0].x; g.player.y = BRAZIERS[0].y; g.player.charge = 20;
   step(g, 60);
   assert.ok(g.player.charge > 20 + 20, 'charge rose near a brazier');
+});
+
+test('brazier refuel boundary is strict at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
+  // Pins the number render.js draws its refuel ring at: 85px from a
+  // brazier refuels (regen far outweighs drain), exactly 86px does not —
+  // the player only drains there. A stationary speed-0 shade keeps the
+  // wave from clearing while the player stands still.
+  const mk = (dist) => {
+    const g = new Game(3); g.startGame();
+    g.spawnQueue = [];
+    g.enemies = [{ type: 'shade', x: ARENA_W - 40, y: ARENA_H - 40, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 }];
+    g.player.x = BRAZIERS[0].x + dist; g.player.y = BRAZIERS[0].y; g.player.charge = 20;
+    step(g, 30);
+    return g.player.charge;
+  };
+  assert.equal(BRAZIER_RADIUS + PLAYER_RADIUS, 86, 'refuel radius the ring must match');
+  assert.ok(mk(85) > 20, '85px: inside the ring, charge rose');
+  assert.ok(mk(86) < 20, 'exactly 86px: on the ring edge, only drain applies');
 });
 
 test('dash grants movement and a cooldown', () => {

@@ -128,6 +128,28 @@ test('bloom draws a blast-radius ring at the player blast radius', () => {
   assert.ok(!mainCtx.arcs.some((a) => a.r === 72), 'shade draws no blast ring');
 });
 
+test('braziers draw a refuel ring at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
+  // Refuel is dist < BRAZIER_RADIUS + PLAYER_RADIUS (72 + 14 = 86, strict),
+  // but the only visuals were a 16px flame and a 125px darkness glow: a
+  // player standing in the glow but outside 86px refuelled nothing. The
+  // ring at the real boundary makes the zone readable, like the bloom
+  // blast ring; its edge (exactly 86px) is safe, matching the strict <.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  const ringRadii = mainCtx.arcs.filter((a) => a.r === 86).map((a) => `${a.x},${a.y}`);
+  assert.deepEqual(ringRadii.sort(),
+    ['110,110', '110,490', '850,110', '850,490'].sort(),
+    `one 86px refuel ring per brazier, got ${JSON.stringify(mainCtx.arcs)}`);
+  // Control: an enemy at 300,300 draws no such ring around itself.
+  const shade = { type: 'shade', x: 300, y: 300, radius: 13, hp: 3, maxHp: 3, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [shade];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 86), 'shade draws no refuel ring');
+});
+
 test('dart still faces the player during wind-up, before the burst locks', () => {
   // During wind-up the dart crawls toward the player and the lock is not
   // set yet (a stale dartDx from a previous burst must be ignored).

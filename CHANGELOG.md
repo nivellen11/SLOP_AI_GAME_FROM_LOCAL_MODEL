@@ -1788,3 +1788,50 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 42 — Brazier refuel-radius ring — 2026-12-30
+- **Selected improvement:** Braziers now draw a faint ring at the real
+  refuel boundary (`BRAZIER_RADIUS + PLAYER_RADIUS`, 86px), and a game
+  test pins that boundary as strict.
+- **Reason:** Baseline was green (92/92) with no recorded known bugs.
+  Auditing the remaining untelegraphed radius found the brazier: the
+  simulation refuels only within 86px (strict `<`), but the only
+  visuals were a 16px flame and a 125px darkness glow, so standing in
+  the glow but outside the zone looked like refuelling while the
+  lantern only drained. Same feedback-truth defect class as the pulse
+  flash ring (iteration 15), the bloom blast ring (iteration 40) and
+  the dart wind-up telegraph (iteration 23); no tuning, drain, regen
+  or balance behaviour changed. A probe fuzz before the change found
+  no bounds/HP/charge/cap violations, so no simulation defect was
+  available instead.
+- **Changes implemented:**
+  - `src/render.js`: `drawBraziers()` strokes a faint gold ring at
+    `BRAZIER_RADIUS + PLAYER_RADIUS` (imported from `constants.js`,
+    not a literal), drawn inside the 125px darkness hole so it reads
+    as a beacon; its edge is safe, matching the strict `<` in
+    `update()`.
+  - Two new tests (92 → 94 total): a render test pinning one 86px
+    arc per brazier centre (and none around a shade), and a game test
+    pinning the sim boundary — 85px refuels, exactly 86px only drains
+    (charge 20 over 30 steps), with `BRAZIER_RADIUS + PLAYER_RADIUS`
+    asserted to be 86 so render and sim cannot drift apart silently.
+- **Files affected:** `src/render.js`, `tests/render.test.mjs`,
+  `tests/game.test.mjs`, `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (92/92); the new render test before the fix (fails: no 86px arcs,
+  game boundary test passes, pinning existing behaviour) and after;
+  `node --test tests/render.test.mjs tests/game.test.mjs` (84/84);
+  full `npm run verify` after (94/94). No balance probe: rendering
+  only, and the sim boundary test confirms the values are unchanged.
+  The temporary probe script was deleted before commit.
+- **Verification results:** Pass, 94/94. No browser is available, so
+  the ring was not visually inspected in a real browser; the radius
+  it is drawn at and the boundary it marks are pinned headlessly. No
+  visual quality is claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only;
+  the pulse/dash atomicity noted in PROGRESS.md opportunity 9 is
+  unchanged by design. The pre-existing uncommitted changes to
+  `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and uncommitted.

@@ -1,4 +1,4 @@
-import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS } from './game/constants.js';
+import { ARENA_W, ARENA_H, BLOOM_BLAST_PLAYER_RADIUS, BRAZIER_RADIUS, PLAYER_RADIUS } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
 
 const ENEMY_COLORS = {
@@ -73,6 +73,17 @@ export class Renderer {
       grad.addColorStop(1, 'rgba(255,120,40,0)');
       ctx.fillStyle = grad;
       ctx.fill();
+      // Refuel-radius telegraph: game.js refuels only within
+      // BRAZIER_RADIUS + PLAYER_RADIUS (strict <), but the flame above
+      // and the 125px darkness glow say nothing about that boundary —
+      // standing in the glow but outside it refuelled nothing. The ring
+      // at the real boundary makes the zone readable, like the bloom
+      // blast ring; its edge is safe, matching the strict <.
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BRAZIER_RADIUS + PLAYER_RADIUS, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 207, 107, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
   }
 
