@@ -18,7 +18,7 @@ score and settings.
   health bars, screen shake, wave/boss banners.
 - Synthesized WebAudio SFX (no assets). DOM HUD + menu/pause/boon/game-over
   overlays, responsive layout.
-- 103 automated tests (76 game + 8 input-queue + 12 render + 7 main/overlay
+- 105 automated tests (78 game + 8 input-queue + 12 render + 7 main/overlay
   integration tests) including a 180-second
   headless gameplay smoke test, plus 42 runner regression tests
   (`npm run test:ralph`, PowerShell 5.1 and pwsh 7).
@@ -175,7 +175,10 @@ score and settings.
   out that step). The step ends in the dash/pulse phases too: a bloom
   killed by a dash strike or pulse whose explosion is lethal no longer
   lets a same-step pulse fire, a brazier refuel, or the next queued
-  spawn consume.
+  spawn consume. The pulse and dash-strike loops themselves also stop
+  on a lethal bloom explosion: enemies later in the loop take no pulse
+  damage or dash strike after death (the explosion's own blast pass
+  still lands — that is the killing bloom's effect, not a later hit).
 - Enemies can no longer be pushed outside the arena: `clampEnemy()`
   bounds knockback (pulse/dash strikes via `damageEnemy()`), movement
   (dart bursts), separation pushes, and edge spawns (24px spawn points
@@ -305,10 +308,9 @@ delaying the next hit past the shield's expiry (fixed in iteration 31),
 8. Minor audit observations from iteration 34 are now resolved: the
    boss-summon cap overshoot at 29 enemies was fixed in iteration 35,
    and `facing` not following dash direction was fixed in iteration 36.
-9. Audit observation from iteration 38, left for later to keep that
-   iteration to the spawn cap: the `doPulse()` and dash-strike loops
-   keep damaging later enemies after a bloom killed by the same pulse/
-   dash explodes lethally on the player (probe: far shade took
-   explosion + pulse damage, 99 → 93). Debatable as simultaneous-action
-   semantics rather than a clear defect, unlike the death-step guards
-   on the phases that follow.
+9. Resolved in iteration 49: the `doPulse()` and dash-strike loops now
+   stop on a lethal bloom explosion, like the phases that follow them
+   (a shade later in the loop takes only the explosion's blast, not
+   pulse/dash damage after death). The blast pass inside `explode()`
+   itself is unchanged — the killing bloom's own explosion lands as a
+   single simultaneous effect.

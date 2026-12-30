@@ -290,6 +290,12 @@ export class Game {
     let hit = 0;
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
+      // A bloom killed here explodes, and a lethal explosion ends the run:
+      // later enemies must not take pulse damage after death, just as the
+      // phases after this one already stop on a death (see update()).
+      // The explosion's own blast pass still lands — that is the kill's
+      // effect, not a later hit.
+      if (this.state !== 'playing') break;
       const d = dist(e, p);
       if (d <= stats.pulseRadius + e.radius) {
         hit++;
@@ -361,6 +367,10 @@ export class Game {
       // invulnerability already shields the player from its contact hit.
       for (const e of this.enemies) {
         if (e.dead || e.dashHitId === p.dashId) continue;
+        // A struck bloom's explosion can be lethal on the dash's final
+        // step; later enemies must not be struck after death (same rule
+        // as doPulse()'s loop above).
+        if (this.state !== 'playing') break;
         if (dist(e, p) < e.radius + p.radius) {
           e.dashHitId = p.dashId;
           this.damageEnemy(e, DASH_DAMAGE, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult);

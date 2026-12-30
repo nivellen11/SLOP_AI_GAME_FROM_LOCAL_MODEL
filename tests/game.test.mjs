@@ -1121,6 +1121,47 @@ test('a pulse pressed on the step a lethal dash strike kills the player does not
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'dead bloom filtered');
 });
 
+test('pulse loop stops after a lethal bloom explosion instead of hitting later enemies', () => {
+  // Regression pin: iterations 27-29 ended the step when the player died,
+  // but doPulse()'s own loop kept hitting enemies later in the array after
+  // a killed bloom exploded lethally, so a shade later in the pulse took
+  // explosion + pulse damage (99 -> 93) after the run had ended. The
+  // explosion's own blast pass still lands (simultaneous blast, as the
+  // dash test above pins); only the remaining pulse hits must stop.
+  const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
+  g.player.charge = 100; g.player.pulseCd = 0;
+  const far = { type: 'shade', x: g.player.x + 120, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [
+    { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    far,
+  ];
+  g.update(1 / 60, { pulse: true });
+  assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
+  assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse after death');
+  assert.equal(g.kills, 1, 'only the bloom scores a kill');
+});
+
+test('dash-strike loop stops after a lethal bloom explosion instead of striking later enemies', () => {
+  // Same within-loop hole as the pulse test, via the dash-strike phase:
+  // on the dash's final step the struck bloom explodes lethally, and the
+  // loop then struck a shade in range (blast 3 + dash strike 1 = 95)
+  // instead of ending the step. The blast itself still lands (96), but
+  // the shade must not be marked as dash-struck.
+  const g = new Game(95); g.startGame(); g.spawnQueue = [];
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01;
+  g.player.dashDx = 1; g.player.dashDy = 0; g.player.dashId = 1;
+  const shade = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
+  g.enemies = [
+    { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
+    shade,
+  ];
+  g.update(1 / 60, {});
+  assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
+  assert.equal(shade.hp, 96, 'shade takes only the explosion damage (3), no dash strike after death');
+  assert.equal(shade.dashHitId, 0, 'dash loop does not reach the shade after death');
+});
+
 test('startGame(seed) reseeds the RNG: the same seed reproduces the same spawns', () => {
   // Regression pin: main.js constructed one Game(20261229) and
   // startGame() never reseeded it, so every page load replayed the

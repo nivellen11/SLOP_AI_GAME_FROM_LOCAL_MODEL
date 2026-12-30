@@ -2135,3 +2135,51 @@ Append-only history. Newest entries at the bottom.
   unchanged by design. The pre-existing uncommitted changes to
   `ralph.ps1`, `README.md`, `package.json`, `.gitattributes`, and
   `tests/ralph-runner.test.ps1` were left untouched and uncommitted.
+
+## Iteration 49 - Pulse/dash loops stop after a lethal bloom explosion - 2026-12-30
+- **Selected improvement:** `doPulse()` and the dash-strike loop now
+  stop when a bloom they kill explodes lethally on the player, instead
+  of continuing to hit later enemies in the loop after `gameover`.
+- **Reason:** Baseline was green (103/103) with no recorded known
+  bugs. PROGRESS.md opportunity 9 left exactly this hole from
+  iteration 38: iterations 27-29 stopped every *phase after* a death
+  (enemy loop, separation, ember tail, same-step pulse after a lethal
+  dash, brazier/spawn after a lethal pulse), but not the pulse or
+  dash loop *itself*. A temporary probe confirmed it: a shade later
+  in a pulse took explosion + pulse damage (99 -> 93), and a shade
+  later in a dash took blast + dash strike (99 -> 95, `dashHitId`
+  set), after the run had ended. No tuning, damage, or balance
+  behaviour changes; the explosion's own blast pass still lands as
+  the killing bloom's simultaneous effect.
+- **Changes implemented:**
+  - `src/game/game.js`: both loops break when `this.state !==
+    'playing'` at the top of each iteration (the killing bloom's
+    own `explode()` pass is untouched, as the existing lethal-dash
+    test pins blast-only damage for a later enemy).
+  - Two new tests in `tests/game.test.mjs` (103 -> 105 total): a
+    pulse later in the loop takes only the explosion's 3 damage
+    (96, not 93) and scores no kill, and a dash later in the loop
+    takes only the blast (96, not 95) with `dashHitId` left 0.
+    Both failed before the fix (93 !== 96, 95 !== 96) and pass
+    after. Docs updated (`PROGRESS.md` implemented list, test count,
+    opportunity 9 marked resolved).
+- **Files affected:** `src/game/game.js`, `tests/game.test.mjs`,
+  `PROGRESS.md`, `CHANGELOG.md`.
+- **Tests executed:** baseline `npm run verify` before the change
+  (103/103); temporary probe before (pulse 93, dash 95) and after
+  (pulse stopped, dash blast-only); the two new tests before the
+  fix (76 pass / 2 fail in `tests/game.test.mjs`) and after
+  (78/78); full `npm run verify` after. No balance probe: the
+  change only removes damage applied after `gameover`, which no
+  bot or wave outcome can depend on. The temporary probe script
+  was deleted before commit.
+- **Verification results:** Pass, 105/105 (syntax check + full
+  suite incl. the 180-second headless smoke test). No browser is
+  available, so no visual verification was performed or claimed.
+- **Remaining limitations:** Dash-strike damage and Dart burst
+  pressure remain unvalidated by human feel; no Playwright/browser
+  verification exists yet; `spawnGrace` still gates contact only.
+  The pre-existing uncommitted changes to `ralph.ps1`, `README.md`,
+  `package.json`, `.gitattributes`, and
+  `tests/ralph-runner.test.ps1` were left untouched and
+  uncommitted.
