@@ -488,6 +488,12 @@ with no meta bonuses.
   draws after the darkness while playing; a distinct `octagon` audio cue.
   `OCTAGON_RANGE_PER_STACK` and `derivedStats().octagonRange` are
   pre-wired for a Sunoctagon evolution (next iteration).
+- Sunoctagon, the Ember Octagon evolution (iteration 191): a Hearth 🔥 30
+  Epic boon. Each stack extends the Octagon band by
+  `OCTAGON_RANGE_PER_STACK` (20px, `derivedStats().octagonRange`), at the
+  same cost, cooldown, damage and knockback. No stack means the original
+  185px band; no RNG change; the octagon flash already draws at the
+  derived range.
 - Sunfarfall, the Ember Farfall evolution (iteration 175): a Hearth 🔥 30
   Epic boon. Each stack widens the Farfall splash by
   `FARFALL_RADIUS_PER_STACK` (15px, `derivedStats().farfallRadius`), at the

@@ -974,6 +974,7 @@ export const META_UPGRADES = [
   { id: 'sundiamond', name: 'Sundiamond', maxRank: 1, costs: [30], boon: 'sundiamond', desc: 'Unlocks the Sundiamond boon: Ember Diamond band reaches further per stack' },
   { id: 'sunsquare', name: 'Sunsquare', maxRank: 1, costs: [30], boon: 'sunsquare', desc: 'Unlocks the Sunsquare boon: Ember Square band reaches further per stack' },
   { id: 'sunhex', name: 'Sunhex', maxRank: 1, costs: [30], boon: 'sunhex', desc: 'Unlocks the Sunhex boon: Ember Hex band reaches further per stack' },
+  { id: 'sunoctagon', name: 'Sunoctagon', maxRank: 1, costs: [30], boon: 'sunoctagon', desc: 'Unlocks the Sunoctagon boon: Ember Octagon band reaches further per stack' },
   // Lantern unlock (roadmap L-019): like a boon unlock but with a
   // `lantern` field — buying it adds 'flicker' to unlockedLanterns().
   { id: 'flicker-lantern', name: 'Flicker Lantern', maxRank: 1, costs: [30], lantern: 'flicker', desc: 'Unlocks the Flicker lantern: radius breathes and bursts out periodically' },
