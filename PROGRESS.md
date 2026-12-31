@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q39 done (2026-12-31): Octagon band geometry. Dispatch-time
+probe (`scripts/octagon-q39-probe.mjs`, seeds 1–3, 180 s, pulse +
+family only) ruled out pulse timing: 1,573–2,087 resource-passing
+octagon chances/run, count≥2 never, count=1 only 6–21× (square
+262–442×). Cause: both diagonal strips cut diagonal vertices to
+185/√2 ≈ 131px, on the 130px pulse circle — cardinal wedges only;
+normalizing diagonals alone gave only 0–2 ≥2 steps. Fix:
+`OCTAGON_RANGE` 185 → 220 (210 gave 1/1/0 fires). After: octagon
+3/1/1 fires, family totals 22/17/14 (was 19/17/14). Pin test in
+`tests/polygon.test.mjs`; six isolating fixtures re-placed or
+silenced for the wider band. `npm run verify` 583/583, 0 skipped.
+Next: Q40 whole-loop audit.
 Q38 done (2026-12-31): Polygon-family dispatch rotation.
 Fresh-evidence review rejected pulse-radius, dead-attack, javelin
 accounting, boon-description and synergy candidates (all verified

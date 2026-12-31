@@ -1681,7 +1681,7 @@ test('Sundiamond: each stack extends the Ember Diamond band', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.octagonCd = 99;
     if (stacks > 0) g.boonCounts['sundiamond'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // Manhattan distance 215: beyond the base 200 band (+radius) but
@@ -1711,7 +1711,7 @@ test('Sunsquare: each stack extends the Ember Square band', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.octagonCd = 99;
     if (stacks > 0) g.boonCounts['sunsquare'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // Chebyshev distance 210: beyond the base 195 band (+radius) but
@@ -1785,7 +1785,7 @@ test('Sunhex: each stack extends the Ember Hex band', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.octagonCd = 99;
     if (stacks > 0) g.boonCounts['sunhex'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // Cardinal distance 210: beyond the base 190 band (+radius) but
@@ -1817,9 +1817,9 @@ test('Ember Octagon hits cardinal enemies in its four-strip band beyond the puls
   g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
   const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   // Cardinals (170,0) and (0,-170) reach OCTAGON_RANGE; both diagonals
-  // (110,110) / (110,-110) are cut off by |dx + dy| / |dx - dy|, and
-  // (100,0) is inside the pulse radius.
-  const east = mk(170, 0), north = mk(0, -170), diag = mk(110, 110), anti = mk(110, -110), close = mk(100, 0), out = mk(230, 0);
+  // (120,120) / (120,-120) are cut off by |dx + dy| / |dx - dy| (240 >
+  // OCTAGON_RANGE + radius), and (100,0) is inside the pulse radius.
+  const east = mk(170, 0), north = mk(0, -170), diag = mk(120, 120), anti = mk(120, -120), close = mk(100, 0), out = mk(240, 0);
   g.enemies.push(east, north, diag, anti, close, out);
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, OCTAGON_COOLDOWN, 'octagon sets its cooldown');
@@ -1851,7 +1851,7 @@ test('Ember Octagon waits while the pulse is ready, on cooldown, below OCTAGON_C
   g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 170, 0));
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, 0, 'octagon waits with only one enemy in the band');
-  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 230, 0), mk(g, -230, 0));
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 240, 0), mk(g, -240, 0));
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, 0, 'octagon waits when the pair is beyond OCTAGON_RANGE');
 });
@@ -1863,9 +1863,9 @@ test('Sunoctagon: each stack extends the Ember Octagon band', () => {
     g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99;
     if (stacks > 0) g.boonCounts['sunoctagon'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Cardinal distance 205: beyond the base 185 band (+radius) but
-    // inside one stack (205) on the cardinal axes.
-    const east = mk(205, 0), north = mk(0, -205);
+    // Cardinal distance 238: beyond the base 220 band (+radius) but
+    // inside one stack (240) on the cardinal axes.
+    const east = mk(238, 0), north = mk(0, -238);
     g.enemies.push(east, north);
     return { g, east, north };
   };

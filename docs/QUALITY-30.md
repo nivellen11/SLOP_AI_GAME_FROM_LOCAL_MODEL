@@ -363,9 +363,28 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   proves it fires via dispatch when its gate passes. `npm run
   verify` 582/582, 0 skipped. No human playtest observations exist
   yet.
-- [ ] Q39 Review fresh evidence: strongest remaining lead — Octagon
+- [x] Q39 Review fresh evidence: strongest remaining lead — Octagon
   never has ≥2 targets in its cardinal-only band in live bot play
   (0 gate passes on 1,937 own turns across seeds 1–3). Measure
   whether pulse timing or band geometry starves it, reproduce
   before editing, and fix only a measured cause. No human playtest
   observations exist yet.
+  **Outcome:** pulse timing ruled out — a dispatch-time instrumented
+  probe (`scripts/octagon-q39-probe.mjs`, seeds 1–3, 180 s, pulse +
+  family only) saw 1,573–2,087 resource-passing octagon chances per
+  run but count≥2 never and count=1 only 6–21× (square: 262–442×).
+  Cause is band geometry: both diagonal strips cut the diagonal
+  vertices to 185/√2 ≈ 131px, on the 130px pulse circle, so the
+  band is cardinal wedges only (normalized-diagonal counterfactual
+  still gave only 0–2 ≥2 steps). Smallest all-seed lever:
+  `OCTAGON_RANGE` 185 → 220 (210 gave 1/1/0 fires). After: octagon
+  fires 3/1/1, family totals 22/17/14 (was 19/17/14), count=1
+  54–231×. Pin test in `tests/polygon.test.mjs`; six isolating
+  fixtures re-placed/silenced for the wider band. `npm run verify`
+  583/583, 0 skipped. No human playtest observations exist yet.
+- [ ] Q40 Whole-loop audit (Q40 checkpoint): re-audit menu → play →
+  boon → death → restart against the Q30 audit (HUD bounds, light
+  economy, build choices, browser errors at 1280×720, 1366×768 and
+  1920×1080, top remaining risks). Rank the three most important
+  remaining risks and carry the strongest into Q41. No human
+  playtest observations exist yet.

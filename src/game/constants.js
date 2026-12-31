@@ -574,9 +574,14 @@ export const HEX_FLASH_DURATION = 0.22; // render.js hex flash value
 // fall inside it. Not pulse-family: acolyte-shielded enemies take it like
 // Flare and Spark. No RNG draw. Evolution: Sunoctagon
 // (OCTAGON_RANGE_PER_STACK pre-wired, like Sunhex was).
+// Q39: 185 put the diagonal vertices at 185/sqrt(2) ~= 131px, on the
+// 130px pulse circle, so the band was cardinal wedges only and never
+// held >=2 enemies in live play (0 fires, seeds 1-3). 220 lifts the
+// diagonal vertices to ~156px and restores firing in all three seeds
+// without touching the strip geometry or the family cooldown.
 export const OCTAGON_COST = 7;
 export const OCTAGON_COOLDOWN = 4.5;
-export const OCTAGON_RANGE = 185;
+export const OCTAGON_RANGE = 220;
 export const OCTAGON_RANGE_PER_STACK = 20; // Sunoctagon: +band range per stack
 export const OCTAGON_MIN = 2;
 export const OCTAGON_DAMAGE = 2;

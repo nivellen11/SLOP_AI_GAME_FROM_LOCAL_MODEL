@@ -152,6 +152,23 @@ test('Q38 polygon dispatch rotates round-robin: hex and octagon get first crack 
   assert.equal(g.player.polygonCursor, 4);
 });
 
+test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => {
+  // At the old 185 range the diagonal vertices sat at 185/sqrt(2) ~ 131px,
+  // on the pulse circle, so diagonal approaches never entered the band.
+  // (110, 110) is Euclidean 155.6px with strip distance 220: inside now,
+  // outside at 185. (130, 130) has strip distance 260: still outside.
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.enemies.push(mkEnemy(g, 'shade', 110, 110), mkEnemy(g, 'shade', 0, 200));
+  assert.equal(g.doOctagon(), true, 'diagonal + cardinal targets fire the octagon');
+  assert.equal(g.attackStats.octagon?.fires ?? 0, 1);
+  const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
+  g2.player.charge = 100; g2.player.pulseCd = 1;
+  g2.enemies.push(mkEnemy(g2, 'shade', 130, 130), mkEnemy(g2, 'shade', -130, -130));
+  assert.equal(g2.doOctagon(), false, 'far-diagonal pair stays outside the band');
+  assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
+});
+
 test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
   for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
     assert.equal(cd, POLYGON_RING_COOLDOWN);

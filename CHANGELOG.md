@@ -10453,3 +10453,48 @@ pm run verify.
   evidence is automation. Octagon live-play occupancy carried
   into Q39. Pre-existing uncommitted user changes were left
   unstaged. Next: Q39 (octagon band occupancy).
+
+## Iteration 39 - Q39 octagon band geometry - 2026-12-31
+- **Selected improvement:** Q39 - Octagon never had >=2 targets in
+  its cardinal-only band in live bot play (0 fires, seeds 1-3).
+- **Reason:** A dispatch-time instrumented probe
+  (`scripts/octagon-q39-probe.mjs`, seeds 1-3, 180 s, pulse +
+  polygon-family only) ruled out pulse timing: 1,573-2,087
+  resource-passing octagon chances per run, count>=2 never,
+  count=1 only 6-21x (square 262-442x, hex 72-213x). Cause is
+  geometry: both unnormalized diagonal strips cut the diagonal
+  vertices to 185/sqrt(2) ~= 131px, on the 130px pulse circle, so
+  the band is cardinal wedges only; a normalized-diagonal
+  counterfactual still gave only 0-2 >=2 steps per run.
+- **Changes implemented:** `OCTAGON_RANGE` 185 -> 220 (210 gave
+  1/1/0 fires; 220 fires in all three seeds, smallest such lever),
+  with the cause recorded in the constants comment. Strip
+  geometry, cost, cooldown and family cooldown unchanged. New pin
+  test in `tests/polygon.test.mjs` (diagonal (110,110) inside,
+  (130,130) pair outside). Six isolating fixtures updated for the
+  wider band: Sundiamond/Sunsquare/Sunhex setups now silence
+  `octagonCd`; octagon hit/wait fixtures moved past 220+radius;
+  Sunoctagon fixture moved to 238px (beyond base+radius, inside
+  one stack).
+- **Files affected:** src/game/constants.js,
+  scripts/octagon-q39-probe.mjs, tests/polygon.test.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/octagon-q39-probe.mjs and
+  node scripts/polygon-rotation-q38-probe.mjs before and after
+  (210, 220 and 235 compared); node --test tests/polygon.test.mjs;
+  node --test tests/game.test.mjs tests/polygon.test.mjs; npm run
+  verify.
+- **Verification results:** After 220: octagon fires 3/1/1
+  (was 0/0/0), family totals 22/17/14 (was 19/17/14), octagon
+  count=1 on resource-passing steps 54-231x (was 6-21x). Kill
+  totals shift chaotically with the knockback changes (110/77/78
+  vs 129/77/78). npm run verify 583/583, 0 skipped. No render
+  change (flash draws at derivedStats().octagonRange), so no
+  browser gate needed beyond the verify browser suite.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Hex remains the weakest band shape
+  (0-2 fires/seeds in the same probe) but is not a Q40 feature
+  fix - Q40 is the whole-loop audit, which should rank it.
+  Pre-existing uncommitted user changes were left unstaged.
+  Next: Q40 whole-loop audit.
