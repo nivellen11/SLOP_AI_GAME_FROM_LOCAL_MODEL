@@ -82,7 +82,7 @@ import {
   GLASS_BLOOM_CHARM_TIME, GLASS_BLOOM_CHARM_PER_STACK,
   COMET_BONUS_DAMAGE, COMET_KNOCKBACK_MULT,
   DEEP_COAT_DURATION, DEEP_COAT_DURATION_PER_STACK, DEEP_COAT_RADIUS, DEEP_COAT_SLOW_MULT,
-  SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS, SYNERGY_GUARDIAN_SLOW_MULT,
+  SYNERGY_SUN_AURA_THORN_BONUS, SYNERGY_COMET_DASH_BONUS, SYNERGY_GUARDIAN_SLOW_MULT, EMBER_REAPER_MAX_PER_DASH,
   NOVA_MIN_STACKS, NOVA_RING_DPS, NOVA_RING_DURATION,
   SOLAR_HALO_MIN_STACKS, SOLAR_HALO_RADIUS,
   RELIC_SPOTS, RELIC_IDS, SUNSTONE_PULSE_RADIUS_BONUS, WARDING_BELL_INVULN_BONUS,
@@ -306,6 +306,7 @@ export class Game {
       charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, polygonRingCd: 0, invuln: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
+      dashEmberBonus: 0, // Q17 Ember Reaper: bonus embers granted by the current dash
     };
   }
 
@@ -377,6 +378,9 @@ export class Game {
       sparkChains: SPARK_CHAINS + n('arc-web'),
       // Stormkeeper (Q16): any Arc Web stack enables spaced-hop damage.
       stormkeeper: n('arc-web') > 0,
+      // Ember Reaper (Q17): Comet Heart + Ember Magnet together reap
+      // guaranteed embers from dash kills (see the dash strike loop).
+      emberReaper: n('comet-heart') > 0 && n('ember-magnet') > 0,
       // Ember Trail (L-059): 0 without a stack means dashes drop no
       // segments; extra stacks lengthen them compounding.
       dashTrailDuration: n('ember-trail') > 0
@@ -2469,6 +2473,7 @@ export class Game {
     p.dashCd = this.derivedStats().dashCd;
     p.dashId += 1; // each dash may strike a given enemy at most once
     p.trailDist = 0; // a new dash starts a fresh Ember Trail segment run
+    p.dashEmberBonus = 0; // Q17: a new dash starts a fresh Ember Reaper budget
     this.emit('dash');
     return true;
   }
@@ -2627,7 +2632,17 @@ export class Game {
         if (this.state !== 'playing') break;
         if (dist(e, p) < e.radius + p.radius) {
           e.dashHitId = p.dashId;
+          const embersBefore = this.embers.length;
           this.damageEnemy(e, DASH_DAMAGE + stats.cometBonusDamage, p.dashDx, p.dashDy, DASH_KNOCKBACK * stats.knockbackMult * stats.cometKnockbackMult);
+          // Q17 Ember Reaper: a dash kill guarantees an ember drop, but
+          // only when the kill's normal drop roll dropped nothing (so a
+          // kill never yields two embers and elites keep their drops),
+          // and at most EMBER_REAPER_MAX_PER_DASH bonus embers per dash.
+          // Misses and non-lethal strikes grant nothing.
+          if (stats.emberReaper && e.dead && this.embers.length === embersBefore && p.dashEmberBonus < EMBER_REAPER_MAX_PER_DASH) {
+            p.dashEmberBonus += 1;
+            this.embers.push({ x: e.x, y: e.y, radius: 6, value: EMBER_CHARGE_VALUE });
+          }
           // doDash()'s 'dash' fires before any strike happens, and a
           // non-lethal strike emitted nothing (only a killing one got a
           // 'kill'), so dashing through an enemy sounded identical to

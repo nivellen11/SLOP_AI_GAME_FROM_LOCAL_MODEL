@@ -9556,3 +9556,58 @@ pm run verify.
   post-knockback position, so knockback counts toward the 60px gap.
   `scripts/_patch-q16.py` (one-off patch helper, Defender quarantine
   workaround) remains untracked and unstaged.
+
+## Iteration 17 — Q17 Ember Reaper — 2026-12-31
+- **Selected improvement:** Ember Reaper synergy — Comet Heart + Ember
+  Magnet together make dash kills guarantee an ember drop through the
+  existing ember/pickup system, bounded per dash.
+- **Reason:** Q17 (Quality 30, 13–17 builds): committed dash strikes
+  were purely a combat/escape decision; reaping embers from dash kills
+  gives dashing into enemies a light-economy payoff, using only
+  existing boons, drops and pickups.
+- **Changes implemented:**
+  - src/game/game.js: `derivedStats().emberReaper` (both boons held).
+    In the dash strike loop, a kill by a dash strike grants one bonus
+    ember at the enemy position only when the kill's normal drop roll
+    dropped nothing (`this.embers.length === embersBefore`), so a kill
+    never yields two embers, elites keep their own drops, and the RNG
+    stream is unchanged. At most `EMBER_REAPER_MAX_PER_DASH` (2) bonus
+    embers per dash, counted in `player.dashEmberBonus` and reset in
+    `doDash()`; misses and non-lethal strikes grant nothing.
+  - src/game/constants.js: `EMBER_REAPER_MAX_PER_DASH` = 2.
+  - src/game/boons.js: `ember-reaper` entry in `SYNERGIES` (HUD and
+    boon-card synergy display automatic).
+  - scripts/ember-reaper-comparison.mjs (new): deterministic probe
+    (miss / single kill / multi-kill, drop roll suppressed) plus
+    seeds 1–20 × 180 s at 60 Hz, emberReaper vs Comet Heart +
+    Steady Flame control at equal investment.
+  - tests/ember-reaper.test.mjs (new, 7 tests): synergy gating by
+    either boon alone, single-kill reap, per-dash cap, miss/non-lethal,
+    no double when the normal drop fires, elite drops unchanged,
+    budget refill on next dash, synergy registration.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  src/game/boons.js, scripts/ember-reaper-comparison.mjs,
+  tests/ember-reaper.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** `node --test tests/ember-reaper.test.mjs` (7/7);
+  `node scripts/ember-reaper-comparison.mjs`; `node
+  scripts/attack-redundancy.mjs`; `npm run verify`.
+- **Verification results:** Pass — 520/520, 0 skipped, VERIFY OK.
+  Probe: miss 0 embers; single kill 1 ember vs control 0; 4-kill dash
+  capped at 2. Full comparison: emberReaper 70 hurts / 9 deaths /
+  median kills 125 / median wave 6 / 51.4 s low-charge / 879 ember
+  pickups vs control 86 / 15 / 96 / 6 / 44.0 s / 500 (paired kills 15
+  better / 5 worse; paired low-charge 7 better / 13 worse). Q04
+  redundancy totals identical to baseline (ring 572/1,233/4,004;
+  deaths 7, median kills 127, wave 6, low-charge 53.6 s); regenerated
+  baseline restored, not kept. No UI/render change; no human playtest
+  claimed.
+- **Remaining limitations:** the full-run comparison is a build
+  comparison (Ember Magnet pickup radius included, Steady Flame drain
+  cut in the control), so low-charge time favours the control; only
+  the probe isolates the reap rule. A dash kill that chains a bloom
+  blast may count a chain victim's drop as "a drop fired", so the
+  direct kill reaps nothing that dash — still bounded, still at least
+  one ember from the chain. `scripts/_patch-q17.py` (one-off patch
+  helper, Defender quarantine workaround) remains untracked and
+  unstaged.

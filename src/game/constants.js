@@ -116,6 +116,13 @@ export const SYNERGY_COMET_DASH_BONUS = 0.5;
 // slowly and pulse/knockback can push them back before contact.
 // One stack of each is enough; either alone leaves the slow unchanged.
 export const SYNERGY_GUARDIAN_SLOW_MULT = 0.8;
+// Ember Reaper synergy (Q17): Comet Heart (dash damage) + Ember Magnet
+// (pickup radius) together guarantee an ember drop on dash kills, so a
+// committed dash through enemies refuels through the existing ember
+// system. Bounded: at most EMBER_REAPER_MAX_PER_DASH bonus embers per
+// dash, and only when the kill's normal drop roll dropped nothing, so a
+// dash kill never yields two embers and elites keep their own drops.
+export const EMBER_REAPER_MAX_PER_DASH = 2;
 
 // Deep Coat boon (roadmap L-014): a dash leaves one lingering light puddle
 // at its end, slowing enemies standing in it to DEEP_COAT_SLOW_MULT of

@@ -101,7 +101,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q16 **Stormkeeper.** Use existing ranged or tether targeting to reward
   spacing between enemies. Verify deterministic target choice and no repeat hit
   on a single target. No extra projectile or attack type.
-- [ ] Q17 **Ember Reaper.** Reward committed dash strikes through existing
+- [x] Q17 **Ember Reaper.** Reward committed dash strikes through existing
   ember recovery. Bound gain per dash. Compare misses, single and multi-kills.
 
 ## 18–21 | Restore the light economy

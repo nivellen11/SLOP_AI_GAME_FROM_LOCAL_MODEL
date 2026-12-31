@@ -2,6 +2,22 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q17 done (2026-12-31): Ember Reaper — new Comet Heart + Ember Magnet
+synergy: dash kills guarantee an ember drop through the existing ember
+system (`derivedStats().emberReaper`), but only when the kill's normal
+55% drop roll dropped nothing (no double ember, elites keep their own
+drops), capped at `EMBER_REAPER_MAX_PER_DASH` 2 bonus embers per dash
+(`player.dashEmberBonus`, reset in `doDash()`). Misses and non-lethal
+strikes reap nothing. Probe (`scripts/ember-reaper-comparison.mjs`,
+rng suppressed): miss 0 embers, single kill 1 vs control 0, 4-kill dash
+capped at 2. Full seeds 1–20 × 180 s: emberReaper 70 hurts / 9 deaths /
+median kills 125 / wave 6 / 51.4 s low-charge / 879 ember pickups vs
+control (Comet Heart + Steady Flame) 86 / 15 / 96 / 6 / 44.0 s / 500 —
+low-charge worse than the drain-cutting control, a stated tradeoff.
+Q04 `attack-redundancy` identical to baseline (ring 572/1,233/4,004;
+deaths 7, median kills 127, wave 6, 53.6 s; baseline restored). 7 new
+tests in `tests/ember-reaper.test.mjs`; `npm run verify` 520/520,
+0 skipped. Next: Q18.
 Q16 done (2026-12-31): Stormkeeper — Arc Web holders' Chain Spark
 hops jumping ≥60px (`SPARK_SPACED_MIN`) from the previous target deal
 full `SPARK_DAMAGE` instead of decayed (`derivedStats().stormkeeper`,
