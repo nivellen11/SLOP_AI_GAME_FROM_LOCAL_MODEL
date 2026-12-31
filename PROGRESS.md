@@ -2,6 +2,20 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q18 done (2026-12-31): Explain spending — charge losses are now
+attributed in the simulation (`chargeLedger` {attack/contact/drain} and
+`lastChargeLoss`, filled observationally from `emit()` tracked fires,
+`hurtPlayer()` post-clamp deltas and the passive-drain line; drain fills
+the ledger only so it never hides a major loss) and shown in a new HUD
+`#charge-loss` span next to the charge bar (`Last −14 Pulse`, `Last −8
+Hit`, or `Draining` before any major loss) — no new timers. 4 tests in
+`tests/charge-spending.test.mjs` separate automatic spend, contact
+(incl. leech 20 and the charge floor) and passive drain; 1 main-suite
+wiring test and a real-browser test at 1280×720 / 1366×768 / 1920×1080.
+`attack-redundancy` seeds 1–20 × 180 s identical to baseline (ring
+572/1,233/4,004; deaths 7, median kills 127, wave 6, low-charge 53.6 s;
+baseline restored, not kept). `npm run verify` 526/526, 0 skipped.
+Next: Q19.
 Q17 done (2026-12-31): Ember Reaper — new Comet Heart + Ember Magnet
 synergy: dash kills guarantee an ember drop through the existing ember
 system (`derivedStats().emberReaper`), but only when the kill's normal

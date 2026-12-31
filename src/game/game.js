@@ -231,6 +231,13 @@ export class Game {
     // Q04: per-attack { family, fires, hits, charge } tallies, reset with
     // the run and filled only by emit() on successful fires.
     this.attackStats = {};
+    // Q18: charge-loss attribution, reset with the run. `chargeLedger`
+    // totals every actual loss by cause; `lastChargeLoss` names the most
+    // recent discrete (attack/contact) loss for the HUD. Passive drain is
+    // continuous and tiny per tick, so it fills the ledger only and never
+    // overwrites a major loss.
+    this.chargeLedger = { attack: 0, contact: 0, drain: 0 };
+    this.lastChargeLoss = null;
     // Q12 test-only attack selection: null = every attack enabled (the
     // production default, restored on every reset/startGame).
     this.activeAttacks = null;
@@ -658,6 +665,17 @@ export class Game {
     return out;
   }
 
+  // Q18: record an actual charge loss by cause. `amount` is the real
+  // (post-clamp) loss, so a hit at 5% charge counts 5, not the nominal
+  // 8. Discrete losses replace `lastChargeLoss`; drain only accrues.
+  recordChargeLoss(kind, amount, attack = null) {
+    if (!amount || amount <= 0) return;
+    this.chargeLedger[kind] = (this.chargeLedger[kind] ?? 0) + amount;
+    if (kind !== 'drain') {
+      this.lastChargeLoss = { kind, amount, attack, label: attack ?? 'hit' };
+    }
+  }
+
   emit(type, data = {}) {
     // type last: a payload field named `type` (kill/dashhit carry the
     // enemy's kind) must not shadow the event type — spreading data
@@ -672,6 +690,9 @@ export class Game {
       entry.fires += 1;
       entry.hits += data.hit ?? data.pulled ?? 0;
       entry.charge += tracked[1];
+      // Q18: every tracked emit follows its charge debit, so the cost in
+      // the table is the actual loss for this fire.
+      this.recordChargeLoss('attack', tracked[1], type);
     }
   }
 
@@ -945,7 +966,11 @@ export class Game {
   hurtPlayer(amount, fromX = this.player.x, fromY = this.player.y, extraChargeDrain = 0) {
     if (this.player.invuln > 0 || this.player.dashTime > 0) return false;
     this.player.hp = Math.max(0, this.player.hp - amount);
+    const chargeBeforeHit = this.player.charge;
     this.player.charge = Math.max(0, this.player.charge - 8 - extraChargeDrain);
+    // Q18: contact loss (8 base, + LEECH_CONTACT_CHARGE_DRAIN for leeches),
+    // recorded as the actual post-clamp loss.
+    this.recordChargeLoss('contact', chargeBeforeHit - this.player.charge);
     this.player.invuln = CONTACT_INVULN + (this.ownedRelics?.has('warding-bell') ? WARDING_BELL_INVULN_BONUS : 0);
     // A source exactly on the player has no away direction: dividing by
     // `hypot || 1` produced a (0, 0) knockback and left the player overlapped
@@ -2572,7 +2597,10 @@ export class Game {
     // Lantern always drains; a dark lantern (charge 0) is a real threat.
     // Restless dark slows the drain (its enemies are faster, above) so the
     // event trades pressure for time, not both at once.
+    const chargeBeforeDrain = p.charge;
     p.charge = Math.max(0, p.charge - LANTERN_DRAIN_PER_SEC * stats.drainMult * this.metaBonuses.drainMult * (this.event === 'restless-dark' ? RESTLESS_DRAIN_MULT : 1) * dt);
+    // Q18: passive drain accrues in the ledger only (see recordChargeLoss).
+    this.recordChargeLoss('drain', chargeBeforeDrain - p.charge);
 
     // Movement (dash overrides walk movement).
     let dx = input.dx ?? 0, dy = input.dy ?? 0;

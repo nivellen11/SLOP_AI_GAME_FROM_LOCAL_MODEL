@@ -13,7 +13,7 @@ const canvas = document.getElementById('game');
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'),
+  hud: $('hud'), hp: $('hp'), charge: $('charge'), chargeFill: $('charge-fill'), chargeLoss: $('charge-loss'),
   wave: $('wave'), score: $('score'), kills: $('kills'), best: $('best'), bestWave: $('best-wave'),
   daily: $('daily'), vow: $('vow'),
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
@@ -589,6 +589,13 @@ function updateHUD() {
   els.chargeFill.style.width = `${p.charge}%`;
   els.chargeFill.classList.toggle('low', p.charge < 25);
   els.charge.textContent = `${Math.round(p.charge)}% light`;
+  // Q18: name the cause of the last major charge loss (auto-attack or
+  // contact hit) without adding a timer; before any such loss the
+  // steady passive drain is the only cause, so say so plainly.
+  const loss = game.lastChargeLoss;
+  els.chargeLoss.textContent = loss
+    ? `Last −${loss.amount} ${loss.label[0].toUpperCase()}${loss.label.slice(1)}`
+    : 'Draining';
   els.wave.textContent = `Wave ${game.wave}`;
   els.score.textContent = `Score ${game.score}`;
   els.kills.textContent = `Banished ${game.kills}`;

@@ -9607,7 +9607,51 @@ pm run verify.
   cut in the control), so low-charge time favours the control; only
   the probe isolates the reap rule. A dash kill that chains a bloom
   blast may count a chain victim's drop as "a drop fired", so the
-  direct kill reaps nothing that dash — still bounded, still at least
+  direct kill reaps nothing that dash - still bounded, still at least
   one ember from the chain. `scripts/_patch-q17.py` (one-off patch
   helper, Defender quarantine workaround) remains untracked and
   unstaged.
+
+## Iteration 18 - Q18 Explain spending - 2026-12-31
+- **Selected improvement:** Q18 (Quality 30, 18-21 light economy) -
+  show the cause of major charge losses without adding timers.
+- **Reason:** the charge bar fell silently: auto-attacks, contact hits
+  (8 base, 20 from leeches) and the steady passive drain all looked
+  identical, so players could not tell whether attacks or hits were
+  starving the lantern.
+- **Changes implemented:**
+  - src/game/game.js: `chargeLedger` ({ attack, contact, drain }) and
+    `lastChargeLoss`, reset with the run and filled only by
+    `recordChargeLoss()`: tracked `emit()` fires (cost from
+    ATTACK_TRACKING, the same signal Q04 tallies), `hurtPlayer()`
+    post-clamp deltas, and the passive-drain line. Drain accrues in
+    the ledger only, so per-tick drain never overwrites a major loss;
+    failed gates and invulnerable hits record nothing.
+  - src/main.js / index.html: a `#charge-loss` span beside the charge
+    bar (outside its `overflow: hidden` wrap) showing `Last -<amount>
+    <cause>` for the most recent major loss, or `Draining` before any.
+  - tests/charge-spending.test.mjs (new, 4 tests): automatic spend
+    (pulse + frame, failed gate), passive drain separate and
+    non-overwriting, contact (plain, leech, charge floor, invulnerable),
+    reset clears both. One wiring test in tests/main.test.mjs and one
+    real-browser test in tests/browser.test.mjs at 1280x720, 1366x768
+    and 1920x1080 (size, inside-stage bounds, exact `Last -14 Pulse`
+    text, document width, no page errors).
+- **Files affected:** src/game/game.js, src/main.js, index.html,
+  tests/charge-spending.test.mjs, tests/main.test.mjs,
+  tests/browser.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** `node --test tests/charge-spending.test.mjs
+  tests/main.test.mjs`; `node --test tests/browser.test.mjs`;
+  `node scripts/attack-redundancy.mjs`; `npm run verify`.
+- **Verification results:** Pass - 526/526, 0 skipped, VERIFY OK
+  (browser suite ran). `attack-redundancy` seeds 1-20 x 180 s
+  identical to the Q04 baseline (ring 572 fires / 1,233 hits / 4,004
+  charge; deaths 7, median kills 127, wave 6, low-charge 53.6 s);
+  regenerated `docs/Q04-baseline.json` restored, not kept. The ledger
+  is observational only: no gate, cost, cooldown, RNG or balance change.
+- **Remaining limitations:** the HUD names only the last major loss,
+  not a running split (the ledger holds the full totals for future
+  pause detail); attack labels are the simulation event ids (e.g.
+  `Frame`, `Octagon`) rather than display names, since no canonical
+  attack-name table exists. No human playtest claimed.

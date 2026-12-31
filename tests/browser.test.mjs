@@ -415,6 +415,39 @@ test('browser: Q01 live HUD fits at 1280x720, 1366x768 and 1920x1080', { skip: C
   }
 });
 
+test('browser: Q18 charge-loss cause is visible inside the stage at three viewports', { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 }, async (t) => {
+  const server = await startServer();
+  const port = server.address().port;
+  const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+  t.after(async () => {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  });
+  for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+    await page.locator('#start-btn').click();
+    await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+    await page.evaluate(async () => {
+      const { game } = await import('/src/main.js');
+      game.lastChargeLoss = { kind: 'attack', amount: 14, attack: 'pulse', label: 'pulse' };
+    });
+    await page.waitForFunction(() => document.getElementById('charge-loss').textContent === 'Last −14 Pulse');
+    const m = await page.evaluate(() => {
+      const r = document.getElementById('charge-loss').getBoundingClientRect();
+      const stage = document.getElementById('stage').getBoundingClientRect();
+      return { width: r.width, height: r.height, right: r.right, bottom: r.bottom, stageRight: stage.right, stageBottom: stage.bottom, docWidth: document.documentElement.scrollWidth, innerWidth };
+    });
+    assert.ok(m.width > 0 && m.height > 0, `${width}x${height}: #charge-loss has size`);
+    assert.ok(m.right <= m.stageRight + 0.5 && m.bottom <= m.stageBottom, `${width}x${height}: #charge-loss inside stage`);
+    assert.ok(m.docWidth <= m.innerWidth, `${width}x${height}: document width fits viewport`);
+    assert.deepEqual(pageErrors, [], `${width}x${height}: no page errors`);
+    await page.close();
+  }
+});
+
 test('browser: Q03 viewport survives resize, fullscreen exit, boss banner and longest boon cards',
   { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 120_000 },
   async (t) => {

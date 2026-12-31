@@ -245,6 +245,17 @@ test('pulse HUD mirrors the charge gate, not only the cooldown', () => {
   assert.equal(pulseEl.textContent, 'Pulse ready');
 });
 
+test('Q18: charge-loss HUD names the last major loss, else steady drain', () => {
+  const lossEl = byId.get('charge-loss');
+  game.lastChargeLoss = { kind: 'attack', amount: 14, attack: 'pulse', label: 'pulse' };
+  drive(1);
+  assert.match(lossEl.textContent, /^Last −\d+ \w/, `charge-loss shows a cause: ${lossEl.textContent}`);
+  game.lastChargeLoss = null;
+  game.enemies = []; game.spawnQueue = [];
+  drive(1);
+  assert.equal(lossEl.textContent, 'Draining', 'no major loss yet: passive drain is the only cause');
+});
+
 test('starting a run blurs the active button so Enter/Space cannot re-trigger it', () => {
   // A clicked button keeps keyboard focus in a browser, and Enter
   // activates a focused button on keydown — so after clicking
