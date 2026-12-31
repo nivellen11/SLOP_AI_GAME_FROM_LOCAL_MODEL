@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q29 done (2026-12-31): Playtest by automation only — no human
+observations collected. New `scripts/playtest-q29.mjs`: five builds
+(Q13–Q17) at equal spend (bright-pulse x2 + two build picks), flee/
+brazier bot, seeds 1–20 × 180 s and seeds 1/7/42 × up to 900 s.
+First boon ~19–23 s in every run. Short: guardian strongest (deaths
+4/20, median wave 6, kills 129), stormkeeper weakest (14/20, kills
+111); long: all 15 runs died, best 476.8 s (guardian seed 7), median
+survival 280.2 s guardian vs 160.8 s stormkeeper; guardian spends
+most time below 25% charge (96 s median long). Dominant organic
+picks (bright-pulse/thorn-glow) reflect the bot's forced preference,
+not player choice. Top reproducible issue for Q30: stormkeeper
+underperforms at equal spend. `npm run verify` 572/572, 0 skipped.
+Next: Q30.
 Q28 done (2026-12-31): Critical cues prioritised over attack sounds.
 `src/audio.js` burst-limits the repetitive attack/kill family
 (`REPETITIVE_MIN_INTERVAL` 0.09s on the AudioContext clock) and

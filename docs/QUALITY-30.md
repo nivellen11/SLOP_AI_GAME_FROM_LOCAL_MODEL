@@ -140,7 +140,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 29–30 | Validate the first 15 minutes
 
-- [ ] Q29 **Playtest.** Run the short comparison plus up to 15 minutes each
+- [x] Q29 **Playtest.** Run the short comparison plus up to 15 minutes each
   on seeds 1, 7 and 42 or until death. Compare all five builds at equal spend.
   Record time to first boon, deaths, low-light time and dominant choices.
   Separate human observations from automation. Rank reproducible issues.

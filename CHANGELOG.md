@@ -10082,3 +10082,30 @@ pm run verify.
   only suppresses subsequent repetitive cues. Whether the low-light
   beep reads at human reaction speed is a Q29 playtest question.
   No balance comparison needed (presentation/audio only).
+
+## Iteration 29 - Q29 playtest (automation only) - 2026-12-31
+- **Selected improvement:** Q29 - automated playtest of the first 15
+  minutes across all five builds at equal spend.
+- **Reason:** Q29 required recorded time to first boon, deaths,
+  low-light time and dominant choices on seeds 1, 7 and 42 (plus a
+  short seeds 1-20 comparison), separating automation from humans.
+- **Changes implemented:** scripts/playtest-q29.mjs (measurement
+  only, no behaviour change): flee/brazier bot, pulse+dash every
+  step, organic picks prefer bright-pulse/thorn-glow; five builds
+  each bright-pulse x2 + two build picks. Part A seeds 1-20 x 180 s;
+  Part B seeds 1/7/42 x up to 900 s. First boon 19-23 s throughout.
+  Short: guardian deaths 4/20 (median wave 6, kills 129, low-charge
+  53.5 s) vs stormkeeper 14/20 (kills 111, 49.5 s); pyromancer
+  10/20, shadowWalker 11/20, emberReaper 10/20. Long: all 15 runs
+  died; best 476.8 s (guardian seed 7), median survival guardian
+  280.2 s, pyromancer 212.5 s, shadowWalker 166.3 s, stormkeeper
+  160.8 s, emberReaper 142.4 s; guardian median low-charge 96 s.
+  Top picks are the bot forced preference, not player evidence.
+- **Files affected:** scripts/playtest-q29.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/playtest-q29.mjs; npm run verify.
+- **Verification results:** Pass - 572/572, 0 skipped, VERIFY OK.
+- **Remaining limitations:** No human playtest observations; the
+  blind flee bot underplays skill, so "no 15-minute survival" is a
+  bot bound, not a human one. Top reproducible issue handed to Q30:
+  stormkeeper underperforms at equal spend.
