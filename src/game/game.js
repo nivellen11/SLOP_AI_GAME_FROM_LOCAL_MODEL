@@ -704,10 +704,13 @@ export class Game {
       const entry = this.attackStats[type] ??= { family: tracked[0], fires: 0, hits: 0, charge: 0 };
       entry.fires += 1;
       entry.hits += data.hit ?? data.pulled ?? 0;
-      entry.charge += tracked[1];
-      // Q18: every tracked emit follows its charge debit, so the cost in
-      // the table is the actual loss for this fire.
-      this.recordChargeLoss('attack', tracked[1], type);
+      // Every tracked emit follows its charge debit. Most costs are the
+      // fixed table value, but spark's varies (Arc Web lowers it), so a
+      // caller may pass the actual `cost` debited; default to the table.
+      const cost = data.cost ?? tracked[1];
+      entry.charge += cost;
+      // Q18: record the actual loss for this fire, not the nominal one.
+      this.recordChargeLoss('attack', cost, type);
     }
   }
 
@@ -1288,7 +1291,7 @@ export class Game {
         : null;
       hop++;
     }
-    this.emit('spark', { hit });
+    this.emit('spark', { hit, cost });
     return true;
   }
 

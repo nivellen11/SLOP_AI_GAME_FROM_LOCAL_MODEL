@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q63 done (2026-12-31): Spark ledger cost — Arc Web lowers the
+spark debit to 4 but `ATTACK_TRACKING` carried the fixed 6, so the
+Q18 ledger, Q04 tally and HUD "Last −6 Spark" overstated every
+Arc Web fire by 2. Probe `scripts/spark-ledger-q63-probe.mjs`:
+arc-web=1 recorded 6, debited ~4.04 (incl. drain). Fix in
+`src/game/game.js` only: `emit()` honours a caller-supplied actual
+`cost`, `doSpark()` passes its debited cost. Pin test in
+`tests/stormkeeper.test.mjs`. `npm run verify` see CHANGELOG.
+Next: Q64 (review fresh evidence).
 Q62 done (2026-12-31): Silent audio cues — seven emitted events
 (echo, flare, lash, spark, split, steal, trail) had no tone in
 `audio.js` (echo/flare/lash/spark were throttled but caseless;

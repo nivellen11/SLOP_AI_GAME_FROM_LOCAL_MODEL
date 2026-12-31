@@ -11446,3 +11446,37 @@ pm run verify.
   design. No human playtest observations; all evidence is
   automation. Pre-existing uncommitted user changes were left
   unstaged.
+
+## Iteration 63 - Q63 spark ledger records the actual Arc Web cost - 2026-12-31
+- **Selected improvement:** Q63 (review fresh evidence). The
+  fresh lead was the Q18/Q04 charge accounting, outside the
+  barred ring/boss/balance/persistence/audio levers.
+- **Reason:** Spark is the only auto-attack with a variable
+  cost: Arc Web lowers the debit from `SPARK_COST` 6 to
+  `SPARK_COST_ARC_WEB` 4, but `ATTACK_TRACKING` carries the
+  fixed 6, so the charge ledger, the Q04 tally and the HUD
+  "Last −6 Spark" overstated every Arc Web fire by 2. The
+  player could not trust where light went (Q18's purpose).
+- **Changes implemented:**
+  - `scripts/spark-ledger-q63-probe.mjs`: spark-only loadout,
+    one enemy in range. Before: arc-web=0 recorded 6 (OK),
+    arc-web=1 recorded ledger/tally 6 while debited ~4.04
+    (incl. passive drain). After: 4/4.
+  - `src/game/game.js` only: `emit()` honours a caller-supplied
+    actual `cost` (defaulting to the `ATTACK_TRACKING` value)
+    for both `attackStats` charge and `recordChargeLoss`;
+    `doSpark()` passes its debited cost. All other attacks keep
+    the fixed table cost, so their traces are unchanged.
+  - `tests/stormkeeper.test.mjs`: pin test - ledger, tally and
+    `lastChargeLoss` equal 6 without Arc Web and 4 with it.
+- **Files affected:** src/game/game.js, scripts/spark-ledger-q63-probe.mjs,
+  tests/stormkeeper.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/spark-ledger-q63-probe.mjs
+  (before and after); node --test tests/stormkeeper.test.mjs
+  (8/8); npm run verify.
+- **Verification results:** `npm run verify` 610/610, 0 skipped
+  (609 prior + 1 new). No render/UI change, so no visual
+  inspection claimed; browser suite ran as part of verify.
+  No human playtest observations; all evidence is automation.
+  Pre-existing uncommitted user changes were left unstaged.

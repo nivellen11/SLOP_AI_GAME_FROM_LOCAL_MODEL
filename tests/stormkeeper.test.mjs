@@ -148,3 +148,18 @@ test('Stormkeeper: Arc Web description states the spacing reward', () => {
   assert.match(boonById('arc-web').desc, /60px/);
   assert.match(boonById('arc-web').desc, /full damage/);
 });
+
+test('Q63: spark ledger and tally record the actual (Arc Web) cost, not the nominal 6', () => {
+  // Regression: ATTACK_TRACKING carries the fixed SPARK_COST, so the Q18
+  // ledger / HUD "Last −N Spark" and the Q04 tally overstated every
+  // Arc Web fire by 2 (recorded 6, debited 4).
+  for (const [arcWeb, expected] of [[0, SPARK_COST], [1, SPARK_COST_ARC_WEB]]) {
+    const g = fresh(arcWeb);
+    g.enemies.push(mk(g, 150));
+    g.update(DT, {});
+    assert.equal(g.chargeLedger.attack, expected, `arc-web=${arcWeb}: ledger records the debited cost`);
+    assert.equal(g.attackStats.spark.charge, expected, `arc-web=${arcWeb}: tally records the debited cost`);
+    assert.equal(g.lastChargeLoss.amount, expected, `arc-web=${arcWeb}: HUD last-loss records the debited cost`);
+    assert.equal(g.lastChargeLoss.label, 'spark');
+  }
+});

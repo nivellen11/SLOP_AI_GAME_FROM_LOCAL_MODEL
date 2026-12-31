@@ -852,10 +852,24 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Pin tests in `tests/audio.test.mjs` (distinct frequencies,
   mute, throttle). `npm run verify` 609/609, 0 skipped. No
   human playtest observations exist yet.
-- [ ] Q63 Review fresh evidence: re-read the last audit, recent
+- [x] Q63 Review fresh evidence (charge ledger): re-read the Q50
+  audit and recent iterations; the fresh lead was the Q18/Q04
+  charge accounting, not any barred lever. Probe
+  `scripts/spark-ledger-q63-probe.mjs`: spark's cost is the only
+  variable one (Arc Web 4 vs base 6), but `ATTACK_TRACKING`
+  carries the fixed 6, so with Arc Web the ledger, the Q04 tally
+  and the HUD "Last −6 Spark" overstated every fire by 2
+  (debited ~4.04 incl. drain, recorded 6). Fix in
+  `src/game/game.js` only: `emit()` honours a caller-supplied
+  actual `cost` (defaulting to the table value) for both the tally
+  and `recordChargeLoss`, and `doSpark()` passes its debited cost.
+  Probe re-run: 6/6 and 4/4. Pin test in
+  `tests/stormkeeper.test.mjs`. `npm run verify` see CHANGELOG.
+  No human playtest observations exist yet.
+- [ ] Q64 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence,
-  reduced-motion, dart-telegraph or silent-audio-cue levers
-  without new evidence (Q51–Q62).
+  reduced-motion, dart-telegraph, silent-audio-cue or
+  spark-ledger levers without new evidence (Q51–Q63).
