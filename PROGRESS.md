@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q15 done (2026-12-31): Shadow Walker — Swift Dash holders walk 25%
+faster only while charge ≤25% (`SHADOW_WALKER_CHARGE_FRACTION` /
+`SHADOW_WALKER_SPEED_MULT`, `derivedStats().shadowWalker` enables it,
+`update()` reads post-drain charge each step with no stored flag, so
+refuelling removes the bonus immediately; dash speed unchanged).
+Probe: 27.500px @20 vs 22.000px @80 and 22.000px without Swift Dash
+over 6 steps. Full comparison (`scripts/shadow-walker-comparison.mjs`,
+seeds 1–20 × 180 s): shadowWalker 82 hurts / 11 deaths / median kills
+107 vs control 75 / 11 / 112 — no survival gain in the dash-spam bot
+(walk speed is masked by constant dashing); Q04 `attack-redundancy`
+totals identical to baseline. 6 new tests in
+`tests/shadow-walker.test.mjs`; `npm run verify` 508/508, 0 skipped.
+Next: Q16.
 Q14 done (2026-12-31): bloom blast chains capped — `BLOOM_CHAIN_MAX_DEPTH`
 3 explosions per root kill (depth tracked by `blastChainDepth` in
 `explode()`, gate in `damageEnemy()` for blooms and explosive elites).

@@ -863,6 +863,14 @@ export const LEGACY_POLYGON_UNLOCKS = ['sunsquare', 'sunhex', 'sunoctagon', 'sun
 export const DASH_COOLDOWN = 2.6;
 export const DASH_TIME = 0.18;
 export const DASH_SPEED = 620;
+// Shadow Walker (Q15): a Swift Dash holder walks faster only while the
+// lantern is at or below this charge fraction, trading a smaller light
+// hole (radius follows charge) and scarce attack charge for speed. The
+// bonus is recomputed from current charge every step - no stored state,
+// so refuelling above the threshold removes it immediately. Dash speed
+// itself is unchanged.
+export const SHADOW_WALKER_CHARGE_FRACTION = 0.25;
+export const SHADOW_WALKER_SPEED_MULT = 1.25;
 export const DASH_DAMAGE = 1;
 export const DASH_KNOCKBACK = 30;
 

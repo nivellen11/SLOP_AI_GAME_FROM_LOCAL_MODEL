@@ -96,7 +96,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   with radius and control boons. Compare contact frequency at equal investment.
 - [x] Q14 **Pyromancer.** Tune existing burn and blast interactions for
   clustered enemies. Compare grouped versus isolated damage and cap chain hits.
-- [ ] Q15 **Shadow Walker.** Give an existing mobility boon a low-light
+- [x] Q15 **Shadow Walker.** Give an existing mobility boon a low-light
   tradeoff. Test crossing the threshold both ways and prevent permanent bonuses.
 - [ ] Q16 **Stormkeeper.** Use existing ranged or tether targeting to reward
   spacing between enemies. Verify deterministic target choice and no repeat hit

@@ -47,6 +47,7 @@ import {
   HEXADECAOGON_COST, HEXADECAOGON_COOLDOWN, HEXADECAOGON_INNER, HEXADECAOGON_OUTER, HEXADECAOGON_OUTER_PER_STACK, HEXADECAOGON_MIN, HEXADECAOGON_DAMAGE, HEXADECAOGON_KNOCKBACK, HEXADECAOGON_FLASH_DURATION,
   POLYGON_RING_COOLDOWN,
   DASH_COOLDOWN, DASH_TIME, DASH_SPEED, DASH_DAMAGE, DASH_KNOCKBACK,
+  SHADOW_WALKER_CHARGE_FRACTION, SHADOW_WALKER_SPEED_MULT,
   DASH_TRAIL_DURATION, DASH_TRAIL_DURATION_PER_STACK, DASH_TRAIL_RADIUS,
   DASH_TRAIL_DAMAGE, DASH_TRAIL_SPACING, CONTACT_INVULN,
   CONTACT_TOUCH_CD,
@@ -347,6 +348,10 @@ export class Game {
       radiusBonus: this.metaBonuses.radiusBonus + 25 * Math.sqrt(n('wide-lantern')),
       drainMult: Math.pow(0.7, n('steady-flame')),
       dashCd: Math.max(0.8, DASH_COOLDOWN * Math.pow(0.65, n('swift-dash'))),
+      // Q15 Shadow Walker: any Swift Dash stack enables the low-light
+      // walk bonus; update() applies it only while charge is at or below
+      // the threshold, so the bonus never latches or persists.
+      shadowWalker: n('swift-dash') > 0,
       pulseDamage: PULSE_DAMAGE * (1 + 0.4 * Math.sqrt(n('bright-pulse'))),
       pulseRadius: PULSE_RADIUS * (1 + 0.2 * Math.sqrt(n('bright-pulse')))
         + (this.ownedRelics?.has('sunstone') ? SUNSTONE_PULSE_RADIUS_BONUS : 0),
@@ -2623,8 +2628,13 @@ export class Game {
         }
       }
     } else if (len > 0) {
-      p.x += dx * PLAYER_SPEED * dt;
-      p.y += dy * PLAYER_SPEED * dt;
+      // Q15: Shadow Walker walk bonus, read from post-drain charge each
+      // step. No flag is stored, so crossing the threshold in either
+      // direction takes effect on the very next step.
+      const walkMult = stats.shadowWalker && p.charge <= LANTERN_MAX * SHADOW_WALKER_CHARGE_FRACTION
+        ? SHADOW_WALKER_SPEED_MULT : 1;
+      p.x += dx * PLAYER_SPEED * walkMult * dt;
+      p.y += dy * PLAYER_SPEED * walkMult * dt;
       if (dx !== 0) p.facing = dx > 0 ? 1 : -1;
     }
     p.x = clamp(p.x, p.radius, ARENA_W - p.radius);

@@ -9458,3 +9458,51 @@ pm run verify.
   edit tool was Defender-quarantined on game.js) remains untracked and
   unstaged.
 
+
+## 2026-12-31 - Q15 Shadow Walker low-light walk bonus
+- **Selected improvement (Q15):** Give an existing mobility boon a
+  low-light tradeoff; test crossing the threshold both ways and
+  prevent permanent bonuses.
+- **Reason:** Swift Dash only shortened dash cooldown, so low light
+  offered no mobility reward for risking it.
+- **Changes implemented:**
+  - src/game/constants.js: `SHADOW_WALKER_CHARGE_FRACTION` 0.25 and
+    `SHADOW_WALKER_SPEED_MULT` 1.25.
+  - src/game/game.js: `derivedStats().shadowWalker` (any Swift Dash
+    stack); `update()` multiplies walk speed only while post-drain
+    charge is at or below 25% of LANTERN_MAX. No flag is stored, so
+    the bonus turns on/off on the very next step in either direction;
+    dash speed is untouched.
+  - src/game/boons.js: Swift Dash description now states the
+    low-light walk tradeoff.
+  - scripts/shadow-walker-comparison.mjs (new): full seeds 1-20 x
+    180 s swift-dash vs ember-magnet builds, plus a same-boon
+    charge-20 vs charge-80 probe isolating the walk bonus.
+  - tests/shadow-walker.test.mjs (new, 6 tests): low-light only,
+    threshold bracketing, both-way crossing, no stack scaling,
+    unchanged dash distance, description legibility.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  src/game/boons.js, scripts/shadow-walker-comparison.mjs,
+  tests/shadow-walker.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** `node --test tests/shadow-walker.test.mjs`
+  (6/6); `node scripts/shadow-walker-comparison.mjs`;
+  `node scripts/attack-redundancy.mjs` (before and after);
+  `npm run verify`.
+- **Verification results:** Pass - see final verify run (expected
+  508/508). Probe: 27.500px at charge 20 vs 22.000px at charge 80
+  and 22.000px without Swift Dash. Full comparison: shadowWalker
+  82 hurts / 11 deaths / median kills 107 / median wave 6 /
+  53.7 s low-charge vs control 75 / 11 / 112 / 6 / 48.4 s - no
+  survival gain in this dash-spam bot (paired 8 better / 1 tie /
+  11 worse); Q04 redundancy totals identical to baseline
+  (ring 572/1,233/4,004; deaths 7, median kills 127, wave 6,
+  low-charge 53.6 s); regenerated baseline restored. No UI/render
+  change; no human playtest claimed.
+- **Remaining limitations:** the walk bonus is masked whenever the
+  player dashes (dash dominates movement), so its value depends on
+  sustained low-light walking; the full-run comparison is a build
+  comparison (Swift Dash cooldown reduction included), with only
+  the probe isolating the walk bonus itself. `scripts/_patch-q15.py`
+  (one-off patch helper, Defender quarantine workaround) remains
+  untracked and unstaged.
