@@ -691,10 +691,22 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   tail and wake fire in live-bot isolation on seed 1.
   `npm run verify` see CHANGELOG. No human playtest
   observations exist yet.
-- [ ] Q55 Review fresh evidence outside the ring family: probe
+- [x] Q55 Review fresh evidence outside the ring family: probe
   a non-ring area first (first minute, boon-choice legibility,
   fair damage, or controls), reproduce the strongest concrete
   player problem, and fix only a measured cause. Do not
   re-attempt ring widening, MIN or dispatch-order levers
   without new evidence (Q51–Q54: all steal or are no-ops).
   No human playtest observations exist yet.
+  **Outcome:** measurement-only — the first minute is healthy
+  with the standard bot; no balance change. Probe
+  `scripts/first-minute-q55-probe.mjs` (flee nearest enemy,
+  seek brazier below 25% charge, pulse+dash every step, first
+  boon offered; seeds 1–20 × 60 s): first boon 11.0–26.0 s
+  (median 20.3), every seed reaches wave 3, 0 deaths, pulse
+  charge-gated median 0.4% (max 2.6%), at most 6 steps at
+  charge 0, 6–10 pulses/run. A flee-only variant with no
+  brazier seeking measured charge-gated ~63% with 12/20
+  deaths — the missing brazier policy, not the game. Pin
+  test in `tests/first-minute.test.mjs`. `npm run verify`
+  see CHANGELOG. No human playtest observations exist yet.

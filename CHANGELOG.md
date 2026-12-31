@@ -11138,3 +11138,41 @@ pm run verify.
   Pre-existing uncommitted user changes (and the regenerated
   docs/Q04-baseline.json, restored/not-kept per precedent)
   were left unstaged.
+
+## Iteration 55 — Q55 first minute is healthy; pin it — 2026-12-31
+- **Selected improvement:** Measurement-only first-minute audit
+  outside the ring family (Q55), pinned by a regression test.
+  No balance, simulation, UI or render change.
+- **Reason:** Q51–Q54 all showed ring levers steal or are
+  no-ops; Q55 required fresh evidence from a non-ring area.
+  The first minute was the cheapest unprobed candidate.
+- **Changes implemented:**
+  - `scripts/first-minute-q55-probe.mjs`: standard smoke-test
+    bot (flee nearest enemy, seek nearest brazier below 25%
+    charge, pulse+dash every step, first boon offered),
+    seeds 1–20 × 60 s at 60 Hz. Samples pulseStatus per step,
+    zero-charge steps, first boon, deaths.
+  - `tests/first-minute.test.mjs`: pins the healthy
+    invariants (all seeds playing, first boon ≤30 s, wave ≥3
+    by 60 s, charge-gated ≤5%, ≤30 zero-charge steps, ≥4
+    pulses, median first boon ≤25 s) with margin over the
+    measured values.
+- **Files affected:** scripts/first-minute-q55-probe.mjs,
+  tests/first-minute.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/first-minute-q55-probe.mjs;
+  node --test tests/first-minute.test.mjs (1/1); npm run verify.
+- **Verification results:** Probe: first boon 11.0–26.0 s
+  (median 20.3), all seeds reach wave 3, 0 deaths, pulse
+  charge-gated median 0.4% (max 2.6%), at most 6 steps at
+  charge 0, 6–10 pulses/run. A flee-only variant with no
+  brazier seeking measured charge-gated ~63% with 12/20
+  deaths — the missing brazier policy, not the game, so no
+  constant was changed. `npm run verify` 597/597, 0 skipped.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. The first-minute bot seeks
+  braziers mechanically; whether new players discover that
+  policy unaided is unmeasured. Pre-existing uncommitted
+  user changes were left unstaged.

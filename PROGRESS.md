@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q55 done (2026-12-31): Measurement-only — first minute
+healthy outside the ring family. `scripts/first-minute-q55-probe.mjs`
+(standard bot, seeds 1–20 × 60 s): first boon 11.0–26.0 s
+(median 20.3), all seeds reach wave 3, 0 deaths, pulse
+charge-gated median 0.4% (max 2.6%), ≤6 zero-charge steps,
+6–10 pulses/run. Flee-only variant (no brazier seeking):
+charge-gated ~63%, 12/20 deaths — missing brazier policy,
+not the game, so no balance change. Pin test:
+`tests/first-minute.test.mjs`. `npm run verify` 597/597,
+0 skipped. Next: Q56 (first unchecked in QUALITY-30.md).
 Q54 done (2026-12-31): Measurement-only — rear rings are
 density-starved too. `scripts/tail-wake-q54-probe.mjs`
 (seeds 1–3, 180 s): tail/wake fire 1× each in 20 full-loadout
