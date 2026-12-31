@@ -728,8 +728,32 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   `tests/restart.test.mjs` (120 s dirty run, snapshot equality).
   `npm run verify` 598/598, 0 skipped. No human playtest
   observations exist yet.
-- [ ] Q57 Review fresh evidence: fair damage / boss transitions
+- [x] Q57 Review fresh evidence: fair damage / boss transitions
   (wave 5/10/15 boss spawn, enrage overlap, death-while-boss-alive).
   Reproduce the strongest concrete unfair-death case before editing;
   fix only a measured cause. Do not re-attempt ring levers without
   new evidence (Q51–Q56). No human playtest observations exist yet.
+  **Outcome:** measurement-only — no balance or simulation change.
+  Forced waves 5/10/15 (`scripts/boss-q57-probe.mjs`, seeds 1–20):
+  boss spawn distance never below 196 px (median 467–713), 0
+  first-second boss-nearest hurts (`scripts/boss-q57-probe2.mjs`);
+  hurt totals on forced 10/15 (110/109) match non-boss controls 9/14
+  (113/113), so forced-wave deaths are add density, not boss-specific.
+  Enrage+summon same step 0/15 in natural wave-5 play (re-ran
+  `scripts/boss-enrage-overlap-probe.mjs`). Lone-boss flee probe
+  (`scripts/boss-alone-q57-probe.mjs`) showed corner-pinning was a
+  bot artefact; speed math (player 220 vs boss 36–48, enraged ≤72)
+  and the new pin test prove a lone boss cannot catch a fleeing
+  player in open space. Pin tests in `tests/boss-transitions.test.mjs`:
+  spawn ≥ `SPAWN_MIN_PLAYER_DIST` for all three bosses, seeds 1–20,
+  centre + corners; `startWave` clears projectiles/javelins and
+  queues the right boss; enraged lone boss never contacts a fleeing
+  player. `npm run verify` see CHANGELOG. No human playtest
+  observations exist yet.
+- [ ] Q58 Review fresh evidence outside boss transitions and the ring
+  family: probe one unmeasured area (controls / focus loss, pause on
+  tab switch, keyboard-only restart, accessibility, or persistence of
+  damaged/legacy saves), reproduce the strongest concrete problem,
+  and fix only a measured cause. Do not re-attempt ring, boss or
+  balance levers without new evidence (Q51–Q57). No human playtest
+  observations exist yet.

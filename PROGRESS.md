@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q57 done (2026-12-31): Measurement-only — fair damage / boss
+transitions. Forced waves 5/10/15 (seeds 1–20): boss spawn never
+<196 px, 0 first-second boss-nearest hurts; hurt totals on 10/15
+(110/109) match non-boss controls 9/14 (113/113), so forced-wave
+deaths are add density. Enrage+summon same step 0/15. Pin tests in
+`tests/boss-transitions.test.mjs` (spawn ≥160 px, `startWave` clears
+shots, enraged lone boss cannot catch a fleeing player).
+`npm run verify` see CHANGELOG. Next: Q58 (fresh evidence outside
+boss transitions / ring family).
 Q56 done (2026-12-31): Measurement-only — restart integrity and
 boon-draft distribution, outside the ring family.
 `scripts/restart-q56-probe.mjs`: after a dirty 150 s run (wave 5,

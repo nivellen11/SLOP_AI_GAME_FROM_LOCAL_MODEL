@@ -11210,3 +11210,45 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged.
+
+## Iteration 57 - Q57 fair damage / boss transitions - 2026-12-31
+- **Selected improvement:** Fresh-evidence review of boss transitions
+  (Q57): wave 5/10/15 boss spawn, enrage overlap, death-while-boss-
+  alive. Measurement-only; no balance, simulation, UI or render change.
+- **Reason:** Q51-Q56 probed rings, first minute, restart and draft.
+  Q25 had covered wave-5 boss pressure only; waves 10/15 are never
+  reached by the natural 180 s bot, so they were unmeasured.
+- **Changes implemented:**
+  - `scripts/boss-q57-probe.mjs`: forced waves 5/10/15, seeds 1-20,
+    flee/brazier bot, 180 s. Boss spawn distance min 196-286 px
+    (median 467-713), 0 spawns below 160 px.
+  - `scripts/boss-q57-probe2.mjs`: hurt attribution around boss
+    spawn. 0 first-second boss-nearest hurts on every boss wave;
+    hurt totals forced 10/15 (110/109) match non-boss controls 9/14
+    (113/113), so forced-wave deaths are add density, not boss-
+    specific. Re-ran `scripts/boss-enrage-overlap-probe.mjs`:
+    enrage+summon same step 0/15.
+  - `scripts/boss-alone-q57-probe.mjs`: lone-boss flee probe showed
+    corner-pinning was a bot artefact (sign-only flee, wall-threshold
+    oscillation); speed math (player 220 vs boss 36-48, enraged
+    54-72) shows a lone boss cannot catch a fleeing player.
+  - `tests/boss-transitions.test.mjs` (3 tests): boss spawn >=
+    `SPAWN_MIN_PLAYER_DIST` for warden/husk/pyre, seeds 1-20,
+    centre + four corners; `startWave` clears projectiles/javelins,
+    sets spawnTimer 0.5 and queues the right boss; an enraged lone
+    boss never contacts a player walking away in open space.
+- **Files affected:** scripts/boss-q57-probe.mjs,
+  scripts/boss-q57-probe2.mjs, scripts/boss-alone-q57-probe.mjs,
+  tests/boss-transitions.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/boss-q57-probe.mjs;
+  node scripts/boss-q57-probe2.mjs; node scripts/boss-alone-q57-probe.mjs;
+  node scripts/boss-enrage-overlap-probe.mjs;
+  node --test tests/boss-transitions.test.mjs (3/3); npm run verify.
+- **Verification results:** `npm run verify` 601/601, 0 skipped
+  (598 prior + 3 new). Browser gate not applicable (no UI/render
+  change); no visual inspection claimed. No simulation change, so
+  all traces are unchanged.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged.
