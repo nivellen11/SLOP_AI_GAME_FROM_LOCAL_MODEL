@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q46 done (2026-12-31): Fresh-seed re-measure, measurement-only.
+`scripts/polygon-q46-probe.mjs` (seeds 4–6, 180 s, pulse + family
+only): all seven annuli fire every seed (frame 3/3/3, hexring 4/2/3,
+octring 2/1/1, decagon 2/3/3, dodecagon 2/3/1, tetradecagon 2/3/1,
+hexadecagon 2/2/1; family totals 20/20/18 vs Q45 seeds 1–3: 22/18/20).
+Occupancy abundant (`anyGe2` ~1,300–2,200/shape) but the 4.5 s shared
+`polygonRingCd` leaves only 1–4 free `resGe2` chances per shape, all
+converting; hexadecagon's free chances were 100% contested by other
+annuli, so 2/2/1 is rotation variance, not a subset/geometry defect —
+no widening (Q44 whack-a-mole precedent). Pin test walks all ten
+shapes through one contested spot in cursor order. `npm run verify`
+589/589, 0 skipped. Next: Q47 (octagon 0/0/2 on fresh seeds 4–6).
 Q45 done (2026-12-31): Fresh-evidence review; strongest measured
 problem was the four remaining thin annuli (frame/hexring/octring/
 decagon) at outer 190. Dispatch-time probe

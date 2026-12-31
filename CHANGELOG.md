@@ -10718,4 +10718,45 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged. Next: Q46 re-measure family on fresh seeds
-  4–6.
+  4-6.
+
+## Iteration 46 - Q46 fresh-seed re-measure of the polygon family - 2026-12-31
+- **Selected improvement:** Re-measure the polygon family on fresh
+  seeds 4-6 after Q45 and decide whether hexadecagon's low count is
+  rotation variance or a second-order subset effect worth widening.
+- **Reason:** Q45 widened four thin annuli on seeds 1-3 only, and
+  hexadecagon had shown 0/0/1 in a post-Q43 probe. Fresh seeds are
+  needed before any further widening; the Q44 precedent warns that
+  staged widening steals fires from neighbouring shapes.
+- **Changes implemented:** Measurement only, no balance change.
+  `scripts/polygon-q46-probe.mjs`: seeds 4-6, 180 s at 60 Hz, pulse
+  + polygon family only, dispatch-time occupancy for all seven
+  annuli (resource-passing, any, family-cooldown-blocked,
+  counterfactual outer 230/240) plus hexadecagon co-occupancy on
+  its free >=2 steps. Result: every annulus fires every seed
+  (frame 3/3/3, hexring 4/2/3, octring 2/1/1, decagon 2/3/3,
+  dodecagon 2/3/1, tetradecagon 2/3/1, hexadecagon 2/2/1; family
+  totals 20/20/18 vs 22/18/20 on seeds 1-3). The family is
+  cooldown-saturated: `anyGe2` ~1,300-2,200 per shape but only
+  1-4 free `resGe2` chances, all converting (`resGe2` == fires),
+  and hexadecagon's free chances were 100% contested by other
+  annuli (seeds 4-5: all six others also >=2; seed 6: four of six).
+  So hexadecagon 2/2/1 is rotation variance in a shared-cooldown
+  family, not a geometry/subset defect; no outer edge moved.
+  Regression pin in `tests/polygon.test.mjs` walks all ten family
+  shapes through one contested cardinal spot in cursor order and
+  asserts the cursor wraps after hexadecagon.
+- **Files affected:** scripts/polygon-q46-probe.mjs,
+  tests/polygon.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/polygon-q46-probe.mjs (seeds
+  4-6); node --test tests/polygon.test.mjs (18/18); npm run verify.
+- **Verification results:** npm run verify 589/589, 0 skipped
+  (one new test vs Q45's 588). No render/UI or simulation change.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Octagon fired 0/0/2 on fresh seeds
+  (3/1/3 on seeds 1-3) — carried into Q47 for a dispatch-time
+  probe before any change. Pre-existing uncommitted user changes
+  were left unstaged.

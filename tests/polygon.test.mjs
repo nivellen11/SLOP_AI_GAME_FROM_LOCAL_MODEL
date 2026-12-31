@@ -152,6 +152,28 @@ test('Q38 polygon dispatch rotates round-robin: hex and octagon get first crack 
   assert.equal(g.player.polygonCursor, 4);
 });
 
+test('Q46 rotation reaches hexadecagon: a contested window is decided by cursor, not skipped', () => {
+  // Fresh-seed probe (scripts/polygon-q46-probe.mjs, seeds 4-6): every
+  // annulus free >=2 step was contested by other annuli and family
+  // totals were cooldown-capped (18-20), so hexadecagon 2/2/1 is
+  // rotation variance, not starvation. Pin the mechanism: with all ten
+  // family shapes live on one contested spot, ten free windows fire
+  // each shape exactly once, in cursor order, hexadecagon last.
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  for (const cd of ['flareCd', 'sparkCd', 'lashCd', 'reprisalCd', 'lanceCd', 'sunfallCd', 'tetherCd', 'sunshotCd', 'javelinCd', 'ringCd', 'crossCd', 'backdraftCd', 'flankCd', 'arcCd', 'xCd', 'envelopCd', 'breakerCd', 'farfallCd', 'scourCd', 'tailCd', 'wakeCd', 'pincerCd', 'diamondCd', 'shellCd', 'starCd', 'rhombusCd', 'crescentCd', 'eclipseCd', 'diagonalCd', 'broadsideCd']) g.player[cd] = 99;
+  const order = ['square', 'hex', 'octagon', 'frame', 'hexring', 'octring', 'decagon', 'dodecagon', 'tetradecagon', 'hexadecagon'];
+  for (const name of order) {
+    g.enemies.length = 0;
+    g.enemies.push(mkEnemy(g, 'shade', 165, 0), mkEnemy(g, 'shade', 0, 165));
+    g.player.polygonRingCd = 0;
+    for (const n of order) g.player[n + 'Cd'] = 0;
+    g.update(1 / 60, { dx: 0, dy: 0, pulse: false, dash: false });
+    assert.equal(g.attackStats[name]?.fires ?? 0, 1, `${name} fires on its own rotated window`);
+  }
+  assert.equal(g.player.polygonCursor, 0, 'cursor wraps after hexadecagon');
+});
+
 test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => {
   // At the old 185 range the diagonal vertices sat at 185/sqrt(2) ~ 131px,
   // on the pulse circle, so diagonal approaches never entered the band.

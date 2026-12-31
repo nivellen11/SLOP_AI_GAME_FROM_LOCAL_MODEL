@@ -494,8 +494,29 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   22/18/20 (was 16/16/17). Pin test in `tests/polygon.test.mjs`;
   fourteen fixtures re-placed/silenced. `npm run verify` 588/588,
   0 skipped. No human playtest observations exist yet.
-- [ ] Q46 Re-measure the polygon family after Q45 on fresh seeds
+- [x] Q46 Re-measure the polygon family after Q45 on fresh seeds
   (4-6, 180 s, pulse + family only): confirm frame/hexring/octring/
   decagon stay non-starved and check whether hexadecagon 0/0/1 is
   rotation variance or a second-order subset effect before any
   further widening.
+  **Outcome:** no balance change — rotation variance in a
+  cooldown-saturated family. `scripts/polygon-q46-probe.mjs`
+  (seeds 4-6): every annulus fires every seed (frame 3/3/3,
+  hexring 4/2/3, octring 2/1/1, decagon 2/3/3, dodecagon 2/3/1,
+  tetradecagon 2/3/1, hexadecagon 2/2/1; family totals 20/20/18,
+  cf. Q45 seeds 1-3: 22/18/20). Occupancy is abundant
+  (`anyGe2` ~1,300-2,200/shape) but the 4.5 s shared
+  `polygonRingCd` throttles free windows to 1-4 `resGe2` per shape,
+  and every free chance converts (`resGe2` == fires); hexadecagon's
+  free chances were 100% contested by other annuli, like every other
+  shape's. Widening hexadecagon alone would only steal contested
+  fires (Q44 whack-a-mole precedent), so no outer edge moved.
+  Pin test in `tests/polygon.test.mjs` walks all ten shapes through
+  one contested spot in cursor order. `npm run verify` 589/589,
+  0 skipped. No human playtest observations exist yet.
+- [ ] Q47 Review fresh evidence: octagon fired 0/0/2 on Q46's fresh
+  seeds 4-6 (seeds 1-3 post-Q43: 3/1/3). Measure with a
+  dispatch-time probe whether octagon's free-window >=2 chances are
+  absent (band geometry) or present-but-lost in rotation
+  (dispatch), reproduce before editing, and fix only a measured
+  cause. No human playtest observations exist yet.
