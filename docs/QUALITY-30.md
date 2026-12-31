@@ -1,4 +1,7 @@
-# Emberlight | Quality 30 and autonomous follow-up
+# Emberlight | Archive Q01–Q69
+
+All instructions below are historical. The only active queue is
+[The Descent](DESCENT.md). No autonomous follow-ups or recurring audits.
 
 Make the first 15 minutes legible. Players should understand where their
 light went, when to risk a trip to a brazier and how a boon changes play.
@@ -987,12 +990,5 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   guarded like the dart/skitter lines; pin test in
   `tests/render.test.mjs` (base + Swift). `npm run verify`
   615/615, 0 skipped. No human playtest observations exist yet.
-- [ ] Q70 Review fresh evidence: re-read the last audit, recent
-  changelog and outstanding bugs; identify up to three concrete
-  player problems, reproduce the strongest one before editing,
-  and fix only a measured cause. No human playtest observations
-  exist yet. Do not re-attempt ring, boss, balance, persistence,
-  reduced-motion, dart-telegraph, silent-audio-cue,
-  spark-ledger, attack-flash, evolution-cue, pause-dash-total,
-  derived-flash-radius, skitter-aim-line or brute-aim-line
-  levers without new evidence (Q51-Q69).
+
+Q70 moved to [The Descent](DESCENT.md).

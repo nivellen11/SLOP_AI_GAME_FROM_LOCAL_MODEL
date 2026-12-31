@@ -1,5 +1,13 @@
 # Emberlight — Game Design Document
 
+## Current direction — The Descent
+
+[Dungeon design and progression](docs/DESCENT-DESIGN-PL.md) defines the
+new expedition. [Q70–Q100](docs/DESCENT.md) is the implementation queue.
+The arena rules below describe Classic and the basis for Daily. They do
+not limit expedition world size, progression or goals. Features on the
+new roadmap remain planned until checked off.
+
 ## Identity
 - **Name:** Emberlight — Keeper of the Drowning Lanterns
 - **Genre:** Top-down 2D arena roguelite / light-survival

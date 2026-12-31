@@ -11724,3 +11724,15 @@ pm run verify.
   claimed. No human playtest observations; all evidence is
   automation. Pre-existing uncommitted user changes were
   left unstaged.
+
+## 2026-12-31 — The Descent design handoff before Q70
+
+- Replaced autonomous follow-ups with a fixed Q70–Q100 queue. AGENTS.md,
+  RALPH_PROMPT.md, PROGRESS.md, GAME_DESIGN.md and both archived roadmaps
+  point to docs/DESCENT.md, the compact implementation contract and tasks.
+- docs/DESCENT-DESIGN-PL.md keeps the owner's Polish design, example route,
+  progression decisions and research separate from the local model's queue.
+- First planned demo: Descend, walk east past the former boundary, return.
+  No game or runner changes. Existing STOP remains in place.
+- Checked all 31 sequential IDs, archive closure and six pointers.
+  npm run verify passed (615 tests, 0 skipped). Dungeon features are planned.

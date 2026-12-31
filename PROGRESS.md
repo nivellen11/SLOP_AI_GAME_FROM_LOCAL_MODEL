@@ -1,6 +1,10 @@
 # Progress — Emberlight
 
-## Active queue - [Quality 30](docs/QUALITY-30.md)
+## Active queue — [The Descent Q70–Q100](docs/DESCENT.md)
+
+Build playable dungeon exploration. First read the contract and first open
+row there. The previous Q31–Q100 self-assignment policy is retired.
+Put the latest short player demo here. Historical notes follow.
 
 Q69 done (2026-12-31): Brute wind-up aim line ran the 60px
 `BRUTE_CHARGE_RANGE` trigger distance, not charge travel
@@ -10,7 +14,7 @@ before flat 60.00px at all speeds; after exact travel at all
 five. Render-only fix in `src/render.js` (like the Q61/Q68
 dart/skitter lines). Pin test in `tests/render.test.mjs`.
 `npm run verify` 615/615, 0 skipped.
-Next: Q70 (review fresh evidence).
+Next at handoff: Q70, walk from the courtyard into the flooded archive.
 Q68 done (2026-12-31): Skitter wind-up aim line ran the 130px
 `SKITTER_LUNGE_RANGE` trigger distance, not lunge travel
 (`speed x 2.6 x 0.35s` = 107.38px at base 118, 144.96px for a
@@ -799,8 +803,7 @@ Next: Q05.
 Start at the first unchecked Q item. All older "next iteration" notes,
 including Sunhexadecagon, are historical. P0b is closed. No new attacks
 or evolutions. The checklist is the single source of task status.
-After Q30 read the autonomous rules at the end of the same file. Q31–Q100
-are evidence-driven follow-ups, with one open lead at a time.
+Autonomous follow-ups ended at Q69. The active queue is above.
 
 ## Następna praca graficzna zlecona przez właściciela
 

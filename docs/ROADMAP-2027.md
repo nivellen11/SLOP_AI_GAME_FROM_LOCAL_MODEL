@@ -3,7 +3,7 @@
 > **Status:** Research and design only. Written 2026-12-30 at the user's request.
 > **No game code was changed for this document.** It is a backlog and direction
 > brief for future autonomous iterations (the Ralph loop).
-> **Archived backlog.** [Quality 30](QUALITY-30.md) supersedes all task
+> **Archived backlog.** [The Descent](DESCENT.md) supersedes all task
 > selection instructions below. Do not resume this list automatically.
 > **Related docs:** `GAME_DESIGN.md` (current design), `ARCHITECTURE.md`
 > (current stack), `PROGRESS.md` (state + the earlier "Roguelike depth ideas"
