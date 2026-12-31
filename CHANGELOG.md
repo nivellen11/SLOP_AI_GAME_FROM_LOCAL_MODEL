@@ -11362,3 +11362,44 @@ pm run verify.
   resumes normally once real time catches up. No human
   playtest observations; all evidence is automation.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 61 - Q61 dart wind-up aim line - 2026-12-31
+- **Selected improvement:** Fresh-evidence review (Q61), outside
+  the ring/boss/balance/persistence/reduced-motion levers
+  (Q51-Q60). Probing unmeasured enemy telegraphs found the dart
+  is the one telegraphed enemy with no direction cue: skitter,
+  spitter and brute draw an aim line, the dart drew only a
+  pulsing ring, and its burst locks toward the player only when
+  the wind-up expires, so it tracks until the lock.
+- **Reason:** Without a direction cue the player cannot tell
+  which way the burst will go during the 0.6 s wind-up, even
+  though the burst itself is dodgeable once locked.
+- **Changes implemented:**
+  - `scripts/dart-q61-probe.mjs`: isolated dart, attacks off.
+    Stationary loses 2 HP; sidestep only during the wind-up
+    still loses 1 (tracking); sidestep throughout or after
+    lock loses 0.
+  - `src/render.js` only: during dart wind-up, draw a faint aim
+    line along the current tracking direction toward the
+    player, length = speed x DART_BURST_FACTOR x
+    DART_BURST_TIME (burst travel distance), ignoring the
+    stale dartDx/dartDy from the previous burst (coincident
+    fallback keeps that direction, as the lock does).
+  - `tests/render.test.mjs`: pin test - ring plus player-
+    tracking line of the burst travel length, no stale
+    previous-burst line, no line while resting or bursting.
+- **Files affected:** src/render.js, scripts/dart-q61-probe.mjs,
+  tests/render.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/dart-q61-probe.mjs (before
+  and after, identical - render-only); npm run verify.
+- **Verification results:** `npm run verify` 607/607, 0
+  skipped (606 prior + 1 new). No simulation change, so game
+  traces are unchanged. Browser suite ran as part of verify;
+  no visual inspection claimed.
+- **Remaining limitations:** The aim line is drawn toward the
+  player at draw time and updates each frame, so it still
+  tracks until the lock - it shows the current heading, not a
+  guaranteed final line. No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user
+  changes were left unstaged.

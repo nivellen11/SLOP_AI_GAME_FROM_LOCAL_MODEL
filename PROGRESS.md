@@ -2,7 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
-Q60 done (2026-12-31): Daily rollover — a stored record dated
+Q61 done (2026-12-31): Dart wind-up aim line. The dart was the
+one telegraphed enemy with no direction cue (ring only; burst
+locks toward the player only at wind-up expiry). Probe
+`scripts/dart-q61-probe.mjs`: stationary -2 HP, sidestep during
+wind-up -1 (tracking), sidestep throughout/after lock 0.
+Render-only fix in `src/render.js`: wind-up aim line toward the
+player, length = speed x DART_BURST_FACTOR x DART_BURST_TIME,
+ignoring stale dartDx/dartDy. Pin test in
+`tests/render.test.mjs`. `npm run verify` 607/607, 0 skipped.
+Next: Q62 (review fresh evidence).
+Q60 done (2026-12-31): Daily rollover - a stored record dated
 after today is no longer clobbered by a clock-back run. Probe
 `scripts/daily-q60-probe.mjs`: before, best 900/wave 20 became
 100/3 and streak reset; fix in `src/game/daily.js` only

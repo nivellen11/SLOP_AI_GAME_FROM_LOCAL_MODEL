@@ -808,9 +808,33 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   improves bestScore). Pin test in `tests/daily.test.mjs`.
   `npm run verify` see CHANGELOG. No human playtest
   observations exist yet.
-- [ ] Q61 Review fresh evidence: re-read the last audit, recent
+- [x] Q61 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence
   or reduced-motion levers without new evidence (Q51–Q60).
+  **Outcome:** dart wind-up telegraph. The dart is the one
+  telegraphed enemy with no direction cue — skitter/spitter/brute
+  all draw an aim line, the dart drew only a pulsing ring, and
+  its burst locks toward the player only when the wind-up
+  expires (it tracks until then). Probe `scripts/dart-q61-probe.mjs`
+  (isolated dart, attacks off): stationary loses 2 HP, sidestep
+  only during the wind-up still loses 1 (tracking), sidestep
+  throughout or after lock loses 0 — dodgeable, but only if the
+  player knows which way it will go. Render-only fix in
+  `src/render.js`: during wind-up, draw a faint aim line along
+  the current tracking direction toward the player, length =
+  speed × `DART_BURST_FACTOR` × `DART_BURST_TIME` (the burst
+  travel distance), ignoring the stale `dartDx/dartDy` from the
+  previous burst (coincident fallback keeps that direction, as
+  the lock does). No simulation change: probe re-run identical.
+  Pin test in `tests/render.test.mjs`. `npm run verify`
+  607/607, 0 skipped. No human playtest observations exist yet.
+- [ ] Q62 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion or dart-telegraph levers without new evidence
+  (Q51–Q61).
