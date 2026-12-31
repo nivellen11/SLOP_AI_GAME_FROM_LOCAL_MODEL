@@ -926,7 +926,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   total and drop the now-unused `DASH_COOLDOWN` import. Pin test
   in `tests/main.test.mjs`. `npm run verify` 614/614, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q67 Review fresh evidence: re-read the last audit, recent
+- [x] Q67 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
@@ -934,3 +934,24 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   reduced-motion, dart-telegraph, silent-audio-cue,
   spark-ledger, attack-flash, evolution-cue or pause-dash-total
   levers without new evidence (Q51-Q66).
+  **Outcome:** three flash outlines understated stacked range.
+  The simulation hits sunfall/farfall/scour at derived radii
+  (`derivedStats().sunfallRadius`/`farfallRadius`/`scourRange`,
+  +15/+15/+20 per Sunshower/Sunfarfall/Sunscour stack), but
+  `src/render.js` drew the base `SUNFALL_RADIUS` 70,
+  `FARFALL_RADIUS` 65 and `SCOUR_RANGE` 220 — every other
+  flash already used its derived value. Probe
+  `scripts/q67-derived-flash-probe.mjs` (2/2/1 stacks):
+  derived 100/95/240, before drawn 70/65/220, after drawn
+  100/95/240. Render-only fix in `src/render.js`; pin test in
+  `tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q68 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger, attack-flash, evolution-cue, pause-dash-total
+  or derived-flash-radius levers without new evidence
+  (Q51-Q67).

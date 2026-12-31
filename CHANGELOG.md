@@ -11606,3 +11606,39 @@ pm run verify.
   as part of verify. No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user
   changes were left unstaged.
+
+## Iteration 67 - Q67 derived flash radii - 2026-12-31
+- **Selected improvement:** Q67 (review fresh evidence). Fresh
+  audit of the Q64 flash block found three outlines that still
+  used base constants while the simulation hits at derived,
+  evolution-scaled radii: Sunfall (`SUNFALL_RADIUS` 70 vs
+  `derivedStats().sunfallRadius`, +15/stack Sunshower), Ember
+  Farfall (65 vs `farfallRadius`, +15/stack Sunfarfall) and
+  Ember Scour (`SCOUR_RANGE` 220 vs `scourRange`, +20/stack
+  Sunscour). Every other flash already used its derived value.
+- **Reason:** player benefit: with evolution stacks held, the
+  flash ring understated where hits actually landed, so the
+  feedback read as a miss / shorter range than the build had.
+- **Changes implemented:**
+  - `scripts/q67-derived-flash-probe.mjs`: recording fake
+    canvas, 2 Sunshower / 2 Sunfarfall / 1 Sunscour stacks.
+    Before: derived 100/95/240 absent, drawn 70/65/220.
+    After: drawn 100/95/240.
+  - `src/render.js` only: the three flash blocks draw
+    `game.derivedStats().sunfallRadius` / `.farfallRadius` /
+    `.scourRange`; the now-unused base imports are dropped.
+    No simulation, cost, cooldown or RNG change.
+  - `tests/render.test.mjs`: pin test — at 2/2/1 stacks each
+    flash arcs at its derived radius and not at the base one.
+- **Files affected:** src/render.js,
+  scripts/q67-derived-flash-probe.mjs, tests/render.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/q67-derived-flash-probe.mjs
+  (before and after); node --test tests/render.test.mjs
+  (68/68); npm run verify.
+- **Verification results:** `npm run verify` 615/615, 0 skipped
+  (614 prior + 1 new). Render-only change; flash drawing is
+  pinned by fake-ctx tests, so no visual inspection is
+  claimed. No human playtest observations; all evidence is
+  automation. Pre-existing uncommitted user changes were left
+  unstaged.

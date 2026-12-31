@@ -2,6 +2,15 @@
 
 ## Active queue - [Quality 30](docs/QUALITY-30.md)
 
+Q67 done (2026-12-31): Sunfall/farfall/scour flash outlines
+ignored evolution stacks — render drew base radii 70/65/220
+while the simulation hits at derived sunfallRadius /
+farfallRadius / scourRange (100/95/240 at 2/2/1 stacks).
+Probe `scripts/q67-derived-flash-probe.mjs`: before, derived
+radii absent; after, drawn. Fix in `src/render.js` only
+(derivedStats, unused base imports dropped). Pin test in
+`tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
+Next: Q68 (review fresh evidence).
 Q66 done (2026-12-31): Pause-detail dash total ignored Swift
 Dash - `renderPauseDetail()` printed the base `DASH_COOLDOWN`
 (2.6s) while `derivedStats().dashCd` falls to 1.69/1.10/0.80s

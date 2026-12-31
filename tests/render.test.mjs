@@ -229,6 +229,38 @@ test('sunfall flash rings the blast centre at SUNFALL_RADIUS only while playing'
     'no frozen splash ring outside playing');
 });
 
+test('sunfall / farfall / scour flashes draw at derived, not base, radii', () => {
+  // Q67: the simulation hits at derivedStats().sunfallRadius /
+  // farfallRadius / scourRange (Sunshower / Sunfarfall / Sunscour widen
+  // them), so the flash outline must use the same values — drawing the
+  // base 70/65/220 understated every stacked hit.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.boonCounts = { sunshower: 2, sunfarfall: 2, sunscour: 1 };
+  const stats = g.derivedStats();
+  assert.equal(stats.sunfallRadius, 100);
+  assert.equal(stats.farfallRadius, 95);
+  assert.equal(stats.scourRange, 240);
+  g.sunfallX = 640; g.sunfallY = 300; g.sunfallFlash = 0.22;
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === stats.sunfallRadius),
+    `sunfall ring at derived ${stats.sunfallRadius}, got ${JSON.stringify(mainCtx.arcs.filter((a) => a.x === 640))}`);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === 70), 'no base-radius sunfall ring');
+  g.sunfallFlash = 0; mainCtx.arcs.length = 0;
+  g.farfallX = 640; g.farfallY = 300; g.farfallFlash = 0.22;
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === stats.farfallRadius),
+    `farfall ring at derived ${stats.farfallRadius}, got ${JSON.stringify(mainCtx.arcs.filter((a) => a.x === 640))}`);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === 640 && a.y === 300 && a.r === 65), 'no base-radius farfall ring');
+  g.farfallFlash = 0; mainCtx.arcs.length = 0;
+  g.scourFlash = 0.22;
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === g.player.x && a.y === g.player.y && a.r === stats.scourRange),
+    `scour ring at derived ${stats.scourRange}`);
+  assert.ok(!mainCtx.arcs.some((a) => a.x === g.player.x && a.y === g.player.y && a.r === 220), 'no base-radius scour ring');
+});
+
 test('no pulse flash ring is drawn when pulseFlash has expired', () => {
   const { renderer, mainCtx } = makeRenderer();
   const g = new Game(1); g.startGame();
