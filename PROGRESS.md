@@ -2,6 +2,22 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q19 done (2026-12-31): Preserve escape choices — measured, no balance
+change. `scripts/low-charge-comparison.mjs` (seeds 1-20 x 180 s):
+charge 4-13 held a median 31.4 s/run and spent 10,285 charge there
+(spark/lance rescue pulseCd-expired steps, 1,596 fires), starved
+steps were 2,332/~216k (~1%), dash fired at zero charge (3/1,282),
+median 0.2 s at exactly 0. Unlocking lash on charge-blocked steps
+worsened the bot (deaths 7 -> 10, kills 127 -> 118); unlocking the
+whole between-pulse family worsened it more (7 -> 13, 127 -> 94) —
+so the pulse-cooldown gate stays. 7 regression tests in
+`tests/low-charge.test.mjs` pin dash free at zero charge (incl. via
+`update()` below the cheapest cost), brazier refuel from 0, spark
+rescuing a low-charge step while flare stays gated, and lash firing
+on pulse-cooldown steps. `attack-redundancy` identical to baseline
+(ring 572/1,233/4,004; deaths 7, median kills 127, wave 6, low-charge
+53.6 s; stale baseline file restored, not kept). `npm run verify`
+533/533. Next: Q20.
 Q18 done (2026-12-31): Explain spending — charge losses are now
 attributed in the simulation (`chargeLedger` {attack/contact/drain} and
 `lastChargeLoss`, filled observationally from `emit()` tracked fires,

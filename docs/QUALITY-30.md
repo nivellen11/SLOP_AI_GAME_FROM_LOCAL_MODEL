@@ -108,7 +108,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 - [x] Q18 **Explain spending.** Show the cause of major charge losses without
   adding timers. Test automatic spend, contact and passive drain separately.
-- [ ] Q19 **Preserve escape choices.** Measure automatic spending near empty.
+- [x] Q19 **Preserve escape choices.** Measure automatic spending near empty.
   Tune low-charge priority if needed. Verify dash remains free at zero charge
   and no deadlock where every attack waits indefinitely.
 - [ ] Q20 **Check brazier camping.** Compare stationary, corner-camping and
