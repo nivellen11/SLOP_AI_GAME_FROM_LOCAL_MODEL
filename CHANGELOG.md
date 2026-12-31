@@ -10996,3 +10996,49 @@ pm run verify.
   in the full loadout and envelop never fires even isolated;
   a demonstrated safe fix is still open (Q52). Pre-existing
   uncommitted user changes were left unstaged.
+
+## Iteration 52 - Q52 envelop four-quadrant gate occupancy - 2026-12-31
+- **Selected improvement:** Q52 - measure whether any reachable
+  crowd geometry fills all four quadrants for Ember Envelop in
+  pulse+shape isolation under hold / flee / approach bots, and
+  fix only a demonstrated cause.
+- **Reason:** Envelop was the one eight-shape firing 0 times even
+  isolated (live-bot 0/0/0, approach 0/0/0, hold 1/0/1); Q51
+  showed widening steals from live shapes.
+- **Changes implemented:** measurement-only; no simulation,
+  render, balance or UI change (the 3-quadrant lever was applied
+  for the paired test and reverted).
+  - `scripts/envelop-q52-probe.mjs`: dispatch-time quadrant
+    occupancy in pulse+envelop isolation (seeds 1-3, 180 s),
+    plus no-inner / outer-220 / outer-260 counterfactuals and a
+    full-loadout flee mode.
+  - Isolation: quad4 == fires (hold 1/0/1, flee 0/0/0,
+    approach 0/0/0); quad3 steps 16-166/run; outer 220/260 gave
+    0 quad4 under flee/approach, no-inner gave 11-49 (pulse
+    overlap). Full loadout: dispatch-time occupancy caps at 2
+    quadrants (30/6/0 steps, never 3+) - earlier attacks deplete
+    the band before envelop's turn.
+  - `scripts/envelop-q52-paired.mjs`: relaxing the gate to 3
+    quadrants (via a temporary `ENVELOP_MIN_QUADRANTS` constant)
+    lifted isolation fires (hold 1/1/1, flee 2/2/1, approach
+    6/6/5) but left the full loadout byte-identical (envelop 0,
+    other fires 3,446, deaths 6, median kills 126) - reverted.
+  - Pin test in `tests/isolation.test.mjs`: envelop fires in
+    hold-bot isolation on seed 1.
+- **Files affected:** scripts/envelop-q52-probe.mjs,
+  scripts/envelop-q52-paired.mjs, tests/isolation.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+  (`src/game/constants.js` / `src/game/game.js` edited for the
+  lever run and reverted - no net change.)
+- **Tests executed:** node scripts/envelop-q52-probe.mjs;
+  node scripts/envelop-q52-paired.mjs (gate 4 and gate 3);
+  node --test tests/isolation.test.mjs (11/11); npm run verify.
+- **Verification results:** npm run verify 594/594, 0 skipped.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed. No simulation change, so all traces are
+  unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. Envelop and the other seven shapes
+  remain 0 fires in the full loadout; Q53 tests whether shared
+  dispatch depletion, not per-shape gates, is the common cause.
+  Pre-existing uncommitted user changes were left unstaged.

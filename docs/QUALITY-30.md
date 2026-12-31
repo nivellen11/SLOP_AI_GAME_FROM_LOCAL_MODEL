@@ -620,7 +620,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   flank and emberx fire in live-bot isolation (envelop 0/0/0
   even isolated — see Q52). `npm run verify` see CHANGELOG.
   No human playtest observations exist yet.
-- [ ] Q52 Envelop is the one eight-shape that fires 0 times even
+- [x] Q52 Envelop is the one eight-shape that fires 0 times even
   in pulse+shape isolation (live-bot 0/0/0, approach 0/0/0,
   hold 1/0/1) — its four-quadrant gate needs an enemy in each
   quadrant beyond the pulse. Measure whether any reachable
@@ -629,3 +629,27 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   approach bots) and fix only a demonstrated cause; do not
   widen or relax the gate blindly (Q51: widening steals from
   live ring shapes). No human playtest observations exist yet.
+  **Outcome:** measurement-only — no balance change. Dispatch-time
+  probe `scripts/envelop-q52-probe.mjs` (pulse+envelop isolation,
+  seeds 1–3, 180 s): quad4 == fires (hold 1/0/1, flee 0/0/0,
+  approach 0/0/0); quad3 steps were 16–166/run, outer 220/260
+  counterfactuals gave 0 quad4 under flee/approach, no-inner gave
+  11–49 (overlap with pulse). In the full loadout dispatch-time
+  occupancy caps at 2 quadrants (30/6/0 steps, never 3+) — earlier
+  attacks deplete the band before envelop's turn. Relaxing the gate
+  to 3 quadrants (`scripts/envelop-q52-paired.mjs`, seeds 1–20)
+  lifted isolation fires but left the full loadout byte-identical
+  (envelop 0, other fires 3,446, deaths 6, median kills 126), so
+  the gate change was reverted. Pin test in
+  `tests/isolation.test.mjs`: envelop fires in hold-bot isolation
+  (seed 1). `npm run verify` 594/594, 0 skipped. No human
+  playtest observations exist yet.
+- [ ] Q53 Full-loadout dispatch depletion: Q52 showed envelop's
+  dispatch-time occupancy caps at 2 quadrants because earlier
+  attacks deplete the band before its turn. Measure
+  dispatch-time gate occupancy for all eight zero-fire shapes
+  (not just envelop) in the full loadout — if every shape caps
+  below its gate at dispatch, the cause is shared dispatch
+  depletion, not per-shape geometry; only then test one
+  dispatch-order change with a paired stealing check. No human
+  playtest observations exist yet.

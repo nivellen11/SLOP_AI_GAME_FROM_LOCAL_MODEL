@@ -2,6 +2,13 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q52 done (2026-12-31): Measurement-only — envelop's four-quadrant
+gate is reachable only in isolation (hold 1/0/1, flee/approach 0),
+and full-loadout dispatch-time occupancy caps at 2 quadrants
+(earlier attacks deplete the band first), so a 3-quadrant gate
+was a byte-identical no-op in seeds 1–20 and was reverted. Pin
+test: envelop fires in hold-bot isolation, seed 1. Next: Q53
+full-loadout dispatch-time occupancy for all eight shapes.
 Q51 done (2026-12-31): Measurement-only — uniform outer → 220
 for the eight zero-fire rings paired-tested (`scripts/ring-eight-q51-probe.mjs`,
 seeds 1–20 × 180 s, same bot/policy): fires 0 → 56 (7 of 8 shapes,

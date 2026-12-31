@@ -212,6 +212,35 @@ test('Q51 flank and emberx fire in live-bot isolation (pulse + shape)', () => {
   }
 });
 
+// Q52: dispatch-time quadrant occupancy in pulse+envelop isolation
+// (seeds 1-3, 180s) caps at 3 quadrants under flee/approach and
+// reaches 4 only once in hold seeds 1 and 3; full-loadout dispatch
+// caps at 2 (earlier attacks deplete the band first), so relaxing
+// the gate to 3 quadrants was a no-op in the full loadout (paired
+// seeds 1-20 identical) and was reverted. Pin the one live-bot case
+// where the 4-quadrant gate does convert: hold bot, seed 1.
+test('Q52 envelop fires in hold-bot isolation on seed 1', () => {
+  const g = new Game(1);
+  g.startGame();
+  g.setActiveAttacks(['pulse', 'envelop']);
+  for (let i = 0; i < 60 * 180; i++) {
+    if (g.state === 'boon') {
+      g.chooseBoon(['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0]);
+      continue;
+    }
+    if (g.state !== 'playing') break;
+    const p = g.player;
+    let dx = 0, dy = 0;
+    if (p.charge < 25) {
+      const b = BRAZIERS.reduce((a, c) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) ? a : c);
+      dx = Math.sign(b.x - p.x); dy = Math.sign(b.y - p.y);
+    }
+    g.update(DT, { dx, dy, pulse: true, dash: false });
+    g.drainEvents();
+  }
+  assert.ok((g.attackStats.envelop?.fires ?? 0) >= 1, 'envelop fires in hold-bot isolation (seed 1)');
+});
+
 test('Q12 startGame restores the full loadout', () => {
   const g = fresh(['flare'], { pulseCd: 0 });
   g.startGame();
