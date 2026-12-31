@@ -161,6 +161,49 @@ function forkDetails(ctx, floor, time) {
   ctx.restore();
 }
 
+function chamberDoor(ctx, room) {
+  const { x, y, cleared } = room;
+  const tint = cleared ? '#89ffce' : '#ffc295';
+  ctx.save();
+  ctx.translate(x, y);
+  glow(ctx, 0, -22, 96, cleared ? '#28ce9366' : '#ef372a88');
+  ctx.fillStyle = '#090f23';
+  ctx.beginPath();
+  ctx.arc(0, -25, 28, Math.PI, 2 * Math.PI);
+  ctx.lineTo(28, 8);
+  ctx.lineTo(-28, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#947668';
+  ctx.stroke();
+  for (let i = 0; i < 4; i++) box(ctx, '#6d6572', -25 - i * 2, i * 5, 50 + i * 4, 3);
+  if (!cleared) {
+    for (let i = -2; i <= 2; i++) box(ctx, '#93514c', i * 10 - 2, -42, 4, 43);
+  }
+  ctx.fillStyle = tint;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 25px Georgia';
+  ctx.fillText(cleared ? '✓' : '⚔', 0, -12);
+  box(ctx, '#090e20e8', -83, -83, 166, 25);
+  ctx.font = 'bold 15px Georgia';
+  ctx.fillStyle = tint;
+  ctx.fillText(cleared ? 'Passage open' : room.title, 0, -65);
+  ctx.restore();
+}
+
+export function drawChamber(ctx) {
+  box(ctx, '#192338', 0, 0, ARENA_W, ARENA_H);
+  for (let i = 0; i < ARENA_W / T; i++) {
+    for (let j = 0; j < ARENA_H / T; j++) stone(ctx, i * T, j * T, i * 43 + j * 7, false);
+    if (i !== 9 && i !== 10) bookcase(ctx, i * T, -15, i);
+  }
+  mosaic(ctx, ARENA_W / 2, ARENA_H / 2, '#c8997288');
+  box(ctx, '#080d1e', ARENA_W / 2 - T, 0, 2 * T, 32);
+  for (let dx = -40; dx <= 40; dx += 10) box(ctx, '#a15647', ARENA_W / 2 + dx, 0, 4, 32);
+  glow(ctx, ARENA_W / 2, 0, 80, '#e34d2877');
+}
+
 function mirrorCrypt(ctx, game, time) {
   const { secret, cache, revealed, looted } = game.floor;
   const { x, y } = cache;
@@ -269,6 +312,9 @@ export function drawExpedition(ctx, game, renderer) {
   veil.addColorStop(1, '#04091bc9');
   box(ctx, veil, camera.x, camera.y, ARENA_W, ARENA_H);
   if (camera.x + ARENA_W >= floor.secret.x - T * 3) mirrorCrypt(ctx, game, time);
+  for (const room of floor.chambers) {
+    if (room.x >= camera.x - 90 && room.x <= camera.x + ARENA_W + 90) chamberDoor(ctx, room);
+  }
   archway(ctx, arch.x, arch.y, time);
   archway(ctx, floor.archiveX, arch.y, time);
   glow(ctx, hearth.x, hearth.y, 175, '#ff922f66');

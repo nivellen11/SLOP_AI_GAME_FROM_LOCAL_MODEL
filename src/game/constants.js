@@ -5,6 +5,10 @@ export const DESCENT_TILE = 48;
 export const DESCENT_REVEAL_COST = 20;
 export const DESCENT_REACH = 55;
 export const DESCENT_NOTICE_TIME = 3;
+export const DESCENT_ENTRY_DELAY = 0.8;
+export const DESCENT_CHAMBERS = [
+  { id: 'scriptorium', title: 'The Scriptorium', tile: [50, 3], wave: 1, enemies: ['shade', 'shade', 'shade', 'shade'] },
+];
 export const COURTYARD = {
   cols: 68, rows: 17, start: [7, 8], hearth: [6, 8], arch: [16, 8],
   archiveX: 29, forkX: 47, junctionX: 60, bell: [53, 5], marker: [63, 8],

@@ -11767,3 +11767,13 @@ Verified low-light return, exact cost, paused and repeated inputs, and inspected
 the locked cache in Chrome. Memories last only for this run.
 Files: src/game/constants.js src/game/descent.js src/descent-view.js src/main.js tests/browser.test.mjs tests/descent.test.mjs, CHANGELOG.md PROGRESS.md docs/DESCENT.md.
 Verification: npm run verify passed 623/623, zero skipped.
+
+## Q73 — Enter the Scriptorium on the northern route with E
+
+Walk to the northern Scriptorium and press E to opt into four Shades.
+An isolated local encounter returns the same keeper and remaining resources
+to the door. Checked last-fuse gating, hazard cleanup, re-entry and browser
+loss/retry with unchanged storage. Inspected the chamber at 1366x768.
+No boon selection until Q74.
+Files: src/game/constants.js src/game/descent.js src/descent-view.js src/main.js tests/browser.test.mjs tests/descent.test.mjs src/render.js index.html, CHANGELOG.md PROGRESS.md docs/DESCENT.md.
+Verification: npm run verify passed 626/626, zero skipped.

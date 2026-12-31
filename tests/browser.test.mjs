@@ -126,6 +126,44 @@ async function openExpedition(t) {
   return page;
 }
 
+test('browser: Scriptorium clear, expedition death and retry leave Classic records untouched',
+  { skip: !CHROME, timeout: 45_000 }, async (t) => {
+    const page = await openExpedition(t);
+    const records = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+    const before = await records();
+    async function enter() {
+      await page.evaluate(async () => {
+        const { game: g } = await import('/src/main.js');
+        const { x, y } = g.floor.chambers[0];
+        Object.assign(g.player, { x, y });
+      });
+      await page.waitForFunction(() => document.querySelector('#remaining').textContent.includes('Enter The Scriptorium'));
+      await page.keyboard.press('e');
+      await page.waitForFunction(() => document.querySelector('#remaining').textContent.includes('Sealed'));
+    }
+    await enter();
+    await page.evaluate(async () => {
+      const { game: g } = await import('/src/main.js');
+      g.player.invuln = 0;
+      g.hurtPlayer(g.player.hp);
+    });
+    await page.waitForSelector('#expedition-end:visible');
+    assert.match(await page.textContent('#expedition-result'), /Depth 1 · The Scriptorium/);
+    assert.equal(await records(), before);
+    await page.click('#expedition-retry');
+    await enter();
+    await page.evaluate(async () => {
+      const { game: g } = await import('/src/main.js');
+      for (let i = 0; i < 1800 && g.inCombat; i++) g.update(1 / 60);
+    });
+    await page.waitForFunction(() => document.querySelector('#remaining').textContent.includes('Passage open'));
+    assert.equal(await records(), before);
+    assert.ok(await page.evaluate(async () => {
+      const { game: g } = await import('/src/main.js');
+      return !g.inCombat && g.floor.chambers[0].cleared && g.kills === 4 && !g.interact();
+    }));
+  });
+
 test('browser: a held reveal key cannot take the cache until a fresh press',
   { skip: !CHROME, timeout: 45_000 }, async (t) => {
     const page = await openExpedition(t);

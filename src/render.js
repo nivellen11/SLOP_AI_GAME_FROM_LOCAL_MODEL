@@ -109,7 +109,7 @@ export function computeViewport(width, height) {
 // Draws the world (floor, braziers, pickups, entities, particles) and then a
 // darkness overlay with light "holes" punched in it, so the lantern radius is
 // the central visual. No DOM here; main.js owns the HUD.
-import { drawExpedition } from './descent-view.js';
+import { drawChamber, drawExpedition } from './descent-view.js';
 
 export class Renderer {
   constructor(canvas) {
@@ -191,7 +191,8 @@ export class Renderer {
     if (shake > 0) {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
-    this.drawFloor(ctx);
+    if (game.inCombat) drawChamber(ctx);
+    else this.drawFloor(ctx);
     this.drawBraziers(ctx, game);
     // Deep Coat puddles: faint gold pools on the ground under enemies,
     // fading as life runs out (drawn before the darkness, like the floor).

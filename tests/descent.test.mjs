@@ -3,6 +3,62 @@ import assert from 'node:assert/strict';
 import { Expedition } from '../src/game/descent.js';
 import { ARENA_W, ARENA_H, DESCENT_TILE as TILE, DASH_TIME } from '../src/game/constants.js';
 
+function enterFirstRoom() {
+  const g = new Expedition(12);
+  const room = g.floor.chambers[0];
+  assert.equal(g.interact(), false);
+  Object.assign(g.player, { x: room.x, y: room.y });
+  assert.equal(g.inCombat, false);
+  assert.match(g.prompt, /Scriptorium/);
+  assert.ok(g.interact());
+  assert.equal(g.inCombat, true);
+  assert.equal(g.player.x, ARENA_W / 2);
+  assert.equal(g.player.y, ARENA_H / 2);
+  assert.ok(g.player.invuln > 0);
+  assert.deepEqual(g.spawnQueue, Array(4).fill('shade'));
+  return g;
+}
+
+test('Descent: one live encounter, no arena wave chaining or second clear', () => {
+  const g = enterFirstRoom();
+  const room = g.floor.chambers[0];
+  const p = g.player;
+  assert.equal(g.interact(), false);
+  g.pause();
+  g.update(1);
+  assert.equal(g.enemies.length, 0);
+  g.resume();
+  for (let i = 0; i < 1800 && g.inCombat; i++) g.update(1 / 60);
+  assert.equal(g.inCombat, false);
+  assert.equal(g.kills, 4);
+  assert.equal(g.player, p);
+  assert.ok(p.charge < 100);
+  assert.equal(p.x, room.x);
+  assert.equal(p.y, room.y);
+  assert.ok(room.cleared);
+  assert.equal(g.interact(), false);
+  assert.equal(g.drainEvents().filter(ev => ev.type === 'unsealed').length, 1);
+  assert.equal(g.wave, 1);
+  assert.equal(g.state, 'playing');
+});
+
+test('Descent: last fuse holds seal and chamber hazards cannot follow the player', () => {
+  const g = enterFirstRoom();
+  g.spawnQueue = [];
+  g.player.hp = 3;
+  g.player.charge = 47;
+  g.pendingExplosions.push({ x: 10, y: 10, timer: 0.05, depth: 0 });
+  g.projectiles.push({ x: 40, y: 40, vx: 10, vy: 0, radius: 5, life: 4, damage: 1 });
+  g.update(1 / 60);
+  assert.ok(g.inCombat);
+  assert.equal(g.projectiles.length, 1);
+  for (let i = 0; i < 5; i++) g.update(1 / 60);
+  assert.equal(g.inCombat, false);
+  assert.equal(g.projectiles.length, 0);
+  assert.equal(g.player.hp, 3);
+  assert.ok(g.player.charge < 47 && g.player.charge > 46);
+});
+
 test('Descent: return to the brazier, light the reflection and claim one memory', () => {
   const g = new Expedition(17);
   const { secret, cache } = g.floor;

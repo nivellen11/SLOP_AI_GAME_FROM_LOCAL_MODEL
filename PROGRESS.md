@@ -4,9 +4,9 @@
 
 Build playable dungeon exploration. First read the contract and first open
 row there. The previous Q31–Q100 self-assignment policy is retired.
-Q72 delivered. Follow the reflection at the east archive wall.
-E opens the crypt for 20 light. Approach the cache and press E again.
-Next Q73 adds the first encounter. Historical notes follow.
+Q73 delivered. Enter the Scriptorium on the northern route with E.
+Survive four Shades to reopen the door or retry from the death screen.
+Next Q74 adds a boon choice and a second encounter. Historical notes follow.
 
 Q69 done (2026-12-31): Brute wind-up aim line ran the 60px
 `BRUTE_CHARGE_RANGE` trigger distance, not charge travel

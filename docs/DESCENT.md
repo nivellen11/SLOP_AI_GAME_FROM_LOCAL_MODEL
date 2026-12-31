@@ -75,7 +75,7 @@ generate a lead, renumber, reorder, change criteria or resume old roadmaps.
   range show “Reveal · 20 light”. E opens a real passage once. Low light
   shows the shortfall. Return to the free brazier and retry. The cache
   grants a one-time light refill and a named memory for this run.
-- [ ] Q73 **Fight for the archive.** A marked, optional chamber seals only
+- [x] Q73 **Fight for the archive.** A marked, optional chamber seals only
   after safe entry. Fight one short existing Shade encounter. Show the exit
   reopening when spawn queue, enemies and delayed hazards are empty. Return
   to exploration with correct HP and light. Death shows depth and retry.

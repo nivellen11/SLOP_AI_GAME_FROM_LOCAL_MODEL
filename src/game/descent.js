@@ -3,6 +3,7 @@ import {
   ARENA_W, ARENA_H, COURTYARD, DESCENT_TILE as TILE, PLAYER_SPEED,
   DASH_TIME, DASH_SPEED, BRAZIER_RADIUS, LANTERN_MAX,
   DESCENT_REVEAL_COST, DESCENT_REACH, DESCENT_NOTICE_TIME,
+  DESCENT_CHAMBERS, DESCENT_ENTRY_DELAY,
 } from './constants.js';
 
 const clamp = (x, max) => Math.max(0, Math.min(max, x));
@@ -22,6 +23,7 @@ export function courtyard() {
     bell: point(COURTYARD.bell), marker: point(COURTYARD.marker),
     secret: point(COURTYARD.secret), cache: point(COURTYARD.cache),
     revealed: false, looted: false,
+    chambers: DESCENT_CHAMBERS.map(room => ({ ...room, ...point(room.tile), cleared: false })),
   };
 }
 
@@ -30,11 +32,17 @@ export class Expedition extends Game {
     super(seed);
     this.depth = 1;
     this.floor = courtyard();
+    this.encounter = null;
+    this.relics = [];
     this.memories = new Set();
     this.notice = '';
     this.noticeTime = 0;
     Object.assign(this.player, this.floor.start);
     this.state = 'playing';
+  }
+
+  get inCombat() {
+    return this.encounter !== null;
   }
 
   get camera() {
@@ -45,6 +53,7 @@ export class Expedition extends Game {
   }
 
   get location() {
+    if (this.inCombat) return this.encounter.room.title;
     if (this.floor.revealed && this.player.x >= this.floor.forkX &&
         this.player.x < this.floor.junctionX && Math.abs(this.player.y - this.floor.secret.y) < TILE * 2) {
       return 'Mirror Crypt';
@@ -58,6 +67,10 @@ export class Expedition extends Game {
   }
 
   get directions() {
+    if (this.inCombat) {
+      const count = this.spawnQueue.length + this.enemies.length;
+      return count ? `Sealed · ${count} remaining` : 'Sealed · Wait for the blast';
+    }
     if (this.prompt) return this.prompt;
     if (this.noticeTime > 0) return this.notice;
     switch (this.location) {
@@ -82,6 +95,8 @@ export class Expedition extends Game {
 
   get interaction() {
     if (this.state !== 'playing' || this.inCombat) return null;
+    const room = this.floor.chambers.find(candidate => !candidate.cleared && this.near(candidate));
+    if (room) return { id: 'enter', room, label: `Enter ${room.title} · Fight` };
     if (this.seesReflection) {
       const short = Math.ceil(DESCENT_REVEAL_COST - this.player.charge);
       if (short > 0) return { hint: `Need ${short} more light · ← Brazier` };
@@ -106,7 +121,9 @@ export class Expedition extends Game {
   interact() {
     const action = this.interaction;
     if (!action?.id) return false;
-    if (action.id === 'reveal') {
+    if (action.id === 'enter') {
+      this.enterChamber(action.room);
+    } else if (action.id === 'reveal') {
       const { x, y } = this.floor.secret;
       this.player.charge -= DESCENT_REVEAL_COST;
       this.floor.tiles[Math.floor(y / TILE)][Math.floor(x / TILE)] = 1;
@@ -121,6 +138,38 @@ export class Expedition extends Game {
     return true;
   }
 
+  enterChamber(room) {
+    const p = this.player;
+    if (this.inCombat || room.cleared || !this.fits(p.x, p.y) || !this.near(room)) return;
+    // The sealed room uses the existing combat coordinate system. No
+    // exploration movement or stale dash can push the keeper into a spawn.
+    const door = { x: p.x, y: p.y };
+    Object.assign(p, { x: ARENA_W / 2, y: ARENA_H / 2, dashTime: 0, invuln: DESCENT_ENTRY_DELAY });
+    this.encounter = { room, door };
+    this.wave = room.wave;
+    this.spawnTimer = DESCENT_ENTRY_DELAY;
+    this.spawnQueue = [...room.enemies];
+    this.emit('sealed', { title: room.title });
+  }
+
+  leaveChamber() {
+    const { room, door } = this.encounter;
+    room.cleared = true;
+    Object.assign(this.player, door, { dashTime: 0, invuln: 0 });
+    this.encounter = null;
+    this.state = 'playing';
+    this.offeredBoons = [];
+    for (const list of ['projectiles', 'javelins', 'trail', 'puddles', 'rings',
+      'particles', 'embers', 'relics', 'sparkTrail', 'lashFlashPoints']) this[list] = [];
+    for (const key of Object.keys(this)) {
+      if (key.endsWith('Flash')) this[key] = 0;
+    }
+    this.pendingEcho = 0;
+    this.pendingEchoCount = 0;
+    this.notify('Seal broken · Passage open');
+    this.emit('unsealed', { title: room.title });
+  }
+
   fits(x, y) {
     const r = this.player.radius;
     for (const dx of [-r, r]) {
@@ -133,6 +182,12 @@ export class Expedition extends Game {
 
   update(dt, { dx = 0, dy = 0, dash = false } = {}) {
     if (this.state !== 'playing') return;
+    if (this.inCombat) {
+      super.update(dt, { dx, dy, dash });
+      // Game resolves all spawn and fuse queues before reporting a clear.
+      if (this.state === 'boon') this.leaveChamber();
+      return;
+    }
     this.time += dt;
     this.noticeTime = Math.max(0, this.noticeTime - dt);
     const p = this.player;

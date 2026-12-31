@@ -376,7 +376,7 @@ function showWaveBanner(text, duration) {
 }
 
 function showOverlay(name) {
-  for (const el of [els.menu, els.pause, els.boon, els.gameover, els.hearth]) el.classList.add('hidden');
+  for (const el of [els.menu, els.pause, els.boon, els.gameover, els.hearth, $('expedition-end')]) el.classList.add('hidden');
   if (name) $(name).classList.remove('hidden');
   // L-008: the HUD is a layout-flex child of the stage, so showing or
   // hiding it changes the canvas's CSS height. Re-size the backing store
@@ -515,6 +515,15 @@ function handleEvents() {
     audio.play(ev.type, ev);
     if (ev.type === 'hurt' && settings.shake) shake = Math.max(shake, 10);
     if (ev.type === 'explode' && settings.shake) shake = Math.max(shake, 8);
+    if (game instanceof Expedition) {
+      if (ev.type === 'sealed') showWaveBanner(`${ev.title} · Sealed`, 1200);
+      if (ev.type === 'unsealed') showWaveBanner('Passage open', 1200);
+      if (ev.type === 'gameover') {
+        $('expedition-result').textContent = `Depth ${game.depth} · ${game.location} · ${game.kills} banished`;
+        showOverlay('expedition-end');
+      }
+      continue;
+    }
     if (ev.type === 'gameover') {
       const best = Math.max(storedBest('emberlight.best'), game.score);
       store.set('emberlight.best', best);
@@ -639,6 +648,7 @@ function updateHUD() {
     els.wave.textContent = `Depth ${game.depth} · ${game.location}`;
     els.dashCd.textContent = p.dashCd ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
     els.remaining.textContent = game.directions;
+    if (game.inCombat) els.pulseCd.textContent = p.pulseCd ? `Pulse ${p.pulseCd.toFixed(1)}s` : 'Auto pulse';
     return;
   }
   // Q18: name the cause of the last major charge loss (auto-attack or
@@ -727,7 +737,7 @@ export function frame(now) {
   // Enter in the seed input submits the seed form instead of starting a
   // random run: only the keyboard Enter (not the form submit) reaches
   // here, and the focused input is the tell.
-  if (input.wasPressed('Enter', 'NumpadEnter') && (game.state === 'menu' || game.state === 'gameover')
+  if (input.wasPressed('Enter', 'NumpadEnter') && !(game instanceof Expedition) && (game.state === 'menu' || game.state === 'gameover')
     && document.activeElement !== els.seedInput && !hearthOpen) startGame();
   if (hearthOpen) {
     // D-pad (Pad*) and arrow keys move the Hearth focus (wrapping); A
@@ -821,25 +831,29 @@ document.addEventListener('fullscreenchange', () => {
   resizeCanvas();
 });
 
-function descend() {
+function descend(seed = Math.floor(Math.random() * 0x80000000)) {
   input.consumeActions();
   audio.unlock();
   document.activeElement?.blur?.();
   dailyDate = null;
   accumulator = 0;
-  game = new Expedition(Math.floor(Math.random() * 0x80000000));
+  game = new Expedition(seed);
   showOverlay(null);
   updateHUD();
 }
 
-$('descend-btn').addEventListener('click', descend);
-$('leave-descent').addEventListener('click', () => {
+function leaveExpedition() {
   if (!(game instanceof Expedition)) return;
   game = new Game();
   input.consumeActions();
   showOverlay('menu');
   $('descend-btn').focus?.();
-});
+}
+
+$('descend-btn').addEventListener('click', () => descend());
+$('leave-descent').addEventListener('click', leaveExpedition);
+$('expedition-menu').addEventListener('click', leaveExpedition);
+$('expedition-retry').addEventListener('click', () => descend(game.seed));
 $('start-btn').addEventListener('click', startGame);
 $('hearth-btn').addEventListener('click', () => {
   audio.unlock();
