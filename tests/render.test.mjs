@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
+import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_SUMMON_WARNING, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SKITTER_LUNGE_RANGE, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -800,6 +800,24 @@ test('enemy details distinguish shade wisps, skitter legs, brute horns and dart 
   const dart = draw(makeEnemy('dart', { radius: 11, dartPhase: 0 }));
   assert.ok(dart.segments.filter((s) => s.kind === 'lineTo').length >= 3, 'dart draws facet seams');
   assert.equal(dart.arcs.filter((a) => a.r === 2.5).length, 2, 'dart still draws two eyes');
+});
+
+test('skitter wind-up draws a telegraph ring and locked aim line', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  const draw = (enemy) => {
+    mainCtx.arcs.length = 0; mainCtx.segments.length = 0;
+    renderer.drawEnemy(mainCtx, enemy, g);
+    return { arcs: [...mainCtx.arcs], segments: [...mainCtx.segments] };
+  };
+  const winding = draw(makeEnemy('skitter', { radius: 9, skitterPhase: 1, skitterDx: -1, skitterDy: 0 }));
+  assert.ok(winding.arcs.some((a) => a.x === 300 && a.y === 300 && a.r > 12 && a.r < 17),
+    'wind-up telegraph ring around the skitter');
+  assert.ok(winding.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - SKITTER_LUNGE_RANGE && s.y === 300),
+    'aim line runs along the locked direction');
+  const approaching = draw(makeEnemy('skitter', { radius: 9, skitterPhase: 0 }));
+  assert.ok(!approaching.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - SKITTER_LUNGE_RANGE),
+    'no aim line while approaching');
 });
 
 test('bloom, warden, husk and pyre details keep eyes and telegraphs intact', () => {

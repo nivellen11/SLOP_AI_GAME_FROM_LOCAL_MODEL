@@ -9793,3 +9793,42 @@ pm run verify.
   cost for a human who detours only when safe; the Q29 playtest can
   revisit. Cap waste at value 8 (median 8 charge/run) is accepted:
   full-charge pickups still score.
+
+## Iteration 22 - Q22 Skitters - 2026-12-31
+- **Selected improvement:** Q22 - telegraph a committed skitter
+  approach so lateral movement matters.
+- **Reason:** skitters only pulsed speed and wobbled off the straight
+  line to the player: an unpredictable intercept with no warning, so
+  stepping aside was a guess, unlike darts (wind-up -> locked burst)
+  and spitters (wind-up -> locked shot).
+- **Changes implemented:** skitter lunge cycle in `src/game/game.js`:
+  approach with the existing sine wobble until within
+  `SKITTER_LUNGE_RANGE` 130 with `SKITTER_LUNGE_COOLDOWN` 1.2 s
+  expired and grace over, then wind up for `SKITTER_WINDUP_TIME` 0.5 s
+  at `SKITTER_WINDUP_FACTOR` 0.3 x speed with the aim locked at entry,
+  then lunge for `SKITTER_LUNGE_TIME` 0.35 s at
+  `SKITTER_LUNGE_FACTOR` 2.6 x speed along the locked line, ignoring
+  light-fear and the speed pulse/wobble. All tuning in
+  `src/game/constants.js`; `skitterPhase/skitterTimer/skitterDx/
+  skitterDy` initialised on spawn and lazy-initialised for hand-built
+  enemies. `src/render.js` draws a pulsing wind-up ring plus an aim
+  line along the locked direction during the wind-up.
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  src/render.js, tests/skitter.test.mjs, tests/render.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** `node --test tests/skitter.test.mjs
+  tests/render.test.mjs` (60/60); `npm run verify`.
+- **Verification results:** Pass - 548/548, 0 skipped, VERIFY OK
+  (browser suite ran). New tests pin warning before impact, no
+  wind-up beyond range, a stationary player being hit, a lateral
+  sidestep during the wind-up dodging the locked line with the
+  skitter travelling straight, and the configured durations, plus
+  the render telegraph ring/aim line. The existing skitter wobble
+  tests still pass (approach phase unchanged).
+- **Remaining limitations:** no seeds 1-20 balance comparison - the
+  approach speed is unchanged and wind-up+lunge displacement roughly
+  matches the time they replace, so this is a readability change
+  rather than a tuning change; whether the lunge feels fair at
+  human reaction speed is a Q29 playtest question. The wind-up
+  telegraph is unit-tested with a mock canvas, not visually
+  inspected in a browser.

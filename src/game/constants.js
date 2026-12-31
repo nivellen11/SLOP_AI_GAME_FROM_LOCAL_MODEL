@@ -1231,6 +1231,19 @@ export const SKITTER_WOBBLE = 0.45;
 export const SKITTER_WOBBLE_FREQ = 7;
 export const SKITTER_SPEED_PULSE = 0.35;
 
+// Skitter lunge cycle (Q22): approach with the sine wobble above until
+// within SKITTER_LUNGE_RANGE, then wind up (slow, aim locked at entry)
+// and lunge in a straight locked line at SKITTER_LUNGE_FACTOR x speed,
+// ignoring light-fear. The wind-up is the counter-play: step laterally
+// during it and the lunge passes through the vacated spot. After a lunge
+// the skitter waits SKITTER_LUNGE_COOLDOWN before it may wind up again.
+export const SKITTER_LUNGE_RANGE = 130;
+export const SKITTER_LUNGE_COOLDOWN = 1.2;
+export const SKITTER_WINDUP_TIME = 0.5;
+export const SKITTER_LUNGE_TIME = 0.35;
+export const SKITTER_WINDUP_FACTOR = 0.3;
+export const SKITTER_LUNGE_FACTOR = 2.6;
+
 // World events: from WORLD_EVENT_MIN_WAVE, each wave rolls once (seeded)
 // for a chance of one modifier for that wave only — never stacked, and the
 // next wave re-rolls, so an event is a wave-long condition, not a buff that

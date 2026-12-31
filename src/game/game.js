@@ -72,6 +72,8 @@ import {
   THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT,
   SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
+  SKITTER_LUNGE_RANGE, SKITTER_LUNGE_COOLDOWN, SKITTER_WINDUP_TIME,
+  SKITTER_LUNGE_TIME, SKITTER_WINDUP_FACTOR, SKITTER_LUNGE_FACTOR,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BLOOM_CHAIN_MAX_DEPTH,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
@@ -805,6 +807,9 @@ export class Game {
       // Initialised for every enemy so the update loop needs no
       // branching on type presence; only spitters advance the cycle.
       spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
+      // Skitter lunge cycle (0 = approaching, 1 = winding up, 2 = lunging).
+      // Initialised for every enemy; only skitters advance the cycle.
+      skitterPhase: 0, skitterTimer: SKITTER_LUNGE_COOLDOWN, skitterDx: 1, skitterDy: 0,
       // Thief hoard (stolen field embers, dropped on death) and the flee
       // timer set by a landed steal. Initialised for every enemy; only
       // thieves use them.
@@ -851,6 +856,7 @@ export class Game {
         seed: 0, spawnGrace: 0.35, touchCd: 0, dashHitId: 0,
         charmTimer: 0, dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
         spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
+        skitterPhase: 0, skitterTimer: SKITTER_LUNGE_COOLDOWN, skitterDx: 1, skitterDy: 0,
         hoard: 0, thiefFleeTimer: 0, summonTimer: 0,
       });
     }
@@ -2933,8 +2939,28 @@ export class Game {
           }
         }
       }
+      // Skitters cycle approach -> wind-up -> lunge (0/1/2): only within
+      // SKITTER_LUNGE_RANGE with an expired cooldown does an approach enter
+      // the wind-up, locking the aim at the player's position then; the
+      // wind-up runs slow along the locked line and the lunge travels
+      // straight along it, so stepping aside during the wind-up dodges.
+      // Lazy-initialised so hand-built enemy objects still cycle.
+      if (e.type === 'skitter') {
+        if (e.skitterPhase === undefined) { e.skitterPhase = 0; e.skitterTimer = SKITTER_LUNGE_COOLDOWN; e.skitterDx = 1; e.skitterDy = 0; }
+        e.skitterTimer -= dt;
+        if (e.skitterPhase === 0 && e.skitterTimer <= 0 && e.spawnGrace <= 0 && d <= SKITTER_LUNGE_RANGE) {
+          e.skitterPhase = 1; e.skitterTimer = SKITTER_WINDUP_TIME;
+          if (toPlayerLen > 0) { e.skitterDx = toPlayer.x / d; e.skitterDy = toPlayer.y / d; }
+        } else if (e.skitterPhase === 1 && e.skitterTimer <= 0) {
+          e.skitterPhase = 2; e.skitterTimer = SKITTER_LUNGE_TIME;
+        } else if (e.skitterPhase === 2 && e.skitterTimer <= 0) {
+          e.skitterPhase = 0; e.skitterTimer = SKITTER_LUNGE_COOLDOWN;
+        }
+      }
       const inBurst = e.type === 'dart' && e.dartPhase === 2;
       const windingSpit = e.type === 'spitter' && e.spitPhase === 1;
+      const windingSkitter = e.type === 'skitter' && e.skitterPhase === 1;
+      const lungingSkitter = e.type === 'skitter' && e.skitterPhase === 2;
       // Deep Coat puddles slow like light (pre-move position, like the
       // lantern check below); the Pyre and bursting darts ignore them.
       const inPuddle = this.puddles.some((pud) => dist(e, pud) <= DEEP_COAT_RADIUS + e.radius);
@@ -2960,9 +2986,10 @@ export class Game {
           : e.type === 'pyre' && e.enraged ? PYRE_ENRAGE_SPEED_MULT : 1))
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
         * (windingSpit ? SPITTER_WINDUP_FACTOR : 1)
-        * (inLight && e.type !== 'pyre' && !inBurst ? lightSlow : 1)
+        * (windingSkitter ? SKITTER_WINDUP_FACTOR : lungingSkitter ? SKITTER_LUNGE_FACTOR : 1)
+        * (inLight && e.type !== 'pyre' && !inBurst && !lungingSkitter ? lightSlow : 1)
         * (inPuddle && e.type !== 'pyre' && !inBurst ? DEEP_COAT_SLOW_MULT : 1);
-      if (e.type === 'skitter') {
+      if (e.type === 'skitter' && e.skitterPhase === 0) {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
       }
       // An enemy exactly on the player has no toward-player vector:
@@ -2986,7 +3013,10 @@ export class Game {
       if (e.type === 'thief' && (e.thiefFleeTimer ?? 0) > 0) {
         moveX = -moveX; moveY = -moveY; speed *= THIEF_FLEE_SPEED_MULT;
       }
-      if (e.type === 'skitter') {
+      if (windingSkitter || lungingSkitter) {
+        // Locked lunge line: the aim locked at wind-up entry, not tracked.
+        moveX = e.skitterDx; moveY = e.skitterDy;
+      } else if (e.type === 'skitter') {
         // Zigzag: steer by a sine wobble off the straight line to the player
         // (same phase as the speed pulsation above). Rotating the unit move
         // vector preserves speed magnitude, so only the path changes.

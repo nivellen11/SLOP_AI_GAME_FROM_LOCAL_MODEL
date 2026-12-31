@@ -2,6 +2,20 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q22 done (2026-12-31): Skitters now commit — approach with the sine
+wobble until within `SKITTER_LUNGE_RANGE` 130 (cooldown expired), then
+wind up 0.5 s at 0.3x speed with the aim locked at entry, then lunge
+0.35 s at 2.6x speed along the locked line, ignoring light-fear
+(`SKITTER_*` constants; `skitterPhase/Timer/Dx/Dy` on every enemy, lazy
+init for hand-built ones). Wind-up draws a pulsing ring plus an aim line
+in `drawEnemy()`. 5 tests in `tests/skitter.test.mjs` pin warning
+before impact, no wind-up beyond range, a stationary player being hit,
+a lateral sidestep during the wind-up dodging the locked line, and the
+wind-up/lunge durations; 1 render test pins the telegraph. No balance
+probe: approach speed is unchanged and wind-up+lunge displacement
+(~1.06 speed-seconds) roughly matches the time they replace (~0.85),
+so no seeds 1-20 comparison was run. `npm run verify` 548/548, 0
+skipped (browser suite ran). Next: Q23.
 Q21 done (2026-12-31): Reward ember routes — `EMBER_CHARGE_VALUE` 6 → 8.
 `scripts/ember-routes-comparison.mjs` (seeds 1–20 × 180 s, same boon/dash
 policy; detour chases nearest ember, ignore flees only): at 6 detour

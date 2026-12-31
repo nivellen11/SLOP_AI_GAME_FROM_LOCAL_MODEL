@@ -120,7 +120,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 22–25 | Give enemies readable counterplay
 
-- [ ] Q22 **Skitters.** Telegraph a committed approach so lateral movement
+- [x] Q22 **Skitters.** Telegraph a committed approach so lateral movement
   matters. Test warning before impact and a successful sidestep.
 - [ ] Q23 **Brutes.** Make heavy pressure punish standing still. Verify a
   readable wind-up, bounded turning and a recovery window for escape.
