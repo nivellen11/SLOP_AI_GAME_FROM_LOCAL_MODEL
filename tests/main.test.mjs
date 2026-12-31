@@ -302,6 +302,25 @@ test('hiding the tab pauses a run in play, like window blur', () => {
   globalThis.document.hidden = false;
 });
 
+test('pause detail dash total reflects Swift Dash, not the base cooldown', () => {
+  // Swift Dash lowers the real dash cap via derivedStats(); the pause
+  // detail used to print the base DASH_COOLDOWN (2.6s) regardless, so
+  // with stacks it overstated how long the dash would be unavailable.
+  assert.equal(game.state, 'playing', 'previous test left a run in play');
+  game.boonCounts = { 'swift-dash': 2 };
+  game.player.dashCd = 1.0;
+  windowHandlers.keydown({ code: 'KeyP', preventDefault() {} });
+  windowHandlers.keyup({ code: 'KeyP' });
+  drive(1);
+  assert.equal(game.state, 'paused', 'P pauses a run in play');
+  assert.match(byId.get('pause-detail').innerHTML, /Dash 1\.0s of 1\.1s/, 'pause detail shows the derived 1.1s cap at 2 stacks');
+  assert.equal(game.derivedStats().dashCd.toFixed(1), '1.1', 'cap matches derivedStats');
+  game.boonCounts = {};
+  game.player.dashCd = 0; // leave the shared game clean for the next test
+  byId.get('resume-btn')._handlers.click();
+  assert.equal(game.state, 'playing', 'resume button restores play');
+});
+
 test('HUD shows enemies remaining, including those still queued to spawn', () => {
   // The spawn queue is invisible in the world (enemies appear on arena
   // edges, and only in light), so clearing the visible field gave no way

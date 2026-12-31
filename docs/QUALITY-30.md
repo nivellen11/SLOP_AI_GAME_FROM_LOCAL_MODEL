@@ -906,11 +906,31 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   like `boon` does and mute still silences it. Pin test in
   `tests/audio.test.mjs`. `npm run verify` 613/613, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q66 Review fresh evidence: re-read the last audit, recent
+- [x] Q66 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence,
   reduced-motion, dart-telegraph, silent-audio-cue,
   spark-ledger, attack-flash or evolution-cue levers without new
-  evidence (Q51–Q65).
+  evidence (Q51-Q65).
+  **Outcome:** pause-detail dash total ignored Swift Dash.
+  `renderPauseDetail()` printed the base `DASH_COOLDOWN` (2.6s)
+  as the "of" total, while `derivedStats().dashCd` actually
+  falls to 1.69/1.10/0.80s at 1/2/4 stacks (pulse has no such
+  modifier, so only dash was wrong). Probe
+  `scripts/q66-dash-pause-probe.mjs` (DOM-stubbed `main.js`,
+  synthetic P + keyup): before, every stack level showed
+  "Dash 1.0s of 2.6s"; after, 1.7/1.1/0.8s. Fix in
+  `src/main.js` only: use `game.derivedStats().dashCd` for the
+  total and drop the now-unused `DASH_COOLDOWN` import. Pin test
+  in `tests/main.test.mjs`. `npm run verify` 614/614, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q67 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger, attack-flash, evolution-cue or pause-dash-total
+  levers without new evidence (Q51-Q66).

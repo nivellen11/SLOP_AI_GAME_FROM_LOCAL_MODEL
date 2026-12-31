@@ -1,7 +1,15 @@
 # Progress — Emberlight
 
-## Active queue — [Quality 30](docs/QUALITY-30.md)
+## Active queue - [Quality 30](docs/QUALITY-30.md)
 
+Q66 done (2026-12-31): Pause-detail dash total ignored Swift
+Dash - `renderPauseDetail()` printed the base `DASH_COOLDOWN`
+(2.6s) while `derivedStats().dashCd` falls to 1.69/1.10/0.80s
+at 1/2/4 stacks. Probe `scripts/q66-dash-pause-probe.mjs`:
+before "Dash 1.0s of 2.6s" at every level, after 1.7/1.1/0.8s.
+Fix in `src/main.js` only (derived cap, unused import dropped).
+Pin test in `tests/main.test.mjs`. `npm run verify` 614/614,
+0 skipped. Next: Q67 (review fresh evidence).
 Q65 done (2026-12-31): Evolution was silent — the Q62 probe sampled
 only 14 event types and missed `evolution` (banner only, no audio
 case). Exhaustive audit `scripts/q65-audio-audit-probe.mjs` (all 65

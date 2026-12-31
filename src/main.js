@@ -2,7 +2,7 @@ import { Game, pulseStatus, dashStatus } from './game/game.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
-import { ARENA_W, ARENA_H, PULSE_COST, PULSE_COOLDOWN, DASH_COOLDOWN, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
+import { ARENA_W, ARENA_H, PULSE_COST, PULSE_COOLDOWN, ENEMY_TYPES, META_UPGRADES, TRIAL_VOWS } from './game/constants.js';
 import { activeSynergies, boonById, groupHeldBoons, synergyCompletes } from './game/boons.js';
 import { DAILY_KEY, dailyDateKey, dailySeed, recordDailyResult, sanitizeDailyRecord } from './game/daily.js';
 import { MAX_SEED, formatShareText, parseSeed } from './game/seed.js';
@@ -448,7 +448,9 @@ function renderPauseDetail() {
   const pulse = pulseState === 'cooldown' ? `Pulse ${p.pulseCd.toFixed(1)}s of ${PULSE_COOLDOWN}s`
     : pulseState === 'charge' ? `Pulse needs ${Math.ceil(PULSE_COST - p.charge)}% more light`
       : 'Pulse ready (automatic)';
-  const dash = dashStatus(p) === 'cooldown' ? `Dash ${p.dashCd.toFixed(1)}s of ${DASH_COOLDOWN}s` : 'Dash ready (Shift)';
+  // Swift Dash lowers the real cap (derivedStats().dashCd), so the
+  // "of" total must use it, not the base DASH_COOLDOWN constant.
+  const dash = dashStatus(p) === 'cooldown' ? `Dash ${p.dashCd.toFixed(1)}s of ${game.derivedStats().dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
   const groups = groupHeldBoons(game.boonCounts);
   const detail = groups.length
     ? groups.map((g) => `<section class="pause-group"><h3>${g.title}</h3><ul>${g.items.map(({ boon, stacks }) => `<li><span class="pause-boon-icon" aria-hidden="true">${boon.icon}</span> <b>${boon.name}</b>${stacks > 1 ? ` ×${stacks}` : ''} — ${boon.desc}</li>`).join('')}</ul></section>`).join('')

@@ -11568,3 +11568,41 @@ pm run verify.
   verify. No human playtest observations; all evidence is
   automation. Pre-existing uncommitted user changes were left
   unstaged.
+
+## Iteration 66 - Q66 pause dash total reflects Swift Dash - 2026-12-31
+- **Selected improvement:** Q66 (review fresh evidence). Fresh
+  checks found no new issue in the barred areas: boon-card
+  descriptions match first-stack `derivedStats()` effects, and
+  the perf baseline is healthy (worst-case draw p95 1.3 ms).
+  The concrete problem: `renderPauseDetail()` in `src/main.js`
+  printed the base `DASH_COOLDOWN` (2.6s) as the "of" total for
+  the dash cooldown, but `derivedStats().dashCd` falls to
+  1.69s/1.10s/0.80s at 1/2/4 Swift Dash stacks, so the pause
+  screen overstated how long the dash would be unavailable.
+  Pulse has no cooldown modifier, so only dash was wrong.
+- **Reason:** player benefit: the pause snapshot must tell the
+  truth about the build the player actually has; a 2.6s total
+  for a 0.8s cooldown misleads timing decisions on resume.
+  Presentation-only, no simulation or balance change.
+- **Changes implemented:**
+  - `scripts/q66-dash-pause-probe.mjs`: DOM-stubbed `main.js`
+    with synthetic P keydown/keyup, `dashCd` pinned at 1.0s.
+    Before: "Dash 1.0s of 2.6s" at 0/1/2/4 stacks. After:
+    2.6/1.7/1.1/0.8s, matching `derivedStats()`.
+  - `src/main.js` only: dash line now uses
+    `game.derivedStats().dashCd.toFixed(1)` for the total; the
+    now-unused `DASH_COOLDOWN` import is dropped.
+  - `tests/main.test.mjs`: pin test - at 2 Swift Dash stacks
+    the pause detail shows "Dash 1.0s of 1.1s", matches
+    `derivedStats()`, and leaves the shared game clean.
+- **Files affected:** src/main.js, scripts/q66-dash-pause-probe.mjs,
+  tests/main.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/q66-dash-pause-probe.mjs
+  (before and after); node --test tests/main.test.mjs (39/39);
+  npm run verify.
+- **Verification results:** `npm run verify` 614/614, 0 skipped
+  (613 prior + 1 new). UI-text-only change; browser suite ran
+  as part of verify. No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user
+  changes were left unstaged.
