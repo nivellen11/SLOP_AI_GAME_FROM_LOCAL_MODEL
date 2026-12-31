@@ -74,6 +74,9 @@ import {
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
   SKITTER_LUNGE_RANGE, SKITTER_LUNGE_COOLDOWN, SKITTER_WINDUP_TIME,
   SKITTER_LUNGE_TIME, SKITTER_WINDUP_FACTOR, SKITTER_LUNGE_FACTOR,
+  BRUTE_CHARGE_RANGE, BRUTE_CHARGE_COOLDOWN, BRUTE_WINDUP_TIME,
+  BRUTE_CHARGE_TIME, BRUTE_RECOVERY_TIME, BRUTE_WINDUP_FACTOR,
+  BRUTE_CHARGE_FACTOR, BRUTE_TURN_RATE,
   BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BLOOM_CHAIN_MAX_DEPTH,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
@@ -810,6 +813,9 @@ export class Game {
       // Skitter lunge cycle (0 = approaching, 1 = winding up, 2 = lunging).
       // Initialised for every enemy; only skitters advance the cycle.
       skitterPhase: 0, skitterTimer: SKITTER_LUNGE_COOLDOWN, skitterDx: 1, skitterDy: 0,
+      // Brute charge cycle (0 = approaching, 1 = winding up, 2 = charging,
+      // 3 = recovering). Initialised for every enemy; only brutes advance it.
+      brutePhase: 0, bruteTimer: BRUTE_CHARGE_COOLDOWN, bruteDx: 1, bruteDy: 0,
       // Thief hoard (stolen field embers, dropped on death) and the flee
       // timer set by a landed steal. Initialised for every enemy; only
       // thieves use them.
@@ -857,6 +863,7 @@ export class Game {
         charmTimer: 0, dartPhase: 0, dartTimer: DART_REST_TIME, dartDx: 1, dartDy: 0,
         spitPhase: 0, spitTimer: SPITTER_COOLDOWN, spitDx: 1, spitDy: 0,
         skitterPhase: 0, skitterTimer: SKITTER_LUNGE_COOLDOWN, skitterDx: 1, skitterDy: 0,
+        brutePhase: 0, bruteTimer: BRUTE_CHARGE_COOLDOWN, bruteDx: 1, bruteDy: 0,
         hoard: 0, thiefFleeTimer: 0, summonTimer: 0,
       });
     }
@@ -2957,10 +2964,48 @@ export class Game {
           e.skitterPhase = 0; e.skitterTimer = SKITTER_LUNGE_COOLDOWN;
         }
       }
+      // Brutes cycle approach -> wind-up -> charge -> recovery (0/1/2/3):
+      // only within BRUTE_CHARGE_RANGE with an expired cooldown and a
+      // player standing still does an approach enter the wind-up. Unlike the skitter's locked aim, the
+      // wind-up aim tracks the player but rotates at most BRUTE_TURN_RATE
+      // rad/s, so a lateral sidestep outruns it; the charge locks the aim
+      // as it leaves the wind-up and travels straight. Recovery is
+      // stationary, the escape window. Lazy-initialised for hand-built
+      // enemy objects.
+      if (e.type === 'brute') {
+        if (e.brutePhase === undefined) { e.brutePhase = 0; e.bruteTimer = BRUTE_CHARGE_COOLDOWN; e.bruteDx = 1; e.bruteDy = 0; }
+        e.bruteTimer -= dt;
+        // Only a player standing still winds a brute up: movement is the
+        // counter-play, so a moving player never triggers the cycle.
+        if (e.brutePhase === 0 && e.bruteTimer <= 0 && e.spawnGrace <= 0
+            && d <= BRUTE_CHARGE_RANGE && !input.dx && !input.dy) {
+          e.brutePhase = 1; e.bruteTimer = BRUTE_WINDUP_TIME;
+          if (toPlayerLen > 0) { e.bruteDx = toPlayer.x / d; e.bruteDy = toPlayer.y / d; }
+        } else if (e.brutePhase === 1 && e.bruteTimer <= 0) {
+          e.brutePhase = 2; e.bruteTimer = BRUTE_CHARGE_TIME;
+        } else if (e.brutePhase === 2 && e.bruteTimer <= 0) {
+          e.brutePhase = 3; e.bruteTimer = BRUTE_RECOVERY_TIME;
+        } else if (e.brutePhase === 3 && e.bruteTimer <= 0) {
+          e.brutePhase = 0; e.bruteTimer = BRUTE_CHARGE_COOLDOWN;
+        }
+        if (e.brutePhase === 1 && toPlayerLen > 0) {
+          // Bounded turning: rotate the aim toward the player by at most
+          // BRUTE_TURN_RATE * dt this step (shortest angular path).
+          let diff = Math.atan2(toPlayer.y, toPlayer.x) - Math.atan2(e.bruteDy, e.bruteDx);
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff <= -Math.PI) diff += Math.PI * 2;
+          const applied = Math.max(-BRUTE_TURN_RATE * dt, Math.min(BRUTE_TURN_RATE * dt, diff));
+          const angle = Math.atan2(e.bruteDy, e.bruteDx) + applied;
+          e.bruteDx = Math.cos(angle); e.bruteDy = Math.sin(angle);
+        }
+      }
       const inBurst = e.type === 'dart' && e.dartPhase === 2;
       const windingSpit = e.type === 'spitter' && e.spitPhase === 1;
       const windingSkitter = e.type === 'skitter' && e.skitterPhase === 1;
       const lungingSkitter = e.type === 'skitter' && e.skitterPhase === 2;
+      const windingBrute = e.type === 'brute' && e.brutePhase === 1;
+      const chargingBrute = e.type === 'brute' && e.brutePhase === 2;
+      const recoveringBrute = e.type === 'brute' && e.brutePhase === 3;
       // Deep Coat puddles slow like light (pre-move position, like the
       // lantern check below); the Pyre and bursting darts ignore them.
       const inPuddle = this.puddles.some((pud) => dist(e, pud) <= DEEP_COAT_RADIUS + e.radius);
@@ -2987,7 +3032,8 @@ export class Game {
         * (e.type === 'dart' ? (e.dartPhase === 1 ? DART_WINDUP_FACTOR : inBurst ? DART_BURST_FACTOR : 1) : 1)
         * (windingSpit ? SPITTER_WINDUP_FACTOR : 1)
         * (windingSkitter ? SKITTER_WINDUP_FACTOR : lungingSkitter ? SKITTER_LUNGE_FACTOR : 1)
-        * (inLight && e.type !== 'pyre' && !inBurst && !lungingSkitter ? lightSlow : 1)
+        * (recoveringBrute ? 0 : windingBrute ? BRUTE_WINDUP_FACTOR : chargingBrute ? BRUTE_CHARGE_FACTOR : 1)
+        * (inLight && e.type !== 'pyre' && !inBurst && !lungingSkitter && !chargingBrute ? lightSlow : 1)
         * (inPuddle && e.type !== 'pyre' && !inBurst ? DEEP_COAT_SLOW_MULT : 1);
       if (e.type === 'skitter' && e.skitterPhase === 0) {
         speed *= 1 + SKITTER_SPEED_PULSE * Math.sin(this.time * SKITTER_WOBBLE_FREQ + e.seed);
@@ -3016,6 +3062,9 @@ export class Game {
       if (windingSkitter || lungingSkitter) {
         // Locked lunge line: the aim locked at wind-up entry, not tracked.
         moveX = e.skitterDx; moveY = e.skitterDy;
+      } else if (windingBrute || chargingBrute) {
+        // Wind-up aim (bounded turning above) and the locked charge line.
+        moveX = e.bruteDx; moveY = e.bruteDy;
       } else if (e.type === 'skitter') {
         // Zigzag: steer by a sine wobble off the straight line to the player
         // (same phase as the speed pulsation above). Rotating the unit move

@@ -2,6 +2,23 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q23 done (2026-12-31): Brutes punish standing still — approach until
+within `BRUTE_CHARGE_RANGE` 60 with cooldown expired, grace over and the
+player not moving, then wind up 1.5 s at 0.3x speed with the aim
+tracking only at `BRUTE_TURN_RATE` 0.6 rad/s, charge 0.5 s at 3.5x speed
+along the locked line ignoring light-fear, then recover stationary 1.0 s
+before a 2.0 s cooldown (`BRUTE_*` constants; `brutePhase/Timer/Dx/Dy`
+on every enemy, lazy init for hand-built ones). Wind-up draws a pulsing
+ring plus an aim line in `drawEnemy()`. 6 tests in
+`tests/brute.test.mjs` pin stillness-gated entry, no wind-up beyond
+range, bounded turning, a stationary hit, a lateral sidestep dodging
+the charge, and the wind-up/charge/recovery durations with stationary
+recovery; 1 render test pins the telegraph. Seeds 1–20 × 180 s
+`attack-redundancy` identical to the clean HEAD baseline (pulse
+615/694/8,610; ring 523/1,111/3,661; deaths 8, median kills 123, wave
+6, low-charge 52.2 s; baseline restored, not kept) because the moving
+bot never triggers the cycle. `npm run verify` 555/555, 0 skipped
+(browser suite ran). Next: Q24.
 Q22 done (2026-12-31): Skitters now commit — approach with the sine
 wobble until within `SKITTER_LUNGE_RANGE` 130 (cooldown expired), then
 wind up 0.5 s at 0.3x speed with the aim locked at entry, then lunge

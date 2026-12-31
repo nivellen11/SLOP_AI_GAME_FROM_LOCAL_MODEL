@@ -1244,6 +1244,21 @@ export const SKITTER_LUNGE_TIME = 0.35;
 export const SKITTER_WINDUP_FACTOR = 0.3;
 export const SKITTER_LUNGE_FACTOR = 2.6;
 
+// Brute charge cycle (Q23): approach until within BRUTE_CHARGE_RANGE, then
+// wind up (slow, aim tracks the player but only at BRUTE_TURN_RATE rad/s,
+// so a lateral sidestep outruns the aim), charge in a straight locked
+// line at BRUTE_CHARGE_FACTOR x speed ignoring light-fear, then recover
+// stationary for BRUTE_RECOVERY_TIME — the escape window. After recovery
+// the brute waits BRUTE_CHARGE_COOLDOWN before it may wind up again.
+export const BRUTE_CHARGE_RANGE = 60;
+export const BRUTE_CHARGE_COOLDOWN = 2.0;
+export const BRUTE_WINDUP_TIME = 1.5;
+export const BRUTE_CHARGE_TIME = 0.5;
+export const BRUTE_RECOVERY_TIME = 1.0;
+export const BRUTE_WINDUP_FACTOR = 0.3;
+export const BRUTE_CHARGE_FACTOR = 3.5;
+export const BRUTE_TURN_RATE = 0.6;
+
 // World events: from WORLD_EVENT_MIN_WAVE, each wave rolls once (seeded)
 // for a chance of one modifier for that wave only — never stacked, and the
 // next wave re-rolls, so an event is a wave-long condition, not a buff that

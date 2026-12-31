@@ -9832,3 +9832,50 @@ pm run verify.
   human reaction speed is a Q29 playtest question. The wind-up
   telegraph is unit-tested with a mock canvas, not visually
   inspected in a browser.
+
+## Iteration 23 - Q23 Brutes - 2026-12-31
+- **Selected improvement:** Q23 - make heavy pressure punish standing
+  still: give brutes a telegraphed charge cycle.
+- **Reason:** brutes were slow contact-only chasers with no tell, so
+  standing still was never specifically punished and there was no
+  wind-up to time an escape around.
+- **Changes implemented:** brute charge cycle in `src/game/game.js`:
+  approach until within `BRUTE_CHARGE_RANGE` 60 with
+  `BRUTE_CHARGE_COOLDOWN` 2.0 s expired, grace over and the player
+  standing still (movement suppresses entry), then wind up for
+  `BRUTE_WINDUP_TIME` 1.5 s at `BRUTE_WINDUP_FACTOR` 0.3 x speed with
+  the aim tracking the player but rotating at most `BRUTE_TURN_RATE`
+  0.6 rad/s, then charge for `BRUTE_CHARGE_TIME` 0.5 s at
+  `BRUTE_CHARGE_FACTOR` 3.5 x speed along the locked line, ignoring
+  light-fear, then recover stationary for `BRUTE_RECOVERY_TIME` 1.0 s.
+  All tuning in `src/game/constants.js`; `brutePhase/bruteTimer/`
+  `bruteDx/bruteDy` initialised on spawn and lazy-initialised for
+  hand-built enemies. `src/render.js` draws a pulsing wind-up ring
+  plus an aim line along the current aim during the wind-up.
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  src/render.js, tests/brute.test.mjs (new), tests/render.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** `node --test tests/brute.test.mjs` (6/6);
+  `node --test tests/brute.test.mjs tests/render.test.mjs` (61/61);
+  seeds 1-20 x 180 s `scripts/attack-redundancy.mjs` before (clean
+  HEAD archive) and after; `npm run verify`.
+- **Verification results:** Pass - 555/555, 0 skipped, VERIFY OK
+  (browser suite ran). New tests pin stillness-gated entry, no
+  wind-up beyond range, bounded turning, a stationary player being
+  hit, a lateral sidestep dodging the charge, and the configured
+  wind-up/charge/recovery durations with stationary recovery, plus
+  the render telegraph ring/aim line. Seeds 1-20 x 180 s identical
+  to the clean HEAD baseline (pulse 615/694/8,610; ring
+  523/1,111/3,661; deaths 8, median kills 123, wave 6, low-charge
+  52.2 s; `docs/Q04-baseline.json` restored, not kept). An earlier
+  range-only gate dropped the headless-smoke seed 123 from 53 to 43
+  kills (death 12 s earlier, 0 charge hits instrumented - chaotic
+  flee-trajectory divergence, not charge lethality); gating entry
+  on the player standing still restored the smoke gate and the
+  identical redundancy trace, since the always-moving bot never
+  triggers the cycle.
+- **Remaining limitations:** the charge only triggers against a
+  stationary player, so its feel at human reaction speed and whether
+  the bounded-turn aim reads well are Q29 playtest questions; the
+  wind-up telegraph is unit-tested with a mock canvas, not visually
+  inspected in a browser.
