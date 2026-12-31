@@ -321,10 +321,28 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   19; only 1 hit with 3 spitters alive). Regression test in
   `tests/game.test.mjs` pins both patterns. No human playtest
   observations exist yet.
-- [ ] Q37 First-minute brazier legibility: a new player must be able
+- [x] Q37 First-minute brazier legibility: a new player must be able
   to identify the nearest usable brazier and recover from low light
   without guessing (Q30 audit human check, still unmeasured).
   Measure brazier visibility/indication and first-boon timing in
   the browser at 1280×720, 1366×768 and 1920×1080 plus headless
   first-minute runs; fix only a measured legibility defect. No
   human playtest observations exist yet.
+  **Outcome:** headless probe `scripts/brazier-q37-probe.mjs`
+  (seeds 1/7/42, 60 s, flee-only bot): charge crosses ≤25% at a
+  median 14.3 s — before the median first boon at 23.8 s — with the
+  nearest brazier 415.9 px from the centre spawn and no directional
+  cue (light holes show all four corners symmetrically). Render-only
+  fix: below `BRAZIER_GUIDE_FRACTION` 0.25, outside every refuel
+  ring, `drawBrazierGuide()` highlights the nearest brazier's refuel
+  ring and points a pulsing arrow at the lantern toward it, drawn
+  after the darkness. Render test pins guide on/off and the arrow
+  direction; browser test stages low charge at 1280×720, 1366×768
+  and 1920×1080 (HUD <25%, non-trivial screenshots, 0 page errors).
+  No simulation change: probe re-run identical. `npm run verify`
+  581/581, 0 skipped. No human playtest observations exist yet.
+- [ ] Q38 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing, and
+  fix only a measured cause. No human playtest observations exist
+  yet.

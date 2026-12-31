@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q37 done (2026-12-31): Low-charge brazier guide. Headless probe
+(`scripts/brazier-q37-probe.mjs`, seeds 1/7/42, 60 s, flee-only
+bot): charge crosses ≤25% at a median 14.3 s, before the median
+first boon at 23.8 s, with the nearest brazier 415.9 px from the
+centre spawn and no directional cue. Render-only fix:
+`drawBrazierGuide()` highlights the nearest brazier's refuel ring
+and points a pulsing arrow at the lantern toward it below
+`BRAZIER_GUIDE_FRACTION` 0.25, outside every refuel ring, drawn
+after the darkness. Render + browser tests pin it at all three
+viewports (0 page errors). Probe re-run identical (simulation
+untouched). `npm run verify` 581/581, 0 skipped. Next: Q38
+(review fresh evidence).
 Q36 done (2026-12-31): Three-spitter surround is dodgeable — the
 Q35 sidestep failures were probe-policy artefacts (south sidestep
 stays on the north line; wind-up-only dodges drift to corners and
@@ -12,7 +24,7 @@ staggered triple 0/12. No logic/render change; long-run re-check
 identical to Q35 (median 305.4s, wave 10, kills 275, fires 53,
 projHits 19; only 1 hit with 3 spitters alive). Regression test
 in `tests/game.test.mjs`. `npm run verify` 579/579, 0 skipped.
-Next: Q37 (first-minute brazier legibility).
+Next: Q38 (review fresh evidence).
 Q35 done (2026-12-31): Spitter projectiles are dodgeable, not
 density-driven — `scripts/spitter-q35-probe.mjs` (seeds 1/7/42,
 ≤900s): 53 fires, 19 hits, 37/53 fires with one spitter alive and

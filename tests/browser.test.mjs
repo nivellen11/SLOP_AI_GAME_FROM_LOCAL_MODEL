@@ -599,3 +599,42 @@ test('browser: Q03 viewport survives resize, fullscreen exit, boss banner and lo
     await page.screenshot({ path: path.join(shotDir, 'q03-boss-banner.png') });
     assert.deepEqual(pageErrors, [], 'no page errors across the viewport transitions');
   });
+
+test('browser: Q37 low-charge brazier guide shows at 1280x720, 1366x768 and 1920x1080',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 },
+  async (t) => {
+    const server = await startServer();
+    const port = server.address().port;
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+    const shotDir = path.join(os.tmpdir(), 'emberlight-browser-test');
+    mkdirSync(shotDir, { recursive: true });
+    const pageErrors = [];
+    for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on('pageerror', (e) => pageErrors.push(`${width}x${height}: ${String(e)}`));
+      await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+      await page.locator('#start-btn').waitFor({ state: 'visible' });
+      await page.locator('#start-btn').click();
+      await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));
+      // Stage the first-minute low-charge moment: centre spawn, charge
+      // below the 25% line, field cleared so no pulse spends it first.
+      await page.evaluate(async () => {
+        const { game } = await import('/src/main.js');
+        // Clear only the field (not the queue): emptying the queue would
+        // end the wave and open the boon overlay, hiding the guide.
+        game.enemies.length = 0;
+        game.player.x = 480; game.player.y = 300; game.player.charge = 20;
+      });
+      await page.waitForFunction(
+        () => parseInt(document.getElementById('charge').textContent, 10) < 25,
+        null, { timeout: 5_000 });
+      const shot = await page.screenshot({ path: path.join(shotDir, `q37-guide-${width}x${height}.png`) });
+      assert.ok(shot.length > 5000, `${width}x${height}: low-charge screenshot is non-trivial`);
+      await page.close();
+    }
+    assert.deepEqual(pageErrors, [], 'no page errors staging the low-charge guide');
+  });

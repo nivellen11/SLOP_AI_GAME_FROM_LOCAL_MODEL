@@ -10375,3 +10375,40 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is the flee/brazier bot and isolated probes. First-minute
   brazier legibility still unmeasured - carried into Q37.
+
+## Iteration 37 - Q37 first-minute brazier legibility - 2026-12-31
+- **Selected improvement:** Q37 - a new player must be able to
+  identify the nearest usable brazier and recover from low light
+  without guessing.
+- **Reason:** Braziers are visible via darkness light holes, but all
+  four corners read symmetrically and nothing says which one is
+  nearest. Headless probe (`scripts/brazier-q37-probe.mjs`, seeds
+  1/7/42, 60 s, flee-only bot): charge crosses <=25% at a median
+  14.3 s, before the median first boon at 23.8 s, with the nearest
+  brazier 415.9 px from the centre spawn.
+- **Changes implemented:** Render-only low-charge guide. New
+  `BRAZIER_GUIDE_FRACTION` 0.25 constant (the HUD low-light line);
+  `drawBrazierGuide()` in `src/render.js` highlights the nearest
+  brazier's refuel ring and points a pulsing arrow at the lantern
+  toward it while playing, below the fraction and outside every
+  refuel ring, drawn after the darkness. Simulation untouched.
+  One render test pins guide on/off (full charge, inside a ring)
+  and the arrow direction; one browser test stages low charge at
+  1280x720, 1366x768 and 1920x1080.
+- **Files affected:** src/game/constants.js, src/render.js,
+  scripts/brazier-q37-probe.mjs, tests/render.test.mjs,
+  tests/browser.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/brazier-q37-probe.mjs (before
+  and after); node --test --test-name-pattern="low charge guides"
+  tests/render.test.mjs; node --test --test-name-pattern="Q37
+  low-charge" tests/browser.test.mjs; npm run verify.
+- **Verification results:** Probe re-run identical (render-only).
+  npm run verify 581/581, 0 skipped (browser suite ran, 0 page
+  errors). Screenshot files were produced at all three viewports
+  but could not be read back (external-directory permission), so
+  no visual inspection is claimed.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. A leftover untracked `scripts/_debug-q37.mjs`
+  (debug probe) could not be deleted (harness permission) and was
+  not staged. Next: Q38 (review fresh evidence).

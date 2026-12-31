@@ -924,6 +924,11 @@ export const CONTACT_TOUCH_CD = 0.6;
 export const EMBER_CHARGE_VALUE = 8;
 export const BRAZIER_RADIUS = 72;
 export const BRAZIER_REGEN = 30; // charge per second inside a brazier
+// Q37: below this charge fraction (the HUD .low / lowcharge threshold)
+// the renderer guides the player to the nearest brazier — an arrow at
+// the lantern plus a highlighted refuel ring — so recovery is not
+// guesswork between the four symmetric corners. Render-only.
+export const BRAZIER_GUIDE_FRACTION = 0.25;
 
 // Render-only brazier dressing (render.js): a stone tripod bowl with a
 // flickering two-tongue flame and a warm glow pool, instead of a flat

@@ -362,6 +362,33 @@ test('braziers draw a refuel ring at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
   assert.ok(!mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 86), 'shade draws no refuel ring');
 });
 
+test('low charge guides to the nearest brazier; full charge or inside a ring shows no guide', () => {
+  // Q37: charge crosses the 25% low line ~10-15 s in (before the first
+  // boon) with the nearest brazier 416px away and no directional cue.
+  // Below the line, outside every refuel ring, the guide highlights the
+  // nearest brazier and points an arrow at the lantern toward it.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.player.charge = 20; // below BRAZIER_GUIDE_FRACTION * LANTERN_MAX
+  renderer.draw(g);
+  const rings86 = mainCtx.arcs.filter((a) => a.r === 86);
+  assert.equal(rings86.filter((a) => a.x === 110 && a.y === 110).length, 2,
+    `nearest (tied-first) brazier gets the guide ring, got ${JSON.stringify(rings86)}`);
+  assert.ok(mainCtx.rotates.some((r) => Math.abs(r - Math.atan2(-190, -370)) < 1e-9),
+    `arrow rotates toward the nearest brazier, got ${JSON.stringify(mainCtx.rotates)}`);
+  mainCtx.arcs.length = 0; mainCtx.rotates.length = 0;
+  g.player.charge = 100;
+  renderer.draw(g);
+  assert.equal(mainCtx.arcs.filter((a) => a.r === 86).length, 4, 'full charge: no guide ring');
+  assert.ok(!mainCtx.rotates.some((r) => Math.abs(r - Math.atan2(-190, -370)) < 1e-9), 'full charge: no guide arrow');
+  g.player.charge = 20;
+  g.player.x = 110; g.player.y = 110; // inside the refuel ring: already refuelling
+  mainCtx.arcs.length = 0; mainCtx.rotates.length = 0;
+  renderer.draw(g);
+  assert.equal(mainCtx.arcs.filter((a) => a.r === 86).length, 4, 'inside a ring: no guide ring');
+});
+
 test('braziers draw as stone bowls: tripod legs, coal bed, glow pool, two flame tongues', () => {
   // Braziers used to be a single 16px disc plus a glowing circle, so the
   // four refuel points read as dots. The dressing must show a bowl
