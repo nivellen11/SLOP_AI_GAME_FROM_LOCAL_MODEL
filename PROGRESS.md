@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q16 done (2026-12-31): Stormkeeper — Arc Web holders' Chain Spark
+hops jumping ≥60px (`SPARK_SPACED_MIN`) from the previous target deal
+full `SPARK_DAMAGE` instead of decayed (`derivedStats().stormkeeper`,
+hop distance measured after knockback); clustered hops and the
+no-Arc-Web chain still decay. Targeting unchanged: nearest unhit,
+first-scanned tie-break, `hitSet` prevents repeats. Probe
+(`scripts/stormkeeper-comparison.mjs`): spaced 80px gaps [2,2,2] vs
+clustered 20px [2,1.5,1.125] with Arc Web ×2; full seeds 1–20 × 180 s
+stormkeeper 72 hurts / 8 deaths / median kills 125 / wave 6 / 53.0 s
+low-charge vs control 66 / 11 / 120 / 6 / 46.9 s (paired kills 12 better /
+8 worse). Q04 `attack-redundancy` totals identical to baseline
+(ring 572/1,233/4,004; deaths 7, median kills 127, wave 6,
+low-charge 53.6 s; baseline restored). 5 new tests in
+`tests/stormkeeper.test.mjs`; `npm run verify` 513/513, 0 skipped.
+Next: Q17.
 Q15 done (2026-12-31): Shadow Walker — Swift Dash holders walk 25%
 faster only while charge ≤25% (`SHADOW_WALKER_CHARGE_FRACTION` /
 `SHADOW_WALKER_SPEED_MULT`, `derivedStats().shadowWalker` enables it,

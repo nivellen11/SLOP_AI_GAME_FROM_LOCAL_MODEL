@@ -6,7 +6,7 @@ import {
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   FLARE_HALF_ANGLE_PER_STACK,
   SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
-  SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK,
+  SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK, SPARK_SPACED_MIN,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
@@ -375,6 +375,8 @@ export class Game {
         : n('echo-pulse') >= REVERBERATION_MIN_STACKS ? REVERBERATION_ECHOES : 1,
       // Arc Web (L-058): each stack adds one Chain Spark chain hop.
       sparkChains: SPARK_CHAINS + n('arc-web'),
+      // Stormkeeper (Q16): any Arc Web stack enables spaced-hop damage.
+      stormkeeper: n('arc-web') > 0,
       // Ember Trail (L-059): 0 without a stack means dashes drop no
       // segments; extra stacks lengthen them compounding.
       dashTrailDuration: n('ember-trail') > 0
@@ -1167,7 +1169,14 @@ export class Game {
     while (target) {
       if (this.state !== 'playing') break; // lethal bloom explosion mid-chain
       hit++;
-      const damage = SPARK_DAMAGE * Math.pow(SPARK_CHAIN_DAMAGE_MULT, hop);
+      // Stormkeeper (Q16): with Arc Web, a hop jumping at least
+      // SPARK_SPACED_MIN from the previous target deals full damage;
+      // shorter (clustered) hops decay as before. The primary hop
+      // (hop 0, from the player) always deals full damage.
+      const spaced = hop > 0 && this.derivedStats().stormkeeper
+        && dist(target, from) >= SPARK_SPACED_MIN;
+      const damage = spaced ? SPARK_DAMAGE
+        : SPARK_DAMAGE * Math.pow(SPARK_CHAIN_DAMAGE_MULT, hop);
       this.damageEnemy(target, damage, target.x - from.x, target.y - from.y, SPARK_KNOCKBACK * this.derivedStats().knockbackMult);
       hitSet.add(target);
       from = target;

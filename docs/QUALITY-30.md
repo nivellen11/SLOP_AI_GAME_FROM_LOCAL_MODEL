@@ -98,7 +98,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   clustered enemies. Compare grouped versus isolated damage and cap chain hits.
 - [x] Q15 **Shadow Walker.** Give an existing mobility boon a low-light
   tradeoff. Test crossing the threshold both ways and prevent permanent bonuses.
-- [ ] Q16 **Stormkeeper.** Use existing ranged or tether targeting to reward
+- [x] Q16 **Stormkeeper.** Use existing ranged or tether targeting to reward
   spacing between enemies. Verify deterministic target choice and no repeat hit
   on a single target. No extra projectile or attack type.
 - [ ] Q17 **Ember Reaper.** Reward committed dash strikes through existing

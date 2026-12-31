@@ -157,6 +157,11 @@ export const SPARK_CHAINS = 1;
 export const SPARK_CHAIN_RANGE = 90;
 export const SPARK_CHAIN_DAMAGE_MULT = 0.75;
 export const SPARK_KNOCKBACK = 12;
+// Stormkeeper (Q16): with at least one Arc Web stack, a Chain Spark hop
+// that jumps at least this far from the previous target deals full
+// SPARK_DAMAGE instead of decayed damage, so keeping enemies spaced
+// rewards the chain; hops shorter than this still decay as before.
+export const SPARK_SPACED_MIN = 60;
 
 // Solar Lash: a finisher auto-attack that fires between pulses (pulse on
 // cooldown, like Flare) at the weakest living enemy within LASH_RANGE

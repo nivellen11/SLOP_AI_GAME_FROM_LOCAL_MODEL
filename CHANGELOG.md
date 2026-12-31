@@ -9506,3 +9506,53 @@ pm run verify.
   the probe isolating the walk bonus itself. `scripts/_patch-q15.py`
   (one-off patch helper, Defender quarantine workaround) remains
   untracked and unstaged.
+
+## 2026-12-31 - Q16 Stormkeeper - spaced Chain Spark hops deal full damage with Arc Web
+- **Selected improvement (Q16):** Use existing ranged/tether targeting to
+  reward spacing between enemies; verify deterministic target choice and
+  no repeat hit on a single target; no extra projectile or attack type.
+- **Reason:** Chain Spark hops always decayed (0.75^hop), so a tight
+  clump and a spaced line took the same hop damage; spacing enemies
+  offered no reward for the Stormkeeper (Arc Web) build.
+- **Changes implemented:**
+  - src/game/constants.js: `SPARK_SPACED_MIN` 60 - a hop jumping at
+    least this far from the previous target (measured after the
+    previous target's knockback) deals full `SPARK_DAMAGE` instead of
+    decayed damage, but only with at least one Arc Web stack.
+  - src/game/game.js: `derivedStats().stormkeeper` (any Arc Web stack);
+    `doSpark()` applies the spaced rule to hops only (primary always
+    full damage). Targeting unchanged: nearest unhit within
+    `SPARK_CHAIN_RANGE`, first-scanned tie-break, `hitSet` prevents
+    repeat hits.
+  - src/game/boons.js: Arc Web description states the 60px spacing
+    reward.
+  - scripts/stormkeeper-comparison.mjs (new): spaced vs clustered
+    spark-only probe plus seeds 1-20 x 180 s Arc Web x2 vs Ember
+    Magnet x2 (both with bright-pulse x2).
+  - tests/stormkeeper.test.mjs (new, 5 tests): spaced full vs
+    clustered decay, no-Arc-Web decay, 59px/60px threshold bracket
+    after knockback, deterministic first-scanned tie-break and no
+    repeat hits, description legibility.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  src/game/boons.js, scripts/stormkeeper-comparison.mjs,
+  tests/stormkeeper.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** `node --test tests/stormkeeper.test.mjs` (5/5);
+  `node scripts/stormkeeper-comparison.mjs`; `node
+  scripts/attack-redundancy.mjs` (before and after); `npm run verify`.
+- **Verification results:** Pass - 513/513, 0 skipped, VERIFY OK.
+  Probe: spaced 80px [2,2,2] vs clustered 20px [2,1.5,1.125] with
+  Arc Web x2; spaced without Arc Web [2,1.5]. Full comparison:
+  stormkeeper 72 hurts / 8 deaths / median kills 125 / median wave 6
+  / 53.0 s low-charge vs control 66 / 11 / 120 / 6 / 46.9 s; paired
+  kills 12 better / 8 worse, paired hurts 8 better / 2 ties / 10
+  worse. Q04 redundancy totals identical to baseline (ring
+  572/1,233/4,004; deaths 7, median kills 127, wave 6, low-charge
+  53.6 s); regenerated baseline restored, not kept. No UI/render
+  change; no human playtest claimed.
+- **Remaining limitations:** the full-run comparison is a build
+  comparison (extra Arc Web hops included); only the probe isolates
+  the spacing rule. The hop distance uses the previous target's
+  post-knockback position, so knockback counts toward the 60px gap.
+  `scripts/_patch-q16.py` (one-off patch helper, Defender quarantine
+  workaround) remains untracked and unstaged.
