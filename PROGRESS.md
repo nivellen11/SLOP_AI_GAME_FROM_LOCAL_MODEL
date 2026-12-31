@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q42 done (2026-12-31): Hex band geometry. Dispatch-time probe
+(`scripts/hex-q42-probe.mjs`, seeds 1–3, 180 s, pulse + family only):
+dispatch equal (resourcePass ~1,700/seed; hex ge2 == fires 0/2/0);
+190 put the diagonal vertex at ~134px, on the 130px pulse circle.
+Normalizing the diagonal alone gave 0/3/1 ≥2 chances; range 220 gave
+41/50/37. `HEX_RANGE` 190 → 220 (diagonal vertex ~156px, as Q39).
+After: hex fires 5/2/6, family totals 16/16/18 (was 22/17/14). Pin
+test in `tests/polygon.test.mjs`; three isolating fixtures
+re-placed/silenced. `npm run verify` 585/585, 0 skipped. Next: Q43
+(octagon 0/0/0 in the post-Q42 probe).
 Q41 done (2026-12-31): Long-run ceiling re-check (measurement-only,
 `scripts/longrun-q41-probe.mjs`, seeds 1/7/42 × ≤900 s). Baseline
 15/15 deaths, median 309.1 s (Q32: 305.4 s), wave 10, kills 290,

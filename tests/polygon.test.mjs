@@ -169,6 +169,24 @@ test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => 
   assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
 });
 
+test('Q42 hex band reaches beyond the pulse circle on the diagonal', () => {
+  // At the old 190 range the diagonal vertex sat at 190/sqrt(2) ~ 134px,
+  // on the pulse circle, so the band rarely held >=2 enemies (0/2/0 fires,
+  // seeds 1-3). (110, 110) is Euclidean 155.6px with strip distance 220:
+  // inside now, outside at 190. (130, 130) has strip distance 260: still
+  // outside. Cardinal (210, 0) is likewise inside 220 but was outside 190.
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.enemies.push(mkEnemy(g, 'shade', 110, 110), mkEnemy(g, 'shade', 0, 200));
+  assert.equal(g.doHex(), true, 'diagonal + cardinal targets fire the hex');
+  assert.equal(g.attackStats.hex?.fires ?? 0, 1);
+  const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
+  g2.player.charge = 100; g2.player.pulseCd = 1;
+  g2.enemies.push(mkEnemy(g2, 'shade', 130, 130), mkEnemy(g2, 'shade', -130, -130));
+  assert.equal(g2.doHex(), false, 'far-diagonal pair stays outside the band');
+  assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
+});
+
 test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
   for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
     assert.equal(cd, POLYGON_RING_COOLDOWN);

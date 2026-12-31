@@ -557,9 +557,15 @@ export const SQUARE_FLASH_DURATION = 0.22; // render.js square flash value
 // living enemies fall inside it. Not pulse-family: acolyte-shielded
 // enemies take it like Flare and Spark. No RNG draw. Evolution: Sunhex
 // (HEX_RANGE_PER_STACK pre-wired, like Sunsquare was).
+// Q42: 190 put the diagonal vertex at 190/sqrt(2) ~= 134px, on the 130px
+// pulse circle, and the cardinal edge below Square's 195, so the band
+// held >=2 enemies on only 0/2/0 dispatch-time chances (seeds 1-3);
+// normalizing the diagonal axis alone gave only 0/3/1. 220 lifts the
+// diagonal vertex to ~156px (as Q39 did for Octagon) and restores
+// firing without touching the strip geometry or the family cooldown.
 export const HEX_COST = 7;
 export const HEX_COOLDOWN = 4.5;
-export const HEX_RANGE = 190;
+export const HEX_RANGE = 220;
 export const HEX_RANGE_PER_STACK = 20; // Sunhex: +band range per stack
 export const HEX_MIN = 2;
 export const HEX_DAMAGE = 2;

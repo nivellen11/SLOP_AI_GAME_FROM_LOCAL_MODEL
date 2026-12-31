@@ -10565,3 +10565,36 @@ pm run verify.
   better bot policy - finite HP attrition remains the ceiling.
   Pre-existing uncommitted user changes were left unstaged.
   Next: Q42 hex weakest family shape.
+
+## Iteration 42 - Q42 hex band geometry - 2026-12-31
+- **Selected improvement:** Q42 - hex is the weakest polygon-family
+  shape (0-2 fires/seed after Q38 rotation and Q39 octagon fix).
+  Measure band geometry vs dispatch starvation with a dispatch-time
+  probe like Q39, fix only a measured cause.
+- **Reason:** Q40 risk 2: hex unlock was effectively dead in live
+  bot play despite equal rotation turns.
+- **Changes implemented:** `HEX_RANGE` 190 -> 220 in
+  `src/game/constants.js` (diagonal vertex 134px -> ~156px, as Q39
+  did for Octagon). Probe `scripts/hex-q42-probe.mjs` (seeds 1-3,
+  180 s, pulse + family only): dispatch equal (resourcePass
+  ~1,700/seed for square/hex/octagon; hex ge2 == fires 0/2/0);
+  normalizing the diagonal axis alone gave only 0/3/1 >=2 chances;
+  range 210 gave 18/25/19 and 220 gave 41/50/37. After the change
+  hex fires 5/2/6, family totals 16/16/18 (was 22/17/14). Pin test
+  in `tests/polygon.test.mjs`; three isolating fixtures in
+  `tests/game.test.mjs` re-placed (out-of-range 230 -> 240, Sunhex
+  pair 210 -> 235) or silenced (`hexCd = 99` in Sundiamond/Sunsquare
+  setups) for the wider band.
+- **Files affected:** src/game/constants.js, scripts/hex-q42-probe.mjs,
+  tests/polygon.test.mjs, tests/game.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/hex-q42-probe.mjs (before and
+  after); node --test tests/polygon.test.mjs tests/game.test.mjs
+  (295/295); npm run verify.
+- **Verification results:** 585/585 pass, 0 skipped, VERIFY OK.
+  No render/UI change: hex outlines draw at derived hexRange.
+  Side observation: octagon fired 0/0/0 in the post-Q42 probe
+  (Q39 after-run: 3/1/1) - carried into Q43.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged. Next: Q43 re-measure octagon after hex widening.

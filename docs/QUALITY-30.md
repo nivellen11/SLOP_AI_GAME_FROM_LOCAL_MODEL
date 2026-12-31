@@ -420,9 +420,27 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Regression test in `tests/game.test.mjs` pins the escape: at
   charge 10 a dash + walk west avoids a husk entirely while standing
   still takes -2 hits. No human playtest observations exist yet.
-- [ ] Q42 Hex is the weakest polygon-family shape: after rotation
+- [x] Q42 Hex is the weakest polygon-family shape: after rotation
   (Q38) and the octagon fix (Q39) it still fires only 0–2× per seed
   in live bot play. Measure whether band geometry or dispatch
   starvation causes it (dispatch-time probe like Q39), reproduce
   before editing, and fix only a measured cause. No human playtest
   observations exist yet.
+  **Outcome:** dispatch is equal (resourcePass ~1,700/seed, same as
+  Square/Octagon; hex ge2 == fires 0/2/0), so starvation is band
+  geometry: 190 put the diagonal vertex at ~134px, on the 130px
+  pulse circle, and the cardinal edge below Square's 195. Counterfactuals
+  on resource-passing steps: normalizing the diagonal axis alone gave
+  only 0/3/1 ≥2 chances; range 210 gave 18/25/19 and 220 gave
+  41/50/37. `HEX_RANGE` 190 → 220 (diagonal vertex ~156px, as Q39
+  did for Octagon). After: hex fires 5/2/6, family totals 16/16/18
+  (was 22/17/14). Pin test in `tests/polygon.test.mjs`; three
+  isolating fixtures re-placed/silenced for the wider band.
+  `npm run verify` 585/585, 0 skipped. No human playtest
+  observations exist yet.
+- [ ] Q43 Re-measure Octagon after the Q42 hex widening: the post-Q42
+  probe had octagon at 0/0/0 fires (Q39 after-run: 3/1/1), with 0
+  dispatch-time ≥2 chances. Measure whether hex's wider band now
+  crowds octagon out via the shared family cooldown or whether its
+  band geometry regressed, and fix only a measured cause. No human
+  playtest observations exist yet.
