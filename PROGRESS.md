@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q36 done (2026-12-31): Three-spitter surround is dodgeable — the
+Q35 sidestep failures were probe-policy artefacts (south sidestep
+stays on the north line; wind-up-only dodges drift to corners and
+step onto live shots). `scripts/spitter-q36-probe.mjs`: a dodge
+scoring clearance from every locked aim line and live projectile
+path clears simultaneous triple 0/12, E/W/S 0/12, quad 0/16 and
+staggered triple 0/12. No logic/render change; long-run re-check
+identical to Q35 (median 305.4s, wave 10, kills 275, fires 53,
+projHits 19; only 1 hit with 3 spitters alive). Regression test
+in `tests/game.test.mjs`. `npm run verify` 579/579, 0 skipped.
+Next: Q37 (first-minute brazier legibility).
 Q35 done (2026-12-31): Spitter projectiles are dodgeable, not
 density-driven — `scripts/spitter-q35-probe.mjs` (seeds 1/7/42,
 ≤900s): 53 fires, 19 hits, 37/53 fires with one spitter alive and

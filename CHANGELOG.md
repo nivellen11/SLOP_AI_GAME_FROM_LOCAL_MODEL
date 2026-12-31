@@ -10339,3 +10339,39 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is the flee/brazier bot. Three-spitter surround still
   took 4/12 hits in the isolated probe - carried into Q36.
+
+## Iteration 36 - Q36 three-spitter surround is dodgeable - 2026-12-31
+- **Selected improvement:** Q36 - three-spitter surround (E/W/N at
+  ~200px) took 4/12 hits from the Q35 sidestep-then-return dodge
+  that cleared single/double shots; measure whether simultaneous/
+  overlapping wind-ups close the dodge window.
+- **Reason:** Q35 fixed the aim-line legibility but left the
+  triple case open. A balance change without a measured unfairness
+  would be speculation.
+- **Changes implemented:** New `scripts/spitter-q36-probe.mjs`
+  (isolated single/double/triple/quad, simultaneous and staggered
+  0.9s, hit attribution by projectile vs contact, policies:
+  stationary, south, diagSE, diagSE-return, off-axis,
+  off-axis-central, off-axis-aware). One regression test in
+  `tests/game.test.mjs` pins simultaneous and staggered triple
+  surrounds clearing with an off-axis dodge that also avoids live
+  projectiles. No game-logic, render or balance change.
+- **Files affected:** scripts/spitter-q36-probe.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/spitter-q36-probe.mjs; node
+  scripts/spitter-q35-probe.mjs (long-run re-check); node --test
+  --test-name-pattern="three-spitter surround" tests/game.test.mjs;
+  npm run verify.
+- **Verification results:** Stationary takes 4/12 (triple) / 4/16
+  (quad); pure south stays on the north line; wind-up-only dodges
+  drift to the arena corner and step onto live shots (traced at
+  t=2.53: dodging a new wind-up SW crossed a previous shot's line).
+  Projectile-aware dodge: simultaneous triple 0/12, E/W/S 0/12,
+  quad 0/16, staggered triple 0/12 - the window does not close.
+  Long-run re-check identical to Q35 after-run: median 305.4s,
+  wave 10, kills 275, fires 53, projHits 19, only 1 hit with 3
+  spitters alive. npm run verify 579/579, 0 skipped.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot and isolated probes. First-minute
+  brazier legibility still unmeasured - carried into Q37.

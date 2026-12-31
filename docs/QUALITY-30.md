@@ -299,7 +299,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   still gets hit. Browser screenshots at 1280×720, 1366×768 and
   1920×1080 stage a wind-up at 240px with the full line reaching the
   player, 0 page errors. No human playtest observations exist yet.
-- [ ] Q36 Three-spitter surround: in the Q35 isolated probe, the
+- [x] Q36 Three-spitter surround: in the Q35 isolated probe, the
   sidestep-then-return dodge that cleared single (0/4) and double
   (0/8) shots still took 4/12 hits against three spitters (E/W/N)
   firing from ~200px. Measure whether simultaneous/overlapping
@@ -307,3 +307,24 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   or whether the dodge window closes, fix only a measured cause,
   and re-compare long runs at equal spend. No human playtest
   observations exist yet.
+  **Outcome:** dodgeable — the failures were probe-policy artefacts,
+  not a closed window. `scripts/spitter-q36-probe.mjs`: a pure south
+  sidestep stays on the north spitter's vertical line, and
+  wind-up-only dodges drift into corners and step onto still-live
+  shots (traced: dodging a new wind-up SW crossed a previous shot's
+  line). A wall-aware dodge scoring clearance from every locked aim
+  line *and* every live projectile path clears simultaneous triple
+  0/12, E/W/S 0/12, quad 0/16 and staggered (0.9s) triple 0/12
+  (stationary takes 4/12). No balance/render change: long-run
+  re-check (`spitter-q35-probe.mjs`) is identical to the Q35
+  after-run (median 305.4s, wave 10, kills 275, fires 53, projHits
+  19; only 1 hit with 3 spitters alive). Regression test in
+  `tests/game.test.mjs` pins both patterns. No human playtest
+  observations exist yet.
+- [ ] Q37 First-minute brazier legibility: a new player must be able
+  to identify the nearest usable brazier and recover from low light
+  without guessing (Q30 audit human check, still unmeasured).
+  Measure brazier visibility/indication and first-boon timing in
+  the browser at 1280×720, 1366×768 and 1920×1080 plus headless
+  first-minute runs; fix only a measured legibility defect. No
+  human playtest observations exist yet.
