@@ -2,6 +2,14 @@
 
 ## Active queue - [Quality 30](docs/QUALITY-30.md)
 
+Q68 done (2026-12-31): Skitter wind-up aim line ran the 130px
+`SKITTER_LUNGE_RANGE` trigger distance, not lunge travel
+(`speed x 2.6 x 0.35s` = 107.38px at base 118, 144.96px for a
+Swift elite). Probe `scripts/q68-skitter-aim-probe.mjs`: before
+130.00px at both speeds; after exact travel at both. Render-only
+fix in `src/render.js` (like the Q61 dart line). Pin test in
+`tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
+Next: Q69 (review fresh evidence).
 Q67 done (2026-12-31): Sunfall/farfall/scour flash outlines
 ignored evolution stacks — render drew base radii 70/65/220
 while the simulation hits at derived sunfallRadius /

@@ -11642,3 +11642,42 @@ pm run verify.
   claimed. No human playtest observations; all evidence is
   automation. Pre-existing uncommitted user changes were left
   unstaged.
+
+## Iteration 68 - Q68 skitter aim line uses lunge travel, not trigger range - 2026-12-31
+- **Selected improvement:** Q68 (review fresh evidence). The
+  skitter wind-up aim line ran `SKITTER_LUNGE_RANGE` (130px),
+  the distance at which the wind-up *triggers*, instead of the
+  lunge travel distance `speed x SKITTER_LUNGE_FACTOR x
+  SKITTER_LUNGE_TIME` the simulation actually moves. Brute's
+  line (60px vs 59.5px charge travel) and the dart's Q61 line
+  already used locked-phase travel; skitter was the outlier.
+- **Reason:** player benefit: the line overstated a base-speed
+  lunge by 22.6px and understated a Swift-elite lunge (1.35x
+  speed) by 15px, so the danger corridor the player sidesteps
+  from did not match where the skitter can reach.
+- **Changes implemented:**
+  - `scripts/q68-skitter-aim-probe.mjs`: recording fake canvas,
+    wind-up skitters at speed 118 and 159.3 (Swift elite).
+    Before: farthest lineTo 130.00px at both. After: 107.38px
+    and 144.96px, exactly `speed x 2.6 x 0.35`.
+  - `src/render.js` only: skitter aim line now runs
+    `(e.speed ?? 0) * SKITTER_LUNGE_FACTOR * SKITTER_LUNGE_TIME`,
+    guarded `> 0` like the dart's burst line; unused
+    `SKITTER_LUNGE_RANGE` import dropped in favour of
+    `SKITTER_LUNGE_FACTOR` / `SKITTER_LUNGE_TIME`. No
+    simulation, timing or RNG change.
+  - `tests/render.test.mjs`: pin test updated - winding
+    skitter at speed 118 draws the line to `300 - 107.38`,
+    approaching phase draws none.
+- **Files affected:** src/render.js,
+  scripts/q68-skitter-aim-probe.mjs, tests/render.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/q68-skitter-aim-probe.mjs
+  (before and after); node --test tests/render.test.mjs
+  (68/68); npm run verify.
+- **Verification results:** `npm run verify` 615/615, 0 skipped
+  (pin test updated in place, count unchanged from Q67).
+  Render-only change; aim-line drawing is pinned by fake-ctx
+  tests, so no visual inspection is claimed. No human
+  playtest observations; all evidence is automation.
+  Pre-existing uncommitted user changes were left unstaged.

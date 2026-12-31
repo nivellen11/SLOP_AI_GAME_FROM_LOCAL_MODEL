@@ -946,7 +946,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   100/95/240. Render-only fix in `src/render.js`; pin test in
   `tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q68 Review fresh evidence: re-read the last audit, recent
+- [x] Q68 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
@@ -955,3 +955,24 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   spark-ledger, attack-flash, evolution-cue, pause-dash-total
   or derived-flash-radius levers without new evidence
   (Q51-Q67).
+  **Outcome:** the skitter wind-up aim line ran the 130px
+  `SKITTER_LUNGE_RANGE` *trigger* distance, not the lunge travel
+  distance (`speed x SKITTER_LUNGE_FACTOR x SKITTER_LUNGE_TIME`):
+  probe `scripts/q68-skitter-aim-probe.mjs` drew 130.00px at both
+  speed 118 (travel 107.38px, overstated by 22.6px) and Swift-elite
+  speed 159.3 (travel 144.96px, understated by 15px). Brute's line
+  (60 vs 59.5px charge travel) and the dart's Q61 line already
+  used locked-phase travel. Render-only fix in `src/render.js`:
+  aim line now runs `(e.speed ?? 0) * SKITTER_LUNGE_FACTOR *
+  SKITTER_LUNGE_TIME`, guarded like the dart's; pin test in
+  `tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q69 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger, attack-flash, evolution-cue, pause-dash-total,
+  derived-flash-radius or skitter-aim-line levers without new
+  evidence (Q51-Q68).

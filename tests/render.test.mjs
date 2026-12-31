@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_RANGE, DARKNESS_ALPHA, DART_BURST_FACTOR, DART_BURST_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, REDUCED_FX_FLASH_ALPHA, SKITTER_LUNGE_RANGE, SOLAR_HALO_RADIUS, SPITTER_RANGE } from '../src/game/constants.js';
+import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_RANGE, DARKNESS_ALPHA, DART_BURST_FACTOR, DART_BURST_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, REDUCED_FX_FLASH_ALPHA, SKITTER_LUNGE_FACTOR, SKITTER_LUNGE_TIME, SOLAR_HALO_RADIUS, SPITTER_RANGE } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -1009,13 +1009,16 @@ test('skitter wind-up draws a telegraph ring and locked aim line', () => {
     renderer.drawEnemy(mainCtx, enemy, g);
     return { arcs: [...mainCtx.arcs], segments: [...mainCtx.segments] };
   };
-  const winding = draw(makeEnemy('skitter', { radius: 9, skitterPhase: 1, skitterDx: -1, skitterDy: 0 }));
+  // Q68: the aim line runs the lunge travel distance (speed x factor x
+  // time), not the 130px trigger range — at speed 118 that is 107.38px.
+  const lungeLen = 118 * SKITTER_LUNGE_FACTOR * SKITTER_LUNGE_TIME;
+  const winding = draw(makeEnemy('skitter', { radius: 9, speed: 118, skitterPhase: 1, skitterDx: -1, skitterDy: 0 }));
   assert.ok(winding.arcs.some((a) => a.x === 300 && a.y === 300 && a.r > 12 && a.r < 17),
     'wind-up telegraph ring around the skitter');
-  assert.ok(winding.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - SKITTER_LUNGE_RANGE && s.y === 300),
-    'aim line runs along the locked direction');
-  const approaching = draw(makeEnemy('skitter', { radius: 9, skitterPhase: 0 }));
-  assert.ok(!approaching.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - SKITTER_LUNGE_RANGE),
+  assert.ok(winding.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - lungeLen && s.y === 300),
+    'aim line runs the lunge travel distance along the locked direction');
+  const approaching = draw(makeEnemy('skitter', { radius: 9, speed: 118, skitterPhase: 0 }));
+  assert.ok(!approaching.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - lungeLen),
     'no aim line while approaching');
 });
 
