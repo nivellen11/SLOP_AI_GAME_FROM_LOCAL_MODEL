@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q41 done (2026-12-31): Long-run ceiling re-check (measurement-only,
+`scripts/longrun-q41-probe.mjs`, seeds 1/7/42 × ≤900 s). Baseline
+15/15 deaths, median 309.1 s (Q32: 305.4 s), wave 10, kills 290,
+median hurts 5 — unchanged by Q31/Q38/Q39. 65/71 hurts land at
+charge <25; a threat-first bot (flee when enemy <70 px instead of
+chasing a brazier) lifts median to 425.7 s, kills 386, wave 12,
+14/15 paired seeds better, yet still 15/15 deaths with more hurts
+(79) — the bot's brazier-chase override, not unfair damage.
+Low-charge attack unlocking was already tested worse at Q19; free
+dash at 220 px/s vs ≤44 px/s husks/brutes plus the Q37 guide mean
+no balance change. Regression test pins the low-charge dash escape
+from a husk. `npm run verify` 584/584, 0 skipped. Next: Q42 hex
+weakest family shape.
 Q40 done (2026-12-31): Whole-loop audit (measurement-only,
 `docs/Q40-audit.md`). Default pool seeds 1–20 × 180 s: deaths
 5/20, median kills 128, wave 6, low-charge 48.5 s; short builds

@@ -4887,6 +4887,31 @@ test('contact damage respects invulnerability', () => {
   assert.equal(g.player.hp, hp0 - 1, 'invulnerable immediately after a hit');
 });
 
+test('Q41: low-charge player dashes away from a husk without a second hit', () => {
+  // Long-run probe (scripts/longrun-q41-probe.mjs): 65/71 baseline hurts
+  // land at charge < 25, and a flee-to-brazier bot takes repeated -2 husk
+  // hits 0.9 s apart. This pins the human escape the bot lacks: at charge
+  // 10 (pulse unaffordable) a west dash + walk escapes the husk (speed
+  // 44 vs player 220) with no hit, while standing still takes -2 hits.
+  const make = () => {
+    const g = new Game(141); g.startGame(); g.spawnQueue = [];
+    g.player.x = 480; g.player.y = 300; g.player.hp = 6; g.player.charge = 10;
+    g.player.invuln = 0; g.player.dashTime = 0; g.player.dashCd = 0;
+    g.player.pulseCd = 99; g.player.flareCd = 99; g.player.sparkCd = 99;
+    g.player.sunshotCd = 99; g.player.polygonRingCd = 99; g.player.reprisalCd = 99;
+    g.enemies = [{ type: 'husk', x: 520, y: 300, radius: 28, hp: 9999, maxHp: 9999, speed: 44, damage: 2, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, summonTimer: 99 }];
+    return g;
+  };
+  const escape = make();
+  escape.update(1 / 60, { dx: -1, dy: 0, dash: true });
+  step(escape, 60, { dx: -1, dy: 0 });
+  assert.equal(escape.player.hp, 6, 'dash + walk west escapes the husk at low charge');
+  assert.ok(520 - escape.player.x > 60, 'player opened real distance from the husk');
+  const still = make();
+  step(still, 90, {});
+  assert.ok(still.player.hp <= 4, `standing still takes husk hits (hp ${still.player.hp})`);
+});
+
 test('contact hits on the step an enemy moves into range', () => {
   // Regression pin: contact used the pre-move distance, so an enemy that
   // crossed into the player during a step did not hurt until the next

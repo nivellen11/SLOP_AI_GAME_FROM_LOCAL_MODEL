@@ -10531,3 +10531,37 @@ pm run verify.
   all evidence is automation. Long runs (900 s) not re-run
   here - that is Q41. Pre-existing uncommitted user changes
   were left unstaged. Next: Q41 long-run ceiling re-check.
+
+## Iteration 41 - Q41 long-run ceiling re-check - 2026-12-31
+- **Selected improvement:** Q41 - re-run seeds 1/7/42 up to 900 s at
+  equal spend after Q31/Q38/Q39, compare with Q29/Q33, diagnose the
+  dominant death cause, fix only a measured cause.
+- **Reason:** Q40 risk 1: the long-run ceiling was unmeasured since
+  Q32 (all 15 died, median 305.4 s baseline / 372.8 s sustain-organic);
+  Q31/Q38/Q39 changed combat since then.
+- **Changes implemented:** measurement-only. New
+  `scripts/longrun-q41-probe.mjs` (same Q29 grants/bot, seeds 1/7/42
+  x 900 s) with baseline, threat-first (flee when nearest enemy
+  < 70 px instead of chasing a brazier at charge <25) and low10
+  (brazier threshold 10) variants. Regression test in
+  `tests/game.test.mjs` pins the low-charge dash escape from a husk.
+  No simulation, balance, render or UI change.
+- **Files affected:** scripts/longrun-q41-probe.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/burst-q34-probe.mjs baseline and
+  sustain-organic; node scripts/longrun-q41-probe.mjs baseline,
+  threat-first and low10; node --test tests/game.test.mjs; npm run
+  verify.
+- **Verification results:** Baseline 15/15 deaths, median 309.1 s
+  (Q32: 305.4 s), wave 10, kills 290, median hurts 5, 65/71 hurts at
+  charge <25. Threat-first: median 425.7 s, wave 12, kills 386,
+  14/15 paired seeds better, but still 15/15 deaths and 79 hurts -
+  the bot's brazier-chase override, not unfair damage, ends runs.
+  Low10 is worse (253.7 s, kills 191). `npm run verify` 584/584,
+  0 skipped. No render change, so no new browser screenshots beyond the verify
+  suite.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. No build survives 900 s even with the
+  better bot policy - finite HP attrition remains the ceiling.
+  Pre-existing uncommitted user changes were left unstaged.
+  Next: Q42 hex weakest family shape.

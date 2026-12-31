@@ -399,9 +399,30 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   from the HEAD baseline or a fresh run. Top risks: (1) long-run
   ceiling unmeasured since Q32, (2) hex weakest family shape,
   (3) no human playtest. No human playtest observations exist yet.
-- [ ] Q41 Long-run ceiling re-check: re-run seeds 1, 7 and 42 up to
+- [x] Q41 Long-run ceiling re-check: re-run seeds 1, 7 and 42 up to
   900 s at equal spend (`scripts/playtest-q29.mjs` long part) after
   Q31/Q38/Q39, compare survival, waves and hurts with Q29/Q33
   (all 15 died, median 305.4 s baseline / 372.8 s sustain-organic),
   diagnose the dominant remaining death cause, and fix only a
   measured cause. No human playtest observations exist yet.
+  **Outcome:** no build survives 900 s, but the ceiling is a bot
+  artefact, not a game defect. Fresh baseline (`scripts/longrun-q41-probe.mjs`,
+  seeds 1/7/42 × 900 s): 15/15 deaths, median 309.1 s (Q32: 305.4 s),
+  wave 10, kills 290, median hurts 5 — essentially unchanged by
+  Q31/Q38/Q39. 65/71 hurts land at charge <25, and a threat-first
+  variant (flee when an enemy is <70 px instead of chasing a brazier)
+  lifts median survival to 425.7 s, kills 386, wave 12, 14/15 paired
+  seeds better, yet still 15/15 deaths with more total hurts (79):
+  the bot's brazier-chase override, not unfair damage, ends runs.
+  Low-charge attack unlocking was already tested worse at Q19, and
+  the player has a free dash at 220 px/s vs ≤44 px/s husks/brutes
+  (Q37 guide already points to the brazier). No balance change.
+  Regression test in `tests/game.test.mjs` pins the escape: at
+  charge 10 a dash + walk west avoids a husk entirely while standing
+  still takes -2 hits. No human playtest observations exist yet.
+- [ ] Q42 Hex is the weakest polygon-family shape: after rotation
+  (Q38) and the octagon fix (Q39) it still fires only 0–2× per seed
+  in live bot play. Measure whether band geometry or dispatch
+  starvation causes it (dispatch-time probe like Q39), reproduce
+  before editing, and fix only a measured cause. No human playtest
+  observations exist yet.
