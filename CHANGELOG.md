@@ -9879,3 +9879,48 @@ pm run verify.
   the bounded-turn aim reads well are Q29 playtest questions; the
   wind-up telegraph is unit-tested with a mock canvas, not visually
   inspected in a browser.
+
+## Iteration 24 - Q24 Blooms - 2026-12-31
+- **Selected improvement:** Q24 - align bloom explosion warning, delay
+  and damage radius: a killed bloom (or explosive elite) now starts a
+  0.5s fuse (`BLOOM_FUSE_TIME`, `pendingExplosions`) instead of
+  detonating instantly, and `render.js` draws a pulsing ring at the
+  exact player blast radius plus a faint enemy-radius ring and a
+  shrinking core for the whole fuse, so the blast can be escaped and
+  chain reach reads before any damage lands.
+- **Reason:** explosions were instant on death, so the existing static
+  ring was only a post-hoc marker and killing a bloom near yourself
+  (or a chained bloom) could never be dodged.
+- **Changes implemented:** `scheduleExplosion()` snapshots position,
+  charm state and Q14 chain depth at death; `updatePendingExplosions()`
+  ticks fuses at the top of `update()` (before movement/attacks), fires
+  due fuses in order, and ends the step on a lethal fuse; chained kills
+  get their own fuse, preserving the Q14 cap. Wave-clear is suppressed
+  while a fuse is pending so the last bloom's blast still lands.
+  Render draws pending fuses via `drawPendingExplosion()`. 14 existing
+  instant-detonation tests now step the fuse (assertions kept where the
+  premise survives; priority/death-step tests re-assert that the
+  fuse-firing step dispatches no attack).
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  src/render.js, tests/bloom.test.mjs (new), tests/game.test.mjs,
+  tests/polygon.test.mjs, tests/pyromancer.test.mjs,
+  tests/priority.test.mjs, tests/render.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** `node --test` on bloom/pyromancer/polygon/
+  render/priority/game suites individually; seeds 1-20 x 180s
+  `scripts/attack-redundancy.mjs` on a clean HEAD archive (before) and
+  the working tree (after), `docs/Q04-baseline.json` restored;
+  `npm run verify`.
+- **Verification results:** Pass - 561/561, 0 skipped, VERIFY OK.
+  New tests pin fuse duration, no damage before firing, escape by
+  walking out during the fuse, stationary hit, chains unfolding one
+  fuse at a time with no invisible damage, strict edge safety, and the
+  pending render rings. Comparison: before pulse 615/694/8610, ring
+  523/1111/3661, deaths 8, median kills 123, wave 6, low-charge
+  52.2s; after pulse 592/657/8288, ring 536/1139/3752, deaths 10,
+  median kills 126, wave 6, low-charge 48.0s - chaotic trace
+  divergence from delayed (and chained) blasts, not a clean balance
+  win or loss.
+- **Remaining limitations:** fuse timing is unit-tested, not visually
+  inspected in a browser; whether 0.5s feels escapable at human
+  reaction speed is a Q29 playtest question.

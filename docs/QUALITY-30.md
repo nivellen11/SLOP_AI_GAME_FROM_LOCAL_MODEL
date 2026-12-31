@@ -124,7 +124,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   matters. Test warning before impact and a successful sidestep.
 - [x] Q23 **Brutes.** Make heavy pressure punish standing still. Verify a
   readable wind-up, bounded turning and a recovery window for escape.
-- [ ] Q24 **Blooms.** Align explosion warning, delay and damage radius.
+- [x] Q24 **Blooms.** Align explosion warning, delay and damage radius.
   Test escape at the edge and chain reactions without invisible damage.
 - [ ] Q25 **Boss pressure.** Address one measured unfair overlap in a boss
   wave. Replay the seed and demonstrate a reachable escape route at normal speed.

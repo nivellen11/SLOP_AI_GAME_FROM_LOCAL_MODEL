@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q24 done (2026-12-31): Blooms now fuse — a killed bloom (or explosive
+elite) schedules a `pendingExplosions` entry after `BLOOM_FUSE_TIME`
+0.5s instead of detonating instantly, ticked at the top of `update()`
+before movement/attacks; chained kills get their own fuse, preserving
+the Q14 cap, and wave-clear waits for pending fuses. `render.js`
+draws a pulsing ring at the exact player radius, a faint enemy-radius
+ring and a shrinking core for the whole fuse. 5 tests in
+`tests/bloom.test.mjs` pin fuse timing, no pre-fire damage, escape by
+walking out, stationary hit, one-fuse-at-a-time chains and strict edge
+safety; 1 render test pins the pending rings. Seeds 1–20 × 180s
+`attack-redundancy` shifts chaotically vs the clean HEAD baseline
+(pulse 615/694/8,610 → 592/657/8,288; ring 523/1,111/3,661 →
+536/1,139/3,752; deaths 8 → 10, median kills 123 → 126, wave 6,
+low-charge 52.2 → 48.0s; baseline restored, not kept).
+`npm run verify` 561/561, 0 skipped. Next: Q25.
 Q23 done (2026-12-31): Brutes punish standing still — approach until
 within `BRUTE_CHARGE_RANGE` 60 with cooldown expired, grace over and the
 player not moving, then wind up 1.5 s at 0.3x speed with the aim

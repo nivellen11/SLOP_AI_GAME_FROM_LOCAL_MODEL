@@ -4323,6 +4323,8 @@ test('elite affixes: seeded roll on natural elites only; swift/armored/vampiric/
   game.enemies.push(neighbour);
   const hp0 = game.player.hp;
   game.damageEnemy(e, 1);
+  assert.equal(game.pendingExplosions.length, 1, 'explosive death starts a fuse (Q24)');
+  for (let i = 0; i < 35; i++) game.update(1 / 60, {});
   assert.ok(game.player.hp < hp0, 'explosive death hurts the player in range');
   assert.ok(neighbour.hp < 5, 'explosive death damages neighbours');
   assert.ok(game.drainEvents().some((ev) => ev.type === 'explode'), 'explosive death emits explode');
@@ -5474,17 +5476,21 @@ test('no spawn or brazier refuel on the step a lethal pulse kills the player', (
     { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
     { type: 'shade', x: g.player.x + 50, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
   ];
-  g.spawnQueue = ['skitter']; g.spawnTimer = 0.01;
-  g.update(1 / 60, {}); // auto-pulse fires (bloom in range)
+  g.spawnQueue = ['skitter']; g.spawnTimer = 0.6; // expires only after the fuse fires
+  g.update(1 / 60, {}); // auto-pulse fires (bloom in range), fuse pending (Q24)
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  assert.equal(g.pendingExplosions.length, 1, 'killed bloom schedules one fuse');
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'no spawn after death; dead bloom filtered');
   assert.equal(g.spawnQueue.length, 1, 'queued spawn is not consumed after death');
 });
 
-test('an auto-pulse does not fire on the step a lethal dash strike kills the player', () => {
-  // Same death-step guard, via the dash-strike phase: on the dash's final
-  // step dashTime crosses <= 0, so a struck bloom's explosion can hurt.
-  // The step must end there instead of firing the auto-pulse too.
+test('a dash strike schedules a fuse instead of killing the player instantly', () => {
+  // Q24: on the dash's final step dashTime crosses <= 0, but the struck
+  // bloom now starts a 0.5s fuse instead of exploding in the same step,
+  // so the run survives the strike itself and only ends when the fuse
+  // fires on a later step.
   const g = new Game(95); g.startGame();
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01;
   g.player.dashDx = 1; g.player.dashDy = 0; g.player.dashId = 1;
@@ -5495,10 +5501,12 @@ test('an auto-pulse does not fire on the step a lethal dash strike kills the pla
     far,
   ];
   g.spawnQueue = [];
-  g.update(1 / 60, {}); // auto-pulse would fire, but the dash strike ends the run first
+  g.update(1 / 60, {}); // dash strike kills the bloom; fuse pending
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  assert.equal(g.pendingExplosions.length, 1, 'struck bloom schedules one fuse');
+  assert.ok(far.hp <= 96, 'far shade may be pulsed while the fuse is pending');
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
-  assert.equal(g.player.pulseCd, 0, 'auto-pulse does not fire after death');
-  assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse');
   assert.deepEqual(g.enemies.map((e) => e.type), ['shade'], 'dead bloom filtered');
 });
 
@@ -5517,9 +5525,14 @@ test('pulse loop stops after a lethal bloom explosion instead of hitting later e
     { type: 'bloom', x: g.player.x + 10, y: g.player.y, radius: 14, hp: 1, maxHp: 4, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 },
     far,
   ];
-  g.update(1 / 60, {}); // auto-pulse fires (bloom in range)
+  g.update(1 / 60, {}); // auto-pulse fires (bloom in range), fuse pending (Q24)
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  const hpAfterPulse = far.hp;
+  assert.ok(hpAfterPulse < 99, 'pulse loop continues while the fuse is pending');
+  g.player.charge = 0; // hold off further auto-attacks during the fuse
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
-  assert.equal(far.hp, 96, 'far shade takes only the explosion damage (3), no pulse after death');
+  assert.equal(far.hp, hpAfterPulse, 'far shade is 110px from the bloom: outside the 80px blast, pulse damage only');
   assert.equal(g.kills, 1, 'only the bloom scores a kill');
 });
 
@@ -5538,6 +5551,10 @@ test('a bloom killed by a lethal blast does not chain another explosion', () => 
   const c = mk('shade', g.player.x + 100, g.player.y, 99);
   g.enemies = [a, b, c];
   g.damageEnemy(a, 1);
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  assert.equal(g.pendingExplosions.length, 1, 'only A is fusing');
+  g.player.charge = 0; g.player.pulseCd = 99; // hold auto-attacks: only the fuse should act
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'lethal explosion ends the run');
   assert.ok(b.dead, 'B dies from the killing bloom\'s blast');
   assert.equal(c.hp, 99, 'no chained explosion from B after death');
@@ -5555,7 +5572,9 @@ test('bloom chains still propagate while the run is playing', () => {
   const b = mk('bloom', g.player.x + 40, g.player.y, 3);
   const c = mk('shade', g.player.x + 100, g.player.y, 99);
   g.enemies = [a, b, c];
+  g.player.charge = 0; g.player.pulseCd = 99; // hold auto-attacks: only fuses should damage C
   g.damageEnemy(a, 1);
+  for (let i = 0; i < 70; i++) g.update(1 / 60, {}); // A fuse, then B fuse
   assert.equal(g.state, 'playing', 'player survives the first blast');
   assert.ok(b.dead, 'B dies from A\'s blast');
   assert.equal(c.hp, 96, 'chained explosion from B damages C while playing');
@@ -5568,7 +5587,7 @@ test('dash-strike loop stops after a lethal bloom explosion instead of striking 
   // instead of ending the step. The blast itself still lands (96), but
   // the shade must not be marked as dash-struck.
   const g = new Game(95); g.startGame(); g.spawnQueue = [];
-  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01;
+  g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0.01; g.player.pulseCd = 99;
   g.player.dashDx = 1; g.player.dashDy = 0; g.player.dashId = 1;
   const shade = { type: 'shade', x: g.player.x + 20, y: g.player.y, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
   g.enemies = [
@@ -5576,9 +5595,13 @@ test('dash-strike loop stops after a lethal bloom explosion instead of striking 
     shade,
   ];
   g.update(1 / 60, {});
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  assert.equal(g.pendingExplosions.length, 1, 'struck bloom schedules one fuse');
+  assert.equal(shade.hp, 98, 'dash loop strikes the shade while the fuse is pending');
+  g.player.charge = 0; // hold off further auto-attacks during the fuse
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
-  assert.equal(shade.hp, 96, 'shade takes only the explosion damage (3), no dash strike after death');
-  assert.equal(shade.dashHitId, 0, 'dash loop does not reach the shade after death');
+  assert.equal(shade.hp, 95, 'shade takes dash strike (1) plus explosion damage (3)');
 });
 
 test('startGame(seed) reseeds the RNG: the same seed reproduces the same spawns', () => {
@@ -5715,6 +5738,8 @@ test('bloom blast radii are strict and deal 3 damage to neighbours', () => {
     g.enemies = [bloom];
     g.damageEnemy(bloom, 1);
     assert.ok(bloom.dead, `bloom dies at player distance ${dist}`);
+    g.player.charge = 0; g.player.pulseCd = 99;
+    for (let i = 0; i < 35; i++) g.update(1 / 60, {});
     assert.equal(g.player.hp, hpAfter, `player at ${dist}px from the blast`);
   }
   // Enemy at 79px takes the full 3 damage, at exactly 80px is untouched.
@@ -5725,6 +5750,8 @@ test('bloom blast radii are strict and deal 3 damage to neighbours', () => {
     const other = { type: 'shade', x: 200 + dist, y: 200, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 };
     g.enemies = [bloom, other];
     g.damageEnemy(bloom, 1);
+    g.player.charge = 0; g.player.pulseCd = 99;
+    for (let i = 0; i < 35; i++) g.update(1 / 60, {});
     assert.equal(other.hp, hpAfter, `neighbour at ${dist}px from the blast`);
   }
 });
@@ -5838,6 +5865,8 @@ test('a bloom blast from exactly on the player still knocks the player away', ()
   g.enemies = [bloom];
   g.damageEnemy(bloom, 1);
   assert.ok(bloom.dead, 'bloom dies');
+  g.player.charge = 0; g.player.pulseCd = 99;
+  for (let i = 0; i < 35; i++) g.update(1 / 60, {});
   assert.equal(g.player.hp, 5, 'blast still damages the player');
   assert.equal(g.player.x, px + 14, 'blast knockback falls back east like contact');
   assert.equal(g.player.y, py, 'fallback knockback is purely horizontal');

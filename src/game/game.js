@@ -77,7 +77,7 @@ import {
   BRUTE_CHARGE_RANGE, BRUTE_CHARGE_COOLDOWN, BRUTE_WINDUP_TIME,
   BRUTE_CHARGE_TIME, BRUTE_RECOVERY_TIME, BRUTE_WINDUP_FACTOR,
   BRUTE_CHARGE_FACTOR, BRUTE_TURN_RATE,
-  BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BLOOM_CHAIN_MAX_DEPTH,
+  BLOOM_FUSE_TIME, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BLOOM_CHAIN_MAX_DEPTH,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
@@ -307,6 +307,7 @@ export class Game {
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
     this.blastChainDepth = 0; // Q14: nesting depth of explode() (0 = root kill)
+    this.pendingExplosions = []; // Q24: {x, y, charmTimer, timer, depth} fuses set by a bloom/elite death
     this.projectiles = []; // Spitter (L-023) shots: {x, y, vx, vy, life, radius, damage}
     this.javelins = []; // Ember Javelin shots: {x, y, vx, vy, life, radius, damage, knockback}
     this.relics = []; // Relics v1 (L-018) unpicked: {id, x, y, radius}
@@ -913,10 +914,10 @@ export class Game {
       // Q14: chains are capped at BLOOM_CHAIN_MAX_DEPTH nested
       // explosions; past the cap the blast still lands but the bloom
       // does not detonate further.
-      if (enemy.type === 'bloom' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.explode(enemy);
+      if (enemy.type === 'bloom' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.scheduleExplosion(enemy);
       // Explosive elite (L-027): detonates like a bloom, but a bloom
       // already exploded above, so only non-blooms detonate here.
-      if (enemy.type !== 'bloom' && enemy.affix === 'explosive' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.explode(enemy);
+      if (enemy.type !== 'bloom' && enemy.affix === 'explosive' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.scheduleExplosion(enemy);
       if (enemy.type === 'thief' && (enemy.hoard ?? 0) > 0) {
         // The hoard drops as embers at the death position (fixed offsets,
         // no RNG draw), so a thief killed after a steal pays back.
@@ -970,6 +971,39 @@ export class Game {
       this.emit('explode', { x: bloom.x, y: bloom.y });
     } finally {
       this.blastChainDepth -= 1;
+    }
+  }
+
+  // Q24: a bloom (or explosive elite) death starts a fuse instead of
+  // detonating immediately, so the player can step out of the blast
+  // radius while the warning ring is up. The snapshot freezes the
+  // blast centre and charm state at death; damage is measured at
+  // fire time. depth is one past the blast that caused this kill
+  // (blastChainDepth is the firing parent's depth inside explode(),
+  // 0 for a root kill), preserving the Q14 chain cap.
+  scheduleExplosion(enemy) {
+    this.pendingExplosions.push({
+      x: enemy.x, y: enemy.y, charmTimer: enemy.charmTimer ?? 0,
+      timer: BLOOM_FUSE_TIME, depth: this.blastChainDepth + 1,
+    });
+  }
+
+  // Tick pending fuses (called once per update(), before movement and
+  // attacks). Due fuses fire in schedule order; a fuse whose blast
+  // kills another bloom schedules that bloom's own fuse, so chains
+  // unfold one fuse at a time and stay visible. Restores the outer
+  // blastChainDepth so a root fuse leaves it at 0.
+  updatePendingExplosions(dt) {
+    if (this.pendingExplosions.length === 0) return;
+    for (const entry of this.pendingExplosions) entry.timer -= dt;
+    const due = this.pendingExplosions.filter((e) => e.timer <= 0);
+    this.pendingExplosions = this.pendingExplosions.filter((e) => e.timer > 0);
+    for (const entry of due) {
+      if (this.state !== 'playing') break;
+      const outer = this.blastChainDepth;
+      this.blastChainDepth = entry.depth - 1;
+      try { this.explode(entry); } finally { this.blastChainDepth = outer; }
+      if (this.state !== 'playing') break;
     }
   }
 
@@ -2606,6 +2640,16 @@ export class Game {
     // Echo Pulse (L-057): a scheduled nova fires once its delay lapses.
     const echoDue = this.pendingEcho > 0 && this.pendingEcho <= dt;
     if (this.pendingEcho > 0) this.pendingEcho = Math.max(0, this.pendingEcho - dt);
+    // Q24: bloom fuses tick before movement/attacks, so a blast
+    // scheduled by the previous step fires at the player's current
+    // position and chained fuses get their own warning window.
+    this.updatePendingExplosions(dt);
+    if (this.state !== 'playing') {
+      // A fuse killed the player before movement/attacks: end the step
+      // like the enemy-loop death guards (no spawn after death).
+      this.enemies = this.enemies.filter((e) => !e.dead);
+      return;
+    }
 
     // Lantern always drains; a dark lantern (charge 0) is a real threat.
     // Restless dark slows the drain (its enemies are faster, above) so the
@@ -3401,7 +3445,7 @@ export class Game {
 
     // State is still 'playing' here: the death-step guard above returns
     // before separation/embers, and nothing below it calls hurtPlayer().
-    if (this.spawnQueue.length === 0 && this.enemies.length === 0) {
+    if (this.spawnQueue.length === 0 && this.enemies.length === 0 && this.pendingExplosions.length === 0) {
       this.state = 'boon';
       // One draft per cleared wave, so the cleared wave number is the
       // 1-based draft number (every EPIC_EVERY-th draft guarantees Epic).

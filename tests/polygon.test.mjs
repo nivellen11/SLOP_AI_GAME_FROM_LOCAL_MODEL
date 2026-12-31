@@ -83,7 +83,7 @@ test('Q06 firePolygonRing: gate failures debit nothing and set no cooldown', () 
   assert.equal(g.frameFlash, 0, 'no flash on a failed gate');
 });
 
-test('Q06 firePolygonRing: stops immediately when a lethal bloom explosion ends the run', () => {
+test('Q24 firePolygonRing: killed bloom fuses instead of ending the run mid-ring', () => {
   const g = new Game(95); g.startGame(); g.spawnQueue = [];
   g.player.hp = 1; g.player.invuln = 0; g.player.dashTime = 0;
   g.player.charge = 100; g.player.pulseCd = 1;
@@ -92,11 +92,15 @@ test('Q06 firePolygonRing: stops immediately when a lethal bloom explosion ends 
   g.enemies = [bloom, far];
   const fired = g.firePolygonRing({ cdKey: 'frameCd', cost: FRAME_COST, cooldown: FRAME_COOLDOWN, damage: FRAME_DAMAGE, knockback: 24, min: 2, flashKey: 'frameFlash', flashDuration: FRAME_FLASH_DURATION, event: 'frame', inShape: () => true });
   assert.equal(fired, true);
-  assert.equal(g.state, 'gameover', 'bloom explosion ends the run');
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
+  assert.equal(g.pendingExplosions.length, 1, 'killed bloom schedules one fuse');
+  assert.equal(far.hp, 99 - FRAME_DAMAGE, 'ring loop continues while the fuse is pending');
+  for (let i = 0; i < 31; i++) g.updatePendingExplosions(1 / 60);
+  assert.equal(g.state, 'gameover', 'bloom explosion ends the run when the fuse fires');
   // One ring debit (FRAME_COST) plus the flat 8-charge hurt drain from
   // the lethal explosion: no second ring debit after death.
-  assert.equal(g.player.charge, 100 - FRAME_COST - 8, 'exactly one debit even when the loop stops early');
-  assert.equal(far.hp, 99, 'later enemy untouched after death (blast radius not reached)');
+  assert.equal(g.player.charge, 100 - FRAME_COST - 8, 'exactly one debit even when the fuse is lethal');
+  assert.equal(far.hp, 99 - FRAME_DAMAGE, 'later enemy takes no blast damage (blast radius not reached)');
 });
 
 test('Q07 polygon rings share one family cooldown: an alias cannot fire twice in a window', () => {

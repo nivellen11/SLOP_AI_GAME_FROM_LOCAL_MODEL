@@ -149,37 +149,50 @@ test('Q09 tether co-fires with sunfall but never after a lethal sunfall', () => 
   assert.equal(calm.player.sunshotCd, 0, 'sunshot gated by sunfall and tether');
   close(calm.player.charge, chargeAfter(100, SUNFALL_COST, TETHER_COST), 'both debits land');
 
-  // Lethal: sunfall's splash kills an inner bloom whose blast reaches a
-  // 1-HP player. The step must end there — tether spends nothing and
-  // pulls nothing after death.
+  // Lethal (Q24): sunfall's splash kills an inner bloom whose fuse
+  // reaches a 1-HP player. The kill itself is not lethal yet: the step
+  // continues with a fuse pending, and only the fuse-firing step ends
+  // the run, dispatching no attack.
   const lethal = fresh({ attacks: ['pulse', 'sunfall', 'tether'], pulseCd: 1 });
   lethal.player.hp = 1; lethal.player.sunfallCd = 0; lethal.player.tetherCd = 0;
   const farShade = mk(lethal, 160, 0);
   lethal.enemies.push(mk(lethal, 145, 0), mk(lethal, 70, 0, 1, 'bloom'), farShade);
   lethal.update(DT, {});
-  assert.equal(lethal.state, 'gameover', 'bloom blast ends the run');
-  assert.ok(types(lethal).includes('sunfall'), 'the lethal sunfall itself fires');
-  assert.ok(!types(lethal).includes('tether'), 'tether must not fire after death');
-  assert.equal(lethal.player.tetherCd, 0, 'tether sets no cooldown after death');
-  close(lethal.player.charge, chargeAfter(100, SUNFALL_COST) - 8, 'only sunfall debit plus the blast hurt');
-  assert.equal(farShade.hp, 99, 'enemy past the lethal bloom takes no sunfall or blast damage');
+  assert.equal(lethal.state, 'playing', 'fuse delays the explosion');
+  assert.ok(types(lethal).includes('sunfall'), 'the sunfall itself fires');
+  assert.equal(lethal.pendingExplosions.length, 1, 'killed bloom schedules one fuse');
+  lethal.player.charge = 0; // hold attacks off during the fuse
+  for (let i = 0; i < 30; i++) lethal.update(DT, {}); // 31st decrement fires the fuse
+  lethal.drainEvents(); // clear fuse-window events
+  lethal.update(DT, {}); // fuse fires
+  assert.equal(lethal.state, 'gameover', 'bloom blast ends the run when the fuse fires');
+  assert.ok(types(lethal).includes('explode'), 'fuse fires on this step');
+  assert.deepEqual(types(lethal).filter((t) => ['pulse', 'sunfall', 'tether', 'sunshot'].includes(t)), [],
+    'the fuse-firing step dispatches no attack');
+  assert.equal(farShade.hp, 97, 'far shade takes sunfall splash (2) during the fuse, no blast (90px > 80px)');
 });
 
 test('Q09 a lethal pulse stops the step before flare, lash and later enemies', () => {
   const g = fresh({ attacks: ['pulse', 'flare', 'lash'], pulseCd: 0 });
   g.player.hp = 1; g.player.flareCd = 0; g.player.lashCd = 0;
   // 20px: pulse knockback carries the bloom to 66px, still inside the
-  // 72px blast radius, so its explosion is lethal.
+  // 72px blast radius, so its fuse is lethal (Q24).
   const bloom = mk(g, 20, 0, 1, 'bloom');
   const bystander = mk(g, 60, 20, 99);
   g.enemies.push(bloom, bystander);
   g.update(DT, {});
-  assert.equal(g.state, 'gameover', 'bloom blast ends the run');
+  assert.equal(g.state, 'playing', 'fuse delays the explosion');
   assert.deepEqual(types(g).filter((t) => ['pulse', 'flare', 'lash'].includes(t)), ['pulse'], 'pulse is the only winner');
-  // The bystander takes the killing bloom's own blast (3) but no second
-  // pulse hit (would be 93): the pulse loop stops at the lethal bloom.
-  assert.equal(bystander.hp, 96, 'blast lands, pulse loop stops at the lethal bloom');
+  assert.equal(g.pendingExplosions.length, 1, 'killed bloom schedules one fuse');
+  g.player.charge = 0; // hold flare/lash off during the fuse
+  for (let i = 0; i < 30; i++) g.update(DT, {}); // 31st decrement fires the fuse
+  g.drainEvents(); // clear fuse-window events
+  g.update(DT, {}); // fuse fires
+  assert.equal(g.state, 'gameover', 'bloom blast ends the run when the fuse fires');
+  assert.ok(types(g).includes('explode'), 'fuse fires on this step');
+  assert.deepEqual(types(g).filter((t) => ['pulse', 'flare', 'lash'].includes(t)), [],
+    'the fuse-firing step dispatches no attack');
+  assert.equal(bystander.hp, 93, 'bystander takes pulse (3) plus blast (3)');
   assert.equal(g.player.flareCd, 0, 'flare spends nothing after death');
   assert.equal(g.player.lashCd, 0, 'lash spends nothing after death');
-  close(g.player.charge, chargeAfter(100, PULSE_COST) - 8, 'pulse debit plus the blast hurt only');
 });

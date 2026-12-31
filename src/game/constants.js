@@ -1136,11 +1136,15 @@ export const ELITE_SWIFT_MULT = 1.35;
 export const ELITE_ARMORED_MULT = 0.5;
 export const ELITE_VAMPIRIC_HEAL = 1;
 
-// Bloom death blast (explode()): hurts the player within
+// Bloom death blast (explode()): a killed bloom does not detonate
+// instantly. damageEnemy() schedules a pending explosion after
+// BLOOM_FUSE_TIME; render.js draws a pulsing ring at the player radius
+// (plus a shrinking core) for the whole fuse, so killing a bloom near
+// yourself is a visible, escapable choice, not a surprise hit. When the
+// fuse fires, explode() hurts the player within
 // BLOOM_BLAST_PLAYER_RADIUS and damages neighbouring enemies within
-// BLOOM_BLAST_ENEMY_RADIUS (strict <). render.js draws a ring at the
-// player radius so killing a bloom near yourself is a visible choice,
-// not a surprise hit.
+// BLOOM_BLAST_ENEMY_RADIUS (strict <), measured at fire time.
+export const BLOOM_FUSE_TIME = 0.5;
 export const BLOOM_BLAST_PLAYER_RADIUS = 72;
 export const BLOOM_BLAST_ENEMY_RADIUS = 80;
 export const BLOOM_BLAST_DAMAGE = 3;

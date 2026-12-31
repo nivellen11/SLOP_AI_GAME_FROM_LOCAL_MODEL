@@ -315,6 +315,24 @@ test('bloom draws a blast-radius ring at the player blast radius', () => {
   assert.ok(!mainCtx.arcs.some((a) => a.r === 72), 'shade draws no blast ring');
 });
 
+test('Q24: pending explosion draws pulsing rings at both blast radii plus a shrinking core', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.pendingExplosions = [{ x: 300, y: 300, charmTimer: 0, timer: 0.25, depth: 1 }];
+  renderer.draw(g);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 72),
+    `pending ring at player radius 72, got arcs ${JSON.stringify(mainCtx.arcs)}`);
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 80),
+    'pending ring at enemy radius 80');
+  assert.ok(mainCtx.arcs.some((a) => a.x === 300 && a.y === 300 && a.r === 41),
+    'shrinking core at half fuse (10 + 0.5 * 62)');
+  g.pendingExplosions = [];
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  assert.ok(!mainCtx.arcs.some((a) => a.r === 72), 'no pending ring once the fuse has fired');
+});
+
 test('braziers draw a refuel ring at BRAZIER_RADIUS + PLAYER_RADIUS', () => {
   // Refuel is dist < BRAZIER_RADIUS + PLAYER_RADIUS (72 + 14 = 86, strict),
   // but the only visuals were a 16px flame and a 125px darkness glow: a
