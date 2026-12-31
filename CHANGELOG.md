@@ -10639,3 +10639,43 @@ pm run verify.
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged. Next: Q44 hexadecagon/dodecagon/tetradecagon
   thin-annulus occupancy.
+
+## Iteration 44 — Q44 thin-annulus outer edge 190 -> 220 — 2026-12-31
+- **Selected improvement:** Dodecagon, Tetradecagon and Hexadecagon
+  outer edges 190 -> 220 (uniform). Post-Q43 probe had hexadecagon
+  0/0/0 and dodecagon/tetradecagon 0-1 fires per seed.
+- **Reason:** Dispatch-time probe `scripts/hexadecagon-q44-probe.mjs`
+  (seeds 1-3, 180 s, pulse + family only): dispatch equal (4,334-6,009
+  calls, 1,137-1,925 resource-passing per seed for all four shapes);
+  >=2 occupancies cluster during cooldown (1,181-1,624 `anyGe2`) but
+  resource-passing ge2 was 0-2 (decagon 2/2/2, dodecagon 0/0/1,
+  tetradecagon 0/0/1, hexadecagon 0/0/0). Lowering the inner edge did
+  nothing (0-3 chances); widening the outer edge did (210: 5-23,
+  220: 17-47). Staged widening was whack-a-mole (hexadecagon 220
+  alone dropped tetradecagon to 0/0/1; tetradecagon 220 dropped
+  dodecagon to 0 in seed 1); uniform 220 lets rotation distribute.
+- **Changes implemented:** `DODECAGON_OUTER`, `TETRADECAGON_OUTER`,
+  `HEXADECAGON_OUTER` 190 -> 220 in `src/game/constants.js` (inner
+  140, costs, cooldowns, damage unchanged; render flash outlines
+  follow the derived outer automatically). Pin test in
+  `tests/polygon.test.mjs` (cardinal pair at 215 fires, 235 spared,
+  all three shapes). Fifteen isolating fixtures in
+  `tests/game.test.mjs` re-placed past 220+13 (three annulus behavior
+  tests: corners 185,185 / out 235; Sundodecagon/Suntetradecagon
+  fixtures 212 -> 235) or silenced (family shapes via their own cds,
+  non-family via `polygonRingCd = 99`).
+- **Files affected:** src/game/constants.js,
+  scripts/hexadecagon-q44-probe.mjs, tests/polygon.test.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/hexadecagon-q44-probe.mjs before
+  and at 210 / hexadecagon-only 220 / tetradecagon 220 / uniform 220;
+  node --test tests/game.test.mjs tests/polygon.test.mjs; npm run
+  verify.
+- **Verification results:** Uniform 220: dodecagon 3/3/3,
+  tetradecagon 3/2/3, hexadecagon 3/1/1 (was 0/0/1, 0/0/1, 0/0/0),
+  family totals 16/16/17 (was 15/17/18). npm run verify 587/587,
+  0 skipped. No render/UI change.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged. Next: Q45 review fresh evidence.

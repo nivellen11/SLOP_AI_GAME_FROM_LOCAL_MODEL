@@ -455,10 +455,29 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   `tests/polygon.test.mjs`; six isolating fixtures re-placed or
   silenced for the wider band. `npm run verify` 586/586, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q44 Review fresh evidence: the post-Q43 probe has hexadecagon
+- [x] Q44 Review fresh evidence: the post-Q43 probe has hexadecagon
   at 0/0/0 and dodecagon/tetradecagon at 0–1 fires per seed, while
   square/hex/octagon/frame/hexring/decagon fire 1–5×. Measure
   whether the thin-annulus geometry (inner 140, outer 190 for all
   three) or dispatch starvation causes it with a dispatch-time
   probe, reproduce before editing, and fix only a measured cause.
   No human playtest observations exist yet.
+  **Outcome:** geometry, not dispatch. `scripts/hexadecagon-q44-probe.mjs`
+  (seeds 1–3, 180 s, pulse + family only): dispatch equal
+  (1,137–1,925 resource-passing steps/seed for all four shapes);
+  ≥2 occupancies clustered during cooldown (1,181–1,624 `anyGe2`)
+  but resource-passing ≥2 was 0–2 (hexadecagon 0/0/0). Inner-edge
+  lowering gave 0–3 chances; outer 210 gave 5–23, 220 gave 17–47.
+  Staged widening was whack-a-mole (hexadecagon 220 alone dropped
+  tetradecagon to 0/0/1); uniform 220 lets rotation distribute.
+  `DODECAGON_OUTER`/`TETRADECAGON_OUTER`/`HEXADECAGON_OUTER` 190 →
+  220. After: dodecagon 3/3/3, tetradecagon 3/2/3, hexadecagon
+  3/1/1 (was 0/0/1, 0/0/1, 0/0/0), family totals 16/16/17 (was
+  15/17/18). Pin test in `tests/polygon.test.mjs`; fifteen fixtures
+  re-placed/silenced. `npm run verify` 587/587, 0 skipped. No human
+  playtest observations exist yet.
+- [ ] Q45 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing, and
+  fix only a measured cause. No human playtest observations exist
+  yet.

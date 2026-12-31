@@ -201,6 +201,30 @@ test('Q42 hex band reaches beyond the pulse circle on the diagonal', () => {
   assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
 });
 
+test('Q44 dodecagon/tetradecagon/hexadecagon outer edge widened 190 -> 220', () => {
+  // At outer 190 the thin annuli almost never held >=2 enemies on a
+  // family-cooldown-free step (hexadecagon 0/0/0 fires, seeds 1-3).
+  // A cardinal pair at 215px is inside 220+13 but was outside 190+13;
+  // a pair at 235px stays outside. Inner edge (140) unchanged.
+  const cases = [
+    ['dodecagon', (g) => g.doEmberDodecagon()],
+    ['tetradecagon', (g) => g.doEmberTetradecagon()],
+    ['hexadecagon', (g) => g.doEmberHexadecagon()],
+  ];
+  for (const [name, run] of cases) {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 1;
+    g.enemies.push(mkEnemy(g, 'shade', 215, 0), mkEnemy(g, 'shade', 0, 215));
+    assert.equal(run(g), true, `${name} fires at 215px with outer 220`);
+    assert.equal(g.attackStats[name]?.fires ?? 0, 1);
+    const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
+    g2.player.charge = 100; g2.player.pulseCd = 1;
+    g2.enemies.push(mkEnemy(g2, 'shade', 235, 0), mkEnemy(g2, 'shade', 0, 235));
+    assert.equal(run(g2), false, `${name} still spares 235px beyond the outer edge`);
+    assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
+  }
+});
+
 test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
   for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
     assert.equal(cd, POLYGON_RING_COOLDOWN);

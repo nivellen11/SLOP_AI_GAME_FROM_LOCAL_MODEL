@@ -829,7 +829,9 @@ export const DECAGON_FLASH_DURATION = 0.22; // render.js decagon flash value
 export const DODECAGON_COST = 7;
 export const DODECAGON_COOLDOWN = 4.5;
 export const DODECAGON_INNER = 140;
-export const DODECAGON_OUTER = 190;
+// Q44: widened 190 -> 220 (dispatch-time probe: the 140-190 annulus
+// almost never held >=2 at a family-cooldown-free window).
+export const DODECAGON_OUTER = 220;
 export const DODECAGON_OUTER_PER_STACK = 15; // Sundodecagon: +dodecagon outer range per stack
 export const DODECAGON_MIN = 2;
 export const DODECAGON_DAMAGE = 2;
@@ -851,7 +853,9 @@ export const DODECAGON_FLASH_DURATION = 0.22; // render.js dodecagon flash value
 export const TETRADECAGON_COST = 7;
 export const TETRADECAGON_COOLDOWN = 4.5;
 export const TETRADECAGON_INNER = 140;
-export const TETRADECAGON_OUTER = 190;
+// Q44: widened 190 -> 220 (210 left tetradecagon at 0/0/1 once the
+// hexadecagon widening crowded it; same measured thin-annulus cause).
+export const TETRADECAGON_OUTER = 220;
 export const TETRADECAGON_OUTER_PER_STACK = 15; // Suntetradecagon: +tetradecagon outer range per stack
 export const TETRADECAGON_MIN = 2;
 export const TETRADECAGON_DAMAGE = 2;
@@ -873,7 +877,9 @@ export const TETRADECAGON_FLASH_DURATION = 0.22; // render.js tetradecagon flash
 export const HEXADECAOGON_COST = 7;
 export const HEXADECAOGON_COOLDOWN = 4.5;
 export const HEXADECAOGON_INNER = 140;
-export const HEXADECAOGON_OUTER = 190;
+// Q44: widened 190 -> 220 (210 still left seeds 2-3 at 0 fires; densest
+// axes give the smallest annulus area, so it needs the extra step).
+export const HEXADECAOGON_OUTER = 220;
 export const HEXADECAOGON_OUTER_PER_STACK = 15; // Sunhexadecagon: +hexadecagon outer range per stack
 export const HEXADECAOGON_MIN = 2;
 export const HEXADECAOGON_DAMAGE = 2;

@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q44 done (2026-12-31): Thin-annulus outer edge 190 → 220 (all three).
+Dispatch-time probe (`scripts/hexadecagon-q44-probe.mjs`, seeds 1–3,
+180 s, pulse + family only): dispatch equal (1,137–1,925
+resource-passing/seed for all four shapes); ≥2 occupancies clustered
+during cooldown (1,181–1,624 `anyGe2`) but resource-passing ≥2 was
+0–2 (hexadecagon 0/0/0). Inner-edge lowering did nothing (0–3);
+outer 210 gave 5–23, 220 gave 17–47 chances. Staged widening was
+whack-a-mole; uniform 220 distributes via rotation. After: dodecagon
+3/3/3, tetradecagon 3/2/3, hexadecagon 3/1/1 (was 0/0/1, 0/0/1,
+0/0/0), family totals 16/16/17 (was 15/17/18). Pin test in
+`tests/polygon.test.mjs`; fifteen fixtures re-placed/silenced.
+`npm run verify` 587/587, 0 skipped. Next: Q45 (review fresh evidence).
 Q43 done (2026-12-31): Octagon re-measured after hex widening.
 `scripts/octagon-q43-probe.mjs` (seeds 1–3, 180 s, pulse + family
 only): hex at 220 made octagon a strict subset, so all 117–363
