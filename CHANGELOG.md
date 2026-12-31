@@ -10809,3 +10809,53 @@ pm run verify.
   matched to the sim axes; the browser suite exercised the
   renderer). Pre-existing uncommitted user changes were left
   unstaged. Next: Q48 (review fresh evidence).
+
+## Iteration 48 - Q48 full-loadout ring starvation is cumulative crowd thinning - 2026-12-31
+- **Selected improvement:** Review fresh evidence after the
+  polygon-family fixes (Q38-Q47); measure whether any non-polygon
+  ring shape is starved, and fix only a demonstrated single cause.
+- **Reason:** Fresh `scripts/attack-redundancy.mjs` run (seeds
+  1-20 x 180 s at 60 Hz, full loadout, smoke bot): deaths 6,
+  median kills 126, wave 6, low-charge 51.4 s; ring family 532
+  fires / 41,011 opportunities. Eight non-polygon ring shapes
+  fired 0 times in 20 seeds (cross, backdraft, flank, emberx,
+  envelop, pincer, diamond, broadside) despite ~1,414
+  dispatch-eligible epochs each, while controls fired (farfall
+  148, ring 61, octagon 55, frame 52).
+- **Changes implemented:** measurement-only; no simulation,
+  render or balance change.
+  - `scripts/ring-starvation-q48-probe.mjs`: dispatch-time
+    isolation vs full loadout. Full loadout (seeds 1-3): each of
+    the eight was tried ~2,600-2,800 times per seed (own cooldown
+    free, pulse on cooldown, charge >= cost) with 0 fires.
+    Pulse+shape alone fires 1-7x per seed (cross 2/2/1,
+    backdraft 3/5/4, flank 2/2/3, emberx 1/2/2, pincer 5/4/7,
+    diamond 1/5/4, broadside 7/5/5; envelop 0/0/0 even isolated).
+    Gates are correct (staged tests pass; envelop needs one enemy
+    in each of four facing quadrants, which the flee bot never
+    produces).
+  - `scripts/cross-bisect-q48.mjs`: adding any single other
+    attack (flare, lash, sunfall, sunshot, javelin, breaker,
+    ring, farfall, spark) to pulse+cross keeps cross at 0-4
+    fires, so suppression is cumulative crowd thinning by the
+    full loadout, not one dispatch/geometry defect. Widening
+    eight shapes would repeat the Q44 whack-a-mole.
+  - Pin test in `tests/isolation.test.mjs`: cross and backdraft
+    fire in live-bot isolation (pulse + shape, seed 1, 180 s).
+- **Files affected:** scripts/ring-starvation-q48-probe.mjs,
+  scripts/cross-bisect-q48.mjs, tests/isolation.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/attack-redundancy.mjs (seeds
+  1-20; regenerated docs/Q04-baseline.json was restored, not
+  kept); node scripts/ring-starvation-q48-probe.mjs; node
+  scripts/cross-bisect-q48.mjs; node --test
+  tests/isolation.test.mjs (8/8); npm run verify.
+- **Verification results:** npm run verify 591/591, 0 skipped
+  (one new test vs Q47's 590). Browser gate not applicable (no
+  UI/render change); no visual inspection claimed. No
+  simulation change, so all traces are unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. Whether the eight zero-fire
+  shapes fire under a crowd-preserving (non-flee) bot is
+  unmeasured - carried into Q49 before any balance change.
+  Pre-existing uncommitted user changes were left unstaged.

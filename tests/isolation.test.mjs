@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, SELECTABLE_ATTACKS, ATTACK_TRACKING } from '../src/game/game.js';
+import { Game, BRAZIERS, SELECTABLE_ATTACKS, ATTACK_TRACKING } from '../src/game/game.js';
 import { FLARE_COST, FLARE_DAMAGE, LANCE_COST, PULSE_COST, REPRISAL_COST, REPRISAL_DAMAGE, REPRISAL_COOLDOWN, LANTERN_DRAIN_PER_SEC } from '../src/game/constants.js';
 
 // Q12 attack isolation: setActiveAttacks() restricts dispatch by event
@@ -106,6 +106,41 @@ test('Q12 setActiveAttacks validates names and consumes no RNG', () => {
   assert.equal(SELECTABLE_ATTACKS.length, Object.keys(ATTACK_TRACKING).length + 1, 'every tracked attack plus echo is selectable');
   for (const name of ['pulse', 'ring', 'breaker', 'hexadecagon', 'echo']) {
     assert.ok(SELECTABLE_ATTACKS.includes(name), `${name} is selectable`);
+  }
+});
+
+// Q48: fresh attack-redundancy run (seeds 1-20) had eight ring shapes at
+// 0 fires in the full loadout (cross/backdraft/flank/emberx/envelop/
+// pincer/diamond/broadside) despite ~1,414 eligible epochs each; the
+// dispatch-time probe showed each was tried ~2,700 times with its gate
+// never passing, while pulse+shape alone fires on the same bot. Pin the
+// live-bot isolation side so a gate regression cannot hide behind
+// full-loadout crowd thinning.
+test('Q48 cross and backdraft fire in live-bot isolation (pulse + shape)', () => {
+  for (const event of ['cross', 'backdraft']) {
+    const g = new Game(1);
+    g.startGame();
+    g.setActiveAttacks(['pulse', event]);
+    for (let i = 0; i < 60 * 180; i++) {
+      if (g.state === 'boon') {
+        g.chooseBoon(['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0]);
+        continue;
+      }
+      if (g.state !== 'playing') break;
+      const p = g.player;
+      let dx = 0, dy = 0;
+      if (p.charge < 25) {
+        const b = BRAZIERS.reduce((a, c) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) ? a : c);
+        dx = Math.sign(b.x - p.x); dy = Math.sign(b.y - p.y);
+      } else if (g.enemies.length) {
+        const e = g.enemies.reduce((a, b) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? a : b);
+        dx = Math.sign(p.x - e.x); dy = Math.sign(p.y - e.y);
+        if (dx === 0) dx = 1;
+      }
+      g.update(DT, { dx, dy, pulse: true, dash: true });
+      g.drainEvents();
+    }
+    assert.ok((g.attackStats[event]?.fires ?? 0) >= 1, `${event} fires in live-bot isolation`);
   }
 });
 

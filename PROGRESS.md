@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q48 done (2026-12-31): Measurement-only. Fresh
+`attack-redundancy` (seeds 1–20 × 180 s, full loadout): eight
+non-polygon ring shapes fired 0× in 20 seeds (cross, backdraft,
+flank, emberx, envelop, pincer, diamond, broadside) despite
+~1,414 eligible epochs each. Dispatch-time probe
+`scripts/ring-starvation-q48-probe.mjs`: each tried ~2,600–2,800×
+per seed, gate never passing, yet pulse+shape alone fires 1–7×
+(envelop 0/0/0 even isolated — four-quadrant gate needs a surround
+the flee bot never makes); bisect shows no single added attack
+suppresses cross — cumulative crowd thinning, not one defect, so
+no widening (Q44 whack-a-mole precedent). Pin test in
+`tests/isolation.test.mjs`. Next: Q49 (crowd-preserving bot test
+to separate bot artefact from geometry).
 Q47 done (2026-12-31): Octagon free windows were geometry-starved.
 `scripts/octagon-q47-probe.mjs` (seeds 4–6, 180 s, pulse + family
 only): octagon got 431–1,570 resource-passing turns but `resGe2` was

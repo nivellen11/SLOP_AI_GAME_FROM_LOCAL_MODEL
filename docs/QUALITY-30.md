@@ -531,8 +531,35 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   on all six seeds. Pin test in `tests/polygon.test.mjs`; `npm run
   verify` 590/590, 0 skipped. No human playtest observations exist
   yet.
-- [ ] Q48 Review fresh evidence: re-read the last audit, recent
+- [x] Q48 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing, and
   fix only a measured cause. No human playtest observations exist
   yet.
+  **Outcome:** measurement-only — no balance change. Fresh
+  `attack-redundancy` run (seeds 1–20 × 180 s, full loadout, post
+  Q38–Q47): deaths 6, median kills 126, wave 6; ring family 532
+  fires / 41,011 opportunities. Eight non-polygon ring shapes fired
+  0 times in 20 seeds (cross, backdraft, flank, emberx, envelop,
+  pincer, diamond, broadside) despite ~1,414 eligible epochs each.
+  Dispatch-time probe `scripts/ring-starvation-q48-probe.mjs`:
+  each was tried ~2,600–2,800 times per seed in the full loadout
+  with its gate never passing, but pulse+shape alone fires 1–7×
+  (seeds 1–3; envelop 0/0/0 even isolated — its four-quadrant gate
+  needs a surround the flee bot never makes). Bisect
+  `scripts/cross-bisect-q48.mjs`: no single added attack suppresses
+  cross — full-loadout crowd thinning is cumulative, not one
+  dispatch/geometry defect, so widening eight shapes would repeat
+  the Q44 whack-a-mole. Pin test in `tests/isolation.test.mjs`
+  (live-bot isolation, cross + backdraft, seed 1). `npm run verify`
+  see CHANGELOG. No human playtest observations exist yet.
+- [ ] Q49 Full-loadout ring starvation is cumulative crowd thinning
+  under the flee bot, or real geometry? Test the eight zero-fire
+  ring shapes (Q48) under a crowd-preserving, non-flee bot (hold
+  position / approach the cluster, same seeds 1–3, 180 s, full
+  loadout and pulse+shape): if they fire, the Q48 zeros are a bot
+  artefact and no change is made; if they still do not, measure
+  per-shape gate occupancy and fix only a demonstrated cause.
+  Envelop (0/0/0 even isolated) is the first case: can any
+  non-flee bot get all four quadrants occupied? No human playtest
+  observations exist yet.
