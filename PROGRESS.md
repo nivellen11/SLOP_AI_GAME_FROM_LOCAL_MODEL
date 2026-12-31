@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q54 done (2026-12-31): Measurement-only — rear rings are
+density-starved too. `scripts/tail-wake-q54-probe.mjs`
+(seeds 1–3, 180 s): tail/wake fire 1× each in 20 full-loadout
+seeds but 2/4/4 and 11/10/13 in pulse+shape isolation; full-
+loadout pre-step occupancy also caps at ≤1. Paired MIN 2→1
+(`scripts/tail-wake-q54-paired.mjs`, seeds 1–20): tail+wake
+2→183 fires but other fires 3,444→3,259, deaths 6→10,
+median kills 126→120 — steals ~1:1, constants reverted.
+Pin test: tail and wake fire in live-bot isolation, seed 1.
+Next: Q55 review fresh evidence outside the ring family
+(do not re-attempt ring widening/MIN/dispatch without new
+evidence).
 Q53 done (2026-12-31): Measurement-only — not dispatch
 depletion. `scripts/dispatch-depletion-q53-probe.mjs` (seeds
 1–20 × 180 s, full loadout, flee bot): all eight zero-fire

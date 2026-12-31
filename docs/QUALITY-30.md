@@ -667,7 +667,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   by dispatch ≥500× on seed 1 (reachability only). `npm run
   verify` see CHANGELOG. No human playtest observations exist
   yet.
-- [ ] Q54 Review fresh evidence: the eight non-polygon rings are
+- [x] Q54 Review fresh evidence: the eight non-polygon rings are
   density-starved in both dispatch-time and pre-step views
   (Q53), and widening/gate relaxations steal from live shapes
   (Q51/Q52). Identify up to three concrete player problems,
@@ -675,3 +675,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   measured cause; do not re-attempt a uniform widening or a
   dispatch reorder without new evidence. No human playtest
   observations exist yet.
+  **Outcome:** measurement-only — no balance change. Fresh
+  `attack-redundancy` (seeds 1–20 × 180 s) showed the two
+  rear-facing rings Q48–Q53 had not probed — tail and wake —
+  fire only 1× each, worse than every polygon shape. Dispatch-
+  time probe `scripts/tail-wake-q54-probe.mjs` (seeds 1–3):
+  isolation fires tail 2/4/4, wake 11/10/13, but full-loadout
+  pre-step occupancy also caps at ≤1 (passes 0–1, max 1–2),
+  so it is rear-band density, not dispatch. Paired MIN 2→1
+  (`scripts/tail-wake-q54-paired.mjs`, seeds 1–20) lifted
+  tail+wake 2→183 fires but stole ~1:1 from live attacks
+  (other 3,444→3,259; pulse 565→528, single 1,155→1,059,
+  ring 530→472; deaths 6→10, median kills 126→120) —
+  constants reverted. Pin test in `tests/isolation.test.mjs`:
+  tail and wake fire in live-bot isolation on seed 1.
+  `npm run verify` see CHANGELOG. No human playtest
+  observations exist yet.
+- [ ] Q55 Review fresh evidence outside the ring family: probe
+  a non-ring area first (first minute, boon-choice legibility,
+  fair damage, or controls), reproduce the strongest concrete
+  player problem, and fix only a measured cause. Do not
+  re-attempt ring widening, MIN or dispatch-order levers
+  without new evidence (Q51–Q54: all steal or are no-ops).
+  No human playtest observations exist yet.

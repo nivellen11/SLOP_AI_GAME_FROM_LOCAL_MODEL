@@ -11087,3 +11087,54 @@ pm run verify.
   in the full loadout due to band density; Q54 reviews fresh
   evidence before any further lever. Pre-existing uncommitted
   user changes were left unstaged.
+
+## Iteration 54 - Q54 tail/wake are density-starved, MIN=1 steals - 2026-12-31
+- **Selected improvement:** Q54 - review fresh evidence for the
+  two rear-facing ring shapes Q48-Q53 had not probed (Ember
+  Tail, Ember Wake), reproduce why they barely fire, and fix
+  only a measured cause.
+- **Reason:** Fresh `attack-redundancy` (seeds 1-20 x 180 s)
+  showed tail and wake fire only 1x each across 20 seeds -
+  worse than every polygon shape - while the Q51-Q53 work
+  focused on the eight zero-fire shapes.
+- **Changes implemented:** measurement-only; no simulation,
+  render, balance or UI change (the MIN lever was applied for
+  the paired test and reverted).
+  - `scripts/tail-wake-q54-probe.mjs`: dispatch-time and
+    pre-step gate occupancy, pulse+shape isolation and full
+    loadout, seeds 1-3, 180 s. Isolation: tail 2/4/4, wake
+    11/10/13 fires. Full loadout: dispatch passes = fires
+    (0-1), but pre-step passes also cap at 0-1 (max 1-2), so
+    the rear band holds <=1 enemy before dispatch - density,
+    not dispatch depletion. Wake is a strict superset of
+    Backdraft (190 vs 180, 1.2 vs 0.6 rad), which fires
+    earlier and thins the band.
+  - `scripts/tail-wake-q54-paired.mjs`: MIN 2->1 for tail
+    and wake only (seeds 1-20 x 180 s, same bot/policy).
+    Baseline: tail 1, wake 1, other fires 3,444, deaths 6,
+    median kills 126. Lever: tail 56, wake 127, other fires
+    3,259 (pulse 565->528, single 1,155->1,059, ring
+    530->472), deaths 10, median kills 120, median low-charge
+    51.4->48.0 s - single-target 7-charge shots steal ~1:1
+    from live attacks. Constants reverted.
+  - Pin test in `tests/isolation.test.mjs`: tail and wake
+    fire in live-bot pulse+shape isolation on seed 1.
+- **Files affected:** scripts/tail-wake-q54-probe.mjs,
+  scripts/tail-wake-q54-paired.mjs, tests/isolation.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+  (`src/game/constants.js` edited for the lever run and
+  reverted - no net change.)
+- **Tests executed:** node scripts/tail-wake-q54-probe.mjs;
+  node scripts/tail-wake-q54-paired.mjs (MIN 2 and MIN 1);
+  node --test tests/isolation.test.mjs (13/13); npm run verify.
+- **Verification results:** npm run verify 596/596, 0 skipped.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed. No simulation change, so all traces are
+  unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. Tail/wake and the eight shapes
+  remain near-dead in the full loadout due to band density;
+  Q55 reviews fresh evidence outside the ring family.
+  Pre-existing uncommitted user changes (and the regenerated
+  docs/Q04-baseline.json, restored/not-kept per precedent)
+  were left unstaged.

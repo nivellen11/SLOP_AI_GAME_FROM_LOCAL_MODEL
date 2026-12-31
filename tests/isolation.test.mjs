@@ -284,6 +284,40 @@ test('Q53 all eight zero-fire shapes are reached by dispatch in the full loadout
   }
 });
 
+// Q54: tail/wake fire only 1x each in 20 full-loadout seeds (MIN=2
+// rear-band density caps at <=1 pre-step, as Q49/Q53 found for the
+// eight), yet fire 2-4x (tail) and 10-13x (wake) per seed in pulse+
+// shape isolation on seeds 1-3. Paired MIN 2->1 lifted them to 183
+// fires but stole ~1:1 from live attacks (other 3,444->3,259,
+// deaths 6->10), so MIN stayed 2. Pin the isolation side.
+test('Q54 tail and wake fire in live-bot isolation (pulse + shape)', () => {
+  for (const event of ['tail', 'wake']) {
+    const g = new Game(1);
+    g.startGame();
+    g.setActiveAttacks(['pulse', event]);
+    for (let i = 0; i < 60 * 180; i++) {
+      if (g.state === 'boon') {
+        g.chooseBoon(['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0]);
+        continue;
+      }
+      if (g.state !== 'playing') break;
+      const p = g.player;
+      let dx = 0, dy = 0;
+      if (p.charge < 25) {
+        const b = BRAZIERS.reduce((a, c) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) ? a : c);
+        dx = Math.sign(b.x - p.x); dy = Math.sign(b.y - p.y);
+      } else if (g.enemies.length) {
+        const e = g.enemies.reduce((a, b) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? a : b);
+        dx = Math.sign(p.x - e.x); dy = Math.sign(p.y - e.y);
+        if (dx === 0) dx = 1;
+      }
+      g.update(DT, { dx, dy, pulse: true, dash: true });
+      g.drainEvents();
+    }
+    assert.ok((g.attackStats[event]?.fires ?? 0) >= 1, `${event} fires in live-bot isolation`);
+  }
+});
+
 test('Q12 startGame restores the full loadout', () => {
   const g = fresh(['flare'], { pulseCd: 0 });
   g.startGame();
