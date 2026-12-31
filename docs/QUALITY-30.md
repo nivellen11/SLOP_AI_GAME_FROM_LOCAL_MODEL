@@ -967,7 +967,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   SKITTER_LUNGE_TIME`, guarded like the dart's; pin test in
   `tests/render.test.mjs`. `npm run verify` 615/615, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q69 Review fresh evidence: re-read the last audit, recent
+- [x] Q69 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
@@ -976,3 +976,23 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   spark-ledger, attack-flash, evolution-cue, pause-dash-total,
   derived-flash-radius or skitter-aim-line levers without new
   evidence (Q51-Q68).
+  **Outcome:** brute wind-up aim line used the trigger range, not
+  charge travel (the neighboring case Q68 dismissed at base
+  speed only: 60px vs 59.5px). Probe
+  `scripts/q69-brute-aim-probe.mjs`: before, flat 60.00px at
+  every speed while real travel `speed x 3.5 x 0.5` spans
+  53.55–88.36px (Swift elite 1.1x understated by 28.36px).
+  Render-only fix in `src/render.js`: line now runs
+  `(e.speed ?? 0) * BRUTE_CHARGE_FACTOR * BRUTE_CHARGE_TIME`,
+  guarded like the dart/skitter lines; pin test in
+  `tests/render.test.mjs` (base + Swift). `npm run verify`
+  615/615, 0 skipped. No human playtest observations exist yet.
+- [ ] Q70 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger, attack-flash, evolution-cue, pause-dash-total,
+  derived-flash-radius, skitter-aim-line or brute-aim-line
+  levers without new evidence (Q51-Q69).

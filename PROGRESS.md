@@ -2,6 +2,15 @@
 
 ## Active queue - [Quality 30](docs/QUALITY-30.md)
 
+Q69 done (2026-12-31): Brute wind-up aim line ran the 60px
+`BRUTE_CHARGE_RANGE` trigger distance, not charge travel
+(`speed x 3.5 x 0.5` = 53.55–88.36px across spawn 0.9–1.1x and
+Swift-elite speeds). Probe `scripts/q69-brute-aim-probe.mjs`:
+before flat 60.00px at all speeds; after exact travel at all
+five. Render-only fix in `src/render.js` (like the Q61/Q68
+dart/skitter lines). Pin test in `tests/render.test.mjs`.
+`npm run verify` 615/615, 0 skipped.
+Next: Q70 (review fresh evidence).
 Q68 done (2026-12-31): Skitter wind-up aim line ran the 130px
 `SKITTER_LUNGE_RANGE` trigger distance, not lunge travel
 (`speed x 2.6 x 0.35s` = 107.38px at base 118, 144.96px for a

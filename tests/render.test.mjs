@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_RANGE, DARKNESS_ALPHA, DART_BURST_FACTOR, DART_BURST_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, REDUCED_FX_FLASH_ALPHA, SKITTER_LUNGE_FACTOR, SKITTER_LUNGE_TIME, SOLAR_HALO_RADIUS, SPITTER_RANGE } from '../src/game/constants.js';
+import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_FACTOR, BRUTE_CHARGE_TIME, DARKNESS_ALPHA, DART_BURST_FACTOR, DART_BURST_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, REDUCED_FX_FLASH_ALPHA, SKITTER_LUNGE_FACTOR, SKITTER_LUNGE_TIME, SOLAR_HALO_RADIUS, SPITTER_RANGE } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -1030,13 +1030,21 @@ test('brute wind-up draws a telegraph ring and aim line', () => {
     renderer.drawEnemy(mainCtx, enemy, g);
     return { arcs: [...mainCtx.arcs], segments: [...mainCtx.segments] };
   };
-  const winding = draw(makeEnemy('brute', { radius: 22, brutePhase: 1, bruteDx: -1, bruteDy: 0 }));
+  // Q69: the aim line runs the charge travel distance (speed x factor x
+  // time), not the 60px trigger range — at speed 34 that is 59.5px, at
+  // Swift-elite speed 45.9 it is 80.33px.
+  const chargeLen = 34 * BRUTE_CHARGE_FACTOR * BRUTE_CHARGE_TIME;
+  const winding = draw(makeEnemy('brute', { radius: 22, speed: 34, brutePhase: 1, bruteDx: -1, bruteDy: 0 }));
   assert.ok(winding.arcs.some((a) => a.x === 300 && a.y === 300 && a.r > 25 && a.r < 30),
     'wind-up telegraph ring around the brute');
-  assert.ok(winding.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - BRUTE_CHARGE_RANGE && s.y === 300),
-    'aim line runs along the current aim');
-  const charging = draw(makeEnemy('brute', { radius: 22, brutePhase: 2, bruteDx: -1, bruteDy: 0 }));
-  assert.ok(!charging.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - BRUTE_CHARGE_RANGE),
+  assert.ok(winding.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - chargeLen && s.y === 300),
+    'aim line runs the charge travel distance along the current aim');
+  const swiftLen = 34 * 1.35 * BRUTE_CHARGE_FACTOR * BRUTE_CHARGE_TIME;
+  const swift = draw(makeEnemy('brute', { radius: 22, speed: 34 * 1.35, brutePhase: 1, bruteDx: -1, bruteDy: 0 }));
+  assert.ok(swift.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - swiftLen && s.y === 300),
+    'Swift-elite aim line runs its longer charge travel');
+  const charging = draw(makeEnemy('brute', { radius: 22, speed: 34, brutePhase: 2, bruteDx: -1, bruteDy: 0 }));
+  assert.ok(!charging.segments.some((s) => s.kind === 'lineTo' && s.x === 300 - chargeLen),
     'no aim line once the charge is locked');
 });
 

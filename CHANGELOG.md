@@ -11681,3 +11681,46 @@ pm run verify.
   tests, so no visual inspection is claimed. No human
   playtest observations; all evidence is automation.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 69 - Q69 brute aim line uses charge travel, not trigger range - 2026-12-31
+- **Selected improvement:** Q69 (review fresh evidence).
+  Neighboring case of Q68: the brute wind-up aim line ran
+  `BRUTE_CHARGE_RANGE` (60px), the distance at which the
+  wind-up *triggers*, instead of the charge travel distance
+  `speed x BRUTE_CHARGE_FACTOR x BRUTE_CHARGE_TIME` the
+  simulation actually moves (phase 2 speed ignores light and
+  puddle slow).
+- **Reason:** player benefit: Q68 dismissed the brute line
+  at base speed only (60 vs 59.5px), but spawn speed varies
+  0.9–1.1x and Swift elites take 1.35x, so the drawn corridor
+  understated a Swift-elite charge by up to 28.36px and
+  overstated a slow spawn by 6.45px.
+- **Changes implemented:**
+  - `scripts/q69-brute-aim-probe.mjs`: recording fake canvas,
+    wind-up brutes at base 34, spawn 0.9x/1.1x, Swift elite
+    and Swift 1.1x. Before: farthest lineTo 60.00px at all.
+    After: 59.50 / 53.55 / 65.45 / 80.33 / 88.36px, exactly
+    `speed x 3.5 x 0.5`.
+  - `src/render.js` only: brute aim line now runs
+    `(e.speed ?? 0) * BRUTE_CHARGE_FACTOR * BRUTE_CHARGE_TIME`,
+    guarded `> 0` like the dart/skitter lines; unused
+    `BRUTE_CHARGE_RANGE` import dropped. No simulation,
+    timing or RNG change.
+  - `tests/render.test.mjs`: pin test updated - winding brute
+    at speed 34 draws to `300 - 59.5`, Swift speed 45.9 to
+    `300 - 80.33`, charging phase draws none.
+- **Files affected:** src/render.js,
+  scripts/q69-brute-aim-probe.mjs, tests/render.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/q69-brute-aim-probe.mjs
+  (before and after); node --test tests/render.test.mjs
+  (68/68); npm run test:browser (8/8, 0 skipped); npm run
+  verify.
+- **Verification results:** `npm run verify` 615/615, 0
+  skipped (pin test updated in place, count unchanged).
+  Render-only change; aim-line drawing is pinned by fake-ctx
+  tests and the browser suite ran, but no browser test
+  stages a brute wind-up, so no visual inspection is
+  claimed. No human playtest observations; all evidence is
+  automation. Pre-existing uncommitted user changes were
+  left unstaged.
