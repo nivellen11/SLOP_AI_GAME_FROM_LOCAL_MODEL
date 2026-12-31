@@ -2,6 +2,19 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q45 done (2026-12-31): Fresh-evidence review; strongest measured
+problem was the four remaining thin annuli (frame/hexring/octring/
+decagon) at outer 190. Dispatch-time probe
+(`scripts/polygon-q45-probe.mjs`, seeds 1–3, 180 s, pulse + family
+only): dispatch equal (~1,260–1,330 resource-passing/seed for all
+six probed shapes) but resource-passing ≥2 was 0–2 (frame 0/1/0,
+octring 0/0/0 fires) vs 3–4 for the 220 controls. Uniform 220:
+frame 4/3/5, hexring 3/4/3, decagon 5/2/4, but octring stayed
+0/2/1 (strict subset of Hexring at equal outer, as Octagon of Hex
+in Q43) so octring alone went to 240: 1/3/2. Family totals
+22/18/20 (was 16/16/17). Pin test in `tests/polygon.test.mjs`;
+fourteen fixtures re-placed/silenced. `npm run verify` 588/588,
+0 skipped. Next: Q46 (re-measure family on fresh seeds 4–6).
 Q44 done (2026-12-31): Thin-annulus outer edge 190 → 220 (all three).
 Dispatch-time probe (`scripts/hexadecagon-q44-probe.mjs`, seeds 1–3,
 180 s, pulse + family only): dispatch equal (1,137–1,925

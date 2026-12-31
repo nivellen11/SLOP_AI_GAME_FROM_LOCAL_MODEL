@@ -225,6 +225,33 @@ test('Q44 dodecagon/tetradecagon/hexadecagon outer edge widened 190 -> 220', () 
   }
 });
 
+test('Q45 frame/hexring/decagon outer edge widened 190 -> 220, octring 190 -> 240', () => {
+  // At outer 190 the thin annuli almost never held >=2 enemies on a
+  // family-cooldown-free step (frame 0/1/0, octring 0/0/0 fires, seeds
+  // 1-3). Octring at 220 was still a strict subset of Hexring, so it
+  // needs 240 (as Octagon did of Hex in Q43). A cardinal pair at 215px
+  // is inside 220+13 but was outside 190+13; 235px stays outside.
+  // Octring: 245px inside 240+13, 255px outside. Inner edge unchanged.
+  const cases = [
+    ['frame', (g) => g.doEmberFrame(), 215, 235],
+    ['hexring', (g) => g.doEmberHexring(), 215, 235],
+    ['decagon', (g) => g.doEmberDecagon(), 215, 235],
+    ['octring', (g) => g.doEmberOctring(), 245, 255],
+  ];
+  for (const [name, run, inside, outside] of cases) {
+    const g = new Game(31); g.startGame(); g.spawnQueue = [];
+    g.player.charge = 100; g.player.pulseCd = 1;
+    g.enemies.push(mkEnemy(g, 'shade', inside, 0), mkEnemy(g, 'shade', 0, inside));
+    assert.equal(run(g), true, `${name} fires at ${inside}px with the widened outer edge`);
+    assert.equal(g.attackStats[name]?.fires ?? 0, 1);
+    const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
+    g2.player.charge = 100; g2.player.pulseCd = 1;
+    g2.enemies.push(mkEnemy(g2, 'shade', outside, 0), mkEnemy(g2, 'shade', 0, outside));
+    assert.equal(run(g2), false, `${name} still spares ${outside}px beyond the outer edge`);
+    assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
+  }
+});
+
 test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
   for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
     assert.equal(cd, POLYGON_RING_COOLDOWN);

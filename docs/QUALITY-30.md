@@ -476,8 +476,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   15/17/18). Pin test in `tests/polygon.test.mjs`; fifteen fixtures
   re-placed/silenced. `npm run verify` 587/587, 0 skipped. No human
   playtest observations exist yet.
-- [ ] Q45 Review fresh evidence: re-read the last audit, recent
+- [x] Q45 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing, and
   fix only a measured cause. No human playtest observations exist
-  yet.
+  yet. Strongest measured problem: the four remaining thin annuli
+  (frame/hexring/octring/decagon) at outer 190, same defect Q44
+  fixed. Dispatch-time probe (`scripts/polygon-q45-probe.mjs`,
+  seeds 1-3, 180 s, pulse + family only): dispatch equal (~1,260-1,330
+  resource-passing steps/seed for all six probed shapes) but
+  resource-passing >=2 was 0-2 for the 190 shapes (frame 0/1/0,
+  octring 0/0/0 fires) vs 3-4 for the 220 controls; >=2 occupancies
+  clustered during cooldown. Uniform 220 lifted frame 0/1/0 -> 4/3/5,
+  hexring 1/1/1 -> 3/4/3, decagon 1/2/1 -> 5/2/4, but octring stayed
+  0/2/1 (strict subset of Hexring at equal outer, as Octagon of Hex
+  in Q43), so octring alone went 190 -> 240: 1/3/2. Family totals
+  22/18/20 (was 16/16/17). Pin test in `tests/polygon.test.mjs`;
+  fourteen fixtures re-placed/silenced. `npm run verify` 588/588,
+  0 skipped. No human playtest observations exist yet.
+- [ ] Q46 Re-measure the polygon family after Q45 on fresh seeds
+  (4-6, 180 s, pulse + family only): confirm frame/hexring/octring/
+  decagon stay non-starved and check whether hexadecagon 0/0/1 is
+  rotation variance or a second-order subset effect before any
+  further widening.

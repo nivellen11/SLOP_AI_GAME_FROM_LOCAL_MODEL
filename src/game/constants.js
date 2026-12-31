@@ -758,7 +758,9 @@ export const BROADSIDE_FLASH_DURATION = 0.22; // render.js broadside flash value
 export const FRAME_COST = 7;
 export const FRAME_COOLDOWN = 4.5;
 export const FRAME_INNER = 140;
-export const FRAME_OUTER = 190;
+// Q45: widened 190 -> 220 (dispatch-time probe: the 140-190 annulus
+// almost never held >=2 at a family-cooldown-free window).
+export const FRAME_OUTER = 220;
 export const FRAME_OUTER_PER_STACK = 15; // Sunframe: +frame outer range per stack
 export const FRAME_MIN = 2;
 export const FRAME_DAMAGE = 2;
@@ -778,7 +780,8 @@ export const FRAME_FLASH_DURATION = 0.22; // render.js frame flash value
 export const HEXRING_COST = 7;
 export const HEXRING_COOLDOWN = 4.5;
 export const HEXRING_INNER = 140;
-export const HEXRING_OUTER = 190;
+// Q45: widened 190 -> 220 (same measured thin-annulus cause as Frame).
+export const HEXRING_OUTER = 220;
 export const HEXRING_OUTER_PER_STACK = 15; // Sunhexring: +hexring outer range per stack
 export const HEXRING_MIN = 2;
 export const HEXRING_DAMAGE = 2;
@@ -787,7 +790,9 @@ export const HEXRING_FLASH_DURATION = 0.22; // render.js hexring flash value
 export const OCTRING_COST = 7;
 export const OCTRING_COOLDOWN = 4.5;
 export const OCTRING_INNER = 140;
-export const OCTRING_OUTER = 190;
+// Q45: widened 190 -> 240 (190->220 left octring 0/2/1: at equal outer
+// it is a strict subset of Hexring, as Octagon was of Hex in Q43).
+export const OCTRING_OUTER = 240;
 export const OCTRING_OUTER_PER_STACK = 15; // Sunoctring: +octring outer range per stack
 export const OCTRING_MIN = 2;
 export const OCTRING_DAMAGE = 2;
@@ -807,7 +812,8 @@ export const OCTRING_FLASH_DURATION = 0.22; // render.js octring flash value
 export const DECAGON_COST = 7;
 export const DECAGON_COOLDOWN = 4.5;
 export const DECAGON_INNER = 140;
-export const DECAGON_OUTER = 190;
+// Q45: widened 190 -> 220 (same measured thin-annulus cause as Frame).
+export const DECAGON_OUTER = 220;
 export const DECAGON_OUTER_PER_STACK = 15; // Sundecagon: +decagon outer range per stack
 export const DECAGON_MIN = 2;
 export const DECAGON_DAMAGE = 2;

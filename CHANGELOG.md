@@ -10679,3 +10679,43 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged. Next: Q45 review fresh evidence.
+
+## Iteration 45 — Q45 fresh-evidence review: remaining thin annuli — 2026-12-31
+- **Selected improvement:** Widen the last four outer-190 thin
+  annuli (frame/hexring/octring/decagon), the same measured defect
+  Q44 fixed for the denser shapes.
+- **Reason:** Re-read of the Q40 audit, changelog tail and open
+  items: no human playtest observations exist, so the strongest
+  measurable player problem was the unmeasured 190 annuli. A
+  dispatch-time probe (`scripts/polygon-q45-probe.mjs`, seeds 1–3,
+  180 s, pulse + polygon-family only) showed dispatch equal
+  (~1,260–1,330 resource-passing steps/seed for all six probed
+  shapes) but resource-passing ≥2 was 0–2 for the 190 shapes
+  (frame 0/1/0, octring 0/0/0 fires) vs 3–4 for the 220 controls;
+  ≥2 occupancies clustered during `polygonRingCd`. Outer-220
+  counterfactual lifted frame to 28–43 and hexring to 11–19 chances.
+- **Changes implemented:** `FRAME_OUTER`, `HEXRING_OUTER`,
+  `DECAGON_OUTER` 190 → 220; `OCTRING_OUTER` 190 → 240 (at 220 it
+  stayed 0/2/1, a strict subset of Hexring at equal outer, as
+  Octagon was of Hex in Q43). Inner 140, costs, cooldowns, damage
+  unchanged. Pin test in `tests/polygon.test.mjs` (215 fires /
+  235 spared for the 220 shapes; 245 fires / 255 spared for octring).
+  Fourteen isolating fixtures in `tests/game.test.mjs` re-placed
+  past the widened edges or silenced (family shapes via their own
+  cds, non-family via `polygonRingCd = 99`).
+- **Files affected:** src/game/constants.js,
+  scripts/polygon-q45-probe.mjs, tests/polygon.test.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/polygon-q45-probe.mjs before,
+  at uniform 220, and at octring 240; node --test
+  tests/polygon.test.mjs tests/game.test.mjs; npm run verify.
+- **Verification results:** After: frame 4/3/5, hexring 3/4/3,
+  octring 1/3/2, decagon 5/2/4 (all fire every seed); family totals
+  22/18/20 (was 16/16/17). npm run verify 588/588, 0 skipped. No
+  render/UI change. Hexadecagon 0/0/1 left alone (rotation
+  variance, Q44 precedent: do not chase one shape).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged. Next: Q46 re-measure family on fresh seeds
+  4–6.

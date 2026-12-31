@@ -669,7 +669,7 @@ test('Sunsnipe: each stack extends the Sunshot range', () => {
 test('Ember Javelin launches at the nearest enemy beyond the pulse radius and hits on contact', () => {
   const g = new Game(31); g.startGame(); g.spawnQueue = [];
   g.player.charge = 100; g.player.pulseCd = 1;
-  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.octagonCd = 99;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.octagonCd = 99;; g.player.squareCd = 99; g.player.hexCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.octringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q45: widened family annuli reach the targets
   const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   const near = mk(200, 99), far = mk(260, 99), out = mk(JAVELIN_RANGE + 40, 99);
   g.enemies.push(near, far, out);
@@ -1139,7 +1139,8 @@ test('Ember Envelop hits the whole band when all four quadrants are occupied, sp
 
 test('Ember Envelop waits while the pulse is ready, on cooldown, below ENVELOP_COST, or a quadrant is empty', () => {
   const mk = (g, dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.breakerCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.crescentCd = 99; g.player.diagonalCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.breakerCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.crescentCd = 99; g.player.diagonalCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; g.player.octringCd = 99; // Q45: octring widened to 240
+    return g; };
   const allFour = (g) => [mk(g, 150, 100), mk(g, 150, -100), mk(g, -150, -100), mk(g, -150, 100)];
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(...allFour(g));
   g.update(1 / 60, {});
@@ -1357,7 +1358,7 @@ test('Sunscour: each stack extends the Ember Scour range', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.reprisalCd = 99; g.player.octagonCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.reprisalCd = 99; g.player.octagonCd = 99;; g.player.polygonRingCd = 99; // Q45: widened family annuli reach 235px
     if (stacks > 0) g.boonCounts['sunscour'] = stacks;
     const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // 235px: beyond base range + radius (220 + 13 = 233), inside one stack (240 + 13 = 253).
@@ -1566,7 +1567,7 @@ test('Sunpincer: each stack widens both Ember Pincer cones', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diagonalCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diagonalCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99;; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.octringCd = 99; // Q45: widened family annuli reach the pair
     if (stacks > 0) g.boonCounts['sunpincer'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // At ~0.564 rad off the forward/rear axes: outside the base 0.5 rad
@@ -1789,7 +1790,7 @@ test('Sunhex: each stack extends the Ember Hex band', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.octagonCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.octagonCd = 99;; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.octringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q45: widened family annuli reach 235px
     if (stacks > 0) g.boonCounts['sunhex'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // Cardinal distance 235: beyond the base 220 band (+radius) but
@@ -2407,7 +2408,7 @@ test('Sunbroadside: each stack extends the Ember Broadside outer edge', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99;; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.octringCd = 99; // Q45: widened family annuli reach 212px
     if (stacks > 0) g.boonCounts['sunbroadside'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // Perpendicular distance 212: beyond the base outer edge
@@ -2441,8 +2442,8 @@ test('Ember Frame hits enemies in its thin Chebyshev annulus, sparing inner and 
   // (165,0) and (0,165) sit on the frame edges (Chebyshev 165); the
   // corner (165,165) is Euclidean ~233 yet still Chebyshev 165, so it
   // hits where a Euclidean annulus would spare it. (90,90) and (140,0)
-  // are inside FRAME_INNER, (212,0) beyond the outer edge (190 + 13).
-  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, 165), innerDiag = mk(90, 90), innerEdge = mk(140, 0), out = mk(212, 0);
+  // are inside FRAME_INNER, (235,0) beyond the outer edge (220 + 13).
+  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, 165), innerDiag = mk(90, 90), innerEdge = mk(140, 0), out = mk(235, 0);
   g.enemies.push(east, north, corner, innerDiag, innerEdge, out);
   g.update(1 / 60, {});
   assert.equal(g.player.frameCd, FRAME_COOLDOWN, 'frame sets its cooldown');
@@ -2485,11 +2486,11 @@ test('Sunframe: each stack extends the Ember Frame outer edge', () => {
     g.player.charge = 100; g.player.pulseCd = 1;
     g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.broadsideCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
     if (stacks > 0) g.boonCounts['sunframe'] = stacks;
-    g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q44: widened annuli reach 212px
+    g.player.hexringCd = 99; g.player.octringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q45: widened annuli reach 240px
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Chebyshev distance 212: beyond the base outer edge (190 + 13 = 203)
-    // but inside one stack (205 + 13 = 218).
-    const east = mk(212, 0), north = mk(0, 212);
+    // Chebyshev distance 240: beyond the base outer edge (220 + 13 = 233)
+    // but inside one stack (235 + 13 = 248).
+    const east = mk(240, 0), north = mk(0, 240);
     g.enemies.push(east, north);
     return { g, east, north };
   };
@@ -2520,8 +2521,8 @@ test('Ember Hexring hits enemies in its thin hexagonal annulus, sparing inner, d
   // 165, so it hits where a Euclidean annulus would spare it. (165,165)
   // is hex 330: the diagonal corner cut off, unlike Frame/Square.
   // (90,0) and (140,0) are inside HEXRING_INNER, (212,0) beyond the
-  // outer edge (190 + 13).
-  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, -165), diagCorner = mk(165, 165), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(212, 0);
+  // outer edge (220 + 13).
+  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, -165), diagCorner = mk(165, 165), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(235, 0);
   g.enemies.push(east, north, corner, diagCorner, inner, innerEdge, out);
   g.update(1 / 60, {});
   assert.equal(g.player.hexringCd, HEXRING_COOLDOWN, 'hexring sets its cooldown');
@@ -2565,11 +2566,11 @@ test('Sunhexring: each stack extends the Ember Hexring outer edge', () => {
     g.player.charge = 100; g.player.pulseCd = 1;
     g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.broadsideCd = 99; g.player.frameCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
     if (stacks > 0) g.boonCounts['sunhexring'] = stacks;
-    g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q44: widened annuli reach 212px
+    g.player.octringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q45: widened annuli reach 240px
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Hex distance 212: beyond the base outer edge (190 + 13 = 203)
-    // but inside one stack (205 + 13 = 218).
-    const east = mk(212, 0), north = mk(0, 212);
+    // Hex distance 240: beyond the base outer edge (220 + 13 = 233)
+    // but inside one stack (235 + 13 = 248).
+    const east = mk(240, 0), north = mk(0, 240);
     g.enemies.push(east, north);
     return { g, east, north };
   };
@@ -2596,11 +2597,11 @@ test('Ember Octring hits enemies in its thin octagonal annulus, sparing inner, d
   g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.broadsideCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
   const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   // (165,0) and (0,165) sit on the ring edges (oct distance 165).
-  // (110,110) is Euclidean ~155 yet oct 220, and (165,-165) is oct
+  // (140,140) is Euclidean ~198 yet oct 280, and (165,-165) is oct
   // 330: both diagonal corners cut off, unlike Hexring (which keeps
   // the anti-diagonal) and Shell (Euclidean band). (90,0) and (140,0)
-  // are inside OCTRING_INNER, (212,0) beyond the outer edge (190+13).
-  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, -165), diag = mk(110, 110), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(212, 0);
+  // are inside OCTRING_INNER, (255,0) beyond the outer edge (240+13).
+  const east = mk(165, 0), north = mk(0, 165), corner = mk(165, -165), diag = mk(140, 140), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(255, 0);
   g.enemies.push(east, north, corner, diag, inner, innerEdge, out);
   g.update(1 / 60, {});
   assert.equal(g.player.octringCd, OCTRING_COOLDOWN, 'octring sets its cooldown');
@@ -2644,11 +2645,11 @@ test('Sunoctring: each stack extends the Ember Octring outer edge', () => {
     g.player.charge = 100; g.player.pulseCd = 1;
     g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.starCd = 99; g.player.rhombusCd = 99; g.player.crescentCd = 99; g.player.eclipseCd = 99; g.player.diagonalCd = 99; g.player.broadsideCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
     if (stacks > 0) g.boonCounts['sunoctring'] = stacks;
-    g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q44: widened annuli reach 212px
+    g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q45: widened annuli reach 260px
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Oct distance 212: beyond the base outer edge (190 + 13 = 203)
-    // but inside one stack (205 + 13 = 218).
-    const east = mk(212, 0), north = mk(0, 212);
+    // Oct distance 260: beyond the base outer edge (240 + 13 = 253)
+    // but inside one stack (255 + 13 = 268).
+    const east = mk(260, 0), north = mk(0, 260);
     g.enemies.push(east, north);
     return { g, east, north };
   };
@@ -2677,9 +2678,9 @@ test('Sundecagon: each stack extends the Ember Decagon outer edge', () => {
     if (stacks > 0) g.boonCounts['sundecagon'] = stacks;
     g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; // Q44: widened annuli reach 212px
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Dec distance 212: beyond the base outer edge (190 + 13 = 203)
-    // but inside one stack (205 + 13 = 218).
-    const east = mk(212, 0), north = mk(0, 212);
+    // Dec distance 240: beyond the base outer edge (220 + 13 = 233)
+    // but inside one stack (235 + 13 = 248).
+    const east = mk(240, 0), north = mk(0, 240);
     g.enemies.push(east, north);
     return { g, east, north };
   };
@@ -2738,10 +2739,10 @@ test('Ember Decagon hits enemies in its thin decagonal annulus, sparing inner, c
   const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   // (165,0) and (0,165) sit in the ring (dec distance 165 / ~157).
   // (110,110) is dec distance ~154: inside, unlike Octring's four
-  // strips. (165,165) and (165,-165) are dec distance ~230: both
+  // strips. (190,190) and (190,-190) are dec distance ~266: both
   // diagonal corners cut off. (90,0) and (140,0) are inside
-  // DECAGON_INNER, (212,0) beyond the outer edge (190 + 13).
-  const east = mk(165, 0), north = mk(0, 165), diag = mk(110, 110), corner = mk(165, -165), corner2 = mk(165, 165), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(212, 0);
+  // DECAGON_INNER, (235,0) beyond the outer edge (220 + 13).
+  const east = mk(165, 0), north = mk(0, 165), diag = mk(110, 110), corner = mk(190, -190), corner2 = mk(190, 190), inner = mk(90, 0), innerEdge = mk(140, 0), out = mk(235, 0);
   g.enemies.push(east, north, diag, corner, corner2, inner, innerEdge, out);
   g.update(1 / 60, {});
   assert.equal(g.player.decagonCd, DECAGON_COOLDOWN, 'decagon sets its cooldown');
