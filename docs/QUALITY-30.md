@@ -133,7 +133,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 - [x] Q26 **Effect hierarchy.** Keep enemy tells, projectiles and the player
   legible under overlapping flashes. Check a dense combat frame and reduced FX.
-- [ ] Q27 **Movement feedback.** Align keeper facing, dash and hurt frames
+- [x] Q27 **Movement feedback.** Align keeper facing, dash and hurt frames
   with simulation timing. Check diagonal movement, pause and animation recovery.
 - [ ] Q28 **Critical cues.** Prioritize low light, damage and boss warnings
   over repetitive attack sounds. Test burst limits, mute and equivalent visual cues.

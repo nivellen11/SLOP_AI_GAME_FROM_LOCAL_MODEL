@@ -10013,3 +10013,41 @@ pm run verify.
   reaction speed under real combat churn is a Q29 playtest
   question. Reduced FX caps flash alpha only - it does not trim
   particles or shake.
+
+## Iteration 27 - Q27 Movement feedback - 2026-12-31
+- **Selected improvement:** Q27 - align keeper facing, dash and hurt
+  frames with simulation timing; check diagonal movement, pause and
+  animation recovery.
+- **Reason:** three render-only mismatches found by inspection:
+  (1) the hurt blink was a function of the wall clock (renderer.time),
+  so pausing froze invuln but let the blink phase run ahead, resuming
+  mid-blink; (2) draw() advanced the animation clock every frame,
+  including paused ones, so idle/telegraph/flame animation jumped by
+  the paused wall time on resume; (3) the dash sprite flipped on raw
+  dashDx, so a vertical dash after walking west drew east while the
+  lantern (drawn from facing) stayed west. Diagonal walk was already
+  correct (normalised input, facing from dx, bob by distance) but
+  unpinned.
+- **Changes implemented:** hurt blink phase from remaining invuln at
+  new HURT_BLINK_RATE 14 (src/game/constants.js); draw() skips the
+  clock advance while game.state === 'paused' (menu/boon/gameover
+  ambient animation unchanged); drawHeroSprite dash flip reads
+  p.facing. Simulation untouched, so no seeds 1-20 comparison was
+  needed (pure presentation). 4 new tests in tests/render.test.mjs;
+  the pre-existing dash-priority test setup now sets facing = -1 as
+  doDash() does (its assertion is unchanged).
+- **Files affected:** src/game/constants.js, src/render.js,
+  tests/render.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md. (Temporary screenshot script and captures deleted.)
+- **Tests executed:** node --test tests/render.test.mjs (64/64);
+  node --test tests/browser.test.mjs (7/7, 0 skipped); headless
+  Chrome screenshots at 1280x720, 1366x768 and 1920x1080 (diagonal
+  NW walk + pause overlay, no page errors); npm run verify.
+- **Verification results:** Pass - 569/569, 0 skipped, VERIFY OK.
+  Diagonal screenshot shows the lantern west of the keeper after
+  ArrowLeft+ArrowUp; pause overlay renders cleanly at all sizes.
+- **Remaining limitations:** screenshots are a staged first-wave
+  walk/pause, not a live hurt/dash sequence; whether the invuln
+  blink reads as a hurt cue at human reaction speed is a Q29
+  playtest question. Idle animation still runs on the wall clock
+  outside pause (menu/boon), by design.

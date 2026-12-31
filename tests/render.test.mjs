@@ -816,6 +816,83 @@ test('walk bob offsets the body only while the player is moving', () => {
   assert.equal(body.y, g.player.y, 'bob settles back to p.y when idle');
 });
 
+test('diagonal movement bobs and faces the horizontal component', () => {
+  // Q27: diagonal input is normalised in the simulation, so the bob
+  // advances by Euclidean distance and facing follows dx, not the
+  // vertical component; the lantern stays at p.y - 10.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.draw(g);
+  g.update(1 / 60, { dx: -1, dy: 1 });
+  assert.equal(g.player.facing, -1, 'southwest step faces west');
+  mainCtx.arcs.length = 0;
+  renderer.draw(g);
+  const body = mainCtx.arcs.find((a) => a.r === 14);
+  assert.ok(Math.abs(body.y - g.player.y) > 0.5, 'diagonal step bobs the body');
+  const lantern = mainCtx.arcs.find((a) => a.r === 7);
+  assert.equal(lantern.x, g.player.x - 18, 'lantern on the west (facing) side');
+  assert.equal(lantern.y, g.player.y - 10, 'lantern stays at p.y - 10 on a diagonal');
+});
+
+test('hurt blink follows remaining invulnerability, not the wall clock', () => {
+  // Q27: the blink used renderer.time, so pausing (invuln frozen) let
+  // the blink phase run ahead and resume mid-blink. It must be a
+  // function of p.invuln alone: same invuln, same dim state, however
+  // much frame time has passed.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  const dimAt = (invuln) => {
+    g.player.invuln = invuln; g.player.dashTime = 0;
+    mainCtx.alphas.length = 0;
+    renderer.drawPlayer(mainCtx, g);
+    return mainCtx.alphas.includes(0.45);
+  };
+  assert.equal(dimAt(0.9), true, 'full invulnerability starts dim');
+  assert.equal(dimAt(0.85), false, 'half a blink period later the keeper is bright');
+  assert.equal(dimAt(0.45), true, 'blink toggles as invulnerability drains');
+  renderer.time = 10.25; // wall clock far ahead: must not change the state
+  assert.equal(dimAt(0.9), true, 'blink is independent of renderer.time');
+  assert.equal(dimAt(0), false, 'no blink once invulnerability expires');
+});
+
+test('animation clock freezes while paused and resumes from the pause point', () => {
+  // Q27: draw() runs every frame, including paused ones; advancing
+  // this.time there made idle frames, telegraph pulses and the hurt
+  // blink jump on resume even though the simulation was frozen.
+  const { renderer } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  renderer.time = 0;
+  renderer.draw(g, 0, 0.25);
+  assert.equal(renderer.time, 0.25, 'clock advances while playing');
+  g.pause();
+  renderer.draw(g, 0, 0.5);
+  assert.equal(renderer.time, 0.25, 'clock frozen while paused');
+  g.resume();
+  renderer.draw(g, 0, 0.25);
+  assert.equal(renderer.time, 0.5, 'clock resumes from the pause point, not the wall clock');
+});
+
+test('dash sprite flip follows facing, so vertical dashes match the lantern', () => {
+  // Q27: the dash sprite flipped on raw dashDx, so a vertical dash
+  // after walking west drew east while the lantern (facing) stayed
+  // west. Facing is set by doDash from the horizontal component and
+  // preserved for vertical dashes, so the flip must read facing.
+  const { renderer, mainCtx } = loadedHeroRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.player.dashTime = 0.09; g.player.dashDx = 0; g.player.dashDy = -1; g.player.facing = -1;
+  renderer.draw(g, 0, 0);
+  assert.equal(heroDraws(mainCtx)[0]?.[0].name, 'dash', 'vertical dash draws the dash pose');
+  assert.ok(mainCtx.order.includes('scale(-1,1)'), 'north dash after walking west flips west, like the lantern');
+  mainCtx.order.length = 0; mainCtx.images.length = 0;
+  g.player.facing = 1;
+  renderer.draw(g, 0, 0);
+  assert.ok(!mainCtx.order.includes('scale(-1,1)'), 'same vertical dash faces east when facing is east');
+});
+
 const makeEnemy = (type, over = {}) => ({
   type, x: 300, y: 300, radius: 13, hp: 99, maxHp: 99, speed: 0,
   damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, ...over,
@@ -1178,7 +1255,7 @@ test('dash takes sprite priority and flips west; pulse frame follows pulseFlash'
   const { renderer, mainCtx } = loadedHeroRenderer();
   const g = new Game(1); g.startGame();
   g.enemies = []; g.embers = []; g.particles = [];
-  g.player.dashTime = 0.09; g.player.dashDx = -1; g.player.dashDy = 0; // halfway through DASH_TIME
+  g.player.dashTime = 0.09; g.player.dashDx = -1; g.player.dashDy = 0; g.player.facing = -1; // halfway through DASH_TIME, facing west as doDash() sets it
   renderer.draw(g, 0, 0);
   const dash = heroDraws(mainCtx);
   assert.equal(dash[0][0].name, 'dash');

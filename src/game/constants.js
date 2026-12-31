@@ -957,6 +957,7 @@ export const PULSE_DEBRIS_SIZE = 1.5;
 export const LANTERN_DRAW_RADIUS = 7;
 export const PLAYER_BOB_AMPLITUDE = 2;
 export const PLAYER_BOB_PHASE_PER_PX = 0.3;
+export const HURT_BLINK_RATE = 14; // toggles per second of remaining invulnerability
 
 // Render-only enemy dressing (render.js): how far a shade's wisps trail
 // behind its body and how far a skitter's legs reach past its body.

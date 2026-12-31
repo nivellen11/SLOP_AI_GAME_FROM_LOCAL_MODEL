@@ -2,6 +2,23 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q27 done (2026-12-31): Movement feedback aligned with simulation
+timing (render-only, `src/game/` untouched). Hurt blink now derives
+from remaining `invuln` at `HURT_BLINK_RATE` 14 instead of the wall
+clock, so it freezes with the simulation on pause and resumes where
+it left off; `draw()` no longer advances `this.time` while paused, so
+idle/telegraph/flame animation resumes from the pause point; the
+dash sprite flips on `facing` (set by `doDash` from the horizontal
+component, preserved for vertical dashes) instead of raw `dashDx`, so
+a vertical dash after walking west draws west like the lantern.
+Diagonal walk already faced the horizontal component and bobbed by
+Euclidean distance — now pinned. 4 tests in `tests/render.test.mjs`
+(diagonal facing/bob, invuln blink incl. wall-clock independence,
+pause clock freeze/resume, vertical-dash flip; the pre-existing dash
+test setup now sets `facing` as `doDash` does). Browser screenshots
+at 1280x720, 1366x768 and 1920x1080: diagonal NW walk lantern west,
+pause overlay clean, no page errors. `npm run verify` 569/569,
+0 skipped. Next: Q28.
 Q26 done (2026-12-31): Danger stays on top of attack flashes. The
 ~30 post-darkness flash blocks were the topmost layer, burying enemy
 telegraphs, projectiles and the player under full-brightness gold.
