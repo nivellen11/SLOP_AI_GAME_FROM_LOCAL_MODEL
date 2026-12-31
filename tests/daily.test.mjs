@@ -61,6 +61,20 @@ test('a gap of two or more days restarts the streak at 1', () => {
   assert.equal(record.streak, 1, 'skipping 2026-12-31 breaks the streak');
 });
 
+test('a previous record dated after today is preserved, not clobbered', () => {
+  // Q60: a clock set back after playing (or a hand-edited future date)
+  // must not destroy a better stored daily best or streak.
+  const future = recordDailyResult(null, '2027-01-02', 900, 20);
+  const back = recordDailyResult(future, '2027-01-01', 100, 3);
+  assert.deepEqual(back, { version: 1, date: '2027-01-02', bestScore: 900, bestWave: 20, streak: 1 },
+    'playing an earlier date keeps the future record date, best and streak');
+  const better = recordDailyResult(future, '2027-01-01', 950, 18);
+  assert.equal(better.bestScore, 950, 'a stronger run still improves the preserved best');
+  assert.equal(better.bestWave, 20, 'best wave stays the per-day maximum');
+  assert.equal(better.date, '2027-01-02');
+  assert.equal(better.streak, 1, 'the streak never extends backwards in time');
+});
+
 test('corrupt stored records fall back to a fresh streak and best', () => {
   for (const corrupt of [null, undefined, 'nope', 42, [], { date: '2026-02-31', streak: 9 }, { date: 5, bestScore: -4, streak: -1 }]) {
     const record = recordDailyResult(corrupt, '2026-12-30', 10, 1);

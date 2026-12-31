@@ -87,6 +87,17 @@ export function recordDailyResult(record, dateKey, score, wave) {
     };
   }
   const previousDay = previous.date === null ? null : parseDateKey(previous.date);
+  // A stored record dated after today (clock set back after playing, or a
+  // hand-edited save) must not be clobbered by this run: preserve its
+  // date/streak and only improve its best, so a clock-back never destroys
+  // a legitimately better daily best or streak.
+  if (previousDay !== null && previousDay > today) {
+    return {
+      ...previous,
+      bestScore: Math.max(previous.bestScore, cleanScore),
+      bestWave: Math.max(previous.bestWave, cleanWave),
+    };
+  }
   const streak = previousDay !== null && today - previousDay === DAY_MS ? previous.streak + 1 : 1;
   return { version: DAILY_VERSION, date: dateKey, bestScore: cleanScore, bestWave: cleanWave, streak };
 }

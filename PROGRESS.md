@@ -2,6 +2,13 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q60 done (2026-12-31): Daily rollover — a stored record dated
+after today is no longer clobbered by a clock-back run. Probe
+`scripts/daily-q60-probe.mjs`: before, best 900/wave 20 became
+100/3 and streak reset; fix in `src/game/daily.js` only
+(`recordDailyResult` preserves future-dated date/streak, best
+still improves). Pin test in `tests/daily.test.mjs`.
+`npm run verify` see CHANGELOG. Next: Q61 (review fresh evidence).
 Q59 done (2026-12-31): First-run settings now seed from the OS
 `prefers-reduced-motion` preference. Probe
 `scripts/reduced-motion-q59-probe.mjs`: before, `os-reduce` was

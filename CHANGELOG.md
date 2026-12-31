@@ -11325,3 +11325,40 @@ pm run verify.
   not retroactively change settings (stored wins by design). No
   human playtest observations; all evidence is automation.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 60 - Q60 daily rollover: future-dated record preserved - 2026-12-31
+- **Selected improvement:** Fresh-evidence review (Q60). The
+  strongest measured defect was in daily persistence: a stored
+  record dated after today (clock set back after playing, or a
+  hand-edited future date) was clobbered by a run on the earlier
+  date.
+- **Reason:** A clock-back destroyed a legitimately better daily
+  best and streak, and `sanitizeDailyRecord` preserves future
+  dates as real calendar dates, so the damage only surfaced on
+  the next daily game over.
+- **Changes implemented:**
+  - `scripts/daily-q60-probe.mjs`: before, playing 2027-01-01
+    after a 2027-01-02 record (best 900, wave 20) overwrote it
+    with best 100, wave 3, streak 1; after, date/streak/best
+    preserved and a stronger run still improves bestScore.
+  - `src/game/daily.js`: `recordDailyResult` returns the
+    future-dated previous record with bestScore/bestWave
+    improved, instead of restarting the streak at 1.
+  - `tests/daily.test.mjs`: pin test for preservation, best
+    improvement, and no backward streak extension.
+- **Files affected:** src/game/daily.js, scripts/daily-q60-probe.mjs,
+  tests/daily.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/daily-q60-probe.mjs (before
+  and after); node --test tests/daily.test.mjs (9/9); npm run verify.
+- **Verification results:** `npm run verify` 606/606, 0 skipped
+  (605 prior + 1 new). Browser suite ran as part of verify; no
+  visual inspection claimed (no render/UI change). No
+  simulation change beyond the daily-record fold, so game
+  traces are unchanged.
+- **Remaining limitations:** The preserved record keeps its
+  future date until the clock passes it, so the menu's
+  "played today" state stays false meanwhile; the streak
+  resumes normally once real time catches up. No human
+  playtest observations; all evidence is automation.
+  Pre-existing uncommitted user changes were left unstaged.

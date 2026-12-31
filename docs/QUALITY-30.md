@@ -791,9 +791,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   shake On / Effects Full. Pin tests in
   `tests/reduced-motion.test.mjs` (3 scenarios). `npm run verify`
   605/605, 0 skipped. No human playtest observations exist yet.
-- [ ] Q60 Review fresh evidence: re-read the last audit, recent
+- [x] Q60 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence
   or reduced-motion levers without new evidence (Q51–Q59).
+  **Outcome:** persistence, daily rollover. Probe
+  `scripts/daily-q60-probe.mjs`: a stored record dated after
+  today (clock set back after playing, or a hand-edited future
+  date) was clobbered by a run on the earlier date — best
+  900/wave 20 became 100/3 and the streak reset. Fix in
+  `src/game/daily.js` only: `recordDailyResult` preserves a
+  future-dated previous record's date/streak and only improves
+  its best. After: date/streak/best preserved (950 still
+  improves bestScore). Pin test in `tests/daily.test.mjs`.
+  `npm run verify` see CHANGELOG. No human playtest
+  observations exist yet.
+- [ ] Q61 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence
+  or reduced-motion levers without new evidence (Q51–Q60).
