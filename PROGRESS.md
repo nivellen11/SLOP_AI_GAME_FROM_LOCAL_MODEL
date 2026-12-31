@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q21 done (2026-12-31): Reward ember routes — `EMBER_CHARGE_VALUE` 6 → 8.
+`scripts/ember-routes-comparison.mjs` (seeds 1–20 × 180 s, same boon/dash
+policy; detour chases nearest ember, ignore flees only): at 6 detour
+doubled pickups (71 vs 33) yet died more (16 vs 12), no wave gain
+(7W/6T/7L); at 8 detour wins paired waves 11W/5T/4L (median wave 7 vs
+6, kills 136 vs 123) — deaths 14 vs 11 and cap waste 8, the tradeoff
+of a blind bot chasing death spots. Value 10 paired only 7W/8T/5L with
+median cap waste 32; widening `MAGNET_BASE_RADIUS` 56 → 72 shrank the
+pickup gap (54 vs 40) and erased the advantage, so attraction is
+unchanged. 5 tests in `tests/ember-routes.test.mjs` pin value/cap,
+full-charge pickup consumption + score, and magnet attraction with/without
+Ember Magnet. `attack-redundancy` (value 8, default bot) shifts
+chaotically vs Q04 baseline (deaths 13, median kills 117, wave 6, low
+49.4 s; ring 516/1,097/3,612; `docs/Q04-baseline.json` restored, not
+kept). `npm run verify` 542/542, 0 skipped. Next: Q22.
 Q20 done (2026-12-31): Check brazier camping — measured, no balance
 change. `scripts/brazier-camping-comparison.mjs` (seeds 1–20 × 180 s,
 same boon/dash policy, movement only differs): stationary dies 20/20

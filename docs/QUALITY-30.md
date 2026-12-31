@@ -114,7 +114,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q20 **Check brazier camping.** Compare stationary, corner-camping and
   mobile routes. Tune refill exposure only if camping dominates. Verify a safe
   recovery window and run the second whole-loop audit.
-- [ ] Q21 **Reward ember routes.** Compare detours against ignoring drops.
+- [x] Q21 **Reward ember routes.** Compare detours against ignoring drops.
   Tune pickup value or attraction to preserve a reason to move. Test charge
   cap, full-charge pickups and interaction with magnet upgrades.
 

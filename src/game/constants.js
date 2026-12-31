@@ -909,7 +909,13 @@ export const CONTACT_INVULN = 0.9;
 // dash must not consume it, or the enemy's next hit is delayed past
 // the shield's expiry.
 export const CONTACT_TOUCH_CD = 0.6;
-export const EMBER_CHARGE_VALUE = 6;
+// Q21: 6 -> 8. At 6 a blind detour doubled pickups (71 vs 33) yet died
+// more (16 vs 12) with no wave gain; at 8 detour wins paired waves
+// 11W/5T/4L (median wave 7 vs 6). 10 helped deaths but paired waves
+// only 7W/8T/5L and wasted a median 32 charge on the cap. Magnet
+// radius (56) is unchanged: widening it to 72 shrank the pickup gap
+// and erased the detour advantage.
+export const EMBER_CHARGE_VALUE = 8;
 export const BRAZIER_RADIUS = 72;
 export const BRAZIER_REGEN = 30; // charge per second inside a brazier
 
