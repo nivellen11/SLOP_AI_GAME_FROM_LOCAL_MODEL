@@ -91,6 +91,14 @@ test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
     assert.ok(menuShot.length > 5000, 'menu screenshot is non-trivial');
     assert.equal(menuShot[0], 0x89, 'menu screenshot is a PNG');
 
+    // Q26: the reduced-effects setting is a visible, working menu toggle.
+    await page.locator('#fx-btn').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#fx-btn').textContent(), 'Effects: Full');
+    await page.locator('#fx-btn').click();
+    assert.equal(await page.locator('#fx-btn').textContent(), 'Effects: Reduced');
+    await page.locator('#fx-btn').click();
+    assert.equal(await page.locator('#fx-btn').textContent(), 'Effects: Full');
+
     // Start a run: HUD appears, Wave 1 shown, menu hidden.
     await page.locator('#start-btn').click();
     await page.waitForFunction(() => !document.getElementById('hud').classList.contains('hidden'));

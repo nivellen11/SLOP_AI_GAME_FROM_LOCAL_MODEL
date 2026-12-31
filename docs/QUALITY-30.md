@@ -131,7 +131,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 ## 26–28 | Prioritize danger over spectacle
 
-- [ ] Q26 **Effect hierarchy.** Keep enemy tells, projectiles and the player
+- [x] Q26 **Effect hierarchy.** Keep enemy tells, projectiles and the player
   legible under overlapping flashes. Check a dense combat frame and reduced FX.
 - [ ] Q27 **Movement feedback.** Align keeper facing, dash and hurt frames
   with simulation timing. Check diagonal movement, pause and animation recovery.

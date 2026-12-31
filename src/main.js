@@ -19,7 +19,7 @@ const els = {
   pulseCd: $('pulse-cd'), dashCd: $('dash-cd'), boss: $('boss'), remaining: $('remaining'), event: $('event'), synergy: $('synergy'), relics: $('relics'),
   menu: $('menu'), pause: $('pause'), pauseDetail: $('pause-detail'), resumeBtn: $('resume-btn'), boon: $('boon'), gameover: $('gameover'),
   boonCards: $('boon-cards'), finalStats: $('final-stats'), waveBanner: $('wave-banner'),
-  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
+  muteBtn: $('mute-btn'), shakeBtn: $('shake-btn'), fxBtn: $('fx-btn'), fullscreenBtn: $('fullscreen-btn'), lanternBtn: $('lantern-btn'), stage: $('stage'),
   achievementToast: $('achievement-toast'), achievementsMenu: $('achievements-menu'),
   achievementsGameover: $('achievements-gameover'), dailyInfo: $('daily-info'), metaInfo: $('meta-info'),
   hearth: $('hearth'), hearthBalance: $('hearth-balance'), hearthList: $('hearth-list'),
@@ -37,6 +37,7 @@ const store = {
 const settings = {
   muted: store.get('emberlight.muted', false),
   shake: store.get('emberlight.shake', true),
+  reducedFx: store.get('emberlight.reducedFx', false),
 };
 
 // Exported (with frame below) so tests/main.test.mjs can drive the real
@@ -366,6 +367,7 @@ function showOverlay(name) {
 function updateSettingsUI() {
   els.muteBtn.textContent = settings.muted ? '🔇 Sound: Off (M)' : '🔊 Sound: On (M)';
   els.shakeBtn.textContent = settings.shake ? 'Screen shake: On' : 'Screen shake: Off';
+  els.fxBtn.textContent = settings.reducedFx ? 'Effects: Reduced' : 'Effects: Full';
 }
 
 function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = null) {
@@ -738,6 +740,7 @@ export function frame(now) {
   handleEvents();
   if (game.state === 'playing' || game.state === 'paused' || game.state === 'boon') updateHUD();
   shake = Math.max(0, shake - dt * 30);
+  renderer.reducedFx = settings.reducedFx;
   renderer.draw(game, shake, dt);
   requestAnimationFrame(frame);
 }
@@ -861,6 +864,14 @@ els.shakeBtn.addEventListener('click', () => {
   document.activeElement?.blur?.();
   settings.shake = !settings.shake;
   store.set('emberlight.shake', settings.shake);
+  updateSettingsUI();
+});
+els.fxBtn.addEventListener('click', () => {
+  // Same focus trap as the mute/shake buttons: drop focus on click so
+  // Enter/Space cannot re-fire the toggle.
+  document.activeElement?.blur?.();
+  settings.reducedFx = !settings.reducedFx;
+  store.set('emberlight.reducedFx', settings.reducedFx);
   updateSettingsUI();
 });
 els.fullscreenBtn.addEventListener('click', () => {

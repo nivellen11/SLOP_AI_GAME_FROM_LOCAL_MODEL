@@ -991,6 +991,13 @@ export const BRAZIER_DUST_MOTE_COUNT = 6;
 export const DUST_MOTE_MAX_RADIUS = 1.3;
 export const DUST_MOTE_MAX_ALPHA = 0.45;
 
+// Q26 reduced FX: when the player enables Reduced effects, every attack
+// flash in the post-darkness block is drawn at this globalAlpha cap (the
+// per-flash stroke alpha still decays as before), so overlapping flashes
+// saturate less and stay under the danger layer re-stamped after them.
+// Render-only; the simulation and flash durations are unchanged.
+export const REDUCED_FX_FLASH_ALPHA = 0.45;
+
 // Full-window rendering (roadmap L-007): the canvas backing store follows
 // the window at devicePixelRatio, capped here so a 3x+ display does not
 // multiply the fill cost of the darkness overlay for no visible gain. The

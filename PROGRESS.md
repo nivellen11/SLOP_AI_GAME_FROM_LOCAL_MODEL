@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q26 done (2026-12-31): Danger stays on top of attack flashes. The
+~30 post-darkness flash blocks were the topmost layer, burying enemy
+telegraphs, projectiles and the player under full-brightness gold.
+When any flash is active, `draw()` re-stamps the danger cues after
+the flash block — enemy telegraphs/eyes/blast rings only (new
+`telegraphsOnly` mode in `drawEnemy()`, bodies and HP bars drawn
+once), pending explosions, projectiles, javelins and the player —
+still inside the shake transform; quiet frames draw each cue once.
+A persisted `Effects: Reduced` menu toggle (`emberlight.reducedFx`)
+caps the whole flash block at `REDUCED_FX_FLASH_ALPHA` 0.45. Render
+tests pin dense-frame re-stamping (and the no-flash control) and the
+reduced cap; main and browser tests pin the toggle. Dense combat
+frame staged through the real renderer and screenshot-checked at
+1280×720, 1366×768 and 1920×1080 — cues legible at all three sizes,
+no page errors. `npm run verify` 565/565, 0 skipped. Next: Q27.
 Q25 done (2026-12-31): Boss telegraphs aligned with the danger.
 Probes (seeds 1–20, flee/brazier bot, 60 Hz): boss-wave hurts were
 single-enemy, not multi-contact clusters, and summons almost never

@@ -1,5 +1,11 @@
-import { ACOLYTE_AURA_RADIUS, ARENA_DECOR_TORCH_MASK_RADIUS, ARENA_W, ARENA_H, BLOOM_FUSE_TIME, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DASH_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ELITE_AFFIXES, ENEMY_SKITTER_LEG_LENGTH, SKITTER_LUNGE_RANGE, BRUTE_CHARGE_RANGE, HUSK_ENRAGE_FRACTION, PYRE_ENRAGE_FRACTION, WARDEN_ENRAGE_FRACTION, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION, LANCE_FLASH_DURATION, LANCE_RANGE, SUNFALL_FLASH_DURATION, SUNFALL_RADIUS, TETHER_FLASH_DURATION, SUNSHOT_FLASH_DURATION, RING_FLASH_DURATION, CROSS_FLASH_DURATION, CROSS_RANGE, BACKDRAFT_FLASH_DURATION, BACKDRAFT_RANGE, FLANK_FLASH_DURATION, FLANK_RANGE, ARC_FLASH_DURATION, ARC_RANGE, X_FLASH_DURATION, X_RANGE, ENVELOP_FLASH_DURATION, BREAKER_FLASH_DURATION, FARFALL_FLASH_DURATION, FARFALL_RADIUS, SCOUR_FLASH_DURATION, SCOUR_RANGE, TAIL_FLASH_DURATION, TAIL_RANGE, WAKE_FLASH_DURATION, WAKE_RANGE, PINCER_FLASH_DURATION, PINCER_RANGE, DIAMOND_FLASH_DURATION, SQUARE_FLASH_DURATION, HEX_FLASH_DURATION, OCTAGON_FLASH_DURATION, SHELL_FLASH_DURATION, SHELL_INNER, STAR_FLASH_DURATION, STAR_RANGE, RHOMBUS_FLASH_DURATION, RHOMBUS_INNER, CRESCENT_FLASH_DURATION, CRESCENT_INNER, CRESCENT_HALF_ANGLE, ECLIPSE_FLASH_DURATION, ECLIPSE_INNER, ECLIPSE_HALF_ANGLE, DIAGONAL_FLASH_DURATION, DIAGONAL_INNER, DIAGONAL_HALF_ANGLE, BROADSIDE_FLASH_DURATION, BROADSIDE_INNER, BROADSIDE_HALF_ANGLE, FRAME_FLASH_DURATION, FRAME_INNER, HEXRING_FLASH_DURATION, HEXRING_INNER, OCTRING_FLASH_DURATION, OCTRING_INNER, DECAGON_FLASH_DURATION, DECAGON_INNER, DODECAGON_FLASH_DURATION, DODECAGON_INNER, TETRADECAGON_FLASH_DURATION, TETRADECAGON_INNER, HEXADECAOGON_FLASH_DURATION, HEXADECAOGON_INNER } from './game/constants.js';
+import { ACOLYTE_AURA_RADIUS, ARENA_DECOR_TORCH_MASK_RADIUS, ARENA_W, ARENA_H, BLOOM_FUSE_TIME, BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_FLAME_HEIGHT, BRAZIER_FLAME_INNER_HEIGHT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BRAZIER_RADIUS, BRAZIER_SPARK_COUNT, BRAZIER_SPARK_HEIGHT, BRAZIER_SPARK_SIZE, BRAZIER_WARMTH_ALPHA, DARKNESS_ALPHA, DASH_TIME, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_ALPHA, DUST_MOTE_MAX_RADIUS, EMBER_LIGHT_RADIUS, EMBER_LIGHT_STRENGTH, ELITE_RING_OFFSET, ELITE_AFFIXES, ENEMY_SKITTER_LEG_LENGTH, SKITTER_LUNGE_RANGE, BRUTE_CHARGE_RANGE, HUSK_ENRAGE_FRACTION, PYRE_ENRAGE_FRACTION, WARDEN_ENRAGE_FRACTION, ENEMY_TYPES, ENEMY_WISP_LENGTH, LANTERN_DRAW_RADIUS, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_EDGE_STRENGTH, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, NOVA_RING_WIDTH, PARTICLE_MIN_SIZE_FRACTION, PARTICLE_TRAIL_TIME, PLAYER_BOB_AMPLITUDE, PLAYER_BOB_PHASE_PER_PX, PLAYER_RADIUS, PULSE_DEBRIS_COUNT, PULSE_DEBRIS_SIZE, PULSE_FLASH_DURATION, LANCE_FLASH_DURATION, LANCE_RANGE, SUNFALL_FLASH_DURATION, SUNFALL_RADIUS, TETHER_FLASH_DURATION, SUNSHOT_FLASH_DURATION, RING_FLASH_DURATION, CROSS_FLASH_DURATION, CROSS_RANGE, BACKDRAFT_FLASH_DURATION, BACKDRAFT_RANGE, FLANK_FLASH_DURATION, FLANK_RANGE, ARC_FLASH_DURATION, ARC_RANGE, X_FLASH_DURATION, X_RANGE, ENVELOP_FLASH_DURATION, BREAKER_FLASH_DURATION, FARFALL_FLASH_DURATION, FARFALL_RADIUS, SCOUR_FLASH_DURATION, SCOUR_RANGE, TAIL_FLASH_DURATION, TAIL_RANGE, WAKE_FLASH_DURATION, WAKE_RANGE, PINCER_FLASH_DURATION, PINCER_RANGE, DIAMOND_FLASH_DURATION, SQUARE_FLASH_DURATION, HEX_FLASH_DURATION, OCTAGON_FLASH_DURATION, SHELL_FLASH_DURATION, SHELL_INNER, STAR_FLASH_DURATION, STAR_RANGE, RHOMBUS_FLASH_DURATION, RHOMBUS_INNER, CRESCENT_FLASH_DURATION, CRESCENT_INNER, CRESCENT_HALF_ANGLE, ECLIPSE_FLASH_DURATION, ECLIPSE_INNER, ECLIPSE_HALF_ANGLE, DIAGONAL_FLASH_DURATION, DIAGONAL_INNER, DIAGONAL_HALF_ANGLE, BROADSIDE_FLASH_DURATION, BROADSIDE_INNER, BROADSIDE_HALF_ANGLE, FRAME_FLASH_DURATION, FRAME_INNER, HEXRING_FLASH_DURATION, HEXRING_INNER, OCTRING_FLASH_DURATION, OCTRING_INNER, DECAGON_FLASH_DURATION, DECAGON_INNER, DODECAGON_FLASH_DURATION, DODECAGON_INNER, TETRADECAGON_FLASH_DURATION, TETRADECAGON_INNER, HEXADECAOGON_FLASH_DURATION, HEXADECAOGON_INNER, REDUCED_FX_FLASH_ALPHA } from './game/constants.js';
 import { BRAZIERS } from './game/game.js';
+
+// Every attack-flash field set by the simulation and decayed in update().
+// Q26: draw() re-stamps the danger layer after the flash block only when
+// one of these is active, so a quiet frame draws each cue exactly once.
+const FLASH_FIELDS = ['pulseFlash', 'lanceFlash', 'sunfallFlash', 'tetherFlash', 'sunshotFlash', 'ringFlash', 'crossFlash', 'backdraftFlash', 'flankFlash', 'arcFlash', 'xFlash', 'envelopFlash', 'breakerFlash', 'farfallFlash', 'scourFlash', 'tailFlash', 'wakeFlash', 'pincerFlash', 'diamondFlash', 'squareFlash', 'hexFlash', 'octagonFlash', 'shellFlash', 'starFlash', 'rhombusFlash', 'crescentFlash', 'eclipseFlash', 'diagonalFlash', 'broadsideFlash', 'frameFlash', 'hexringFlash', 'octringFlash', 'decagonFlash', 'dodecagonFlash', 'tetradecagonFlash', 'hexadecagonFlash'];
+const hasActiveFlash = (game) => FLASH_FIELDS.some((f) => game[f] > 0);
 
 // Deterministic per-tile pseudo-random in [0, 1): the floor is baked once
 // from these hashes, so it is varied but stable between loads (no
@@ -119,6 +125,9 @@ export class Renderer {
     this.floor.height = ARENA_H;
     this.buildFloor(this.floor.getContext('2d'));
     this.time = 0;
+    // Q26: reduced-FX flag set by main.js from the persisted setting;
+    // caps the post-darkness flash block at REDUCED_FX_FLASH_ALPHA.
+    this.reducedFx = false;
     // Full-window viewport (roadmap L-007): identity until main.js calls
     // resize() with the canvas's CSS size and devicePixelRatio. The
     // darkness/floor offscreen canvases stay at arena size regardless.
@@ -232,6 +241,11 @@ export class Renderer {
     // last enemy would otherwise leave a frozen ring drawn behind the
     // boon overlay until the next wave. On resume the flash decays and
     // draws normally again.
+    // Q26: the whole flash block below (pulse through hexadecagon) is one
+    // feedback layer. Reduced FX caps it at one globalAlpha so many
+    // overlapping flashes cannot saturate into an opaque gold tangle;
+    // drawPulseDebris restores this same cap, not 1, at its end.
+    ctx.globalAlpha = this.reducedFx ? REDUCED_FX_FLASH_ALPHA : 1;
     if (game.state === 'playing' && game.pulseFlash > 0) {
       // Draw the flash AFTER the darkness (still inside the shake
       // transform): the flash is the player's only visual of how far a
@@ -750,6 +764,20 @@ export class Renderer {
       ctx.lineWidth = 3;
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+    // Q26 danger layer: flashes above are feedback, not danger. When any
+    // flash is active, re-stamp the cues the player must not lose under
+    // them — enemy telegraphs/eyes/blast rings, pending explosions,
+    // projectiles and javelins, and the player (body + lantern) — on top
+    // of the flashes, still inside the shake transform. Bodies, HP bars
+    // and particles keep their first (pre-darkness) draw.
+    if (game.state === 'playing' && hasActiveFlash(game)) {
+      for (const e of game.enemies) this.drawEnemy(ctx, e, game, true);
+      for (const entry of game.pendingExplosions ?? []) this.drawPendingExplosion(ctx, entry);
+      for (const proj of game.projectiles ?? []) this.drawProjectile(ctx, proj);
+      for (const jav of game.javelins ?? []) this.drawJavelin(ctx, jav);
+      this.drawPlayer(ctx, game);
+    }
     ctx.restore();
     ctx.restore();
   }
@@ -1112,7 +1140,11 @@ export class Renderer {
     ctx.fillStyle = `rgba(255, 138, 194, ${0.25 * pulse})`;
     ctx.fill();
   }
-  drawEnemy(ctx, e, game) {
+  // telegraphsOnly (Q26 danger re-stamp): draw only the telegraph rings,
+  // aim lines, eyes, elite/boss markers and bloom blast ring — no shadow,
+  // body, sprite, details or HP bar — so the cues can be re-stamped over
+  // attack flashes without duplicating the body.
+  drawEnemy(ctx, e, game, telegraphsOnly = false) {
     const inLight = Math.hypot(e.x - game.player.x, e.y - game.player.y) < game.lanternRadius();
     // Face the locked burst direction while bursting (the dart travels
     // along dartDx/dartDy, not toward the player, once the wind-up locks
@@ -1133,6 +1165,8 @@ export class Renderer {
     const unitFaceY = faceLenRaw > 0 ? faceDy / faceLen : 0;
     const perpUnitX = -unitFaceY;
     const perpUnitY = unitFaceX;
+    let spriteDrawn = false;
+    if (!telegraphsOnly) {
     // Ground shadow under the body, so enemies sit on the floor instead
     // of floating flat on it.
     ctx.beginPath();
@@ -1145,7 +1179,7 @@ export class Renderer {
     // keep the procedural body. Centred on the enemy, sized from the
     // existing radius (transparent margins), flipped when facing west.
     const spriteFrame = (Math.floor(this.time * 3) + Math.floor((e.x + e.y) / 37)) % 4;
-    const spriteDrawn = this.drawMingSprite(ctx, this.enemySprites?.[e.type], spriteFrame,
+    spriteDrawn = this.drawMingSprite(ctx, this.enemySprites?.[e.type], spriteFrame,
       e.x - e.radius * 2, e.y - e.radius * 2, e.radius * 4, e.radius * 4, unitFaceX < 0);
     if (!spriteDrawn) {
     ctx.beginPath();
@@ -1193,6 +1227,7 @@ export class Renderer {
     }
     this.drawEnemyDetails(ctx, e, unitFaceX, unitFaceY, perpUnitX, perpUnitY);
     } // end procedural body/details (Ming sprite replaces them when loaded)
+    } // end full body (skipped on a telegraphs-only re-stamp)
     if (e.type === 'dart' && e.dartPhase === 1) {
       // Wind-up telegraph: a pulsing ring warns the burst is coming.
       ctx.beginPath();
@@ -1357,7 +1392,7 @@ export class Renderer {
         ctx.lineWidth = 2;
         ctx.stroke();
       }
-      if (!spriteDrawn) {
+      if (!telegraphsOnly && !spriteDrawn) {
         ctx.fillStyle = '#ff8ac2';
         for (let i = 0; i < 6; i++) {
           const a = (Math.PI * 2 * i) / 6 + this.time * 2;
@@ -1367,7 +1402,7 @@ export class Renderer {
         }
       }
     }
-    if (e.hp < e.maxHp) {
+    if (!telegraphsOnly && e.hp < e.maxHp) {
       // Above the body, unless that would clip off the top edge: enemies
       // are clamped to y >= radius, so a damaged enemy at the top edge
       // drew its bar at y = -8, entirely off-canvas. Draw below the body
@@ -1838,7 +1873,9 @@ export class Renderer {
       ctx.fillStyle = i % 2 ? '#ffb347' : '#ffcf6b';
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    // Restore the flash-block cap (Q26), not unconditionally 1, so the
+    // flashes after the pulse stay capped under reduced FX.
+    ctx.globalAlpha = this.reducedFx ? REDUCED_FX_FLASH_ALPHA : 1;
   }
 
   drawDarkness(game) {

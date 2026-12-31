@@ -411,6 +411,12 @@ test('settings buttons blur the active button so Enter/Space cannot re-trigger t
   assert.notEqual(byId.get('shake-btn').textContent, shakeTextBefore, 'shake still toggles');
   byId.get('shake-btn')._handlers.click(); // restore the original setting
   assert.equal(byId.get('shake-btn').textContent, shakeTextBefore, 'shake restored');
+  const fxTextBefore = byId.get('fx-btn').textContent;
+  byId.get('fx-btn')._handlers.click();
+  assert.equal(fakeBtn.blurred, true, 'effects click blurs the focused button');
+  assert.notEqual(byId.get('fx-btn').textContent, fxTextBefore, 'effects still toggles');
+  byId.get('fx-btn')._handlers.click(); // restore the original setting
+  assert.equal(byId.get('fx-btn').textContent, fxTextBefore, 'effects restored');
   globalThis.document.activeElement = undefined;
 });
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, computeViewport } from '../src/render.js';
 import { Game } from '../src/game/game.js';
-import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_RANGE, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, SKITTER_LUNGE_RANGE, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
+import { ARENA_DECOR_TORCH_MASK_RADIUS, BRAZIER_BOWL_RADIUS, BRAZIER_COAL_RADIUS, BRAZIER_DUST_MOTE_COUNT, BRAZIER_GLOW_RADIUS, BRAZIER_LIGHT_RADIUS, BRAZIER_LIGHT_STRENGTH, BOSS_ENRAGE_WARNING_BAND, BOSS_SUMMON_RADIUS, BOSS_SUMMON_WARNING, WARDEN_ENRAGE_FRACTION, BRAZIER_SPARK_COUNT, BRAZIER_WARMTH_ALPHA, BRUTE_CHARGE_RANGE, DARKNESS_ALPHA, DEEP_COAT_RADIUS, DUST_MOTE_COUNT, DUST_MOTE_MAX_RADIUS, ELITE_RING_OFFSET, LIGHT_HOLE_CORE_FRACTION, LIGHT_HOLE_EDGE_FRACTION, LIGHT_HOLE_MID_FRACTION, LIGHT_HOLE_MID_STRENGTH, MAX_RENDER_DPR, PARTICLE_TRAIL_TIME, PULSE_DEBRIS_COUNT, PULSE_FLASH_DURATION, REDUCED_FX_FLASH_ALPHA, SKITTER_LUNGE_RANGE, SOLAR_HALO_RADIUS } from '../src/game/constants.js';
 
 // render.js needs only canvas 2D contexts (plus document.createElement for
 // the darkness offscreen), so stub both with call-recording fakes — no
@@ -19,6 +19,7 @@ function makeCtx() {
   const gradients = [];
   const images = [];
   const texts = [];
+  const alphas = [];
   const ctx = {
     arcs,
     rotates,
@@ -55,6 +56,12 @@ function makeCtx() {
     arc(x, y, r, start = 0, end = Math.PI * 2) { arcs.push({ x, y, r, start, end }); order.push(`arc:${r}`); },
     fillText(text, x, y) { texts.push({ text, x, y }); },
   };
+  // Record every globalAlpha assignment (Q26 reduced-FX cap).
+  Object.defineProperty(ctx, 'globalAlpha', {
+    get() { return this._globalAlpha ?? 1; },
+    set(v) { this._globalAlpha = v; alphas.push(v); },
+  });
+  ctx.alphas = alphas;
   return ctx;
 }
 
@@ -1271,4 +1278,59 @@ test('unloaded arena sprite falls back to the baked procedural floor', () => {
   assert.equal(mainCtx.images.length, 1, 'one floor draw');
   assert.equal(mainCtx.images[0][0], renderer.floor, 'procedural bake drawn while the PNG loads');
   assert.equal(mainCtx.arcs.length, 0, 'no torch masks without the PNG');
+});
+
+test('Q26: danger cues are re-stamped over overlapping flashes in a dense frame', () => {
+  // Dense frame: a dart wind-up telegraph, a pending bloom fuse, an
+  // incoming projectile, a javelin and the player, all under a pulse
+  // flash plus a ring flash. Each cue must appear again AFTER the last
+  // flash arc, so flashes cannot bury the tells/projectiles/player.
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.embers = []; g.particles = [];
+  g.enemies = [makeDart(1, 1, 0)]; // wind-up at (300, 300), radius 11
+  g.pendingExplosions = [{ x: 350, y: 280, charmTimer: 0, timer: 0.25, depth: 1 }];
+  g.projectiles = [{ x: 420, y: 260, vx: -100, vy: 0, radius: 6 }];
+  g.javelins = [{ x: 540, y: 340, vx: 100, vy: 0, radius: 5 }];
+  g.pulseFlash = 0.22; g.ringFlash = 0.22;
+  renderer.draw(g);
+  const lastIdx = (pred) => mainCtx.arcs.reduce((acc, a, i) => (pred(a) ? i : acc), -1);
+  const flashIdx = lastIdx((a) => a.x === g.player.x && a.y === g.player.y && a.r === 130);
+  assert.ok(flashIdx >= 0, 'pulse flash drawn');
+  assert.ok(lastIdx((a) => a.x === 300 && a.y === 300 && a.r >= 14 && a.r <= 18) > flashIdx,
+    'dart wind-up telegraph re-stamped after the flash');
+  assert.ok(lastIdx((a) => a.x === 350 && a.y === 280 && a.r === 72) > flashIdx,
+    'pending explosion ring re-stamped after the flash');
+  assert.ok(lastIdx((a) => a.x === 420 && a.y === 260 && a.r === 6) > flashIdx,
+    'projectile re-stamped after the flash');
+  assert.ok(lastIdx((a) => a.x === 540 && a.y === 340 && a.r === 5) > flashIdx,
+    'javelin re-stamped after the flash');
+  assert.ok(lastIdx((a) => a.x === g.player.x && a.y === g.player.y && a.r === 14) > flashIdx,
+    'player body re-stamped after the flash');
+  // Control: with no flash active each cue is drawn exactly once.
+  mainCtx.arcs.length = 0;
+  g.pulseFlash = 0; g.ringFlash = 0;
+  renderer.draw(g);
+  assert.equal(mainCtx.arcs.filter((a) => a.x === 300 && a.y === 300 && a.r >= 14 && a.r <= 18).length, 1,
+    'telegraph drawn once when no flash overlaps');
+  assert.equal(mainCtx.arcs.filter((a) => a.x === g.player.x && a.y === g.player.y && a.r === 14).length, 1,
+    'player body drawn once when no flash overlaps');
+});
+
+test('Q26: reduced FX caps the flash block at REDUCED_FX_FLASH_ALPHA', () => {
+  const { renderer, mainCtx } = makeRenderer();
+  const g = new Game(1); g.startGame();
+  g.enemies = []; g.embers = []; g.particles = [];
+  g.pulseFlash = 0.22; g.ringFlash = 0.22;
+  renderer.reducedFx = true;
+  renderer.draw(g);
+  // Wrapper set plus the pulse-debris reset both apply the cap.
+  assert.ok(mainCtx.alphas.filter((a) => a === REDUCED_FX_FLASH_ALPHA).length >= 2,
+    `flash block capped under reduced FX, got alphas ${JSON.stringify(mainCtx.alphas)}`);
+  assert.equal(mainCtx.alphas[mainCtx.alphas.length - 1], 1, 'globalAlpha restored after the flash block');
+  renderer.reducedFx = false;
+  mainCtx.alphas.length = 0;
+  renderer.draw(g);
+  assert.equal(mainCtx.alphas.filter((a) => a === REDUCED_FX_FLASH_ALPHA).length, 0,
+    'full FX sets no reduced cap');
 });

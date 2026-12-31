@@ -9964,3 +9964,52 @@ pm run verify.
 - **Remaining limitations:** rings are unit-tested with a mock
   canvas, not visually inspected in a browser; whether the amber
   band reads at human reaction speed is a Q29 playtest question.
+
+## Iteration 26 - Q26 Effect hierarchy - 2026-12-31
+- **Selected improvement:** Q26 - keep enemy tells, projectiles and
+  the player legible under overlapping attack flashes, with a
+  reduced-FX option for dense frames.
+- **Reason:** the ~30 flash blocks draw after the darkness overlay
+  at full brightness, on top of enemies (and their telegraphs),
+  pending explosions, projectiles, javelins and the player - so the
+  brightest layer was the feedback, not the danger. The flashes had
+  to stay after the darkness (pulse-range visibility at low charge),
+  so the hierarchy, not the darkness order, had to change.
+- **Changes implemented:** `src/render.js` re-stamps the danger
+  layer after the flash block whenever any flash is active (a
+  `FLASH_FIELDS`/`hasActiveFlash` gate): enemy telegraphs, eyes and
+  blast rings via a new `telegraphsOnly` mode in `drawEnemy()` (no
+  shadow, body, sprite, details or HP bar, so bodies are not
+  duplicated), pending explosions, projectiles, javelins and the
+  player; quiet frames draw each cue exactly once. A new persisted
+  `Effects` menu toggle (`emberlight.reducedFx`, set on the renderer
+  each frame from `src/main.js`) caps the whole flash block,
+  including the pulse-debris reset, at `REDUCED_FX_FLASH_ALPHA`
+  0.45 (`src/game/constants.js`, render-only; simulation unchanged).
+  `index.html` gains the `fx-btn` button.
+- **Files affected:** src/game/constants.js, src/render.js,
+  src/main.js, index.html, tests/render.test.mjs,
+  tests/main.test.mjs, tests/browser.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md. (A temporary dense-frame probe and its
+  screenshots were used for the visual check and deleted.)
+- **Tests executed:** `node --test tests/render.test.mjs`
+  (60/60), `node --test tests/main.test.mjs tests/render.test.mjs`
+  (98/98), `node --test tests/browser.test.mjs` (7/7, 0 skipped,
+  including the new fx-toggle assertions), `npm run verify`.
+  Dense combat frame staged through the real renderer in headless
+  Chrome (dart wind-up + burst, bloom, pending explosion,
+  projectile, javelin, player under pulse+ring+hex flashes) and
+  screenshot-inspected at 1280x720, 1366x768 and 1920x1080.
+- **Verification results:** Pass - `npm run verify` 565/565, 0
+  skipped, VERIFY OK (browser suite ran). Render tests pin that
+  every cue re-appears after the last flash arc in a dense frame
+  and exactly once with no flash, and that reduced FX caps the
+  flash block and restores alpha 1 afterwards. At all three
+  viewports the player, wind-up ring, pending-explosion disc,
+  bloom and projectile/javelin dots stayed visible over the
+  overlapping flashes, with no page or console errors.
+- **Remaining limitations:** the visual check used a staged frame,
+  not a full live fight; whether the re-stamp reads at human
+  reaction speed under real combat churn is a Q29 playtest
+  question. Reduced FX caps flash alpha only - it does not trim
+  particles or shake.
