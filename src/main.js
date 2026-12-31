@@ -1,4 +1,5 @@
 import { Game, pulseStatus, dashStatus } from './game/game.js';
+import { Expedition } from './game/descent.js';
 import { Renderer } from './render.js';
 import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
@@ -63,7 +64,7 @@ const settings = {
 
 // Exported (with frame below) so tests/main.test.mjs can drive the real
 // frame loop headlessly; production code uses the same bindings.
-export const game = new Game(20261229);
+export let game = new Game(20261229);
 const renderer = new Renderer(canvas);
 const audio = new AudioEngine();
 export const input = new Input(canvas);
@@ -395,6 +396,7 @@ function updateSettingsUI() {
 }
 
 function startGame(seed = Math.floor(Math.random() * 0x80000000), dailyKey = null) {
+  if (game instanceof Expedition) game = new Game();
   // A fresh run must not inherit a dash queued while not playing:
   // the frame() wasPlaying guard only sees transitions made inside a
   // frame, but Start/Restart clicks transition between frames, so such a
@@ -459,6 +461,7 @@ function renderPauseDetail() {
 }
 
 function togglePause() {
+  $('leave-descent').classList.toggle('hidden', !(game instanceof Expedition));
   if (game.state === 'playing') {
     game.pause(); renderPauseDetail(); showOverlay('pause');
     // Keyboard access: put focus on Resume so Enter/Space resumes without
@@ -623,6 +626,16 @@ function updateHUD() {
     lowChargeWarned = false;
   }
   els.charge.textContent = `${Math.round(p.charge)}% light`;
+  if (game instanceof Expedition) {
+    for (const key of ['chargeLoss', 'score', 'kills', 'best', 'bestWave', 'pulseCd',
+      'boss', 'remaining', 'event', 'synergy', 'relics', 'vow', 'daily']) {
+      if (els[key]) els[key].textContent = '';
+    }
+    els.wave.textContent = `Depth ${game.depth} · ${game.location}`;
+    els.dashCd.textContent = p.dashCd ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
+    els.remaining.textContent = game.location === 'Flooded Archive' ? '← Return west' : 'Archive →';
+    return;
+  }
   // Q18: name the cause of the last major charge loss (auto-attack or
   // contact hit) without adding a timer; before any such loss the
   // steady passive drain is the only cause, so say so plainly.
@@ -800,6 +813,25 @@ document.addEventListener('fullscreenchange', () => {
   resizeCanvas();
 });
 
+function descend() {
+  input.consumeActions();
+  audio.unlock();
+  document.activeElement?.blur?.();
+  dailyDate = null;
+  accumulator = 0;
+  game = new Expedition(Math.floor(Math.random() * 0x80000000));
+  showOverlay(null);
+  updateHUD();
+}
+
+$('descend-btn').addEventListener('click', descend);
+$('leave-descent').addEventListener('click', () => {
+  if (!(game instanceof Expedition)) return;
+  game = new Game();
+  input.consumeActions();
+  showOverlay('menu');
+  $('descend-btn').focus?.();
+});
 $('start-btn').addEventListener('click', startGame);
 $('hearth-btn').addEventListener('click', () => {
   audio.unlock();
@@ -877,7 +909,10 @@ els.recordsBtn.addEventListener('click', () => {
   els.recordsMenu.classList.toggle('hidden');
   els.recordsBtn.setAttribute?.('aria-expanded', String(!els.recordsMenu.classList.contains('hidden')));
 });
-$('restart-btn').addEventListener('click', () => { audio.unlock(); startGame(); });
+$('restart-btn').addEventListener('click', () => {
+  if (game instanceof Expedition) return descend();
+  audio.unlock(); startGame();
+});
 $('restart-btn-2').addEventListener('click', () => { audio.unlock(); startGame(); });
 els.muteBtn.addEventListener('click', () => {
   // Unlike Start/Restart, this button stays visible and focused after a

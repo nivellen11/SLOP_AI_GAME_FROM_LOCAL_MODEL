@@ -1,0 +1,171 @@
+import { ARENA_W, ARENA_H, DESCENT_TILE as T } from './game/constants.js';
+
+function box(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+function glow(ctx, x, y, radius, color) {
+  const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  light.addColorStop(0, color);
+  light.addColorStop(1, 'transparent');
+  box(ctx, light, x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function stone(ctx, x, y, n, wet) {
+  const tone = n % 4;
+  box(ctx, ['#30384a', '#343d50', '#394255', '#384056'][tone], x + 1, y + 1, T - 2, T - 2);
+  box(ctx, '#64748b88', x + 2, y + 1, T - 4, 2);
+  box(ctx, '#17223888', x + 2, y + T - 4, T - 4, 3);
+  for (let k = 1; k <= 6; k++) {
+    box(ctx, k % 2 ? '#0c182b33' : '#9eb6bd22', x + (n * k) % 39, y + (n + 11 * k) % 43, 3 + k, 2);
+  }
+  if (wet) box(ctx, '#10647b55', x, y, T, T);
+}
+
+function pillar(ctx, x, y) {
+  box(ctx, '#060e1a88', x - 21, y - 10, 52, 33);
+  for (let i = 0; i < 5; i++) {
+    const w = i === 0 || i === 4 ? 44 : 34;
+    box(ctx, '#171d31', x - w / 2, y - i * 14, w, 14);
+    box(ctx, '#565671', x - w / 2, y - i * 14, w - 5, 11);
+    box(ctx, '#868498', x - w / 2, y - i * 14, w - 6, 2);
+    box(ctx, '#30354e', x + 6, y - i * 14 + 2, 7, 9);
+  }
+  box(ctx, '#ffc372', x - 3, y - 31, 6, 17);
+  glow(ctx, x, y - 24, 32, '#ff962655');
+}
+
+function bookcase(ctx, x, y, n) {
+  box(ctx, '#1c1421', x, y, T, T);
+  for (let row = 0; row < 2; row++) {
+    for (let j = 0; j < 7; j++) {
+      const h = 10 + (n + j * 7 + row) % 9;
+      box(ctx, ['#944443', '#677079', '#a0794c', '#425665'][(n + row + j) % 4],
+        x + 4 + j * 6, y + 21 + row * 22 - h, 5, h);
+      box(ctx, '#d6ae6e77', x + 4 + j * 6, y + 17 + row * 22, 5, 1);
+    }
+    box(ctx, '#755245', x, y + row * 22, T, 3);
+  }
+  box(ctx, '#513739', x, y, 3, T);
+}
+
+function mosaic(ctx, x, y, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  for (const r of [98, 102, 125]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 32; i++) {
+    ctx.rotate(Math.PI / 16);
+    ctx.beginPath();
+    ctx.moveTo(-7, 112);
+    ctx.lineTo(0, i % 4 ? 106 : 76);
+    ctx.lineTo(7, 112);
+    ctx.lineTo(0, 121);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function archway(ctx, x, y, time) {
+  for (const side of [-1, 1]) {
+    pillar(ctx, x, y + side * T * 2);
+    const cy = y + side * T * 2 - 24;
+    glow(ctx, x, cy, 110, '#ff982d77');
+    box(ctx, '#fff3aa', x - 2, cy - 6, 4, 10);
+    for (let k = 0; k < 8; k++) {
+      const rise = (time * 28 + k * 17) % 46;
+      box(ctx, '#ffce80', x + Math.sin(k + rise / 12) * 9, cy - rise, 2, 2);
+    }
+  }
+  ctx.save();
+  ctx.translate(x, y - 24);
+  ctx.scale(0.35, 1);
+  for (const [width, color] of [[32, '#101629'], [24, '#4b4d69'], [6, '#bd995e']]) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, T * 2, Math.PI / 2, Math.PI * 1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function terrain(ctx, floor, camera, time) {
+  const left = Math.floor(camera.x / T);
+  const top = Math.floor(camera.y / T);
+  box(ctx, '#132439', camera.x, camera.y, ARENA_W, ARENA_H);
+  for (let j = top; j <= top + Math.ceil(ARENA_H / T); j++) {
+    for (let i = left; i <= left + Math.ceil(ARENA_W / T); i++) {
+      const x = i * T, y = j * T;
+      const n = ((i + 123) * (j + 91) * 157) % 977;
+      const wet = x >= floor.archiveX;
+      if (floor.tiles[j]?.[i]) {
+        stone(ctx, x, y, n, wet);
+        if (!floor.tiles[j - 1]?.[i]) box(ctx, '#060f2466', x, y, T, 13);
+        if (!wet) continue;
+      } else if (floor.tiles[j + 1]?.[i]) {
+        if (wet) bookcase(ctx, x, y, n);
+        else {
+          stone(ctx, x, y, n, false);
+          box(ctx, '#13192fa8', x, y + 11, T, T - 11);
+          box(ctx, '#8e886e', x + 1, y + 8, T - 2, 2);
+        }
+        continue;
+      }
+      for (let k = 0; k < 4; k++) {
+        const tx = x + (n * (k + 1)) % 34 + Math.sin(n + k + time) * 5;
+        box(ctx, '#68c6d633', tx, y + (n + k * 11) % T, 4 + n % 15, 2);
+      }
+    }
+  }
+}
+
+export function drawExpedition(ctx, game, renderer) {
+  const { floor, camera, player: p } = game;
+  const time = renderer.reducedFx ? 0 : renderer.time;
+  ctx.beginPath();
+  ctx.rect(0, 0, ARENA_W, ARENA_H);
+  ctx.clip();
+  ctx.translate(-camera.x, -camera.y);
+  terrain(ctx, floor, camera, time);
+  const { arch, hearth } = floor;
+  mosaic(ctx, hearth.x, hearth.y, '#eab76088');
+  mosaic(ctx, floor.archiveX + 8 * T, arch.y, '#80c8c888');
+  for (const side of [-1, 1]) {
+    const y = arch.y + side * 4 * T;
+    for (const i of [2, 3, 5, 6, 10, 11, 13, 14]) {
+      const x = floor.archiveX + T * i;
+      bookcase(ctx, x, y, i);
+      box(ctx, '#17607988', x, y + 32, T, 16);
+      box(ctx, '#81e4ef77', x, y + 32, T, 1);
+    }
+  }
+  ctx.save();
+  ctx.translate(arch.x, arch.y);
+  ctx.strokeStyle = '#af975977';
+  ctx.lineWidth = 3;
+  for (const x of [-32, -20, -8]) {
+    ctx.beginPath();
+    ctx.moveTo(x, -10);
+    ctx.lineTo(x + 9, 0);
+    ctx.lineTo(x, 10);
+    ctx.stroke();
+  }
+  ctx.restore();
+  const veil = ctx.createRadialGradient(p.x, p.y, 40, p.x, p.y, 495);
+  veil.addColorStop(0, '#ffb24c22');
+  veil.addColorStop(0.52, '#09102840');
+  veil.addColorStop(1, '#04091bc9');
+  box(ctx, veil, camera.x, camera.y, ARENA_W, ARENA_H);
+  archway(ctx, arch.x, arch.y, time);
+  archway(ctx, floor.archiveX, arch.y, time);
+  glow(ctx, hearth.x, hearth.y, 175, '#ff922f66');
+  renderer.drawBraziers(ctx, game, [hearth]);
+  renderer.drawPlayer(ctx, game);
+}

@@ -11736,3 +11736,16 @@ pm run verify.
   No game or runner changes. Existing STOP remains in place.
 - Checked all 31 sequential IDs, archive closure and six pointers.
   npm run verify passed (615 tests, 0 skipped). Dungeon features are planned.
+
+## 2026-12-31 08:35 — Q70 Walk out of the arena
+
+- index.html and src/main.js add Descend, location HUD, pause, restart and
+  menu return. New src/game/descent.js isolates world movement and camera
+  from Classic. Layout lives in src/game/constants.js. src/render.js delegates
+  visible tile art to new src/descent-view.js and shares keeper and fire art.
+- Descend → D to Flooded Archive → A to Lantern Court → Esc → Return to menu.
+  New tests/descent.test.mjs covers movement, camera bounds and pause.
+  tests/browser.test.mjs covers the walk, pause/resume and Classic at three
+  viewport sizes. Inspected court and archive captures at 1366×768.
+- npm run verify passed 617/617, zero skips. Fixed first floor only. No
+  branching or encounters yet. docs/DESCENT.md and PROGRESS.md updated.

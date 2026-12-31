@@ -4,7 +4,9 @@
 
 Build playable dungeon exploration. First read the contract and first open
 row there. The previous Q31–Q100 self-assignment policy is retired.
-Put the latest short player demo here. Historical notes follow.
+Q70 delivered. Choose Descend, hold D through the arch to the Flooded Archive,
+then A to return. Escape pauses and Return to menu restores Classic access.
+Next Q71 adds alternate routes. Historical notes follow.
 
 Q69 done (2026-12-31): Brute wind-up aim line ran the 60px
 `BRUTE_CHARGE_RANGE` trigger distance, not charge travel

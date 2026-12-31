@@ -61,7 +61,7 @@ generate a lead, renumber, reorder, change criteria or resume old roadmaps.
 
 ## Q70–Q74 | First playable expedition
 
-- [ ] Q70 **Walk out of the arena.** Descend starts at a lit brazier in
+- [x] Q70 **Walk out of the arena.** Descend starts at a lit brazier in
   a fixed courtyard. Walk east through an arch into a flooded archive at
   least one viewport away. Follow the keeper smoothly past the old boundary,
   show a room title and return west without a cut. Pause, resume and return

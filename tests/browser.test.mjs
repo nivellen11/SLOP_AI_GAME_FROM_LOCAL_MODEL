@@ -64,6 +64,54 @@ function startServer() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+test('browser: Descend, walk through the arch, return, pause, then Classic',
+  { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 90_000 },
+  async (t) => {
+    const server = await startServer();
+    const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+    t.after(async () => {
+      await browser.close();
+      await new Promise((resolve) => server.close(resolve));
+    });
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      await page.click('#descend-btn');
+      await page.keyboard.down('d');
+      await page.waitForFunction(async () => {
+        const { game } = await import('/src/main.js');
+        return game.player.x > game.floor.start.x;
+      });
+      await page.evaluate(async () => {
+        const { game } = await import('/src/main.js');
+        for (let i = 0; i < 300; i++) game.update(1 / 60, { dx: 1 });
+      });
+      await page.waitForFunction(() => document.getElementById('wave').textContent.includes('Flooded Archive'));
+      await page.keyboard.up('d');
+      assert.ok(await page.evaluate(async () => {
+        const { game } = await import('/src/main.js');
+        return game.player.x > 960 && game.camera.x > 0 && document.documentElement.scrollWidth <= innerWidth;
+      }));
+      await page.keyboard.down('a');
+      await page.evaluate(async () => {
+        const { game } = await import('/src/main.js');
+        for (let i = 0; i < 300; i++) game.update(1 / 60, { dx: -1 });
+      });
+      await page.waitForFunction(() => document.getElementById('wave').textContent.includes('Lantern Court'));
+      await page.keyboard.up('a');
+      await page.keyboard.press('Escape');
+      await page.click('#resume-btn');
+      await page.click('#pause-btn');
+      await page.click('#leave-descent');
+    }
+    await page.click('#start-btn');
+    await page.waitForFunction(() => document.getElementById('wave').textContent === 'Wave 1');
+    assert.deepEqual(errors, []);
+  });
+
 test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
   { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 },
   async (t) => {

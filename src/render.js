@@ -109,6 +109,8 @@ export function computeViewport(width, height) {
 // Draws the world (floor, braziers, pickups, entities, particles) and then a
 // darkness overlay with light "holes" punched in it, so the lantern radius is
 // the central visual. No DOM here; main.js owns the HUD.
+import { drawExpedition } from './descent-view.js';
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -180,6 +182,11 @@ export class Renderer {
     ctx.fillRect(0, 0, this.viewport.width, this.viewport.height);
     ctx.translate(this.viewport.offsetX, this.viewport.offsetY);
     ctx.scale(this.viewport.scale, this.viewport.scale);
+    if (game.floor && !game.inCombat) {
+      drawExpedition(ctx, game, this);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     if (shake > 0) {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
@@ -968,8 +975,8 @@ export class Renderer {
     }
   }
 
-  drawBraziers(ctx, game) {
-    for (const b of BRAZIERS) {
+  drawBraziers(ctx, game, fires = BRAZIERS) {
+    for (const b of fires) {
       // Per-brazier phase so the four flames do not flicker in lockstep.
       const phase = (b.x + b.y * 2) * 0.021;
       // Two harmonics: the slow sway reads as heat shimmer, the fast one
