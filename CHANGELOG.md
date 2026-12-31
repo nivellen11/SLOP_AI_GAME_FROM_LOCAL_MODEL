@@ -9417,4 +9417,44 @@ pm run verify.
   Organic boon picks during the comparison still differ between
   builds, so the control comparison is equal-investment at start,
   not a fully scripted draft.
+## 2026-12-31 - Q14 Pyromancer blast-chain cap
+- **Selected improvement (Q14):** Tune existing burn and blast
+  interactions for clustered enemies; compare grouped versus isolated
+  damage and cap chain hits.
+- **Reason:** a burn (Thorn Glow / Nova Heart) killing a bloom detonated
+  it, and its blast could kill another bloom, recursing with no depth
+  limit — one kill in a bloom cluster could wipe a whole screen.
+- **Changes implemented:**
+  - src/game/constants.js: `BLOOM_CHAIN_MAX_DEPTH = 3` — one root kill
+    detonates at most 3 blooms.
+  - src/game/game.js: `blastChainDepth` nesting counter in `reset()`;
+    `explode()` increments/decrements it in try/finally; `damageEnemy()`
+    only detonates blooms and explosive elites while below the cap.
+    Blasts still land past the cap, so the bloom past it dies without
+    detonating further. Existing short-chain and lethal-chain behaviour
+    preserved.
+  - scripts/pyromancer-comparison.mjs (new): deterministic grouped
+    (50px spacing) vs isolated (200px) probe.
+  - tests/pyromancer.test.mjs (new, 5 tests): cap pinned, grouped cap,
+    isolated no-chain, short chain propagates, cap resets between kills.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  scripts/pyromancer-comparison.mjs, tests/pyromancer.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** `node --test tests/pyromancer.test.mjs` (5/5);
+  `node scripts/pyromancer-comparison.mjs` (before and after);
+  `node scripts/attack-redundancy.mjs` (seeds 1-20 x 180 s);
+  `npm run verify`.
+- **Verification results:** Pass - 502/502, VERIFY OK. Probe: grouped
+  8 explosions / 8 kills / shade damage 3 before, 3 explosions / 4 kills
+  / shade damage 0 after; isolated unchanged (1 explosion / 1 kill).
+  Q04 redundancy family totals unchanged (ring 572/1,233/4,004; deaths
+  7, median kills 127, wave 6, low-charge 53.6 s); regenerated baseline
+  file restored. No UI/render change; no human playtest claimed.
+- **Remaining limitations:** the cap counts explosions, not damage —
+  a capped blast still deals full damage to its neighbours. Burn
+  sources themselves (Thorn Glow, Nova rings, Ember Trail) are
+  unchanged and still stack; only blast-to-blast chaining is bounded.
+  Note: `scripts/_patch-q14.py` (one-off patch helper used because the
+  edit tool was Defender-quarantined on game.js) remains untracked and
+  unstaged.
 

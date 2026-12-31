@@ -94,7 +94,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 
 - [x] Q13 **Guardian.** Make holding enemies at the light boundary viable
   with radius and control boons. Compare contact frequency at equal investment.
-- [ ] Q14 **Pyromancer.** Tune existing burn and blast interactions for
+- [x] Q14 **Pyromancer.** Tune existing burn and blast interactions for
   clustered enemies. Compare grouped versus isolated damage and cap chain hits.
 - [ ] Q15 **Shadow Walker.** Give an existing mobility boon a low-light
   tradeoff. Test crossing the threshold both ways and prevent permanent bonuses.

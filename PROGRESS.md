@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q14 done (2026-12-31): bloom blast chains capped — `BLOOM_CHAIN_MAX_DEPTH`
+3 explosions per root kill (depth tracked by `blastChainDepth` in
+`explode()`, gate in `damageEnemy()` for blooms and explosive elites).
+Grouped-vs-isolated probe (`scripts/pyromancer-comparison.mjs`): one
+burn kill in an 8-bloom line detonated 8 blooms / shade took 3 damage
+before, 3 explosions / 4 blooms dead / shade untouched after; isolated
+unchanged (1 explosion). `attack-redundancy` seeds 1–20 × 180 s
+identical to Q13 baseline (ring 572/1,233/4,004; deaths 7, median
+kills 127, wave 6, low-charge 53.6 s). 5 new tests in
+`tests/pyromancer.test.mjs`; `npm run verify` 502/502. Next: Q15.
 Q13 done (2026-12-31): Guardian synergy — Wide Lantern + Heavy
 Lantern (one stack each) strengthen the light-fear slow inside the
 lantern by `SYNERGY_GUARDIAN_SLOW_MULT` 0.8 in `lightSlowFactor()`

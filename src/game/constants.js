@@ -1118,6 +1118,14 @@ export const ELITE_VAMPIRIC_HEAL = 1;
 export const BLOOM_BLAST_PLAYER_RADIUS = 72;
 export const BLOOM_BLAST_ENEMY_RADIUS = 80;
 export const BLOOM_BLAST_DAMAGE = 3;
+// Q14 Pyromancer: a blast that kills a bloom detonates it, and that
+// blast can kill another bloom, so chains recurse. Cap the nesting:
+// one root kill detonates at most BLOOM_CHAIN_MAX_DEPTH blooms
+// (depths 1..BLOOM_CHAIN_MAX_DEPTH inside explode()). Blasts still
+// land past the cap (a capped bloom dies from its neighbour's blast,
+// it just does not detonate further), so clusters are still rewarded
+// — the chain just cannot wipe a whole screen from one burn kill.
+export const BLOOM_CHAIN_MAX_DEPTH = 3;
 
 // Dart (from wave 6): a fast, fragile chaser that periodically winds up
 // (slow, telegraphed) and then bursts in a locked direction at

@@ -71,7 +71,7 @@ import {
   THIEF_STEAL_RADIUS, THIEF_STEAL_COUNT, THIEF_FLEE_TIME, THIEF_FLEE_SPEED_MULT,
   SPLITTER_CHILD_COUNT, SPLITTER_CHILD_OFFSET, ACOLYTE_AURA_RADIUS,
   SKITTER_WOBBLE, SKITTER_WOBBLE_FREQ, SKITTER_SPEED_PULSE,
-  BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE,
+  BLOOM_BLAST_PLAYER_RADIUS, BLOOM_BLAST_ENEMY_RADIUS, BLOOM_BLAST_DAMAGE, BLOOM_CHAIN_MAX_DEPTH,
   WORLD_EVENT_MIN_WAVE, WORLD_EVENT_CHANCE, WORLD_EVENT_IDS,
   FOG_RADIUS_MULT, RESTLESS_SPEED_MULT, RESTLESS_DRAIN_MULT,
   GLASS_LANTERN_CRIT_CHANCE, GLASS_LANTERN_CRIT_MULT, GLASS_LANTERN_CRIT_MAX,
@@ -293,6 +293,7 @@ export class Game {
     this.trail = []; // Ember Trail (L-059) segments: {x, y, life, hit:Set, fresh}
     this.puddles = []; // Deep Coat (L-014) light puddles: {x, y, life, maxLife}
     this.rings = []; // Nova Heart (L-017) burning rings: {x, y, radius, life, maxLife}
+    this.blastChainDepth = 0; // Q14: nesting depth of explode() (0 = root kill)
     this.projectiles = []; // Spitter (L-023) shots: {x, y, vx, vy, life, radius, damage}
     this.javelins = []; // Ember Javelin shots: {x, y, vx, vy, life, radius, damage, knockback}
     this.relics = []; // Relics v1 (L-018) unpicked: {id, x, y, radius}
@@ -864,10 +865,13 @@ export class Game {
       // pass still lands (simultaneous, see explode()), but a second
       // explosion would keep damaging and scoring after the run ended.
       // While the run is playing, chains propagate as before.
-      if (enemy.type === 'bloom' && this.state === 'playing') this.explode(enemy);
+      // Q14: chains are capped at BLOOM_CHAIN_MAX_DEPTH nested
+      // explosions; past the cap the blast still lands but the bloom
+      // does not detonate further.
+      if (enemy.type === 'bloom' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.explode(enemy);
       // Explosive elite (L-027): detonates like a bloom, but a bloom
       // already exploded above, so only non-blooms detonate here.
-      if (enemy.type !== 'bloom' && enemy.affix === 'explosive' && this.state === 'playing') this.explode(enemy);
+      if (enemy.type !== 'bloom' && enemy.affix === 'explosive' && this.state === 'playing' && this.blastChainDepth < BLOOM_CHAIN_MAX_DEPTH) this.explode(enemy);
       if (enemy.type === 'thief' && (enemy.hoard ?? 0) > 0) {
         // The hoard drops as embers at the death position (fixed offsets,
         // no RNG draw), so a thief killed after a steal pays back.
@@ -904,18 +908,24 @@ export class Game {
   }
 
   explode(bloom) {
-    // Bloom death damages the player if close and damages nearby enemies.
-    // A Glass Bloom-charmed bloom is friendly: its blast still hurts
-    // neighbouring enemies, but never the player.
-    if ((bloom.charmTimer ?? 0) <= 0 && dist(bloom, this.player) < BLOOM_BLAST_PLAYER_RADIUS && this.player.invuln <= 0 && this.player.dashTime <= 0) {
-      this.hurtPlayer(1, bloom.x, bloom.y);
-    }
-    for (const other of this.enemies) {
-      if (other !== bloom && !other.dead && dist(other, bloom) < BLOOM_BLAST_ENEMY_RADIUS) {
-        this.damageEnemy(other, BLOOM_BLAST_DAMAGE);
+    // Q14: track nesting so damageEnemy() can cap chained detonations.
+    this.blastChainDepth += 1;
+    try {
+      // Bloom death damages the player if close and damages nearby enemies.
+      // A Glass Bloom-charmed bloom is friendly: its blast still hurts
+      // neighbouring enemies, but never the player.
+      if ((bloom.charmTimer ?? 0) <= 0 && dist(bloom, this.player) < BLOOM_BLAST_PLAYER_RADIUS && this.player.invuln <= 0 && this.player.dashTime <= 0) {
+        this.hurtPlayer(1, bloom.x, bloom.y);
       }
+      for (const other of this.enemies) {
+        if (other !== bloom && !other.dead && dist(other, bloom) < BLOOM_BLAST_ENEMY_RADIUS) {
+          this.damageEnemy(other, BLOOM_BLAST_DAMAGE);
+        }
+      }
+      this.emit('explode', { x: bloom.x, y: bloom.y });
+    } finally {
+      this.blastChainDepth -= 1;
     }
-    this.emit('explode', { x: bloom.x, y: bloom.y });
   }
 
   // Returns whether damage actually landed: false when invulnerability
