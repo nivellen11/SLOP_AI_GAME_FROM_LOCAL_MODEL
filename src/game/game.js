@@ -5,7 +5,8 @@ import {
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
   FLARE_HALF_ANGLE_PER_STACK,
-  SPARK_COST, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
+  SPARK_COST, SPARK_COST_ARC_WEB, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
+  SPARK_CHAIN_RANGE_ARC_WEB,
   SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK, SPARK_SPACED_MIN,
   LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
   REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
@@ -1224,7 +1225,9 @@ export class Game {
   // when the gate fails or no enemy is in range.
   doSpark() {
     const p = this.player;
-    if (p.sparkCd > 0 || p.charge < SPARK_COST) return false;
+    const web = this.derivedStats().stormkeeper;
+    const cost = web ? SPARK_COST_ARC_WEB : SPARK_COST;
+    if (p.sparkCd > 0 || p.charge < cost) return false;
     const alive = () => this.enemies.filter((e) => !e.dead);
     const nearest = (from, range, exclude) => {
       let best = null, bestD = Infinity;
@@ -1251,7 +1254,7 @@ export class Game {
     };
     const primary = nearest(p, SPARK_RANGE, new Set());
     if (!primary) return false;
-    p.charge -= SPARK_COST;
+    p.charge -= cost;
     p.sparkCd = SPARK_COOLDOWN;
     const hitSet = new Set();
     let from = p, target = primary, hop = 0;
@@ -1271,7 +1274,7 @@ export class Game {
       hitSet.add(target);
       from = target;
       target = hop < this.derivedStats().sparkChains
-        ? (this.derivedStats().stormkeeper ? farthest(from, SPARK_CHAIN_RANGE, hitSet) : nearest(from, SPARK_CHAIN_RANGE, hitSet))
+        ? (web ? farthest(from, SPARK_CHAIN_RANGE_ARC_WEB, hitSet) : nearest(from, SPARK_CHAIN_RANGE, hitSet))
         : null;
       hop++;
     }

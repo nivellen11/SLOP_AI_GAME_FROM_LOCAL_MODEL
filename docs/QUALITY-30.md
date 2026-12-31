@@ -204,9 +204,22 @@ Avoid consecutive cosmetic variants. After two improvements to one area,
 probe another area unless a blocking defect remains. Record a short handoff
 in PROGRESS.md with the last result, next lead and any human review needed.
 
-- [ ] Q31 Stormkeeper still loses paired hurts vs the ember-magnet control
+- [x] Q31 Stormkeeper still loses paired hurts vs the ember-magnet control
   (12/20 worse after Q30) despite more kills. Reproduce with
   `scripts/stormkeeper-q30-comparison.mjs`, probe whether hop range,
   spaced threshold or charge cost is the next lever, and fix only a
   measured cause. Also collect first human playtest observations if
   a human is available; all Q29–Q30 evidence is automation only.
+  **Outcome:** probe showed 64% of spark fires hit once (hits/fire 1.56).
+  Spaced-threshold 60→45 alone did nothing; chain range 120 and cost 6→4
+  each helped paired hurts, together decisively (deaths 12→6, hurts
+  80→57, paired hurts 4 better/12 worse → 11 better/7 worse, hits/fire
+  1.91). Scoped both levers to Arc Web only (`SPARK_COST_ARC_WEB` 4,
+  `SPARK_CHAIN_RANGE_ARC_WEB` 120), so the ember-magnet control and
+  the default-pool baseline are unchanged. No human playtest available;
+  all evidence automation only.
+- [ ] Q32 Long-run ceiling: all 15 Q29 long runs (seeds 1/7/42, up to
+  900 s) died, best 476.8 s. Diagnose the dominant late-run death
+  cause (charge starvation vs damage pressure) with the Q29 harness,
+  fix only a measured cause, and re-compare long-run survival at
+  equal spend. No human playtest observations exist yet.

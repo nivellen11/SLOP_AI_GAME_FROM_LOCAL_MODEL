@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q31 done (2026-12-31): Stormkeeper paired-hurts deficit fixed by
+scoping two levers to Arc Web only: `SPARK_COST_ARC_WEB` 4 (was 6)
+and `SPARK_CHAIN_RANGE_ARC_WEB` 120 (was 90). Baseline probe
+(`scripts/stormkeeper-q31-probe.mjs`) showed 64% of spark fires hit
+once (hits/fire 1.56); spaced-threshold 60→45 alone did nothing,
+range and cost each helped, together deaths 12→6, hurts 80→57,
+paired hurts 4 better/12 worse → 11 better/7 worse, hits/fire 1.91.
+Control and default-pool aggregates unchanged (scoping). No human
+playtest available. `npm run verify` 574/574, 0 skipped. Next: Q32
+(long-run ceiling — all Q29 long runs died).
 Q30 done (2026-12-31): Stormkeeper fix — Arc Web Chain Spark hops
 now target the farthest unhit enemy in range (was nearest), so the
 60px spaced-damage bonus fires. Probe (spark-only, seeds 1–20):

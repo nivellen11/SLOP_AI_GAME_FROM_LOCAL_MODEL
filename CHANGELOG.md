@@ -10145,3 +10145,46 @@ pm run verify.
   (best 476.8s). No human playtest observations; the flee bot
   does not exploit spacing deliberately. Presentation unchanged,
   so no new screenshots.
+
+## Iteration 31 - Q31 stormkeeper paired hurts - 2026-12-31
+- **Selected improvement:** Q31 - stormkeeper still lost paired hurts
+  vs the ember-magnet control (12/20 worse after Q30) despite more
+  kills.
+- **Reason:** Reproduce with scripts/stormkeeper-q30-comparison.mjs
+  (identical baseline: deaths 12, hurts 80, paired hurts 4/4/12) and
+  probe whether hop range, spaced threshold or charge cost is the
+  next lever.
+- **Changes implemented:** New scripts/stormkeeper-q31-probe.mjs
+  counts spark fires/hits, pulse fires and ember pickups. Baseline:
+  stormkeeper hits/fire 1.56, 64% of fires hit once, charge-on-spark
+  1026 vs control 834; spaced-threshold 60->45 alone: hurts 81,
+  no benefit. Chain range 90->120 alone: hurts 67, deaths 10, but
+  control also benefited. Cost 6->4 alone: hurts 79, control worse.
+  Combination fixed stormkeeper decisively but also buffed base
+  spark (default-pool deaths 8->13), so both levers were scoped to
+  Arc Web only: SPARK_COST_ARC_WEB 4 and SPARK_CHAIN_RANGE_ARC_WEB
+  120 in src/game/constants.js, applied in doSpark() only when
+  derivedStats().stormkeeper. Arc Web description updated. One new
+  test in tests/stormkeeper.test.mjs pins the scoped cost/range
+  (including the +enemy-radius range edge).
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  src/game/boons.js, tests/stormkeeper.test.mjs,
+  scripts/stormkeeper-q31-probe.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/stormkeeper-q31-probe.mjs;
+  node scripts/stormkeeper-q30-comparison.mjs (baseline and each
+  lever ablation); node scripts/attack-redundancy.mjs (neighbouring
+  case, baseline file restored); node --test tests/stormkeeper.test.mjs;
+  npm run verify.
+- **Verification results:** Scoped result: control identical to
+  baseline (deaths 9/20, median kills 116, hurts 70); stormkeeper
+  deaths 12->6, median kills 126->127, hurts 80->57, paired hurts
+  11 better / 2 ties / 7 worse, paired waves 10 better / 2 worse,
+  probe hits/fire 1.56->1.91, hit1-only 64%->48%, charge-on-spark
+  1026->560. Default-pool aggregates identical to the Q30 after-run
+  (pulse 592/657/8,288; ring 536/1,139/3,752; deaths 10, kills 126,
+  low-charge 48.0s). npm run verify 574/574, 0 skipped (browser
+  suite ran). Presentation unchanged, so no new screenshots.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot. Stormkeeper still loses 7 paired
+  hurts and spends more time below 25% charge than the control.

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/game.js';
 import { boonById } from '../src/game/boons.js';
-import { SPARK_CHAINS, SPARK_DAMAGE, SPARK_CHAIN_DAMAGE_MULT, SPARK_SPACED_MIN } from '../src/game/constants.js';
+import { SPARK_CHAINS, SPARK_DAMAGE, SPARK_CHAIN_DAMAGE_MULT, SPARK_SPACED_MIN, SPARK_COST, SPARK_COST_ARC_WEB, SPARK_CHAIN_RANGE, SPARK_CHAIN_RANGE_ARC_WEB } from '../src/game/constants.js';
 
 const DT = 1 / 60;
 // Spark-only loadout: pulse is disabled, so a pulse-ready step dispatches
@@ -113,6 +113,35 @@ test('Stormkeeper: Arc Web hops target the farthest enemy in range', () => {
   g2.update(DT, {});
   assert.equal(n2.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'no Arc Web: nearest hop wins, decayed');
   assert.equal(f2.hp, 99, 'no Arc Web: far candidate untouched');
+});
+
+test('Stormkeeper (Q31): Arc Web lowers cost and widens hops, base spark unchanged', () => {
+  assert.ok(SPARK_COST_ARC_WEB < SPARK_COST, 'Arc Web spark is cheaper');
+  assert.ok(SPARK_CHAIN_RANGE_ARC_WEB > SPARK_CHAIN_RANGE, 'Arc Web hops are wider');
+  // Charge cost+1: above the Arc Web cost after the passive drain
+  // tick, still below the base cost.
+  let g = fresh(1);
+  g.player.charge = SPARK_COST_ARC_WEB + 1;
+  g.enemies.push(mk(g, 150));
+  g.update(DT, {});
+  assert.ok(g.player.charge < 1.1, 'Arc Web fire debits only the reduced cost (plus passive drain)');
+  g = fresh(0);
+  g.player.charge = SPARK_COST_ARC_WEB + 1;
+  g.enemies.push(mk(g, 150));
+  g.update(DT, {});
+  assert.ok(g.player.charge > SPARK_COST_ARC_WEB, 'no Arc Web: charge below base cost does not fire (drain only)');
+  // Hop at 108px from the knocked-back primary (162): inside the Arc Web
+  // range (120 + enemy radius) but outside the base range (90 + radius).
+  g = fresh(1);
+  const [a, b] = [mk(g, 150), mk(g, 270)];
+  g.enemies.push(a, b);
+  g.update(DT, {});
+  assert.ok(b.hp < 99, 'Arc Web hop reaches 108px');
+  g = fresh(0);
+  const [c, d] = [mk(g, 150), mk(g, 270)];
+  g.enemies.push(c, d);
+  g.update(DT, {});
+  assert.equal(d.hp, 99, 'base spark hop stops at 90px');
 });
 
 test('Stormkeeper: Arc Web description states the spacing reward', () => {

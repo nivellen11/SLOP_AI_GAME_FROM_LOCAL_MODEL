@@ -157,6 +157,12 @@ export const FLARE_HALF_ANGLE_PER_STACK = 0.12; // Sunburst: +cone width per sta
 // pulse fired (enemy just outside pulse radius), so it fills the gap
 // between pulses like Flare but by chain targeting, not a cone.
 export const SPARK_COST = 6;
+// Stormkeeper (Q31): with any Arc Web stack, Chain Spark costs less and
+// hops further, so the chain reaches spaced enemies instead of dying
+// on clustered ones (baseline probe: 64% of fires hit only once).
+// Base spark (no Arc Web) keeps SPARK_COST / SPARK_CHAIN_RANGE.
+export const SPARK_COST_ARC_WEB = 4;
+export const SPARK_CHAIN_RANGE_ARC_WEB = 120;
 export const SPARK_COOLDOWN = 2.4;
 export const SPARK_RANGE = 170;
 export const SPARK_DAMAGE = 2;
