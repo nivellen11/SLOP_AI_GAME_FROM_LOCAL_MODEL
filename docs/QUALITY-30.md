@@ -866,10 +866,32 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Probe re-run: 6/6 and 4/4. Pin test in
   `tests/stormkeeper.test.mjs`. `npm run verify` see CHANGELOG.
   No human playtest observations exist yet.
-- [ ] Q64 Review fresh evidence: re-read the last audit, recent
+- [x] Q64 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence,
   reduced-motion, dart-telegraph, silent-audio-cue or
   spark-ledger levers without new evidence (Q51–Q63).
+  **Outcome:** flash-feedback gap. Every attack except four had a
+  post-darkness flash outline in `render.js`; flare, spark, lash
+  and reprisal fires gave audio (Q62) and knockback only, so a
+  non-kill hit was invisible under the darkness overlay. Probe
+  `scripts/q64-flash-gap-probe.mjs` (isolated loadouts): all
+  four fired with `*Flash` undefined, pulse control 0.22. Fix:
+  sim records `flareFlash`+aim, `sparkFlash`+trail waypoints,
+  `lashFlash`+hit points and `reprisalFlash` (all decaying in
+  `update()`, durations in `constants.js`); render draws the
+  cone, chain polyline, hit rings and burst ring post-darkness,
+  all listed in `FLASH_FIELDS`. Echo already reuses `pulseFlash`.
+  Pin tests in `tests/attack-flash.test.mjs` (fire, geometry,
+  decay, drawing). `npm run verify` 612/612, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q65 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger or attack-flash levers without new evidence
+  (Q51–Q64).

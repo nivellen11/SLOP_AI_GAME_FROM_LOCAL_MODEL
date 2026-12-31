@@ -4,12 +4,12 @@ import {
   FLICKER_AMPLITUDE, FLICKER_SPEED, FLICKER_BURST_PERIOD, FLICKER_BURST_DURATION, FLICKER_BURST_BONUS,
   PULSE_COST, PULSE_COOLDOWN, PULSE_RADIUS, PULSE_DAMAGE, PULSE_FLASH_DURATION,
   FLARE_COST, FLARE_COOLDOWN, FLARE_RANGE, FLARE_DAMAGE, FLARE_KNOCKBACK, FLARE_HALF_ANGLE,
-  FLARE_HALF_ANGLE_PER_STACK,
+  FLARE_HALF_ANGLE_PER_STACK, FLARE_FLASH_DURATION,
   SPARK_COST, SPARK_COST_ARC_WEB, SPARK_COOLDOWN, SPARK_RANGE, SPARK_DAMAGE, SPARK_CHAINS, SPARK_CHAIN_RANGE,
   SPARK_CHAIN_RANGE_ARC_WEB,
-  SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK, SPARK_SPACED_MIN,
-  LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS,
-  REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK,
+  SPARK_CHAIN_DAMAGE_MULT, SPARK_KNOCKBACK, SPARK_SPACED_MIN, SPARK_FLASH_DURATION,
+  LASH_COST, LASH_COOLDOWN, LASH_RANGE, LASH_MAX_HP, LASH_DAMAGE, LASH_KNOCKBACK, LASH_TARGETS, LASH_FLASH_DURATION,
+  REPRISAL_COST, REPRISAL_COOLDOWN, REPRISAL_RADIUS, REPRISAL_RADIUS_PER_STACK, REPRISAL_DAMAGE, REPRISAL_KNOCKBACK, REPRISAL_FLASH_DURATION,
   LANCE_COST, LANCE_COOLDOWN, LANCE_RANGE, LANCE_HALF_WIDTH, LANCE_HALF_WIDTH_PER_STACK, LANCE_DAMAGE, LANCE_KNOCKBACK, LANCE_FLASH_DURATION,
   SUNFALL_COST, SUNFALL_COOLDOWN, SUNFALL_RANGE, SUNFALL_RADIUS, SUNFALL_RADIUS_PER_STACK, SUNFALL_DAMAGE, SUNFALL_KNOCKBACK, SUNFALL_FLASH_DURATION,
   TETHER_COST, TETHER_COOLDOWN, TETHER_RANGE, TETHER_RANGE_PER_STACK, TETHER_PULL, TETHER_PULL_PER_STACK, TETHER_GAP, TETHER_MIN, TETHER_FLASH_DURATION,
@@ -259,6 +259,13 @@ export class Game {
     this.boonCounts = {};
     this.event = null; // world event id for the current wave, or null
     this.pulseFlash = 0;
+    this.flareFlash = 0; // Flare cone flash (render only, decays in update())
+    this.flareDx = 1; this.flareDy = 0; // aim axis of the last Flare (render only)
+    this.sparkFlash = 0; // Chain Spark polyline flash (render only, decays in update())
+    this.sparkTrail = []; // {x, y} waypoints of the last chain, player first (render only)
+    this.lashFlash = 0; // Solar Lash hit-ring flash (render only, decays in update())
+    this.lashFlashPoints = []; // {x, y} of the last Lash targets (render only)
+    this.reprisalFlash = 0; // Ember Reprisal burst flash (render only, decays in update())
     this.lanceFlash = 0; // Radiant Lance beam flash (render only, decays in update())
     this.sunfallFlash = 0; // Sunfall splash flash (render only, decays in update())
     this.sunfallX = 0; this.sunfallY = 0; // centre of the last Sunfall blast
@@ -1070,6 +1077,7 @@ export class Game {
     if (!this.enemies.some((e) => !e.dead && dist(e, p) <= radius + e.radius)) return false;
     p.charge -= REPRISAL_COST;
     p.reprisalCd = REPRISAL_COOLDOWN;
+    this.reprisalFlash = REPRISAL_FLASH_DURATION;
     let hit = 0;
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
@@ -1211,6 +1219,8 @@ export class Game {
     const aimLen = Math.hypot(aimX, aimY) || 1;
     p.charge -= FLARE_COST;
     p.flareCd = FLARE_COOLDOWN;
+    this.flareFlash = FLARE_FLASH_DURATION;
+    this.flareDx = aimX / aimLen; this.flareDy = aimY / aimLen;
     let hit = 0;
     for (const e of [...this.enemies]) {
       if (e.dead) continue;
@@ -1270,11 +1280,13 @@ export class Game {
     p.charge -= cost;
     p.sparkCd = SPARK_COOLDOWN;
     const hitSet = new Set();
+    const trail = [{ x: p.x, y: p.y }];
     let from = p, target = primary, hop = 0;
     let hit = 0;
     while (target) {
       if (this.state !== 'playing') break; // lethal bloom explosion mid-chain
       hit++;
+      trail.push({ x: target.x, y: target.y });
       // Stormkeeper (Q16): with Arc Web, a hop jumping at least
       // SPARK_SPACED_MIN from the previous target deals full damage;
       // shorter (clustered) hops decay as before. The primary hop
@@ -1291,6 +1303,8 @@ export class Game {
         : null;
       hop++;
     }
+    this.sparkFlash = SPARK_FLASH_DURATION;
+    this.sparkTrail = trail;
     this.emit('spark', { hit, cost });
     return true;
   }
@@ -1314,12 +1328,16 @@ export class Game {
     p.charge -= LASH_COST;
     p.lashCd = LASH_COOLDOWN;
     let hit = 0;
+    const points = [];
     for (const target of targets) {
       if (this.state !== 'playing') break; // lethal bloom explosion mid-lash
       if (target.dead) continue;
       hit++;
+      points.push({ x: target.x, y: target.y });
       this.damageEnemy(target, LASH_DAMAGE, target.x - p.x, target.y - p.y, LASH_KNOCKBACK * this.derivedStats().knockbackMult);
     }
+    this.lashFlash = LASH_FLASH_DURATION;
+    this.lashFlashPoints = points;
     this.emit('lash', { hit });
     return true;
   }
@@ -2635,6 +2653,10 @@ export class Game {
     p.polygonRingCd = Math.max(0, p.polygonRingCd - dt);
     p.invuln = Math.max(0, p.invuln - dt);
     this.pulseFlash = Math.max(0, this.pulseFlash - dt);
+    this.flareFlash = Math.max(0, this.flareFlash - dt);
+    this.sparkFlash = Math.max(0, this.sparkFlash - dt);
+    this.lashFlash = Math.max(0, this.lashFlash - dt);
+    this.reprisalFlash = Math.max(0, this.reprisalFlash - dt);
     this.lanceFlash = Math.max(0, this.lanceFlash - dt);
     this.sunfallFlash = Math.max(0, this.sunfallFlash - dt);
     this.tetherFlash = Math.max(0, this.tetherFlash - dt);

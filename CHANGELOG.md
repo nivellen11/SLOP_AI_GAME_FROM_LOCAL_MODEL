@@ -11480,3 +11480,53 @@ pm run verify.
   inspection claimed; browser suite ran as part of verify.
   No human playtest observations; all evidence is automation.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 64 - Q64 flash outlines for flare, spark, lash and reprisal - 2026-12-31
+- **Selected improvement:** Q64 (review fresh evidence).
+  Fresh lead outside the barred Q51–Q63 levers: a cross-check
+  of flash fields set in the simulation against `FLASH_FIELDS`
+  in `src/render.js` (and of every `do*` attack for a flash
+  assignment) showed 36 attacks draw a post-darkness outline
+  and four — flare, spark, lash, reprisal — draw nothing.
+  Echo was ruled out: it reuses `pulseFlash`.
+- **Reason:** a non-kill hit from one of these four gave only
+  a tone (added in Q62) and knockback; under the darkness
+  overlay the player could not see where the cone, chain,
+  finisher or burst went, unlike every other attack.
+- **Changes implemented:**
+  - `scripts/q64-flash-gap-probe.mjs`: isolated loadouts,
+    non-lethal enemies. Before: all four fired with
+    `*Flash` undefined (pulse control 0.22). After: each
+    fires with `*Flash` 0.22.
+  - `src/game/constants.js`: `FLARE_FLASH_DURATION`,
+    `SPARK_FLASH_DURATION`, `LASH_FLASH_DURATION`,
+    `REPRISAL_FLASH_DURATION` (all 0.22, matching the other
+    attack flashes).
+  - `src/game/game.js`: `reset()` initialises `flareFlash`/
+    `flareDx`/`flareDy`, `sparkFlash`/`sparkTrail`,
+    `lashFlash`/`lashFlashPoints`, `reprisalFlash`; the four
+    `do*` functions record the flash and geometry on fire
+    (aim, chain waypoints, hit positions, burst); `update()`
+    decays all four. No RNG draw and no damage/cost/cooldown
+    change, so seeded traces are unchanged.
+  - `src/render.js`: the four fields join `FLASH_FIELDS`;
+    post-darkness blocks draw the flare cone at the derived
+    half-angle, the spark polyline through the recorded
+    trail, a ring at each lash hit point, and a reprisal
+    ring at the derived `reprisalRadius`.
+  - `tests/attack-flash.test.mjs`: pin tests — each fire
+    sets the flash and geometry, each decays to 0, and each
+    draws the expected outline (fake-ctx pins).
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  src/render.js, scripts/q64-flash-gap-probe.mjs,
+  tests/attack-flash.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/q64-flash-gap-probe.mjs
+  (before and after); node --test tests/attack-flash.test.mjs
+  (2/2); npm run verify.
+- **Verification results:** `npm run verify` 612/612,
+  0 skipped (610 prior + 2 new). Browser suite ran as part
+  of verify; the flash drawing is pinned by fake-ctx tests,
+  so no visual inspection is claimed. No human playtest
+  observations; all evidence is automation. Pre-existing
+  uncommitted user changes were left unstaged.

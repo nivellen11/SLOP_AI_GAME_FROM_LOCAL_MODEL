@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q64 done (2026-12-31): Attack-flash gap — flare, spark, lash and
+reprisal were the only attacks with no post-darkness flash
+outline (audio + knockback only, non-kill hits invisible).
+Probe `scripts/q64-flash-gap-probe.mjs`: all four fired with
+`*Flash` undefined (pulse control 0.22). Fix in
+`src/game/game.js` + `src/game/constants.js` + `src/render.js`:
+sim records flash + geometry (flare aim, spark trail, lash hit
+points, reprisal ring), decaying in `update()`; render draws
+cone/polyline/rings/burst post-darkness, in `FLASH_FIELDS`.
+Pin tests in `tests/attack-flash.test.mjs`. `npm run verify`
+612/612, 0 skipped. Next: Q65 (review fresh evidence).
 Q63 done (2026-12-31): Spark ledger cost — Arc Web lowers the
 spark debit to 4 but `ATTACK_TRACKING` carried the fixed 6, so the
 Q18 ledger, Q04 tally and HUD "Last −6 Spark" overstated every

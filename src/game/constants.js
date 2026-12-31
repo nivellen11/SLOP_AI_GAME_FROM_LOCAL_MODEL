@@ -147,6 +147,7 @@ export const FLARE_DAMAGE = 2;
 export const FLARE_KNOCKBACK = 20;
 export const FLARE_HALF_ANGLE = 0.52; // radians either side of the cone axis
 export const FLARE_HALF_ANGLE_PER_STACK = 0.12; // Sunburst: +cone width per stack
+export const FLARE_FLASH_DURATION = 0.22; // render.js cone flash value (Q64)
 
 // Chain Spark (roadmap L-058): a single-target auto-attack that arcs to
 // neighbouring enemies. The primary target is the nearest living enemy
@@ -175,6 +176,7 @@ export const SPARK_KNOCKBACK = 12;
 // SPARK_DAMAGE instead of decayed damage, so keeping enemies spaced
 // rewards the chain; hops shorter than this still decay as before.
 export const SPARK_SPACED_MIN = 60;
+export const SPARK_FLASH_DURATION = 0.22; // render.js chain flash value (Q64)
 
 // Solar Lash: a finisher auto-attack that fires between pulses (pulse on
 // cooldown, like Flare) at the weakest living enemy within LASH_RANGE
@@ -190,6 +192,7 @@ export const LASH_KNOCKBACK = 10;
 // Sunpiercer boon: base target count; each stack adds one more weakened
 // target (next weakest). No stack means the single-target finisher.
 export const LASH_TARGETS = 1;
+export const LASH_FLASH_DURATION = 0.22; // render.js hit-ring flash value (Q64)
 
 // Ember Reprisal: a reactive auto-attack fired from hurtPlayer() on a
 // landed hit (contact, projectile, bloom blast) — the only attack whose
@@ -203,6 +206,7 @@ export const REPRISAL_RADIUS = 130;
 export const REPRISAL_RADIUS_PER_STACK = 25; // Counterflare: +burst radius per stack
 export const REPRISAL_DAMAGE = 2;
 export const REPRISAL_KNOCKBACK = 25;
+export const REPRISAL_FLASH_DURATION = 0.22; // render.js burst flash value (Q64)
 
 // Radiant Lance: a linear auto-attack fired on a pulse-ready step when
 // no pulse and no Chain Spark fired (an enemy in the corridor but beyond
