@@ -10412,3 +10412,44 @@ pm run verify.
   evidence is automation. A leftover untracked `scripts/_debug-q37.mjs`
   (debug probe) could not be deleted (harness permission) and was
   not staged. Next: Q38 (review fresh evidence).
+
+## Iteration 38 - Q38 polygon-family dispatch rotation - 2026-12-31
+- **Selected improvement:** Q38 - rotate the ten `firePolygonRing`
+  shapes round-robin so the shared family cooldown cannot starve
+  the later shapes.
+- **Reason:** Fresh-evidence review (audit, changelog, bug list)
+  rejected pulse-radius, dead-attack, javelin accounting,
+  boon-description and synergy candidates - all verified correct
+  in isolation. Measured defect: Square's Chebyshev band (195) is
+  a strict superset of Hex's (190) and Octagon's (185), so with
+  fixed dispatch order + `polygonRingCd` Square claimed every
+  family window. Probe `scripts/polygon-rotation-q38-probe.mjs`
+  (seeds 1-3, 180 s each, pulse + family only, flee/brazier bot):
+  hex/octagon/dodecagon/tetradecagon/hexadecagon 0 fires; Hex's
+  shape gate passed 161x pre-step in seed 1, 156 blocked solely
+  by `polygonRingCd`.
+- **Changes implemented:** `player.polygonCursor` (reset to 0 in
+  `reset()`); the between-pulse dispatch rotates the ten family
+  entries by name across their actual (non-contiguous) slots,
+  advancing the cursor only when a shape fires. Family cooldown,
+  per-shape cooldowns, first-fire-wins and all other dispatch
+  order unchanged. One pin test in `tests/polygon.test.mjs`
+  walks square -> hex -> octagon -> frame across successive
+  family windows.
+- **Files affected:** src/game/game.js, tests/polygon.test.mjs,
+  scripts/polygon-rotation-q38-probe.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/polygon-rotation-q38-probe.mjs
+  (before and after); node --test tests/polygon.test.mjs;
+  npm run verify.
+- **Verification results:** After: hex 2/2/0, dodecagon 1/0/0,
+  tetradecagon 1/0/0, hexadecagon 1/0/0, family totals 19/17/14
+  (was 19/17/20). Octagon still 0/3, measured cause is band
+  occupancy: its gate passed 0x on 1,937 of its own turns
+  (cardinal-only band rarely holds >=2 enemies) - not dispatch
+  starvation, and the pin test proves it fires when its gate
+  passes. npm run verify 582/582, 0 skipped.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Octagon live-play occupancy carried
+  into Q39. Pre-existing uncommitted user changes were left
+  unstaged. Next: Q39 (octagon band occupancy).

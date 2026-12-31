@@ -341,8 +341,31 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   and 1920×1080 (HUD <25%, non-trivial screenshots, 0 page errors).
   No simulation change: probe re-run identical. `npm run verify`
   581/581, 0 skipped. No human playtest observations exist yet.
-- [ ] Q38 Review fresh evidence: re-read the last audit, recent
+- [x] Q38 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing, and
   fix only a measured cause. No human playtest observations exist
+  yet. **Outcome:** strongest measured defect: the ten
+  `firePolygonRing` shapes starve under fixed dispatch order + the
+  shared `polygonRingCd`. Square's Chebyshev band (195) is a strict
+  superset of Hex's (190) and Octagon's (185), so Square claimed
+  every family window: probe `scripts/polygon-rotation-q38-probe.mjs`
+  (seeds 1–3, 180 s, pulse + family only) had hex/octagon/dodecagon/
+  tetradecagon/hexadecagon at 0 fires; Hex's gate passed 161×
+  pre-step in seed 1, 156 blocked solely by `polygonRingCd`. Fix:
+  rotate the family shapes round-robin by `player.polygonCursor`
+  (advances only on a family fire); family cooldown and all other
+  dispatch order unchanged. After: hex 2/2/0, dodecagon 1/0/0,
+  tetradecagon 1/0/0, hexadecagon 1/0/0, family totals unchanged
+  (19/17/14 vs 19/17/20). Octagon still 0/3 — measured cause is
+  band occupancy, not dispatch: its gate passed 0× on 1,937 of its
+  own turns (cardinal-only band rarely holds ≥2 enemies); pin test
+  proves it fires via dispatch when its gate passes. `npm run
+  verify` 582/582, 0 skipped. No human playtest observations exist
   yet.
+- [ ] Q39 Review fresh evidence: strongest remaining lead — Octagon
+  never has ≥2 targets in its cardinal-only band in live bot play
+  (0 gate passes on 1,937 own turns across seeds 1–3). Measure
+  whether pulse timing or band geometry starves it, reproduce
+  before editing, and fix only a measured cause. No human playtest
+  observations exist yet.

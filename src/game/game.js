@@ -317,7 +317,7 @@ export class Game {
     this.player = {
       x: ARENA_W / 2, y: ARENA_H / 2, radius: PLAYER_RADIUS,
       hp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus), maxHp: Math.max(2, PLAYER_MAX_HP + this.metaBonuses.maxHpBonus),
-      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, polygonRingCd: 0, invuln: 0,
+      charge: LANTERN_MAX, pulseCd: 0, dashCd: 0, flareCd: 0, sparkCd: 0, lashCd: 0, reprisalCd: 0, lanceCd: 0, sunfallCd: 0, tetherCd: 0, sunshotCd: 0, javelinCd: 0, ringCd: 0, crossCd: 0, backdraftCd: 0, flankCd: 0, arcCd: 0, xCd: 0, envelopCd: 0, breakerCd: 0, farfallCd: 0, scourCd: 0, tailCd: 0, wakeCd: 0, pincerCd: 0, diamondCd: 0, squareCd: 0, hexCd: 0, octagonCd: 0, shellCd: 0, starCd: 0, rhombusCd: 0, crescentCd: 0, eclipseCd: 0, diagonalCd: 0, broadsideCd: 0, frameCd: 0, hexringCd: 0, octringCd: 0, decagonCd: 0, dodecagonCd: 0, tetradecagonCd: 0, hexadecagonCd: 0, polygonRingCd: 0, invuln: 0, polygonCursor: 0,
       dashTime: 0, dashDx: 1, dashDy: 0, dashId: 0, facing: 1, lastDx: 1, lastDy: 0,
       trailDist: 0, // distance travelled since the last Ember Trail segment
       dashEmberBonus: 0, // Q17 Ember Reaper: bonus embers granted by the current dash
@@ -2847,8 +2847,27 @@ export class Game {
       ['tetradecagon', () => this.doEmberTetradecagon()],
       ['hexadecagon', () => this.doEmberHexadecagon()],
     ];
+    // Q38: rotate the ten firePolygonRing shapes round-robin. Their
+    // bands nest (Square's Chebyshev band is a strict superset of
+    // Hex's/Octagon's), so fixed order + the shared family cooldown
+    // let Square claim every window and Hex/Octagon never fire. The
+    // cursor advances only when a shape actually fires, so a
+    // gate-failing shape keeps first crack on the next step.
+    const polygonNames = ['square', 'hex', 'octagon', 'frame', 'hexring', 'octring', 'decagon', 'dodecagon', 'tetradecagon', 'hexadecagon'];
+    // The family shapes are not contiguous (shell/star/... sit between
+    // octagon and frame), so rotate by name across their actual slots,
+    // leaving every non-family entry in place.
+    const polySlots = [];
+    betweenPulse.forEach((entry, i) => { if (polygonNames.includes(entry[0])) polySlots.push(i); });
+    if (polySlots.length) {
+      const segment = polySlots.map((i) => betweenPulse[i]);
+      const shift = p.polygonCursor % segment.length;
+      const rotated = [...segment.slice(shift), ...segment.slice(0, shift)];
+      polySlots.forEach((slot, k) => { betweenPulse[slot] = rotated[k]; });
+    }
     let firedAny = pulsed;
     let firedOther = pulsed; // any fire except sunfall
+    let firedPolygon = null;
     for (const [name, fire, stopOnDeath] of betweenPulse) {
       // Entries are keyed by event name so Q12's isAttackActive() gates
       // them; inactive entries fall through without spending anything.
@@ -2856,6 +2875,7 @@ export class Game {
       if (fire()) {
         firedAny = true;
         if (name !== 'sunfall') firedOther = true;
+        if (polygonNames.includes(name)) firedPolygon = name;
       }
       if (stopOnDeath && this.state !== 'playing') {
         // A flare, lash or sunfall killed a bloom whose explosion
@@ -2864,6 +2884,10 @@ export class Game {
         return;
       }
     }
+
+    // Q38: hand first crack to the next polygon shape after the one
+    // that fired, so each shape gets a turn at the family window.
+    if (firedPolygon) p.polygonCursor = (polygonNames.indexOf(firedPolygon) + 1) % polygonNames.length;
 
     if (this.state !== 'playing') {
       // A sunshot, radiant ring, ember cross or backdraft killed a bloom whose

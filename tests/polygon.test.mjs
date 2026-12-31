@@ -119,6 +119,39 @@ test('Q07 polygon rings share one family cooldown: an alias cannot fire twice in
   assert.equal(g.player.polygonRingCd, POLYGON_RING_COOLDOWN, 'second fire restarts the family cooldown');
 });
 
+test('Q38 polygon dispatch rotates round-robin: hex and octagon get first crack after square fires', () => {
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  // Silence every non-family between-pulse attack (including the
+  // shell/star/... shapes that sit between octagon and frame in the
+  // static order); the ten family shapes stay live so rotation decides
+  // who fires.
+  for (const cd of ['flareCd', 'sparkCd', 'lashCd', 'reprisalCd', 'lanceCd', 'sunfallCd', 'tetherCd', 'sunshotCd', 'javelinCd', 'ringCd', 'crossCd', 'backdraftCd', 'flankCd', 'arcCd', 'xCd', 'envelopCd', 'breakerCd', 'farfallCd', 'scourCd', 'tailCd', 'wakeCd', 'pincerCd', 'diamondCd', 'shellCd', 'starCd', 'rhombusCd', 'crescentCd', 'eclipseCd', 'diagonalCd', 'broadsideCd']) g.player[cd] = 99;
+  // Cardinal spots sit in the square, hex and octagon bands alike
+  // (square's band is a strict superset of the other two). Fires knock
+  // enemies outward, so restage fresh ones before each window.
+  const restage = () => {
+    g.enemies.length = 0;
+    g.enemies.push(mkEnemy(g, 'shade', 165, 0), mkEnemy(g, 'shade', 0, 165));
+  };
+  const step = () => g.update(1 / 60, { dx: 0, dy: 0, pulse: false, dash: false });
+  restage(); step();
+  assert.equal(g.attackStats.square?.fires ?? 0, 1, 'cursor 0: square fires first');
+  assert.equal(g.player.polygonCursor, 1, 'fire advances the cursor');
+  g.player.polygonRingCd = 0; g.player.squareCd = 0; // family window + square expired
+  restage(); step();
+  assert.equal(g.attackStats.hex?.fires ?? 0, 1, 'cursor 1: hex gets first crack and fires despite square being live again');
+  assert.equal(g.player.polygonCursor, 2);
+  g.player.polygonRingCd = 0; g.player.hexCd = 0;
+  restage(); step();
+  assert.equal(g.attackStats.octagon?.fires ?? 0, 1, 'cursor 2: octagon gets first crack and fires');
+  assert.equal(g.player.polygonCursor, 3);
+  g.player.polygonRingCd = 0; g.player.octagonCd = 0;
+  restage(); step();
+  assert.equal(g.attackStats.frame?.fires ?? 0, 1, 'cursor 3: rotation continues past the band shapes');
+  assert.equal(g.player.polygonCursor, 4);
+});
+
 test('Q07 legacy per-shape cooldown constants all equal the family cooldown', () => {
   for (const cd of [SQUARE_COOLDOWN, HEX_COOLDOWN, OCTAGON_COOLDOWN, FRAME_COOLDOWN, HEXRING_COOLDOWN, OCTRING_COOLDOWN, DECAGON_COOLDOWN, DODECAGON_COOLDOWN, TETRADECAGON_COOLDOWN, HEXADECAOGON_COOLDOWN]) {
     assert.equal(cd, POLYGON_RING_COOLDOWN);

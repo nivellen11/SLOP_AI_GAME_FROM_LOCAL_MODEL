@@ -2,6 +2,25 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q38 done (2026-12-31): Polygon-family dispatch rotation.
+Fresh-evidence review rejected pulse-radius, dead-attack, javelin
+accounting, boon-description and synergy candidates (all verified
+correct in isolation). Measured defect: fixed dispatch order + the
+shared `polygonRingCd` starved the ten `firePolygonRing` shapes —
+Square's band (195) is a strict superset of Hex's (190)/Octagon's
+(185), so Square claimed every window. Probe
+`scripts/polygon-rotation-q38-probe.mjs` (seeds 1–3, 180 s, pulse +
+family only): hex/octagon/dodecagon/tetradecagon/hexadecagon 0
+fires; Hex's gate passed 161× pre-step, 156 blocked solely by
+`polygonRingCd`. Fix: rotate the family shapes round-robin via
+`player.polygonCursor` (advances only on a family fire), by name
+across their non-contiguous slots; family cooldown and all other
+dispatch order unchanged. After: hex 2/2/0, dodecagon/tetradecagon/
+hexadecagon fire in seed 1, family totals 19/17/14 (was 19/17/20).
+Octagon still 0/3 by band occupancy, not dispatch: its gate passed
+0× on 1,937 of its own turns. Pin test in `tests/polygon.test.mjs`
+walks square→hex→octagon→frame. `npm run verify` 582/582, 0
+skipped. Next: Q39 (octagon band occupancy).
 Q37 done (2026-12-31): Low-charge brazier guide. Headless probe
 (`scripts/brazier-q37-probe.mjs`, seeds 1/7/42, 60 s, flee-only
 bot): charge crosses ≤25% at a median 14.3 s, before the median
