@@ -11176,3 +11176,37 @@ pm run verify.
   braziers mechanically; whether new players discover that
   policy unaided is unmeasured. Pre-existing uncommitted
   user changes were left unstaged.
+
+## Iteration 56 - Q56 restart integrity and draft audit - 2026-12-31
+- **Selected improvement:** Fresh-evidence review outside the ring
+  family (Q56): restart integrity and boon-draft distribution.
+  Measurement-only; no balance, simulation, UI or render change.
+- **Reason:** Q51-Q55 all probed rings or the first minute. Restart
+  had no headless snapshot-equality pin; the draft guarantees were
+  pinned only at small scale.
+- **Changes implemented:**
+  - `scripts/restart-q56-probe.mjs`: dirty 150 s flee/brazier run
+    (wave 5, 98 kills, four boon stacks), then `startGame(42)` on
+    the same instance diffed field-by-field against a fresh
+    `Game(42)` - identical, RNG state included.
+  - `scripts/boon-draft-q56-probe.mjs`: 2,000 rolls per pool
+    (fresh eight and fully unlocked): 0 dupes, 0 bad sizes, 0
+    unknown ids, damaging guarantee and EPIC_EVERY epic guarantee
+    held on all 400 guaranteed drafts per pool. Only notable
+    figure: bright-pulse/thorn-glow in ~54% of fresh-pool drafts,
+    the damaging guarantee working as designed.
+  - `tests/restart.test.mjs`: pins restart snapshot equality
+    after a 120 s dirty run.
+- **Files affected:** scripts/restart-q56-probe.mjs,
+  scripts/boon-draft-q56-probe.mjs, tests/restart.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/restart-q56-probe.mjs;
+  node scripts/boon-draft-q56-probe.mjs;
+  node --test tests/restart.test.mjs (1/1); npm run verify.
+- **Verification results:** `npm run verify` 598/598, 0 skipped.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed. No simulation change, so all traces are
+  unchanged.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged.

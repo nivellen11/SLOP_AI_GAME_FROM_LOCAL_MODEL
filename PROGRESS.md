@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q56 done (2026-12-31): Measurement-only — restart integrity and
+boon-draft distribution, outside the ring family.
+`scripts/restart-q56-probe.mjs`: after a dirty 150 s run (wave 5,
+98 kills, four boon stacks) `startGame(42)` matched a fresh
+`Game(42)` snapshot exactly, RNG position included.
+`scripts/boon-draft-q56-probe.mjs` (2,000 rolls/pool): 0 dupes,
+damaging and EPIC_EVERY guarantees held (already pinned in
+`tests/game.test.mjs`). Pin test: `tests/restart.test.mjs`.
+`npm run verify` 598/598, 0 skipped. Next: Q57 (fair damage /
+boss transitions).
 Q55 done (2026-12-31): Measurement-only — first minute
 healthy outside the ring family. `scripts/first-minute-q55-probe.mjs`
 (standard bot, seeds 1–20 × 60 s): first boon 11.0–26.0 s

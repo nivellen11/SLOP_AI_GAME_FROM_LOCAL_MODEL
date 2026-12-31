@@ -710,3 +710,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   deaths — the missing brazier policy, not the game. Pin
   test in `tests/first-minute.test.mjs`. `npm run verify`
   see CHANGELOG. No human playtest observations exist yet.
+- [x] Q56 Review fresh evidence outside the ring family: restart
+  integrity and boon-draft distribution. Reproduce the strongest
+  concrete player problem (state leaking into the next run, or a
+  draft invariant failing) and fix only a measured cause. No human
+  playtest observations exist yet.
+  **Outcome:** measurement-only — no balance or simulation change.
+  Restart probe `scripts/restart-q56-probe.mjs`: after a dirty
+  150 s run (wave 5, 98 kills, four boon stacks), `startGame(42)`
+  on the same instance matched a fresh `Game(42)` snapshot exactly,
+  RNG position included. Draft audit `scripts/boon-draft-q56-probe.mjs`
+  (2,000 rolls per pool): 0 dupes, 0 bad sizes, damaging guarantee
+  and epic guarantee on every EPIC_EVERY-th draft held — invariants
+  already pinned in `tests/game.test.mjs`; the only notable figure
+  is bright-pulse/thorn-glow in ~54% of fresh-pool drafts, which is
+  the damaging guarantee working as designed. Pin test in
+  `tests/restart.test.mjs` (120 s dirty run, snapshot equality).
+  `npm run verify` 598/598, 0 skipped. No human playtest
+  observations exist yet.
+- [ ] Q57 Review fresh evidence: fair damage / boss transitions
+  (wave 5/10/15 boss spawn, enrage overlap, death-while-boss-alive).
+  Reproduce the strongest concrete unfair-death case before editing;
+  fix only a measured cause. Do not re-attempt ring levers without
+  new evidence (Q51–Q56). No human playtest observations exist yet.
