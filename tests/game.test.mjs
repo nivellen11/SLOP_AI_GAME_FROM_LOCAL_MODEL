@@ -3053,11 +3053,15 @@ test('Chain Spark: chains to one neighbour, Arc Web adds hops (L-058)', () => {
   assert.equal(c.hp, 99, 'one chain hop only without Arc Web');
   assert.ok(g.player.sparkCd > 0 && g.player.charge < 100, 'spark sets cooldown and spends charge');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 2), 'spark emits hit count');
-  // Arc Web: +1 hop per stack, so all three are hit.
+  // Arc Web: +1 hop per stack, so all three are hit. Farthest-first
+  // (Q30): the knocked-back primary sits at +162, so c (88px) hops
+  // first with full spaced damage and b (62px from c) follows, also
+  // spaced, instead of the old nearest-first decay order.
   ({ g, a, b, c } = setup(1));
   assert.equal(g.derivedStats().sparkChains, SPARK_CHAINS + 1, 'one Arc Web stack adds a hop');
   g.update(1 / 60, {});
-  assert.equal(c.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT ** 2, 'second chain decays twice');
+  assert.equal(c.hp, 99 - SPARK_DAMAGE, 'farthest hop first: full spaced damage');
+  assert.equal(b.hp, 99 - SPARK_DAMAGE, 'second hop also spaced: full damage');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 3), 'two hops hit three enemies');
 });
 

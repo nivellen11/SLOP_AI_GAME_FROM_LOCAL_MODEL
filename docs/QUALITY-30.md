@@ -144,10 +144,13 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   on seeds 1, 7 and 42 or until death. Compare all five builds at equal spend.
   Record time to first boon, deaths, low-light time and dominant choices.
   Separate human observations from automation. Rank reproducible issues.
-- [ ] Q30 **Close the highest-impact issue.** Fix the top reproducible Q29
-  problem and replay its case. If none exists, verify the release candidate
-  without filler. Run the final audit, compare with Q10/Q20, list unresolved
-  risks and human checks still needed. Carry the findings into Q31.
+- [x] Q30 **Close the highest-impact issue.** Fixed the top reproducible Q29
+  problem (stormkeeper weakest at equal spend) by making Arc Web hops
+  target the farthest enemy in range, so the 60px spaced-damage bonus
+  fires (probe: median hop 33.9 → 76.0px, ≥60px hops 25.1% → 70.9%;
+  full runs deaths 14 → 12, median kills 111 → 126). Final audit in
+  `docs/Q30-audit.md`, compared with Q10/Q20, unresolved risks and
+  human checks listed; findings carried into Q31.
 
 ## 31–100 | Autonomous quality work
 
@@ -201,4 +204,9 @@ Avoid consecutive cosmetic variants. After two improvements to one area,
 probe another area unless a blocking defect remains. Record a short handoff
 in PROGRESS.md with the last result, next lead and any human review needed.
 
-- [ ] Q31 Reproduce and address the highest remaining player issue from Q30.
+- [ ] Q31 Stormkeeper still loses paired hurts vs the ember-magnet control
+  (12/20 worse after Q30) despite more kills. Reproduce with
+  `scripts/stormkeeper-q30-comparison.mjs`, probe whether hop range,
+  spaced threshold or charge cost is the next lever, and fix only a
+  measured cause. Also collect first human playtest observations if
+  a human is available; all Q29–Q30 evidence is automation only.

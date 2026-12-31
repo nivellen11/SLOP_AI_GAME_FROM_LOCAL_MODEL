@@ -10109,3 +10109,39 @@ pm run verify.
   blind flee bot underplays skill, so "no 15-minute survival" is a
   bot bound, not a human one. Top reproducible issue handed to Q30:
   stormkeeper underperforms at equal spend.
+
+## Iteration 30 - Q30 close the highest-impact issue (stormkeeper) - 2026-12-31 03:00
+- **Selected improvement:** Q30 - fix the top Q29 issue: stormkeeper
+  was the weakest build at equal spend (14/20 deaths, median kills
+  111 vs guardian 4/20, 129).
+- **Reason:** Diagnostic probe (`scripts/stormkeeper-q30-probe.mjs`,
+  spark-only flee bot, Arc Web x2, seeds 1-20 x 180s) showed the
+  Q16 spaced-hop bonus rarely fired: nearest-hop targeting kept
+  median hop at 33.9px and only 25.1% of hops reached the 60px
+  `SPARK_SPACED_MIN` full-damage threshold.
+- **Changes implemented:** With Arc Web, Chain Spark hops now jump
+  to the farthest unhit enemy in range (deterministic, first-scanned
+  tie-break); primary stays nearest and no-Arc-Web play is unchanged.
+  Arc Web description updated. Final whole-loop audit in
+  `docs/Q30-audit.md` comparing Q10/Q20, listing unresolved risks
+  and human checks; Q31 lead set to stormkeeper's remaining paired
+  hurts deficit.
+- **Files affected:** src/game/game.js, src/game/boons.js,
+  tests/stormkeeper.test.mjs, tests/game.test.mjs,
+  scripts/stormkeeper-q30-probe.mjs,
+  scripts/stormkeeper-q30-comparison.mjs, docs/Q30-audit.md,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/stormkeeper-q30-probe.mjs;
+  node scripts/stormkeeper-q30-comparison.mjs (before and after);
+  node scripts/attack-redundancy.mjs (neighboring case, baseline
+  file restored); npm run verify.
+- **Verification results:** Probe after: median hop 76.0px, 70.9%
+  of hops >= 60px, full-damage hops 194 -> 414. Full comparison:
+  stormkeeper deaths 14 -> 12, median kills 111 -> 126, hurts
+  87 -> 80. attack-redundancy aggregates identical to the Q25
+  after-run. npm run verify 573/573, 0 skipped (browser suite ran).
+- **Remaining limitations:** Stormkeeper still loses paired hurts
+  12/20 vs the ember-magnet control; all Q29 long runs still die
+  (best 476.8s). No human playtest observations; the flee bot
+  does not exploit spacing deliberately. Presentation unchanged,
+  so no new screenshots.

@@ -29,14 +29,15 @@ test('Stormkeeper: spaced hops deal full damage with Arc Web, clustered hops dec
   assert.equal(b.hp, 99 - SPARK_DAMAGE, 'spaced hop 1: full damage, no decay');
   assert.equal(c.hp, 99 - SPARK_DAMAGE, 'spaced hop 2: full damage, no decay');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 3), 'spark emits hit 3');
-  // 20px gaps: hops decay as before.
+  // 20px gaps: hops decay as before. Farthest-first (Q30) hits f
+  // (190) as hop 1 and e (170) as hop 2, so the decay order flips.
   g = fresh(2);
   const [d, e, f] = [mk(g, 150), mk(g, 170), mk(g, 190)];
   g.enemies.push(d, e, f);
   g.update(DT, {});
   assert.equal(d.hp, 99 - SPARK_DAMAGE, 'primary: full damage');
-  assert.equal(e.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'clustered hop 1: decayed');
-  assert.equal(f.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT ** 2, 'clustered hop 2: decayed twice');
+  assert.equal(f.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'clustered hop 1 (farthest): decayed');
+  assert.equal(e.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT ** 2, 'clustered hop 2: decayed twice');
 });
 
 test('Stormkeeper: without Arc Web, spaced hops still decay', () => {
@@ -91,6 +92,27 @@ test('Stormkeeper: hop target is deterministic and never repeats a target', () =
   assert.equal(a.hp, 99 - SPARK_DAMAGE, 'primary hit once');
   assert.equal(b.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'hop hit once, never twice');
   assert.ok(g.drainEvents().some((ev) => ev.type === 'spark' && ev.hit === 2), 'hit count capped by distinct targets');
+});
+
+test('Stormkeeper: Arc Web hops target the farthest enemy in range', () => {
+  // Primary knocked back to 138; near (190, 52px) and far (235, 97px)
+  // are both in chain range. With Arc Web the far hop wins first and,
+  // being >= 60px, deals full damage; the near enemy follows as hop 2
+  // (57px from the knocked-back far target, decayed twice). Without
+  // Arc Web only one hop fires, at the near enemy, decayed.
+  const g = fresh(1);
+  const [primary, near, far] = [mk(g, 150), mk(g, 190), mk(g, 235)];
+  g.enemies.push(primary, near, far);
+  g.update(DT, {});
+  assert.equal(primary.hp, 99 - SPARK_DAMAGE, 'primary: full damage');
+  assert.equal(far.hp, 99 - SPARK_DAMAGE, 'farthest hop first: full damage, no decay');
+  assert.equal(near.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT ** 2, 'near enemy follows as hop 2, decayed twice');
+  const g2 = fresh(0);
+  const [p2, n2, f2] = [mk(g2, 150), mk(g2, 190), mk(g2, 235)];
+  g2.enemies.push(p2, n2, f2);
+  g2.update(DT, {});
+  assert.equal(n2.hp, 99 - SPARK_DAMAGE * SPARK_CHAIN_DAMAGE_MULT, 'no Arc Web: nearest hop wins, decayed');
+  assert.equal(f2.hp, 99, 'no Arc Web: far candidate untouched');
 });
 
 test('Stormkeeper: Arc Web description states the spacing reward', () => {

@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q30 done (2026-12-31): Stormkeeper fix — Arc Web Chain Spark hops
+now target the farthest unhit enemy in range (was nearest), so the
+60px spaced-damage bonus fires. Probe (spark-only, seeds 1–20):
+median hop 33.9 → 76.0px, ≥60px hops 25.1% → 70.9%. Full Q29-bot
+comparison: stormkeeper deaths 14 → 12, median kills 111 → 126,
+hurts 87 → 80 (still loses paired hurts 12/20 vs ember-magnet
+control — Q31 lead). Final audit in `docs/Q30-audit.md` (Q10/Q20
+comparison, unresolved risks, human checks still needed).
+`npm run verify` 573/573, 0 skipped. Next: Q31.
 Q29 done (2026-12-31): Playtest by automation only — no human
 observations collected. New `scripts/playtest-q29.mjs`: five builds
 (Q13–Q17) at equal spend (bright-pulse x2 + two build picks), flee/

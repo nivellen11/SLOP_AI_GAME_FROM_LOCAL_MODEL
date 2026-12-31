@@ -1235,6 +1235,20 @@ export class Game {
       }
       return best;
     };
+    // Stormkeeper (Q30): with Arc Web, hops jump to the farthest unhit
+    // enemy in range instead of the nearest, so the chain travels
+    // through spaced enemies and the SPARK_SPACED_MIN full-damage
+    // bonus actually triggers (nearest-hop targeting kept clustered
+    // hops at a 33.9px median). Still first-scanned tie-break.
+    const farthest = (from, range, exclude) => {
+      let best = null, bestD = -Infinity;
+      for (const e of alive()) {
+        if (exclude.has(e)) continue;
+        const d = dist(e, from);
+        if (d <= range + e.radius && d > bestD) { best = e; bestD = d; }
+      }
+      return best;
+    };
     const primary = nearest(p, SPARK_RANGE, new Set());
     if (!primary) return false;
     p.charge -= SPARK_COST;
@@ -1256,7 +1270,9 @@ export class Game {
       this.damageEnemy(target, damage, target.x - from.x, target.y - from.y, SPARK_KNOCKBACK * this.derivedStats().knockbackMult);
       hitSet.add(target);
       from = target;
-      target = hop < this.derivedStats().sparkChains ? nearest(from, SPARK_CHAIN_RANGE, hitSet) : null;
+      target = hop < this.derivedStats().sparkChains
+        ? (this.derivedStats().stormkeeper ? farthest(from, SPARK_CHAIN_RANGE, hitSet) : nearest(from, SPARK_CHAIN_RANGE, hitSet))
+        : null;
       hop++;
     }
     this.emit('spark', { hit });
