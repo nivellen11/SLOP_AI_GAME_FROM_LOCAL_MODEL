@@ -42,10 +42,23 @@ const cleanFlag = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
 const cleanCount = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 const storedBest = (k) => cleanCount(store.get(k, 0));
 
+// First run (nothing stored yet): seed the motion settings from the OS
+// prefers-reduced-motion preference instead of always assuming full
+// motion. The seeded value is also the Q58 fallback for a damaged
+// stored value; a stored boolean always wins once chosen, and the
+// seed itself is never persisted (toggles write explicitly).
+const prefersReducedMotion = () => {
+  try {
+    return typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
+  } catch { return false; }
+};
+const firstRunShake = prefersReducedMotion() ? false : true;
+const firstRunReducedFx = prefersReducedMotion() ? true : false;
 const settings = {
   muted: cleanFlag(store.get('emberlight.muted', false), false),
-  shake: cleanFlag(store.get('emberlight.shake', true), true),
-  reducedFx: cleanFlag(store.get('emberlight.reducedFx', false), false),
+  shake: cleanFlag(store.get('emberlight.shake', firstRunShake), firstRunShake),
+  reducedFx: cleanFlag(store.get('emberlight.reducedFx', firstRunReducedFx), firstRunReducedFx),
 };
 
 // Exported (with frame below) so tests/main.test.mjs can drive the real

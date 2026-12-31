@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q59 done (2026-12-31): First-run settings now seed from the OS
+`prefers-reduced-motion` preference. Probe
+`scripts/reduced-motion-q59-probe.mjs`: before, `os-reduce` was
+identical to `os-no-preference` (shake On, Effects Full). Fix in
+`src/main.js` only: guarded `prefersReducedMotion()`; seeded
+value (shake off / FX reduced, else shake on / FX full) is both
+the absent-key default and the Q58 damaged-value fallback, stored
+booleans still win, seed never persisted. Pin tests:
+`tests/reduced-motion.test.mjs` (3 scenarios). `npm run verify`
+605/605, 0 skipped. Next: Q60 (review fresh evidence).
 Q58 done (2026-12-31): Damaged-save coercion in `main.js` (the
 pure meta/records/daily modules already sanitize; the ad-hoc
 best/settings reads did not). Probe `scripts/persistence-q58-probe.mjs`:

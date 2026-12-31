@@ -11289,3 +11289,39 @@ pm run verify.
   `"false"` for shake yields the default on). No human playtest
   observations; all evidence is automation. Pre-existing
   uncommitted user changes were left unstaged.
+
+## Iteration 59 - Q59 first-run settings seed from prefers-reduced-motion - 2026-12-31 06:27
+- **Selected improvement:** First-run motion settings ignore the OS
+  `prefers-reduced-motion` preference (noted while probing Q58; no
+  `matchMedia` handling existed anywhere).
+- **Reason:** Every new player got screen shake on and full FX even
+  on an OS explicitly set to reduce motion, with no cue that the
+  defaults were not theirs.
+- **Changes implemented:**
+  - `scripts/reduced-motion-q59-probe.mjs`: fresh-process probe
+    (os-reduce / os-no-preference / stored-wins). Before: os-reduce
+    identical to os-no-preference (shake On, Effects Full).
+  - `src/main.js`: guarded `prefersReducedMotion()`; seeded value
+    (shake off / FX reduced under reduce, else shake on / FX full)
+    is both the absent-key default and the Q58 damaged-value
+    fallback. Stored booleans still win once chosen; the seed is
+    never persisted (toggles write explicitly). No simulation,
+    balance, render or other persistence change.
+  - `tests/reduced-motion.test.mjs`: 3 pin tests spawning the
+    probe per scenario.
+- **Files affected:** src/main.js, scripts/reduced-motion-q59-probe.mjs,
+  tests/reduced-motion.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/reduced-motion-q59-probe.mjs
+  (before and after, all modes); node --test
+  tests/reduced-motion.test.mjs tests/persistence.test.mjs
+  tests/main.test.mjs (42/42); npm run verify.
+- **Verification results:** `npm run verify` 605/605, 0 skipped
+  (602 prior + 3 new); browser suite ran (no skips), no manual
+  visual inspection claimed. No simulation change, so all traces
+  are unchanged.
+- **Remaining limitations:** Seed applies only at first run / damaged
+  saves; changing the OS preference after a choice is stored does
+  not retroactively change settings (stored wins by design). No
+  human playtest observations; all evidence is automation.
+  Pre-existing uncommitted user changes were left unstaged.

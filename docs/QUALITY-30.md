@@ -770,7 +770,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   `tests/persistence.test.mjs` (fresh import, damaged saves).
   `npm run verify` 602/602, 0 skipped. No human playtest
   observations exist yet.
-- [ ] Q59 Accessibility: first-run settings ignore the OS
+- [x] Q59 Accessibility: first-run settings ignore the OS
   `prefers-reduced-motion` preference — screen shake defaults on
   and Reduced FX off for every new player (noted while probing
   Q58; no `matchMedia` handling exists anywhere). Probe whether a
@@ -779,3 +779,21 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   cause, and pin it. Do not re-attempt ring, boss, balance or
   persistence levers without new evidence (Q51–Q58). No human
   playtest observations exist yet.
+  **Outcome:** probe `scripts/reduced-motion-q59-probe.mjs`
+  (fresh process per scenario): before, `os-reduce` was identical
+  to `os-no-preference` (shake On, Effects Full). Fix in
+  `src/main.js` only: `prefersReducedMotion()` guards
+  `window.matchMedia`; the seeded value (shake off / FX reduced
+  under reduce, else shake on / FX full) is both the absent-key
+  default and the Q58 damaged-value fallback, so a stored boolean
+  still wins once chosen and the seed is never persisted. After:
+  `os-reduce` → shake Off / Effects Reduced; `stored-wins` →
+  shake On / Effects Full. Pin tests in
+  `tests/reduced-motion.test.mjs` (3 scenarios). `npm run verify`
+  605/605, 0 skipped. No human playtest observations exist yet.
+- [ ] Q60 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence
+  or reduced-motion levers without new evidence (Q51–Q59).
