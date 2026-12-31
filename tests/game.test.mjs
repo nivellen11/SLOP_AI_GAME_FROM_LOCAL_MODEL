@@ -4320,6 +4320,14 @@ test('elite affixes: seeded roll on natural elites only; swift/armored/vampiric/
   assert.equal(e.hp, 10 - 3 + ELITE_VAMPIRIC_HEAL, 'vampiric heals on a survived hit');
   game.damageEnemy(e, 100);
   assert.ok(e.dead, 'lethal hit kills despite vampiric');
+  // Q32: per-step DOT ticks (thornDps * dt ~ 0.05) must not heal, or
+  // light alone sustains a Vampiric elite and the wave never clears.
+  // A minimum hit (>= ELITE_VAMPIRIC_MIN_HIT) still heals.
+  ({ game, e } = mk('vampiric'));
+  game.damageEnemy(e, 0.05);
+  assert.equal(e.hp, 10 - 0.05, 'vampiric does not heal on a DOT tick');
+  game.damageEnemy(e, 1);
+  assert.equal(e.hp, 10 - 0.05 - 1 + ELITE_VAMPIRIC_HEAL, 'vampiric heals on a minimum hit');
   // Explosive detonates on death like a bloom: hurts the player in range
   // and neighbouring enemies; a plain elite does not.
   ({ game, e } = mk('explosive', { hp: 1, maxHp: 1, x: game.player.x + 40, y: game.player.y }));

@@ -62,7 +62,7 @@ import {
   PYRE_ENRAGE_FRACTION, PYRE_ENRAGE_SPEED_MULT, PYRE_ENRAGE_SUMMON_INTERVAL,
   ELITE_CHANCE, ELITE_EMBER_DROPS, ELITE_HP_MULT, ELITE_MIN_WAVE, ELITE_RADIUS_BONUS,
   ELITE_SCORE_MULT, ELITE_AFFIX_IDS, ELITE_SWIFT_MULT, ELITE_ARMORED_MULT,
-  ELITE_VAMPIRIC_HEAL,
+  ELITE_VAMPIRIC_HEAL, ELITE_VAMPIRIC_MIN_HIT,
   SPAWN_MIN_PLAYER_DIST,
   LIGHT_FEAR_SLOW, LIGHT_FEAR_WEAKEN_PER_TIER, LIGHT_FEAR_SLOW_MAX,
   DART_REST_TIME, DART_WINDUP_TIME, DART_BURST_TIME, DART_WINDUP_FACTOR, DART_BURST_FACTOR,
@@ -887,8 +887,10 @@ export class Game {
     // Armored elite (L-027): incoming damage is halved.
     if (enemy.affix === 'armored') amount *= ELITE_ARMORED_MULT;
     enemy.hp -= amount;
-    // Vampiric elite (L-027): a hit it survives heals it, capped at maxHp.
-    if (enemy.affix === 'vampiric' && enemy.hp > 0 && !enemy.dead) {
+    // Vampiric elite (L-027): a real hit (>= ELITE_VAMPIRIC_MIN_HIT,
+    // post-Armor) it survives heals it, capped at maxHp. Sub-threshold
+    // per-step DOT ticks do not heal, so light alone cannot sustain it.
+    if (enemy.affix === 'vampiric' && amount >= ELITE_VAMPIRIC_MIN_HIT && enemy.hp > 0 && !enemy.dead) {
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + ELITE_VAMPIRIC_HEAL);
     }
     // The Husk resists knockback, so pulses/dashes cannot hold it at range

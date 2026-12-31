@@ -1154,6 +1154,12 @@ export const ELITE_AFFIXES = {
 export const ELITE_SWIFT_MULT = 1.35;
 export const ELITE_ARMORED_MULT = 0.5;
 export const ELITE_VAMPIRIC_HEAL = 1;
+// Minimum (post-Armor) hit damage for a Vampiric elite to heal: a
+// per-step DOT tick (thornDps * dt, ~0.05) is not a hit it "survives"
+// in any meaningful sense. Without this floor every tick healed +1,
+// so Thorn Glow / Nova rings healed Vampiric elites faster than pulse
+// damaged them and a wave could never clear (Q32).
+export const ELITE_VAMPIRIC_MIN_HIT = 1;
 
 // Bloom death blast (explode()): a killed bloom does not detonate
 // instantly. damageEnemy() schedules a pending explosion after

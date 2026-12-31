@@ -218,8 +218,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   `SPARK_CHAIN_RANGE_ARC_WEB` 120), so the ember-magnet control and
   the default-pool baseline are unchanged. No human playtest available;
   all evidence automation only.
-- [ ] Q32 Long-run ceiling: all 15 Q29 long runs (seeds 1/7/42, up to
+- [x] Q32 Long-run ceiling: all 15 Q29 long runs (seeds 1/7/42, up to
   900 s) died, best 476.8 s. Diagnose the dominant late-run death
   cause (charge starvation vs damage pressure) with the Q29 harness,
   fix only a measured cause, and re-compare long-run survival at
   equal spend. No human playtest observations exist yet.
+  **Outcome:** charge levers were not the cause (ember 12: median
+  208.1s; drain 1.8: 228.1s; HP tier off: 217.4s — all within chaos
+  of the 212.5s baseline). The Q29 harness exposed a softlock instead:
+  Vampiric elites healed +1 on *every* `damageEnemy` call, including
+  per-step Thorn Glow/Nova ticks (~0.05), so light sustained them
+  faster than pulse damaged them and a wave never cleared (guardian
+  seed 7 stuck on wave 6, 1 elite bloom, 500+ s). `damageEnemy` now
+  heals Vampiric elites only on hits >= `ELITE_VAMPIRIC_MIN_HIT` 1
+  (post-Armor). After: median 212.5 -> 305.4s, best 476.8 -> 497.7s,
+  paired 14 better / 1 tie / 0 worse, all runs reach wave 6-13;
+  short-run default pool deaths 10 -> 3. All 15 still die on HP
+  attrition (4-6 hurts, no regen) — see Q33.
+- [ ] Q33 Long-run attrition after Q32: all 15 long runs still die
+  (best 497.7s, waves 6-13) after only 4-6 hurts — HP is finite and
+  regens only via vital-ember, which the Q29 bot never picks. Test
+  whether a sustain pick at equal spend changes long-run survival,
+  or whether the flee bot's hurt rate is a bot artefact; fix only a
+  measured cause. No human playtest observations exist yet.

@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q32 done (2026-12-31): Long-run ceiling diagnosed — not charge
+(ember 12 / drain 1.8 / HP-tier-off medians 208.1 / 228.1 / 217.4s vs
+212.5s baseline) but a Vampiric softlock: `damageEnemy` healed +1 on
+every per-step Thorn/Nova DOT tick (~0.05), so light sustained
+Vampiric elites faster than pulse damaged them and waves never
+cleared (guardian seed 7 stuck on wave 6, 500+ s). Vampiric heal now
+requires a hit >= `ELITE_VAMPIRIC_MIN_HIT` 1 (post-Armor). After:
+median 212.5 -> 305.4s, best 476.8 -> 497.7s, paired 14 better /
+1 tie / 0 worse, waves 6-13; short-run default-pool deaths 10 -> 3.
+`npm run verify` 574/574, 0 skipped. Next: Q33 (HP attrition —
+all runs still die after 4-6 hurts; sustain pick vs bot artefact).
 Q31 done (2026-12-31): Stormkeeper paired-hurts deficit fixed by
 scoping two levers to Arc Web only: `SPARK_COST_ARC_WEB` 4 (was 6)
 and `SPARK_CHAIN_RANGE_ARC_WEB` 120 (was 90). Baseline probe

@@ -10188,3 +10188,47 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is the flee/brazier bot. Stormkeeper still loses 7 paired
   hurts and spends more time below 25% charge than the control.
+
+## Iteration 32 - Q32 long-run ceiling - 2026-12-31
+- **Selected improvement:** Q32 - all 15 Q29 long runs died, best
+  476.8 s; diagnose charge starvation vs damage pressure, fix only a
+  measured cause.
+- **Reason:** New `scripts/q32-diagnose.mjs` (Q29 bot/grants, seeds
+  1/7/42, up to 900 s) and `scripts/q32-hurts.mjs`: every death had
+  only 3-6 hurts with diffuse sources (shade/skitter/Warden/
+  projectile/bloom); attack charge dominated the ledger (1000-3800
+  vs drain 280-1140, contact 19-48). Ablations on long runs were
+  all within chaos of the 212.5 s median (ember 12: 208.1s; drain
+  1.8: 228.1s; ENEMY_HP_PER_TIER 0: 217.4s), but the HP-tier ablation
+  exposed guardian seed 7 surviving 900 s stuck on wave 6 with one
+  enemy (`scripts/q32-stall-probe.mjs`): an elite Vampiric bloom
+  took pulse damage (12 -> 9 -> 6) then healed back to 12.
+- **Changes implemented:** Vampiric elites healed +1 on every
+  `damageEnemy` call, including per-step Thorn Glow / Nova / ember
+  DOT ticks (thornDps * dt ~ 0.05), so standing in light healed
+  them faster than pulse damaged them and the wave could never
+  clear. `damageEnemy` now heals only on hits >=
+  `ELITE_VAMPIRIC_MIN_HIT` 1 (post-Armor); all discrete attacks
+  deal >= 1, all DOT ticks are far below. New regression
+  assertions in the elite-affix test pin no-heal on a 0.05 tick
+  and heal on a 1-damage hit.
+- **Files affected:** src/game/constants.js, src/game/game.js,
+  tests/game.test.mjs, scripts/q32-diagnose.mjs,
+  scripts/q32-hurts.mjs, scripts/q32-stall-probe.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/q32-diagnose.mjs (baseline and
+  each ablation); node scripts/q32-hurts.mjs; node
+  scripts/q32-stall-probe.mjs (before/after); node
+  scripts/attack-redundancy.mjs (baseline file restored);
+  npm run verify.
+- **Verification results:** After fix, stall probe progresses to
+  wave 13 (dies 497.7s). Long-run re-comparison: median 212.5 ->
+  305.4s, best 476.8 -> 497.7s, paired 14 better / 1 tie / 0
+  worse, all runs reach wave 6-13. Short-run default pool:
+  deaths 10 -> 3, median kills 126 -> 128, low-charge 48.0 -> 50.3s
+  (pulse 628/691/8,792; ring 587/1,255/4,109). npm run verify
+  574/574, 0 skipped (browser suite ran).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot. All 15 long runs still die on
+  HP attrition (4-6 hurts; HP regens only via vital-ember, which
+  the bot never picks) — carried into Q33.
