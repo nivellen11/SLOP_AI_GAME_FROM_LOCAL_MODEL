@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q20 done (2026-12-31): Check brazier camping — measured, no balance
+change. `scripts/brazier-camping-comparison.mjs` (seeds 1–20 × 180 s,
+same boon/dash policy, movement only differs): stationary dies 20/20
+(median wave 1, 5 kills); corner-camp survives better (3 deaths, 0 s
+below 25%) but ties mobile on progression (median wave 6, 127 kills;
+paired waves 7W/7T/6L) and travels 44,642 px — a dash-spam
+full-charge loop, not a safe haven; edge spawns with a minimum player
+distance rule out a spawn artifact. So `BRAZIER_REGEN` stays.
+`tests/brazier-camping.test.mjs` pins the safe recovery window (net
+27.6/s, 0 → full in 218 steps ~3.62 s, clamped, drain-only outside
+the ring) and that contact still hurts inside a brazier. Second
+whole-loop audit in `docs/Q20-audit.md` (vs Q10): `attack-redundancy`
+identical to baseline (ring 572/1,233/4,004; deaths 7, median kills
+127, wave 6, low-charge 53.6 s; baseline file restored, not kept).
+`npm run verify` 537/537, 0 skipped. Next: Q21.
 Q19 done (2026-12-31): Preserve escape choices — measured, no balance
 change. `scripts/low-charge-comparison.mjs` (seeds 1-20 x 180 s):
 charge 4-13 held a median 31.4 s/run and spent 10,285 charge there

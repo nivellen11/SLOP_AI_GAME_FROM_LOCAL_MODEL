@@ -111,7 +111,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
 - [x] Q19 **Preserve escape choices.** Measure automatic spending near empty.
   Tune low-charge priority if needed. Verify dash remains free at zero charge
   and no deadlock where every attack waits indefinitely.
-- [ ] Q20 **Check brazier camping.** Compare stationary, corner-camping and
+- [x] Q20 **Check brazier camping.** Compare stationary, corner-camping and
   mobile routes. Tune refill exposure only if camping dominates. Verify a safe
   recovery window and run the second whole-loop audit.
 - [ ] Q21 **Reward ember routes.** Compare detours against ignoring drops.
