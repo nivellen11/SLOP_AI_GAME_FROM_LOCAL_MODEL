@@ -10598,3 +10598,44 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged. Next: Q43 re-measure octagon after hex widening.
+
+## Iteration 43 - Q43 octagon range 220->240 - subset of hex after Q42 - 2026-12-31
+- **Selected improvement:** Q43 - re-measure Octagon after the Q42
+  hex widening (0/0/0 fires in the post-Q42 probe, Q39 after-run
+  3/1/1); fix only a measured cause.
+- **Reason:** Q42 lifted HEX_RANGE to 220, the same as OCTAGON_RANGE,
+  so the octagon band (extra anti-diagonal strip) became a strict
+  subset of hex's.
+- **Changes implemented:** `OCTAGON_RANGE` 220 -> 240 in
+  `src/game/constants.js` (with the cause recorded in the comment).
+  New probe `scripts/octagon-q43-probe.mjs` (seeds 1-3, 180 s,
+  pulse + polygon-family only): all 117-363 >=2 occupancies landed
+  while `polygonRingCd > 0`, 0 on cooldown-free steps, dispatch
+  turns equal (~1,700/seed) - superset shapes claimed every free
+  window. 235 still left seed 1 at 0 fires, so 240 is the smallest
+  all-seed lever; normalizing the diagonal axes was rejected
+  because render.js draws octagon vertices at r/2, r/2, matching
+  the unnormalized strips. New pin test in `tests/polygon.test.mjs`
+  (cardinal pair at 235px inside octagon 240, outside hex 220+10).
+  Six isolating fixtures in `tests/game.test.mjs` re-placed past
+  240+13 (octagon hits/waits, Sunoctagon) or silenced with
+  `octagonCd = 99` (javelin, envelop, scour).
+- **Files affected:** src/game/constants.js,
+  scripts/octagon-q43-probe.mjs, tests/polygon.test.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/octagon-q43-probe.mjs and
+  node scripts/octagon-q39-probe.mjs before, at 240, and at 235;
+  node --test tests/game.test.mjs tests/polygon.test.mjs; npm run
+  verify.
+- **Verification results:** After 240: octagon fires 3/1/3 (was
+  0/0/0), ge2 == fires on resource-passing steps, family totals
+  15/17/18 (was 16/16/18). npm run verify 586/586, 0 skipped.
+  No render/UI change: octagon outline draws at derived
+  octagonRange. Side observation: hexadecagon 0/0/0 and
+  dodecagon/tetradecagon 0-1 in the post-Q43 probe - carried
+  into Q44.
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. Pre-existing uncommitted user changes
+  were left unstaged. Next: Q44 hexadecagon/dodecagon/tetradecagon
+  thin-annulus occupancy.

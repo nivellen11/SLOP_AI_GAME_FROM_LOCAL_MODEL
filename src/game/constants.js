@@ -585,9 +585,17 @@ export const HEX_FLASH_DURATION = 0.22; // render.js hex flash value
 // held >=2 enemies in live play (0 fires, seeds 1-3). 220 lifts the
 // diagonal vertices to ~156px and restores firing in all three seeds
 // without touching the strip geometry or the family cooldown.
+// Q43: Q42 widened HEX_RANGE to 220, making the octagon band a strict
+// subset of hex's (extra anti-diagonal strip at the same range), so
+// every cooldown-free window was claimed by a superset shape: all
+// 117-363 >=2 occupancies landed while polygonRingCd > 0 and 0 on
+// cooldown-free steps. 235 still left seed 1 at 0 fires; 240 breaks
+// the subset on the cardinal axes and fires 3/1/3 (was 0/0/0).
+// Normalizing the diagonal axes would desync render.js's r/2, r/2
+// vertices, so the strip geometry stays unnormalized.
 export const OCTAGON_COST = 7;
 export const OCTAGON_COOLDOWN = 4.5;
-export const OCTAGON_RANGE = 220;
+export const OCTAGON_RANGE = 240;
 export const OCTAGON_RANGE_PER_STACK = 20; // Sunoctagon: +band range per stack
 export const OCTAGON_MIN = 2;
 export const OCTAGON_DAMAGE = 2;

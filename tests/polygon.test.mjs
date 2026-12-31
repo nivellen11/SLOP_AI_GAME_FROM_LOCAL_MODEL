@@ -169,6 +169,20 @@ test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => 
   assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
 });
 
+test('Q43 octagon reaches beyond hex on the cardinals, breaking the subset', () => {
+  // Q42 lifted HEX_RANGE to 220, the same as OCTAGON_RANGE, so the
+  // octagon band became a strict subset of hex's and never fired
+  // (0/0/0, seeds 1-3). At 240 a cardinal pair at 235px is inside
+  // the octagon but outside the hex (body-touching edge 220+10);
+  // (130, 130) strip 260 stays out.
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.enemies.push(mkEnemy(g, 'shade', 235, 0), mkEnemy(g, 'shade', 0, 235));
+  assert.equal(g.doHex(), false, 'cardinal pair at 235 is outside hex 220+10');
+  assert.equal(g.doOctagon(), true, 'same pair is inside octagon 240+10');
+  assert.equal(g.attackStats.octagon?.fires ?? 0, 1);
+});
+
 test('Q42 hex band reaches beyond the pulse circle on the diagonal', () => {
   // At the old 190 range the diagonal vertex sat at 190/sqrt(2) ~ 134px,
   // on the pulse circle, so the band rarely held >=2 enemies (0/2/0 fires,

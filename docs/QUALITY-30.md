@@ -438,9 +438,27 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   isolating fixtures re-placed/silenced for the wider band.
   `npm run verify` 585/585, 0 skipped. No human playtest
   observations exist yet.
-- [ ] Q43 Re-measure Octagon after the Q42 hex widening: the post-Q42
+- [x] Q43 Re-measure Octagon after the Q42 hex widening: the post-Q42
   probe had octagon at 0/0/0 fires (Q39 after-run: 3/1/1), with 0
   dispatch-time ≥2 chances. Measure whether hex's wider band now
   crowds octagon out via the shared family cooldown or whether its
   band geometry regressed, and fix only a measured cause. No human
   playtest observations exist yet.
+  **Outcome:** both — hex at 220 made octagon a strict subset, so
+  every cooldown-free window was claimed by a superset shape: new
+  `scripts/octagon-q43-probe.mjs` found all 117–363 ≥2 occupancies
+  while `polygonRingCd > 0` and 0 on cooldown-free steps (dispatch
+  turns equal, ~1,700/seed). Normalizing diagonals would desync
+  render.js's `r/2, r/2` vertices, so `OCTAGON_RANGE` 220 → 240
+  (235 still left seed 1 at 0). After: octagon fires 3/1/3 (was
+  0/0/0), family totals 15/17/18 (was 16/16/18). Pin test in
+  `tests/polygon.test.mjs`; six isolating fixtures re-placed or
+  silenced for the wider band. `npm run verify` 586/586, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q44 Review fresh evidence: the post-Q43 probe has hexadecagon
+  at 0/0/0 and dodecagon/tetradecagon at 0–1 fires per seed, while
+  square/hex/octagon/frame/hexring/decagon fire 1–5×. Measure
+  whether the thin-annulus geometry (inner 140, outer 190 for all
+  three) or dispatch starvation causes it with a dispatch-time
+  probe, reproduce before editing, and fix only a measured cause.
+  No human playtest observations exist yet.

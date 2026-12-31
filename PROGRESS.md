@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q43 done (2026-12-31): Octagon re-measured after hex widening.
+`scripts/octagon-q43-probe.mjs` (seeds 1–3, 180 s, pulse + family
+only): hex at 220 made octagon a strict subset, so all 117–363
+≥2 occupancies landed while `polygonRingCd > 0` and 0 on
+cooldown-free steps (dispatch equal, ~1,700/seed). `OCTAGON_RANGE`
+220 → 240 (235 left seed 1 at 0; normalization would desync
+render.js's r/2 vertices). After: octagon 3/1/3 (was 0/0/0),
+family totals 15/17/18 (was 16/16/18). Pin test in
+`tests/polygon.test.mjs`; six isolating fixtures re-placed/silenced.
+`npm run verify` 586/586, 0 skipped. Next: Q44 (hexadecagon
+0/0/0, dodecagon/tetradecagon 0–1 in post-Q43 probe).
 Q42 done (2026-12-31): Hex band geometry. Dispatch-time probe
 (`scripts/hex-q42-probe.mjs`, seeds 1–3, 180 s, pulse + family only):
 dispatch equal (resourcePass ~1,700/seed; hex ge2 == fires 0/2/0);

@@ -669,7 +669,7 @@ test('Sunsnipe: each stack extends the Sunshot range', () => {
 test('Ember Javelin launches at the nearest enemy beyond the pulse radius and hits on contact', () => {
   const g = new Game(31); g.startGame(); g.spawnQueue = [];
   g.player.charge = 100; g.player.pulseCd = 1;
-  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99;
+  g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.octagonCd = 99;
   const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   const near = mk(200, 99), far = mk(260, 99), out = mk(JAVELIN_RANGE + 40, 99);
   g.enemies.push(near, far, out);
@@ -1139,7 +1139,7 @@ test('Ember Envelop hits the whole band when all four quadrants are occupied, sp
 
 test('Ember Envelop waits while the pulse is ready, on cooldown, below ENVELOP_COST, or a quadrant is empty', () => {
   const mk = (g, dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.breakerCd = 99; g.player.squareCd = 99; g.player.shellCd = 99; g.player.crescentCd = 99; g.player.diagonalCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; return g; };
+  const fresh = () => { const g = new Game(31); g.startGame(); g.spawnQueue = []; g.player.charge = 100; g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.breakerCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.octagonCd = 99; g.player.shellCd = 99; g.player.crescentCd = 99; g.player.diagonalCd = 99; g.player.frameCd = 99; g.player.hexringCd = 99; g.player.decagonCd = 99; g.player.dodecagonCd = 99; g.player.tetradecagonCd = 99; g.player.hexadecagonCd = 99; return g; };
   const allFour = (g) => [mk(g, 150, 100), mk(g, 150, -100), mk(g, -150, -100), mk(g, -150, 100)];
   let g = fresh(); g.player.pulseCd = 0; g.enemies.push(...allFour(g));
   g.update(1 / 60, {});
@@ -1357,7 +1357,7 @@ test('Sunscour: each stack extends the Ember Scour range', () => {
   const setup = (stacks) => {
     const g = new Game(31); g.startGame(); g.spawnQueue = [];
     g.player.charge = 100; g.player.pulseCd = 1;
-    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.reprisalCd = 99;
+    g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.reprisalCd = 99; g.player.octagonCd = 99;
     if (stacks > 0) g.boonCounts['sunscour'] = stacks;
     const mk = (dx, hp) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y, radius: 13, hp, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
     // 235px: beyond base range + radius (220 + 13 = 233), inside one stack (240 + 13 = 253).
@@ -1817,9 +1817,10 @@ test('Ember Octagon hits cardinal enemies in its four-strip band beyond the puls
   g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
   const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
   // Cardinals (170,0) and (0,-170) reach OCTAGON_RANGE; both diagonals
-  // (120,120) / (120,-120) are cut off by |dx + dy| / |dx - dy| (240 >
-  // OCTAGON_RANGE + radius), and (100,0) is inside the pulse radius.
-  const east = mk(170, 0), north = mk(0, -170), diag = mk(120, 120), anti = mk(120, -120), close = mk(100, 0), out = mk(240, 0);
+  // (140,140) / (140,-140) are cut off by |dx + dy| / |dx - dy| (280 >
+  // OCTAGON_RANGE + radius), (100,0) is inside the pulse radius, and
+  // (260,0) is beyond OCTAGON_RANGE + radius (Q43: 240 + 13).
+  const east = mk(170, 0), north = mk(0, -170), diag = mk(140, 140), anti = mk(140, -140), close = mk(100, 0), out = mk(260, 0);
   g.enemies.push(east, north, diag, anti, close, out);
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, OCTAGON_COOLDOWN, 'octagon sets its cooldown');
@@ -1851,9 +1852,9 @@ test('Ember Octagon waits while the pulse is ready, on cooldown, below OCTAGON_C
   g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 170, 0));
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, 0, 'octagon waits with only one enemy in the band');
-  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 240, 0), mk(g, -240, 0));
+  g = fresh(); g.player.pulseCd = 1; g.enemies.push(mk(g, 260, 0), mk(g, -260, 0));
   g.update(1 / 60, {});
-  assert.equal(g.player.octagonCd, 0, 'octagon waits when the pair is beyond OCTAGON_RANGE');
+  assert.equal(g.player.octagonCd, 0, 'octagon waits when the pair is beyond OCTAGON_RANGE + radius (Q43: 240 + 13)');
 });
 
 test('Sunoctagon: each stack extends the Ember Octagon band', () => {
@@ -1863,9 +1864,9 @@ test('Sunoctagon: each stack extends the Ember Octagon band', () => {
     g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99;
     if (stacks > 0) g.boonCounts['sunoctagon'] = stacks;
     const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-    // Cardinal distance 238: beyond the base 220 band (+radius) but
-    // inside one stack (240) on the cardinal axes.
-    const east = mk(238, 0), north = mk(0, -238);
+    // Cardinal distance 258: beyond the base 240 band (+radius, Q43)
+    // but inside one stack (260) on the cardinal axes.
+    const east = mk(258, 0), north = mk(0, -258);
     g.enemies.push(east, north);
     return { g, east, north };
   };
