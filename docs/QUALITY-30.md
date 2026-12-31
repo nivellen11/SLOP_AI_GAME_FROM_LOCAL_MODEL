@@ -382,9 +382,26 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   54–231×. Pin test in `tests/polygon.test.mjs`; six isolating
   fixtures re-placed/silenced for the wider band. `npm run verify`
   583/583, 0 skipped. No human playtest observations exist yet.
-- [ ] Q40 Whole-loop audit (Q40 checkpoint): re-audit menu → play →
+- [x] Q40 Whole-loop audit (Q40 checkpoint): re-audit menu → play →
   boon → death → restart against the Q30 audit (HUD bounds, light
   economy, build choices, browser errors at 1280×720, 1366×768 and
   1920×1080, top remaining risks). Rank the three most important
   remaining risks and carry the strongest into Q41. No human
   playtest observations exist yet.
+  **Outcome:** audit in `docs/Q40-audit.md`, measurement-only.
+  Default pool (seeds 1–20 × 180 s): deaths 5/20, median kills
+  128, wave 6, low-charge 48.5 s (ring fires 578, conversion
+  0.0135). Short builds: deaths 0–4/20 in all five (guardian
+  0/20, stormkeeper 4/20, kills 127–132) — the Q29 stormkeeper
+  deficit is closed at 180 s. Browser: 8 tests ok at all three
+  viewports, 0 page errors; `npm run verify` 583/583, 0 skipped.
+  Caveat recorded: Q30 audit-text figures are not reproducible
+  from the HEAD baseline or a fresh run. Top risks: (1) long-run
+  ceiling unmeasured since Q32, (2) hex weakest family shape,
+  (3) no human playtest. No human playtest observations exist yet.
+- [ ] Q41 Long-run ceiling re-check: re-run seeds 1, 7 and 42 up to
+  900 s at equal spend (`scripts/playtest-q29.mjs` long part) after
+  Q31/Q38/Q39, compare survival, waves and hurts with Q29/Q33
+  (all 15 died, median 305.4 s baseline / 372.8 s sustain-organic),
+  diagnose the dominant remaining death cause, and fix only a
+  measured cause. No human playtest observations exist yet.

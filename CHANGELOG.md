@@ -10498,3 +10498,36 @@ pm run verify.
   fix - Q40 is the whole-loop audit, which should rank it.
   Pre-existing uncommitted user changes were left unstaged.
   Next: Q40 whole-loop audit.
+
+## Iteration 40 - Q40 whole-loop audit - 2026-12-31
+- **Selected improvement:** Q40 checkpoint audit: menu -> play
+  -> boon -> death -> restart vs the Q30 audit (HUD bounds,
+  light economy, build choices, browser errors at 1280x720,
+  1366x768 and 1920x1080). Measurement-only, no game change.
+- **Reason:** Q31-Q39 changed combat (stormkeeper scoping,
+  Vampiric gate, polygon rotation, octagon range) since Q30;
+  no fresh whole-loop evidence existed.
+- **Changes implemented:** `docs/Q40-audit.md` with fresh
+  `scripts/attack-redundancy.mjs` run (seeds 1-20 x 180 s:
+  deaths 5/20, median kills 128, wave 6, low-charge 48.5 s;
+  ring fires 578, conversion 0.0135) and new short-only
+  `scripts/audit-q40.mjs` (five builds, seeds 1-20 x 180 s:
+  deaths 0-4/20, kills 127-132, first boon ~20-22 s, low-charge
+  47-57 s). Recorded that Q30 audit-text figures are not
+  reproducible from the HEAD Q04 baseline or a fresh run.
+  Regenerated `docs/Q04-baseline.json` restored, not kept.
+  Ranked risks: (1) long-run ceiling unmeasured since Q32,
+  (2) hex weakest family shape, (3) no human playtest.
+  Q41 appended as the long-run re-check.
+- **Files affected:** docs/Q40-audit.md, scripts/audit-q40.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/attack-redundancy.mjs;
+  node scripts/audit-q40.mjs; npm run verify.
+- **Verification results:** 583/583 pass, 0 skipped; 8 browser
+  tests ok at all three viewports, 0 page errors. No rendering
+  or UI changed, so no new screenshots (automated measurement
+  only, not visual review).
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. Long runs (900 s) not re-run
+  here - that is Q41. Pre-existing uncommitted user changes
+  were left unstaged. Next: Q41 long-run ceiling re-check.

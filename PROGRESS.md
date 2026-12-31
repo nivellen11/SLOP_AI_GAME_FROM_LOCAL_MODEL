@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q40 done (2026-12-31): Whole-loop audit (measurement-only,
+`docs/Q40-audit.md`). Default pool seeds 1–20 × 180 s: deaths
+5/20, median kills 128, wave 6, low-charge 48.5 s; short builds
+deaths 0–4/20 (guardian 0/20, stormkeeper 4/20, kills 127–132)
+— Q29 stormkeeper deficit closed at 180 s. Browser 8 tests ok
+at 3 viewports, 0 page errors; `npm run verify` 583/583, 0
+skipped. Q30 audit-text figures found not reproducible from
+HEAD baseline or fresh run (recorded in audit). Top risks:
+(1) long-run ceiling unmeasured since Q32, (2) hex weakest
+family shape, (3) no human playtest. Next: Q41 long-run re-check.
 Q39 done (2026-12-31): Octagon band geometry. Dispatch-time
 probe (`scripts/octagon-q39-probe.mjs`, seeds 1–3, 180 s, pulse +
 family only) ruled out pulse timing: 1,573–2,087 resource-passing
