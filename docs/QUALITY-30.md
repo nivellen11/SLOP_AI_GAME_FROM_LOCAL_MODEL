@@ -553,7 +553,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   the Q44 whack-a-mole. Pin test in `tests/isolation.test.mjs`
   (live-bot isolation, cross + backdraft, seed 1). `npm run verify`
   see CHANGELOG. No human playtest observations exist yet.
-- [ ] Q49 Full-loadout ring starvation is cumulative crowd thinning
+- [x] Q49 Full-loadout ring starvation is cumulative crowd thinning
   under the flee bot, or real geometry? Test the eight zero-fire
   ring shapes (Q48) under a crowd-preserving, non-flee bot (hold
   position / approach the cluster, same seeds 1–3, 180 s, full
@@ -563,3 +563,25 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Envelop (0/0/0 even isolated) is the first case: can any
   non-flee bot get all four quadrants occupied? No human playtest
   observations exist yet.
+  **Outcome:** measurement-only — no balance change. Crowd bots do
+  not rescue the full loadout: hold and approach both give 0 fires
+  for all eight shapes on seeds 1–3 (`scripts/ring-crowd-q49-probe.mjs`),
+  while pulse+shape isolation fires most (hold: envelop 1/0/1,
+  approach: envelop 0/0/0, broadside 7/5/3). Pre-dispatch gate
+  occupancy (`scripts/ring-occupancy-q49-probe.mjs`, seed 1) is
+  0–2 passes over 1,729 (hold) / 6,036 (approach) resource-passing
+  steps, maxCount ≤1 for five shapes — pulse (3 dmg vs HP 2–6)
+  one-shots plus ~1 s spawn trickle keep outer-band density at ≤1,
+  so the MIN=2 narrow-band gate at pulseCd>0 fails before dispatch
+  is even reached. Widening/MIN changes for eight shapes would be
+  unmeasured whack-a-mole (Q44/Q48 precedent). Pin test in
+  `tests/isolation.test.mjs`: backdraft, pincer, diamond and
+  broadside fire in hold-bot isolation on every seed 1–3.
+  `npm run verify` 592/592, 0 skipped. No human playtest
+  observations exist yet.
+- [ ] Q50 Whole-loop audit (Q50 checkpoint): re-audit menu → play →
+  boon → death → restart against the Q40 audit (HUD bounds, light
+  economy, build choices, browser errors at 1280×720, 1366×768 and
+  1920×1080, top remaining risks). Rank the three most important
+  remaining risks and carry the strongest into Q51. No human
+  playtest observations exist yet.

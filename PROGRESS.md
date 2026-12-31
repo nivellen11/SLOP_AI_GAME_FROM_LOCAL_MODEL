@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q49 done (2026-12-31): Measurement-only. Crowd-preserving
+bots (hold / approach-centroid, seeds 1–3, 180 s) still give 0
+fires for all eight Q48 shapes in the full loadout; pre-dispatch
+gate occupancy is 0–2 passes (maxCount ≤1 for five shapes) vs
+isolation passes tracking fires — pulse one-shots + ~1 s spawn
+trickle keep outer-band density at ≤1, so the MIN=2 narrow-band
+gate fails before dispatch. No widening/MIN change (Q44/Q48
+whack-a-mole precedent). Pin test: backdraft/pincer/diamond/
+broadside fire in hold-bot isolation on seeds 1–3.
+`npm run verify` 592/592, 0 skipped. Next: Q50 whole-loop audit.
 Q48 done (2026-12-31): Measurement-only. Fresh
 `attack-redundancy` (seeds 1–20 × 180 s, full loadout): eight
 non-polygon ring shapes fired 0× in 20 seeds (cross, backdraft,

@@ -144,6 +144,40 @@ test('Q48 cross and backdraft fire in live-bot isolation (pulse + shape)', () =>
   }
 });
 
+// Q49: under crowd-preserving hold bot (dx=dy=0 except brazier at
+// charge <25, no dash) the eight Q48 zero-fire shapes still fire 0
+// times in the full loadout on seeds 1-3, and pre-dispatch gate
+// occupancy is 0-2 passes (maxCount <=1 for five shapes) — the
+// MIN=2 narrow-band gate at pulseCd>0, not dispatch or the flee bot.
+// In pulse+shape isolation the same hold bot fires backdraft,
+// pincer, diamond and broadside on every seed; pin that so a gate
+// regression cannot hide behind full-loadout crowd thinning.
+test('Q49 backdraft, pincer, diamond and broadside fire in hold-bot isolation', () => {
+  for (const event of ['backdraft', 'pincer', 'diamond', 'broadside']) {
+    for (const seed of [1, 2, 3]) {
+      const g = new Game(seed);
+      g.startGame();
+      g.setActiveAttacks(['pulse', event]);
+      for (let i = 0; i < 60 * 180; i++) {
+        if (g.state === 'boon') {
+          g.chooseBoon(['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0]);
+          continue;
+        }
+        if (g.state !== 'playing') break;
+        const p = g.player;
+        let dx = 0, dy = 0;
+        if (p.charge < 25) {
+          const b = BRAZIERS.reduce((a, c) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) ? a : c);
+          dx = Math.sign(b.x - p.x); dy = Math.sign(b.y - p.y);
+        }
+        g.update(DT, { dx, dy, pulse: true, dash: false });
+        g.drainEvents();
+      }
+      assert.ok((g.attackStats[event]?.fires ?? 0) >= 1, `${event} fires in hold-bot isolation (seed ${seed})`);
+    }
+  }
+});
+
 test('Q12 startGame restores the full loadout', () => {
   const g = fresh(['flare'], { pulseCd: 0 });
   g.startGame();

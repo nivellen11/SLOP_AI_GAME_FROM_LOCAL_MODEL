@@ -10859,3 +10859,53 @@ pm run verify.
   shapes fire under a crowd-preserving (non-flee) bot is
   unmeasured - carried into Q49 before any balance change.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 49 - Q49 crowd bots do not rescue the eight zero-fire rings - 2026-12-31
+- **Selected improvement:** Test whether the eight Q48 zero-fire
+  ring shapes (cross, backdraft, flank, emberx, envelop, pincer,
+  diamond, broadside) fire under crowd-preserving, non-flee bots,
+  and measure per-shape gate occupancy if they still do not.
+- **Reason:** Q48 showed pulse+shape isolation fires 1-7x/seed
+  (envelop 0/0/0) under the flee bot but 0 in 20 full-loadout
+  seeds; the zeros could be a flee-bot artefact, dispatch
+  starvation, or narrow-band geometry. Fix only a demonstrated
+  cause.
+- **Changes implemented:** measurement-only; no simulation,
+  render or balance change.
+  - `scripts/ring-crowd-q49-probe.mjs`: hold-position and
+    approach-centroid bots (seeds 1-3, 180 s, same brazier escape
+    and boon policy as Q48). Full loadout: 0 fires for all eight
+    shapes on all six runs. Isolation: most fire under hold
+    (envelop 1/0/1, broadside 8/1/1) and approach (broadside
+    7/5/3, envelop 0/0/0).
+  - `scripts/ring-occupancy-q49-probe.mjs`: pre-dispatch gate
+    occupancy in the real full-loadout trajectory (seed 1) vs
+    isolation, replica gates validated by passes tracking fires
+    in isolation. Full loadout: 0-2 passes over 1,729 (hold) /
+    6,036 (approach) resource-passing steps, maxCount <=1 for
+    five shapes. Cause is outer-band density at pulseCd>0 —
+    pulse deals 3 vs HP 2-6 and spawns trickle at ~1 s, so at
+    most one enemy sits in a narrow strip/cone — not dispatch
+    order (shapes are reached thousands of times) and not the
+    flee bot (hold/approach behave the same). No widening or
+    MIN change: eight-shape tuning would be unmeasured
+    whack-a-mole (Q44/Q48 precedent).
+  - Pin test in `tests/isolation.test.mjs`: backdraft, pincer,
+    diamond and broadside fire in hold-bot isolation on every
+    seed 1-3.
+- **Files affected:** scripts/ring-crowd-q49-probe.mjs,
+  scripts/ring-occupancy-q49-probe.mjs, tests/isolation.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/ring-crowd-q49-probe.mjs;
+  node scripts/ring-occupancy-q49-probe.mjs;
+  node --test tests/isolation.test.mjs (9/9); npm run verify.
+- **Verification results:** npm run verify 592/592, 0 skipped.
+  Browser gate not applicable (no UI/render change); no visual
+  inspection claimed. No simulation change, so all traces are
+  unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. The eight shapes remain near-dead
+  in the full loadout; a demonstrated safe fix (uniform geometry
+  or MIN change with seeds 1-20 paired evidence) is still open
+  and is not claimed here. Pre-existing uncommitted user
+  changes were left unstaged.
