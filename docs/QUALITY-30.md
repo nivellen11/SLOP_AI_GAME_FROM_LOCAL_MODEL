@@ -887,7 +887,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Pin tests in `tests/attack-flash.test.mjs` (fire, geometry,
   decay, drawing). `npm run verify` 612/612, 0 skipped.
   No human playtest observations exist yet.
-- [ ] Q65 Review fresh evidence: re-read the last audit, recent
+- [x] Q65 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
@@ -895,3 +895,22 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   reduced-motion, dart-telegraph, silent-audio-cue,
   spark-ledger or attack-flash levers without new evidence
   (Q51–Q64).
+  **Outcome:** evolution was silent — the Q62 probe sampled only
+  14 of 65 event types and missed `evolution`, emitted on the 3rd
+  stack of Bright Pulse / Thorn Glow / Echo Pulse. Exhaustive
+  audit `scripts/q65-audio-audit-probe.mjs` (every `this.emit()`
+  type plus `achievement`/`hearth`/`lowcharge`): 1/65 silent
+  before (evolution: 0 oscillators), 0/65 after. Fix in
+  `src/audio.js` only: bright rising arpeggio 587/740/880, in
+  neither REPETITIVE nor CRITICAL set, so every evolution sounds
+  like `boon` does and mute still silences it. Pin test in
+  `tests/audio.test.mjs`. `npm run verify` 613/613, 0 skipped.
+  No human playtest observations exist yet.
+- [ ] Q66 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph, silent-audio-cue,
+  spark-ledger, attack-flash or evolution-cue levers without new
+  evidence (Q51–Q65).

@@ -11530,3 +11530,41 @@ pm run verify.
   so no visual inspection is claimed. No human playtest
   observations; all evidence is automation. Pre-existing
   uncommitted user changes were left unstaged.
+
+## Iteration 65 - Q65 evolution audio cue - 2026-12-31
+- **Selected improvement:** Q65 (review fresh evidence). The Q62
+  silent-audio probe sampled only 14 event types; an exhaustive
+  audit of all 65 emitted/`play()` types found exactly one still
+  silent: `evolution` (3rd stack of Bright Pulse / Thorn Glow /
+  Echo Pulse). It had a wave banner in `main.js` but no `case` in
+  `audio.js`, so the biggest build milestone of a run sounded
+  like nothing.
+- **Reason:** player benefit: a distinctive audible milestone,
+  like `boon`/`waveclear`/`boss`, instead of banner-only. Not a
+  Q62 retry: new evidence (full 65-type audit, not the 14-type
+  sample) isolates one missed event.
+- **Changes implemented:**
+  - `scripts/q65-audio-audit-probe.mjs`: fresh fake-WebAudio
+    engine per event type (throttle cannot mask a missing case).
+    Before: `evolution: 0 oscillator(s)`, silent 1/65. After:
+    `evolution: 3 oscillator(s)`, silent 0/65.
+  - `src/audio.js` only: `case 'evolution'` — bright rising
+    arpeggio 587/740/880 (triangle, 0.16 s, 0.08 s spacing),
+    distinct from `boon` (440 start) and `waveclear` (523 start).
+    In neither `REPETITIVE_EVENTS` nor `CRITICAL_EVENTS`, so it
+    is never burst-throttled or quieted; mute still silences it.
+  - `tests/audio.test.mjs`: pin test — three oscillators with
+    the exact frequencies, a second evolution at the same instant
+    still sounds, muted play stays silent.
+- **Files affected:** src/audio.js, scripts/q65-audio-audit-probe.mjs,
+  tests/audio.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/q65-audio-audit-probe.mjs
+  (before and after); node --test tests/audio.test.mjs (21/21);
+  npm run verify.
+- **Verification results:** `npm run verify` 613/613, 0 skipped
+  (612 prior + 1 new). Audio-only change, no render/UI change, so
+  no visual inspection claimed; browser suite ran as part of
+  verify. No human playtest observations; all evidence is
+  automation. Pre-existing uncommitted user changes were left
+  unstaged.

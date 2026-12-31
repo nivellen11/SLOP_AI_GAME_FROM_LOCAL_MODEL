@@ -2,6 +2,13 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q65 done (2026-12-31): Evolution was silent — the Q62 probe sampled
+only 14 event types and missed `evolution` (banner only, no audio
+case). Exhaustive audit `scripts/q65-audio-audit-probe.mjs` (all 65
+emitted/`play()` types): 1/65 silent before, 0/65 after. Fix in
+`src/audio.js` only: bright rising arpeggio 587/740/880, unthrottled
+like `boon`. Pin test in `tests/audio.test.mjs`. `npm run verify`
+613/613, 0 skipped. Next: Q66 (review fresh evidence).
 Q64 done (2026-12-31): Attack-flash gap — flare, spark, lash and
 reprisal were the only attacks with no post-darkness flash
 outline (audio + knockback only, non-kill hits invisible).

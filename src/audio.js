@@ -252,6 +252,13 @@ export class AudioEngine {
       // cue — a low falling sweep distinct from the wave rise and boss roar.
       case 'event': this.tone(180, 90, 0.4, 'sawtooth', 0.35); break;
       case 'boon': [440, 554, 659].forEach((f, i) => this.tone(f, f, 0.14, 'triangle', 0.35, i * 0.08)); break;
+      // Q65: 'evolution' (3rd stack of Bright Pulse / Thorn Glow /
+      // Echo Pulse) had a wave banner in main.js but no case here, so the
+      // biggest build milestone of a run sounded like nothing. The Q62
+      // probe sampled only 14 event types and missed it. A brighter
+      // rising arpeggio than the boon cue, unthrottled like 'boon'
+      // itself: evolutions are infrequent, so every one must sound.
+      case 'evolution': [587, 740, 880].forEach((f, i) => this.tone(f, f, 0.16, 'triangle', 0.35, i * 0.08)); break;
       // main.js unlocks achievements outside the simulation event stream
       // and calls play() directly, so it still gets a cue: a bright
       // two-note chime, higher than the start motif.
