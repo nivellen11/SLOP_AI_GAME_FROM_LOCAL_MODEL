@@ -112,6 +112,49 @@ test('browser: Descend, walk through the arch, return, pause, then Classic',
     assert.deepEqual(errors, []);
   });
 
+async function openExpedition(t) {
+  const server = await startServer();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = await chromium.launch({ headless: true, executablePath: CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.click('#descend-btn');
+  return page;
+}
+
+test('browser: both archive detours lead to the compass',
+  { skip: !CHROME, timeout: 45_000 }, async (t) => {
+    const page = await openExpedition(t);
+    for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      for (const sign of [-1, 1]) {
+        await page.evaluate(async (dir) => {
+          const { game: g } = await import('/src/main.js');
+          Object.assign(g.player, g.floor.start);
+          for (let i = 0; i < 535; i++) g.update(1 / 60, { dx: 1 });
+          if (g.player.x >= g.floor.forkX) throw Error('Crossed the fork wall');
+          for (let i = 0; i < 65; i++) g.update(1 / 60, { dy: dir });
+          for (let i = 0; i < 90; i++) g.update(1 / 60, { dx: 1 });
+        }, sign);
+        await page.waitForFunction(name => document.querySelector('#wave').textContent.includes(name),
+          sign < 0 ? 'Broken Bell' : 'Lockwater Canal');
+        await page.evaluate(async (dir) => {
+          const { game: g } = await import('/src/main.js');
+          for (let i = 0; i < 130; i++) g.update(1 / 60, { dx: 1 });
+          for (let i = 0; i < 65; i++) g.update(1 / 60, { dy: -dir });
+          if (Math.hypot(g.player.x - g.floor.marker.x, g.player.y - g.floor.marker.y) > 16) {
+            throw Error('Missed the compass');
+          }
+        }, sign);
+        await page.waitForFunction(() => document.querySelector('#wave').textContent.includes('Tide Compass'));
+      }
+    }
+  });
+
 test('browser: menu -> play -> pulse/dash -> pause/resume, no page errors',
   { skip: CHROME ? false : 'no Chrome/Edge executable found', timeout: 60_000 },
   async (t) => {

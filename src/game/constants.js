@@ -3,8 +3,12 @@ export const ARENA_H = 600;
 
 export const DESCENT_TILE = 48;
 export const COURTYARD = {
-  cols: 48, rows: 17, start: [7, 8], hearth: [6, 8], arch: [16, 8],
-  archiveX: 29, rooms: [[1, 2, 15, 13], [16, 7, 13, 3], [29, 2, 18, 13]],
+  cols: 68, rows: 17, start: [7, 8], hearth: [6, 8], arch: [16, 8],
+  archiveX: 29, forkX: 47, junctionX: 60, bell: [53, 5], marker: [63, 8],
+  rooms: [
+    [1, 2, 15, 13], [16, 7, 13, 3], [29, 2, 18, 13],
+    [47, 2, 13, 3], [47, 12, 13, 3], [60, 2, 7, 13],
+  ],
 };
 
 export const PLAYER_RADIUS = 14;

@@ -17,6 +17,8 @@ export function courtyard() {
   return {
     tiles, width: cols * TILE, height: rows * TILE, archiveX: archiveX * TILE,
     start: point(start), hearth: point(hearth), arch: point(arch),
+    forkX: COURTYARD.forkX * TILE, junctionX: COURTYARD.junctionX * TILE,
+    bell: point(COURTYARD.bell), marker: point(COURTYARD.marker),
   };
 }
 
@@ -37,8 +39,22 @@ export class Expedition extends Game {
   }
 
   get location() {
+    if (this.player.x >= this.floor.junctionX) return 'Tide Compass';
+    if (this.player.x >= this.floor.forkX) {
+      return this.player.y < this.floor.marker.y ? 'Broken Bell' : 'Lockwater Canal';
+    }
     if (this.player.x >= this.floor.archiveX) return 'Flooded Archive';
     return this.player.x < this.floor.arch.x ? 'Lantern Court' : 'The Causeway';
+  }
+
+  get directions() {
+    switch (this.location) {
+      case 'Flooded Archive': return '↑ Broken Bell   ·   ↓ Canal   ·   ← Court';
+      case 'Broken Bell': return 'Compass →   ·   ↓ at the bend';
+      case 'Lockwater Canal': return 'Compass →   ·   ↑ at the bend';
+      case 'Tide Compass': return '← Return via either passage';
+      default: return 'Archive →';
+    }
   }
 
   fits(x, y) {

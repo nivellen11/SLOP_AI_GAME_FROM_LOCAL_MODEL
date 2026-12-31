@@ -633,7 +633,7 @@ function updateHUD() {
     }
     els.wave.textContent = `Depth ${game.depth} · ${game.location}`;
     els.dashCd.textContent = p.dashCd ? `Dash ${p.dashCd.toFixed(1)}s` : 'Dash ready (Shift)';
-    els.remaining.textContent = game.location === 'Flooded Archive' ? '← Return west' : 'Archive →';
+    els.remaining.textContent = game.directions;
     return;
   }
   // Q18: name the cause of the last major charge loss (auto-attack or

@@ -66,7 +66,7 @@ generate a lead, renumber, reorder, change criteria or resume old roadmaps.
   least one viewport away. Follow the keeper smoothly past the old boundary,
   show a room title and return west without a cut. Pause, resume and return
   to menu work. Check camera bounds and a fresh Classic start.
-- [ ] Q71 **Choose a route.** Add a north spur past a broken bell and a
+- [x] Q71 **Choose a route.** Add a north spur past a broken bell and a
   south spur along a canal. Solid wall tiles shape corridors. Walk and dash
   slide along corners without tunneling. Join both paths behind the archive.
   Verify both routes reach the same landmark and the wall blocks shortcuts.

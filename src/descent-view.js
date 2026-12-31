@@ -96,6 +96,71 @@ function archway(ctx, x, y, time) {
   ctx.restore();
 }
 
+function brokenBell(ctx, { x, y }) {
+  ctx.save();
+  ctx.translate(x, y);
+  glow(ctx, 0, -22, 118, '#ffb84066');
+  for (const side of [-1, 1]) {
+    box(ctx, '#543831', side * 46 - 5, -68, 10, 89);
+    box(ctx, '#997056', side * 46 - 6, -68, 3, 83);
+  }
+  box(ctx, '#432c2e', -58, -75, 116, 12);
+  box(ctx, '#ad815b', -58, -75, 116, 3);
+  box(ctx, '#f4b65b', -6, -63, 12, 72);
+  ctx.fillStyle = '#b27735';
+  ctx.strokeStyle = '#ffdb91';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-33, 0);
+  ctx.bezierCurveTo(-15, -12, -32, -54, 0, -54);
+  ctx.bezierCurveTo(32, -54, 15, -12, 33, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  box(ctx, '#fdd18a', -24, -12, 48, 3);
+  ctx.strokeStyle = '#301e2b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(12, 2);
+  ctx.lineTo(1, -17);
+  ctx.lineTo(11, -25);
+  ctx.lineTo(2, -40);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function forkDetails(ctx, floor, time) {
+  const { marker, forkX, junctionX, bell } = floor;
+  const canalY = marker.y + (marker.y - bell.y);
+  box(ctx, '#0b5669', forkX, canalY - T, junctionX - forkX, T * 1.5);
+  for (let x = forkX; x < junctionX; x += T) {
+    for (let i = 0; i < 7; i++) {
+      const shift = Math.sin(i * 19 + x + time * 1.6);
+      box(ctx, '#5fbabdaa', x + 12 + shift * 10, canalY - T + i * 10, 14 + shift * 6, 2);
+    }
+    box(ctx, '#637082', x, canalY + T / 2 - 7, T - 1, 7);
+    box(ctx, '#9db7b2', x, canalY + T / 2 - 7, T - 1, 2);
+  }
+  brokenBell(ctx, bell);
+  mosaic(ctx, marker.x, marker.y, '#ffdb91');
+  glow(ctx, marker.x, marker.y, 160, '#52dece66');
+  ctx.save();
+  ctx.translate(marker.x, marker.y);
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    const r = i % 2 ? 80 : 48;
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = side < 0 ? '#e5c178' : '#417c8b';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(side * 12, 18);
+      ctx.lineTo(0, r);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function terrain(ctx, floor, camera, time) {
   const left = Math.floor(camera.x / T);
   const top = Math.floor(camera.y / T);
@@ -104,11 +169,16 @@ function terrain(ctx, floor, camera, time) {
     for (let i = left; i <= left + Math.ceil(ARENA_W / T); i++) {
       const x = i * T, y = j * T;
       const n = ((i + 123) * (j + 91) * 157) % 977;
-      const wet = x >= floor.archiveX;
+      const wet = x >= floor.archiveX && x < floor.forkX;
       if (floor.tiles[j]?.[i]) {
         stone(ctx, x, y, n, wet);
         if (!floor.tiles[j - 1]?.[i]) box(ctx, '#060f2466', x, y, T, 13);
         if (!wet) continue;
+      } else if (x >= floor.forkX && x < floor.junctionX && y > floor.bell.y - T && y < floor.marker.y + T * 2) {
+        stone(ctx, x, y, n, false);
+        box(ctx, '#030715bf', x, y + 3, T, T - 3);
+        box(ctx, '#0b1021', x, y + T / 2, T, 2);
+        continue;
       } else if (floor.tiles[j + 1]?.[i]) {
         if (wet) bookcase(ctx, x, y, n);
         else {
@@ -134,6 +204,7 @@ export function drawExpedition(ctx, game, renderer) {
   ctx.clip();
   ctx.translate(-camera.x, -camera.y);
   terrain(ctx, floor, camera, time);
+  if (camera.x + ARENA_W >= floor.forkX) forkDetails(ctx, floor, time);
   const { arch, hearth } = floor;
   mosaic(ctx, hearth.x, hearth.y, '#eab76088');
   mosaic(ctx, floor.archiveX + 8 * T, arch.y, '#80c8c888');
