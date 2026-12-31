@@ -11042,3 +11042,48 @@ pm run verify.
   remain 0 fires in the full loadout; Q53 tests whether shared
   dispatch depletion, not per-shape gates, is the common cause.
   Pre-existing uncommitted user changes were left unstaged.
+
+## Iteration 53 - Q53 dispatch-time occupancy for all eight zero-fire rings - 2026-12-31
+- **Selected improvement:** Q53 - measure dispatch-time gate
+  occupancy for all eight zero-fire ring shapes (cross,
+  backdraft, flank, emberx, envelop, pincer, diamond,
+  broadside) in the full loadout; test a dispatch-order change
+  only if every shape caps below its gate at dispatch.
+- **Reason:** Q52 found envelop's dispatch-time occupancy caps
+  at 2 quadrants and attributed it to earlier attacks depleting
+  the band before its turn, but envelop was the only shape
+  measured that way.
+- **Changes implemented:** measurement-only; no simulation,
+  render, balance or UI change.
+  - `scripts/dispatch-depletion-q53-probe.mjs`: wraps each
+    shape's do*() to snapshot the real gate count at dispatch
+    time (calls / resource-passing / passes / max / distribution),
+    plus a pre-step proxy of the same gate on the pre-movement
+    state. Seeds 1-20, 180 s at 60 Hz, full loadout, flee bot.
+    Baseline reproduces Q51: deaths 6, median kills 126, wave 6,
+    eight-shape fires 0.
+  - Result: every shape called ~71k times (~53k resource-passing)
+    with passes = 0 and max count 1 (envelop max 2 quadrants);
+    pre-step passes 0-17 per shape (max 1-4). Dispatch reaches
+    the shapes constantly - the outer band holds <=1 enemy at
+    pulseCd>0 (pulse one-shots + ~1 s spawn trickle, Q49), not
+    earlier fires consuming the step. The depletion premise was
+    not confirmed, so no dispatch-order change was tested.
+  - Pin test in `tests/isolation.test.mjs`: all eight shapes
+    are reached by dispatch >=500 times on seed 1 in the full
+    loadout (reachability only; the zero-fire occupancy result
+    is not asserted).
+- **Files affected:** scripts/dispatch-depletion-q53-probe.mjs,
+  tests/isolation.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/dispatch-depletion-q53-probe.mjs;
+  node --test tests/isolation.test.mjs (12/12); npm run verify.
+- **Verification results:** npm run verify - see commit
+  summary. Browser gate not applicable (no UI/render change);
+  no visual inspection claimed. No simulation change, so all
+  traces are unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. The eight shapes remain 0 fires
+  in the full loadout due to band density; Q54 reviews fresh
+  evidence before any further lever. Pre-existing uncommitted
+  user changes were left unstaged.

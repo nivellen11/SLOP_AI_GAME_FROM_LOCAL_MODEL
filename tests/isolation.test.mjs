@@ -241,6 +241,49 @@ test('Q52 envelop fires in hold-bot isolation on seed 1', () => {
   assert.ok((g.attackStats.envelop?.fires ?? 0) >= 1, 'envelop fires in hold-bot isolation (seed 1)');
 });
 
+// Q53: dispatch-time probe (seeds 1-20, 180s, full loadout, flee bot)
+// reached every zero-fire shape ~71k times (~53k resource-passing),
+// yet gate passes were 0 for all eight and the pre-step proxy capped
+// at 0-17 passes per shape — band density, not dispatch depletion.
+// Pin reachability only (not the undesirable zero): a future change
+// that stops dispatch reaching these shapes must fail loudly.
+test('Q53 all eight zero-fire shapes are reached by dispatch in the full loadout', () => {
+  const methods = {
+    cross: 'doEmberCross', backdraft: 'doBackdraft', flank: 'doEmberFlank',
+    emberx: 'doEmberX', envelop: 'doEmberEnvelop', pincer: 'doPincer',
+    diamond: 'doDiamond', broadside: 'doEmberBroadside',
+  };
+  const g = new Game(1);
+  g.startGame();
+  const calls = Object.fromEntries(Object.keys(methods).map((id) => [id, 0]));
+  for (const [id, method] of Object.entries(methods)) {
+    const orig = g[method];
+    g[method] = function (...a) { calls[id]++; return orig.call(g, ...a); };
+  }
+  for (let i = 0; i < 60 * 180; i++) {
+    if (g.state === 'boon') {
+      g.chooseBoon(['bright-pulse', 'thorn-glow'].find((id) => g.offeredBoons.includes(id)) ?? g.offeredBoons[0]);
+      continue;
+    }
+    if (g.state !== 'playing') break;
+    const p = g.player;
+    let dx = 0, dy = 0;
+    if (p.charge < 25) {
+      const b = BRAZIERS.reduce((a, c) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) ? a : c);
+      dx = Math.sign(b.x - p.x); dy = Math.sign(b.y - p.y);
+    } else if (g.enemies.length) {
+      const e = g.enemies.reduce((a, b) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? a : b);
+      dx = Math.sign(p.x - e.x); dy = Math.sign(p.y - e.y);
+      if (dx === 0) dx = 1;
+    }
+    g.update(DT, { dx, dy, pulse: true, dash: true });
+    g.drainEvents();
+  }
+  for (const [id, n] of Object.entries(calls)) {
+    assert.ok(n >= 500, `${id} reached by dispatch ${n} times in full loadout (seed 1)`);
+  }
+});
+
 test('Q12 startGame restores the full loadout', () => {
   const g = fresh(['flare'], { pulseCd: 0 });
   g.startGame();

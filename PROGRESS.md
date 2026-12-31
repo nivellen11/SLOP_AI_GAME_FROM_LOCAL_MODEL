@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q53 done (2026-12-31): Measurement-only — not dispatch
+depletion. `scripts/dispatch-depletion-q53-probe.mjs` (seeds
+1–20 × 180 s, full loadout, flee bot): all eight zero-fire
+shapes were called ~71k times (~53k resource-passing) with
+passes = 0 and max count 1 (envelop max 2 quadrants); the
+pre-step proxy also capped at 0–17 passes per shape. Band
+density at pulseCd>0, not earlier fires, is the cause, so no
+dispatch-order change was tested. Pin test: all eight reached
+by dispatch ≥500× on seed 1. Next: Q54 review fresh evidence
+(the eight rings are density-starved; do not re-attempt
+uniform widening or reorder without new evidence).
 Q52 done (2026-12-31): Measurement-only — envelop's four-quadrant
 gate is reachable only in isolation (hold 1/0/1, flee/approach 0),
 and full-loadout dispatch-time occupancy caps at 2 quadrants

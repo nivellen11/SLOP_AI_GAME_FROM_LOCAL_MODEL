@@ -644,7 +644,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   `tests/isolation.test.mjs`: envelop fires in hold-bot isolation
   (seed 1). `npm run verify` 594/594, 0 skipped. No human
   playtest observations exist yet.
-- [ ] Q53 Full-loadout dispatch depletion: Q52 showed envelop's
+- [x] Q53 Full-loadout dispatch depletion: Q52 showed envelop's
   dispatch-time occupancy caps at 2 quadrants because earlier
   attacks deplete the band before its turn. Measure
   dispatch-time gate occupancy for all eight zero-fire shapes
@@ -653,3 +653,25 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   depletion, not per-shape geometry; only then test one
   dispatch-order change with a paired stealing check. No human
   playtest observations exist yet.
+  **Outcome:** not dispatch depletion — band density. Dispatch-time
+  probe `scripts/dispatch-depletion-q53-probe.mjs` (seeds 1–20 ×
+  180 s, full loadout, flee bot): every shape was called ~71k
+  times (~53k resource-passing) yet passes = 0 for all eight,
+  max count 1 (envelop max 2 quadrants); the pre-step proxy also
+  caps below the gate (0–17 passes per shape over 20 seeds, max
+  1–4). Earlier fires do not consume the step — dispatch reaches
+  the shapes constantly; the outer band simply holds ≤1 enemy at
+  pulseCd>0 (pulse one-shots + ~1 s spawn trickle, as Q49 found).
+  So no dispatch-order change was tested, per the conditional.
+  Pin test in `tests/isolation.test.mjs`: all eight are reached
+  by dispatch ≥500× on seed 1 (reachability only). `npm run
+  verify` see CHANGELOG. No human playtest observations exist
+  yet.
+- [ ] Q54 Review fresh evidence: the eight non-polygon rings are
+  density-starved in both dispatch-time and pre-step views
+  (Q53), and widening/gate relaxations steal from live shapes
+  (Q51/Q52). Identify up to three concrete player problems,
+  reproduce the strongest one before editing, and fix only a
+  measured cause; do not re-attempt a uniform widening or a
+  dispatch reorder without new evidence. No human playtest
+  observations exist yet.
