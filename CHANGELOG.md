@@ -10945,3 +10945,54 @@ pm run verify.
   file; Q51 carries the strongest risk (eight non-polygon
   rings still 0 fires in the full loadout). Pre-existing
   uncommitted user changes were left unstaged.
+
+## Iteration 51 - Q51 paired uniform lever for the eight zero-fire rings - 2026-12-31
+- **Selected improvement:** Q51 — paired-test one uniform lever
+  for the eight non-polygon ring shapes (cross, backdraft,
+  flank, emberx, envelop, pincer, diamond, broadside) on
+  seeds 1–20 × 180 s, same bot/policy, before any balance
+  change; change only if fires lift without stealing live
+  shapes' fires.
+- **Reason:** Q48/Q49 showed the eight fire 0 times in the
+  full loadout despite ~1,414 eligible epochs each; gates
+  work in isolation, so a uniform outer-band widening (the
+  Q42–Q47 polygon lever) was the strongest candidate.
+- **Changes implemented:** measurement-only; no simulation,
+  render, balance or UI change (constants lever was applied
+  for the test run and reverted).
+  - `scripts/ring-eight-q51-probe.mjs`: attack-redundancy
+    bot/policy, seeds 1–20; eight-shape fires/hits/charge,
+    other-attack fires by family, deaths, median kills/wave,
+    low-charge, per-seed kills.
+  - Baseline (HEAD constants): eight 0 fires; other fires
+    3,446 (ring 532, pulse 565, single 1,155, cluster 598);
+    deaths 6, median kills 126, wave 6, low-charge 51.4 s.
+  - Lever (all eight outers → 220: cross/emberx 175,
+    backdraft/flank 180, pincer 185, broadside 190, diamond
+    200, envelop 210): eight 56 fires (cross 4, backdraft
+    11, flank 16, emberx 6, pincer 10, diamond 2, broadside
+    7, envelop 0); other fires 3,259 (ring 484, pulse 539,
+    single 1,106, cluster 553); deaths 7, median kills 124,
+    wave 7, low-charge 47.1 s; per-seed kills better 4 /
+    worse 3 / tied 13.
+  - Verdict: widening steals from live shapes (~1:1 vs the
+    ring family) instead of adding damage — no safe change.
+  - Pin test in `tests/isolation.test.mjs`: flank and
+    emberx fire in live-bot isolation (seed 1); envelop
+    verified 0/0/0 even isolated, carried to Q52.
+- **Files affected:** scripts/ring-eight-q51-probe.mjs,
+  tests/isolation.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md. (`src/game/constants.js` edited for the lever
+  run and reverted — no net change.)
+- **Tests executed:** node scripts/ring-eight-q51-probe.mjs
+  (baseline and lever); node --test tests/isolation.test.mjs
+  (10/10); npm run verify.
+- **Verification results:** npm run verify — see commit
+  summary. Browser gate not applicable (no UI/render change);
+  no visual inspection claimed. No simulation change, so all
+  traces are unchanged.
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. The eight shapes remain near-dead
+  in the full loadout and envelop never fires even isolated;
+  a demonstrated safe fix is still open (Q52). Pre-existing
+  uncommitted user changes were left unstaged.

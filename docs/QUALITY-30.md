@@ -598,7 +598,7 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   (1) eight non-polygon rings still 0 fires in the full loadout,
   (2) no human playtest, (3) long-run ceiling unmeasured since
   Q41. No human playtest observations exist yet.
-- [ ] Q51 Eight non-polygon ring shapes (cross, backdraft, flank,
+- [x] Q51 Eight non-polygon ring shapes (cross, backdraft, flank,
   emberx, envelop, pincer, diamond, broadside) still fire 0
   times in 20 full-loadout seeds (Q48/Q49: gates work in
   isolation; crowd thinning keeps outer-band density at ≤1).
@@ -608,3 +608,24 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   paired evidence lifts fires without stealing live shapes'
   fires, otherwise record no safe change. No human playtest
   observations exist yet.
+  **Outcome:** measurement-only — no balance change. Uniform
+  outer → 220 for all eight (`scripts/ring-eight-q51-probe.mjs`,
+  seeds 1–20 × 180 s, same bot/policy) lifted fires 0 → 56
+  (7 of 8 shapes; envelop still 0) but stole from live shapes:
+  other-attack fires 3,446 → 3,259, ring family 532 → 484,
+  pulse/single/cluster all down, deaths 6 → 7, median kills
+  126 → 124 (per-seed better 4 / worse 3 / tied 13). Widening
+  displaces polygon rings 1:1 rather than adding damage, so
+  constants were reverted. Pin test in `tests/isolation.test.mjs`:
+  flank and emberx fire in live-bot isolation (envelop 0/0/0
+  even isolated — see Q52). `npm run verify` see CHANGELOG.
+  No human playtest observations exist yet.
+- [ ] Q52 Envelop is the one eight-shape that fires 0 times even
+  in pulse+shape isolation (live-bot 0/0/0, approach 0/0/0,
+  hold 1/0/1) — its four-quadrant gate needs an enemy in each
+  quadrant beyond the pulse. Measure whether any reachable
+  crowd geometry fills all four quadrants (probe quadrant
+  occupancy pre-dispatch in isolation under hold / flee /
+  approach bots) and fix only a demonstrated cause; do not
+  widen or relax the gate blindly (Q51: widening steals from
+  live ring shapes). No human playtest observations exist yet.

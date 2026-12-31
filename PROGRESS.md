@@ -2,6 +2,14 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q51 done (2026-12-31): Measurement-only — uniform outer → 220
+for the eight zero-fire rings paired-tested (`scripts/ring-eight-q51-probe.mjs`,
+seeds 1–20 × 180 s, same bot/policy): fires 0 → 56 (7 of 8 shapes,
+envelop still 0) but other-attack fires 3,446 → 3,259, ring
+family 532 → 484, deaths 6 → 7, median kills 126 → 124 (better
+4 / worse 3 / tied 13) — widening steals from live shapes, so
+constants reverted. Pin test: flank/emberx fire in live-bot
+isolation. Next: Q52 envelop four-quadrant gate occupancy.
 Q50 done (2026-12-31): Whole-loop audit (measurement-only,
 `docs/Q50-audit.md`). Default pool seeds 1–20 × 180 s: deaths
 6/20, median kills 126, wave 6, low-charge 51.4 s; ring 532
