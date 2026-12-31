@@ -235,9 +235,30 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   paired 14 better / 1 tie / 0 worse, all runs reach wave 6-13;
   short-run default pool deaths 10 -> 3. All 15 still die on HP
   attrition (4-6 hurts, no regen) — see Q33.
-- [ ] Q33 Long-run attrition after Q32: all 15 long runs still die
+- [x] Q33 Long-run attrition after Q32: all 15 long runs still die
   (best 497.7s, waves 6-13) after only 4-6 hurts — HP is finite and
   regens only via vital-ember, which the Q29 bot never picks. Test
   whether a sustain pick at equal spend changes long-run survival,
   or whether the flee bot's hurt rate is a bot artefact; fix only a
   measured cause. No human playtest observations exist yet.
+  **Outcome:** not a game defect — a bot-policy artefact, now
+  evidenced by `scripts/sustain-q33-probe.mjs` (seeds 1/7/42,
+  ≤900s, same flee/brazier bot). Vital Ember is offered 38/126
+  offers (30%) and usable (hp ≤ maxHp−2) 16/126. Taking it when
+  hurt (sustain-organic, 22 picks) lifts median survival
+  305.4→372.8s, median wave 10→11, median kills 275→351 (hurts
+  76→116: runs live longer and take more hits, then heal). Grant
+  variants do not help (sustain-grant median 320.5s; grant2
+  211.8s, identical across builds since both build picks are
+  replaced) and dash-gating barely moves hurts (76→74), so no
+  balance change is justified. Regression test in
+  `tests/game.test.mjs` pins Vital Ember +1 maxHp / heal 2,
+  capped at the new maxHp (full-HP picks still fill to the new
+  max). All 15 still die even with sustain — see Q34. No human
+  playtest observations exist yet.
+- [ ] Q34 Long-run deaths persist even with sustain: sustain-organic
+  still dies 15/15 (median 372.8s, waves 7–16). Diagnose whether
+  deaths are steady HP attrition or clustered hurt bursts
+  (hurts in the final 30s vs total), fix only a measured cause,
+  and re-compare long runs at equal spend. No human playtest
+  observations exist yet.

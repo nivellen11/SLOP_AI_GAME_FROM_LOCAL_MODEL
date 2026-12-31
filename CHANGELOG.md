@@ -10232,3 +10232,33 @@ pm run verify.
   evidence is the flee/brazier bot. All 15 long runs still die on
   HP attrition (4-6 hurts; HP regens only via vital-ember, which
   the bot never picks) — carried into Q33.
+
+## Iteration 33 - Q33 sustain pick is a bot-policy artefact - 2026-12-31
+- **Selected improvement:** Q33 - all 15 long runs still die after
+  only 4-6 hurts; test whether a sustain pick at equal spend changes
+  long-run survival, or whether the flee bot hurt rate is an artefact.
+- **Reason:** Q32 found no charge/HP-tier cause; HP regens only via
+  vital-ember, which the Q29 bot never picks. No balance change was
+  made just to create a diff.
+- **Changes implemented:** New `scripts/sustain-q33-probe.mjs`
+  (seeds 1/7/42, up to 900s, same flee/brazier bot): baseline,
+  sustain-grant, sustain-grant2, sustain-organic (take vital-ember
+  when offered and hp <= maxHp-2), dash-gated, and an offer-rate
+  tally. Regression test in `tests/game.test.mjs` pins Vital Ember:
+  +1 maxHp and heal 2, capped at the new maxHp (full-HP picks fill
+  to the new maxHp, hurt picks heal 2).
+- **Files affected:** scripts/sustain-q33-probe.mjs,
+  tests/game.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/sustain-q33-probe.mjs (all
+  variants); node --test tests/game.test.mjs; npm run verify.
+- **Verification results:** Baseline median 305.4s, wave 10, kills
+  275, hurts 76. Sustain-organic: median 372.8s, wave 11, kills
+  351, hurts 116, 22 vital picks. Sustain-grant median 320.5s;
+  sustain-grant2 median 211.8s (both build picks replaced, so all
+  builds identical). Dash-gated hurts 74 vs 76 - not a dash
+  artefact. Vital Ember offered 38/126 (30%), usable 16/126.
+  npm run verify 575/575, 0 skipped (browser suite ran).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot. All 15 still die even with
+  sustain-organic - carried into Q34 (burst vs attrition).

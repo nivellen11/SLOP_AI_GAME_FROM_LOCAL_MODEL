@@ -5041,6 +5041,29 @@ test('damaging boons have diminishing returns when stacked', () => {
   assert.ok(g.derivedStats().thornDps - 6 < 6 - 0, 'thorn marginal gain shrinks with stacks');
 });
 
+test('Q33: Vital Ember heals 2 and raises maxHp, capped at the new maxHp', () => {
+  // Sustain evidence (scripts/sustain-q33-probe.mjs): taking Vital Ember
+  // when hurt is the only HP recovery, and it extends long runs. Pin the
+  // advertised effect so a future refactor cannot silently gut it.
+  const g = new Game(33);
+  assert.equal(g.player.hp, 6);
+  assert.equal(g.player.maxHp, 6);
+  g.player.hp = 3; // hurt: heal 2, maxHp 6 -> 7, hp 3 -> 5
+  g.applyBoon('vital-ember');
+  assert.equal(g.player.maxHp, 7);
+  assert.equal(g.player.hp, 5);
+  // At full HP the heal still fills to the new maxHp (6+2 capped at 7),
+  // so an early pick is not wasted; a second stack heals again.
+  const full = new Game(33);
+  full.applyBoon('vital-ember');
+  assert.equal(full.player.maxHp, 7);
+  assert.equal(full.player.hp, 7);
+  full.player.hp = 2;
+  full.applyBoon('vital-ember');
+  assert.equal(full.player.maxHp, 8);
+  assert.equal(full.player.hp, 4);
+});
+
 test('non-damaging boons have diminishing returns when stacked', () => {
   // Regression pin: linear Wide Lantern / Ember Magnet / Heavy Lantern
   // gave 9 stacks +225 lantern radius, a 358px ember vacuum, and 8.2x

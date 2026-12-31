@@ -2,6 +2,16 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q33 done (2026-12-31): Long-run attrition was a bot-policy
+artefact, not a game defect. `scripts/sustain-q33-probe.mjs`
+(seeds 1/7/42, ≤900s): Vital Ember is offered 38/126 offers
+(30%), usable 16/126; taking it when hurt (sustain-organic)
+lifts median survival 305.4→372.8s, wave 10→11, kills
+275→351 (hurts 76→116). Grant variants do not help
+(320.5s / 211.8s) and dash-gating barely moves hurts
+(76→74), so no balance change. Regression test pins Vital
+Ember +1 maxHp / heal 2 capped at new maxHp. All 15 still
+die even with sustain — next: Q34 (burst vs attrition).
 Q32 done (2026-12-31): Long-run ceiling diagnosed — not charge
 (ember 12 / drain 1.8 / HP-tier-off medians 208.1 / 228.1 / 217.4s vs
 212.5s baseline) but a Vampiric softlock: `damageEnemy` healed +1 on
