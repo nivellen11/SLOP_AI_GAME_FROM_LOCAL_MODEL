@@ -831,10 +831,31 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   the lock does). No simulation change: probe re-run identical.
   Pin test in `tests/render.test.mjs`. `npm run verify`
   607/607, 0 skipped. No human playtest observations exist yet.
-- [ ] Q62 Review fresh evidence: re-read the last audit, recent
+- [x] Q62 Review fresh evidence: re-read the last audit, recent
   changelog and outstanding bugs; identify up to three concrete
   player problems, reproduce the strongest one before editing,
   and fix only a measured cause. No human playtest observations
   exist yet. Do not re-attempt ring, boss, balance, persistence,
   reduced-motion or dart-telegraph levers without new evidence
   (Q51–Q61).
+  **Outcome:** seven emitted events were silent. Probe
+  `scripts/audio-silent-q62-probe.mjs` (fake WebAudio, fresh
+  engine per event): echo/flare/lash/spark/split/steal/trail
+  played 0 oscillators while pulse/ring/kill/dash/spit/explode
+  sounded — echo/flare/lash/spark were already in
+  REPETITIVE_EVENTS but had no `case`, and split/steal/trail
+  were in neither set nor switch, so a thief snatching embers,
+  a splitter bursting and the second-nova echo all gave no
+  audio feedback. Fix in `src/audio.js` only: one distinct tone
+  per event, and split/steal/trail added to REPETITIVE_EVENTS
+  so the Q28 burst limit applies. Probe re-run: 0 silent of 14.
+  Pin tests in `tests/audio.test.mjs` (distinct frequencies,
+  mute, throttle). `npm run verify` 609/609, 0 skipped. No
+  human playtest observations exist yet.
+- [ ] Q63 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing,
+  and fix only a measured cause. No human playtest observations
+  exist yet. Do not re-attempt ring, boss, balance, persistence,
+  reduced-motion, dart-telegraph or silent-audio-cue levers
+  without new evidence (Q51–Q62).

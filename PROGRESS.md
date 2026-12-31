@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q62 done (2026-12-31): Silent audio cues — seven emitted events
+(echo, flare, lash, spark, split, steal, trail) had no tone in
+`audio.js` (echo/flare/lash/spark were throttled but caseless;
+split/steal/trail were in neither). Probe
+`scripts/audio-silent-q62-probe.mjs`: 7/14 silent before, 0/14
+after. Fix in `src/audio.js` only: one distinct tone each, and
+split/steal/trail added to REPETITIVE_EVENTS. Pin tests in
+`tests/audio.test.mjs`. `npm run verify` 609/609, 0 skipped.
+Next: Q63 (review fresh evidence).
 Q61 done (2026-12-31): Dart wind-up aim line. The dart was the
 one telegraphed enemy with no direction cue (ring only; burst
 locks toward the player only at wind-up expiry). Probe

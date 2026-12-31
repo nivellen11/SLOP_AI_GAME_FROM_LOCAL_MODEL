@@ -22,6 +22,9 @@ const REPETITIVE_EVENTS = new Set([
   'rhombus', 'crescent', 'eclipse', 'diagonal', 'broadside', 'frame',
   'hexring', 'octring', 'decagon', 'dodecagon', 'tetradecagon',
   'hexadecagon', 'dash', 'dashhit', 'spit', 'ember', 'kill',
+  // Q62: split/steal/trail gain tones, so burst-limit them like the
+  // other attack cues instead of firing per step/kill/thief contact.
+  'split', 'steal', 'trail',
 ]);
 
 export class AudioEngine {
@@ -130,6 +133,20 @@ export class AudioEngine {
       // short high tick on the whoosh — distinct from both the rising
       // dash sweep and the pulse's low thud.
       case 'dashhit': this.tone(900, 250, 0.08, 'square', 0.3); break;
+      // Q62: echo/flare/lash/spark were already in REPETITIVE_EVENTS but
+      // had no case, and split/steal/trail were in neither set nor switch,
+      // so all seven emitted events played silently. Distinct tones:
+      // delayed bright tick for the delayed echo, falling sawtooth for
+      // the flare cone, short snap for the lash, rising zap for the spark
+      // chain, low pop for a splitter bursting, descending glint for a
+      // thief snatch, soft hum for a trail burn.
+      case 'echo': this.tone(1100, 550, 0.12, 'sine', 0.3, 0.05); break;
+      case 'flare': this.tone(800, 300, 0.13, 'sawtooth', 0.25); break;
+      case 'lash': this.tone(1400, 700, 0.09, 'square', 0.26); break;
+      case 'spark': this.tone(1200, 1600, 0.1, 'square', 0.24); break;
+      case 'split': this.tone(200, 80, 0.18, 'sawtooth', 0.35); break;
+      case 'steal': this.tone(1000, 400, 0.14, 'triangle', 0.3); break;
+      case 'trail': this.tone(300, 200, 0.12, 'sine', 0.22); break;
       case 'spit': this.tone(700, 320, 0.09, 'square', 0.22); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
       // Low light (main.js updateHUD() fires this once per downward

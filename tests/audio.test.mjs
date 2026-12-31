@@ -320,6 +320,32 @@ test('a critical cue briefly quiets repetitive cues, then they resume', () => {
   assert.equal(oscillators.length, 5, 'lowcharge is critical and bypasses the throttle');
 });
 
+test('Q62: echo/flare/lash/spark/split/steal/trail play distinct cues', () => {
+  // These seven events are emitted by game.js (and echo/flare/lash/spark
+  // were already in REPETITIVE_EVENTS) but the switch had no cases, so
+  // every one played silently. Each must sound exactly one oscillator
+  // with its own starting frequency, and muted play stays silent.
+  const expected = { echo: 1100, flare: 800, lash: 1400, spark: 1200, split: 200, steal: 1000, trail: 300 };
+  for (const [ev, start] of Object.entries(expected)) {
+    const engine = makeEngine();
+    engine.play(ev, { hit: 2, count: 2 });
+    assert.equal(oscillators.length, 1, `${ev} plays one cue`);
+    assert.equal(oscillators[0].frequency.start, start, `${ev} has its own starting frequency`);
+    engine.setMuted(true);
+    engine.play(ev, { hit: 2, count: 2 });
+    assert.equal(oscillators.length, 1, `muted ${ev} stays silent`);
+  }
+});
+
+test('Q62: split/steal/trail are burst-limited like other attack cues', () => {
+  const engine = makeEngine();
+  engine.play('steal', { count: 1 });
+  engine.play('steal', { count: 1 });
+  engine.play('split', { count: 2 });
+  engine.play('trail', { hit: 1 });
+  assert.equal(oscillators.length, 1, 'only the first repetitive cue at one instant sounds');
+});
+
 test('lowcharge plays a descending double-beep and respects mute', () => {
   // main.js fires 'lowcharge' once per downward 25% crossing; the HUD
   // .low class is the visual equivalent, so mute must silence only audio.

@@ -11403,3 +11403,46 @@ pm run verify.
   guaranteed final line. No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user
   changes were left unstaged.
+
+## Iteration 62 - Q62 silent audio cues - 2026-12-31
+- **Selected improvement:** Fresh-evidence review (Q62), outside
+  the ring/boss/balance/persistence/reduced-motion/dart levers
+  (Q51-Q61). Cross-checking every `emit()` in `game.js` against
+  the `play()` switch in `audio.js` found seven emitted events
+  with no cue.
+- **Reason:** Echo/flare/lash/spark were already listed in
+  REPETITIVE_EVENTS (so they were meant to be burst-limited
+  cues) but had no `case`; split/steal/trail were in neither
+  the throttle set nor the switch. A thief snatching embers,
+  a splitter bursting and the delayed echo nova all gave no
+  audio feedback, unlike every other attack cue.
+- **Changes implemented:**
+  - `scripts/audio-silent-q62-probe.mjs`: fake WebAudio
+    harness, fresh engine per event. Before: echo, flare,
+    lash, spark, split, steal, trail played 0 oscillators
+    (7/14 silent); controls pulse/ring/kill/dash/spit/explode
+    sounded. After: 0/14 silent.
+  - `src/audio.js` only: one distinct tone per event
+    (delayed tick for echo, falling sawtooth for flare, snap
+    for lash, rising zap for spark, low pop for split,
+    descending glint for steal, soft hum for trail) and
+    split/steal/trail added to REPETITIVE_EVENTS so the Q28
+    burst limit applies to them too.
+  - `tests/audio.test.mjs`: 2 pin tests - distinct starting
+    frequencies and mute silence for all seven, and
+    burst-limiting of split/steal/trail at one instant.
+- **Files affected:** src/audio.js, scripts/audio-silent-q62-probe.mjs,
+  tests/audio.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/audio-silent-q62-probe.mjs
+  (before and after); node --test tests/audio.test.mjs (20/20);
+  npm run verify.
+- **Verification results:** `npm run verify` 609/609, 0 skipped
+  (607 prior + 2 new). Browser suite ran as part of verify; no
+  visual inspection claimed (audio-only change, no render/UI
+  change). Simulation untouched, so game traces are unchanged.
+- **Remaining limitations:** Audio-only fix; `evolution`
+  events still rely on the wave banner (no audio case) by
+  design. No human playtest observations; all evidence is
+  automation. Pre-existing uncommitted user changes were left
+  unstaged.
