@@ -2,6 +2,24 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q25 done (2026-12-31): Boss telegraphs aligned with the danger.
+Probes (seeds 1–20, flee/brazier bot, 60 Hz): boss-wave hurts were
+single-enemy, not multi-contact clusters, and summons almost never
+spawned below the 80px minimum (worst 71.7px, wave 10) — so the unfair
+overlap was legibility, not placement: the summon-warning ring was
+drawn at the boss's body edge (~36px) while summons materialize on
+the 60px `BOSS_SUMMON_RADIUS` ring, and enrage (1.5× speed, halved
+summons) had no pre-warning and was silent. The warning ring now
+draws at `BOSS_SUMMON_RADIUS` ±3; a boss within
+`BOSS_ENRAGE_WARNING_BAND` 0.1 of its enrage fraction draws an amber
+ring at radius+8; `audio.js` plays a distinct `enrage` roar (forwarded
+by `handleEvents()`). Render tests pin the spawn-locus radius and the
+amber band (top/inside/above/enraged), audio test pins the cue and
+mute. Presentation-only: `attack-redundancy` seeds 1–20 × 180 s
+aggregates identical to the Q24 after-run (pulse 592/657/8,288; ring
+536/1,139/3,752; deaths 10, median kills 126, wave 6, low-charge
+48.0 s; `docs/Q04-baseline.json` restored, not kept).
+`npm run verify` 563/563, 0 skipped (browser suite ran). Next: Q26.
 Q24 done (2026-12-31): Blooms now fuse — a killed bloom (or explosive
 elite) schedules a `pendingExplosions` entry after `BLOOM_FUSE_TIME`
 0.5s instead of detonating instantly, ticked at the top of `update()`

@@ -1089,6 +1089,11 @@ export const HUSK_ENRAGE_SUMMON_INTERVAL = 2;
 export const PYRE_ENRAGE_FRACTION = 0.5;
 export const PYRE_ENRAGE_SPEED_MULT = 1.5;
 export const PYRE_ENRAGE_SUMMON_INTERVAL = 2;
+// Render-only pre-warning: a boss whose HP is within this fraction above
+// its enrage threshold draws an amber ring, so the speed/summon surge is
+// readable before it happens instead of only marked by the red ring
+// after. The simulation enrages at the fraction itself, unchanged.
+export const BOSS_ENRAGE_WARNING_BAND = 0.1;
 // Render-only telegraph: render.js pulses a ring around a boss when its
 // summonTimer is within this many seconds of expiring, so an incoming
 // summon pair is visible before it appears on the 60px ring (like the

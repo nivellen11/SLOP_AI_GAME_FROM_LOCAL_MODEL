@@ -190,6 +190,10 @@ export class AudioEngine {
         [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.16, 'sine', 0.35, i * 0.1));
         break;
       case 'boss': this.tone(110, 55, 0.7, 'sawtooth', 0.5); break;
+      // Enrage (game.js emits 'enrage' once per boss): a shorter, higher
+      // roar than the boss-arrival cue, so the speed/summon surge is
+      // audible, not only visible as a red ring.
+      case 'enrage': this.tone(160, 70, 0.5, 'sawtooth', 0.5); break;
       // A world event changes the whole wave's rules, so it gets its own
       // cue — a low falling sweep distinct from the wave rise and boss roar.
       case 'event': this.tone(180, 90, 0.4, 'sawtooth', 0.35); break;

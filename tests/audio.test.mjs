@@ -230,6 +230,20 @@ test('a world event plays a low falling sweep, distinct from wave and boss', () 
   assert.equal(oscillators.length, 1, 'muted event stays silent');
 });
 
+test('a boss enrage plays a shorter, higher roar than the boss-arrival cue', () => {
+  // game.js emits 'enrage' once per boss when its speed and summon rate
+  // surge; without a case the surge was silent, only a red ring.
+  const engine = makeEngine();
+  engine.play('enrage', { enemyType: 'warden', x: 100, y: 100 });
+  assert.equal(oscillators.length, 1, 'one oscillator for the enrage cue');
+  assert.equal(oscillators[0].frequency.start, 160);
+  assert.equal(oscillators[0].frequency.end, 70);
+  assert.equal(oscillators[0].type, 'sawtooth');
+  engine.setMuted(true);
+  engine.play('enrage', { enemyType: 'pyre', x: 100, y: 100 });
+  assert.equal(oscillators.length, 1, 'muted enrage stays silent');
+});
+
 test('an achievement unlock plays a two-note rising chime', () => {
   // main.js calls audio.play('achievement') when unlockAchievement() adds
   // a new id; without a case the toast would be silent behind the HUD.

@@ -126,7 +126,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   readable wind-up, bounded turning and a recovery window for escape.
 - [x] Q24 **Blooms.** Align explosion warning, delay and damage radius.
   Test escape at the edge and chain reactions without invisible damage.
-- [ ] Q25 **Boss pressure.** Address one measured unfair overlap in a boss
+- [x] Q25 **Boss pressure.** Address one measured unfair overlap in a boss
   wave. Replay the seed and demonstrate a reachable escape route at normal speed.
 
 ## 26–28 | Prioritize danger over spectacle

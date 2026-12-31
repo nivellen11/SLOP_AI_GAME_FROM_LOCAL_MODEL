@@ -9924,3 +9924,43 @@ pm run verify.
 - **Remaining limitations:** fuse timing is unit-tested, not visually
   inspected in a browser; whether 0.5s feels escapable at human
   reaction speed is a Q29 playtest question.
+
+## Iteration 25 - Q25 Boss pressure - 2026-12-31
+- **Selected improvement:** Q25 - align boss telegraphs with the
+  actual danger: the summon-warning ring now draws at
+  `BOSS_SUMMON_RADIUS` (60px, the spawn locus) instead of the boss's
+  body edge, a boss within `BOSS_ENRAGE_WARNING_BAND` 0.1 of its
+  enrage fraction draws an amber pre-enrage ring, and enrage plays a
+  distinct audio roar instead of being silent.
+- **Reason:** probes (seeds 1-20, flee/brazier bot, 60 Hz) ruled out
+  placement unfairness - boss-wave hurts were single-enemy, not
+  multi-contact clusters, and summons almost never spawned below the
+  80px minimum (worst 71.7px) - but the warning ring at ~36px put a
+  player standing just outside it still inside the spawn ring, and
+  enrage (1.5x speed, halved summon interval) had only a red ring
+  after the fact and no sound.
+- **Changes implemented:** `src/render.js` draws the summon-warning
+  ring at `BOSS_SUMMON_RADIUS ± 3` and an amber ring at radius+8
+  while a boss's HP fraction is in `(enrageFraction, enrageFraction +
+  BOSS_ENRAGE_WARNING_BAND]`; `BOSS_ENRAGE_WARNING_BAND` added to
+  `src/game/constants.js` (render-only, simulation unchanged);
+  `src/audio.js` adds an `enrage` case (160->70 Hz sawtooth, distinct
+  from the `boss` arrival cue), forwarded by `handleEvents()`.
+- **Files affected:** src/game/constants.js, src/render.js,
+  src/audio.js, tests/render.test.mjs, tests/audio.test.mjs,
+  scripts/boss-pressure-probe.mjs (measurement; other probe scripts
+  left untracked), docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** `node --test tests/render.test.mjs
+  tests/audio.test.mjs`; seeds 1-20 x 180 s `scripts/attack-redundancy.mjs`
+  (aggregates identical to the Q24 after-run; `docs/Q04-baseline.json`
+  restored, not kept); `npm run verify`.
+- **Verification results:** Pass - 563/563, 0 skipped, VERIFY OK
+  (browser suite ran). Render tests pin the spawn-locus warning
+  radius and the amber band (top, inside, above, enraged); audio test
+  pins the enrage cue and its mute. Escape route is the pre-existing
+  one, now visible: summons keep the 80px player minimum plus
+  spawnGrace, and the warning ring covers exactly the ring they
+  appear on.
+- **Remaining limitations:** rings are unit-tested with a mock
+  canvas, not visually inspected in a browser; whether the amber
+  band reads at human reaction speed is a Q29 playtest question.
