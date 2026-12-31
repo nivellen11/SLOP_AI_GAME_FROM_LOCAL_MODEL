@@ -10757,6 +10757,55 @@ pm run verify.
   inspection claimed.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Octagon fired 0/0/2 on fresh seeds
-  (3/1/3 on seeds 1-3) — carried into Q47 for a dispatch-time
+  (3/1/3 on seeds 1-3) - carried into Q47 for a dispatch-time
   probe before any change. Pre-existing uncommitted user changes
   were left unstaged.
+
+## Iteration 47 - Q47 normalize doOctagon diagonal axes - 2026-12-31
+- **Selected improvement:** Fix octagon's 0/0/2 fires on fresh
+  seeds 4-6, measured as a diagonal-band geometry defect rather
+  than dispatch starvation.
+- **Reason:** Q46 left octagon at 0/0/2 (3/1/3 on seeds 1-3) and
+  the Q44 precedent warned against widening by whack-a-mole. The
+  dispatch-time probe `scripts/octagon-q47-probe.mjs` (seeds 4-6,
+  180 s at 60 Hz, pulse + polygon family only) showed octagon got
+  431-1,570 resource-passing turns yet `resGe2` was 0/0/2, with
+  all 411-746 `anyGe2` occupancies landing while `polygonRingCd > 0`.
+  Counterfactuals on resource-passing steps: r250/r260 still gave
+  0, while normalized diagonal axes at the current 240 gave
+  27/7/38. The unnormalized `|dx + dy|` / `|dx - dy|` strips put
+  the diagonal vertices at 240/sqrt(2) ~ 170px, so diagonal
+  approaches never entered the band.
+- **Changes implemented:**
+  - `doOctagon` uses a new exported `OCTAGON_BAND_AXES` with
+    normalized diagonal axes, so every vertex (cardinal and
+    diagonal) sits at `OCTAGON_RANGE`; `OCTAGON_RANGE` stays 240.
+    `OCTAGON_AXES` is unchanged, so Octring's thin annulus keeps
+    its unnormalized geometry.
+  - `src/render.js` draws the octagon flash's diagonal vertices
+    at `r * Math.SQRT1_2` to match the simulation.
+  - Pin test in `tests/polygon.test.mjs` (normalized projection
+    and diagonal fire/outside boundaries); Q39's far-diagonal
+    fixture and the `tests/game.test.mjs` octagon band fixture
+    re-placed to (180, 180), past the range.
+- **Files affected:** src/game/game.js, src/game/constants.js,
+  src/render.js, tests/polygon.test.mjs, tests/game.test.mjs,
+  scripts/octagon-q47-probe.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/octagon-q47-probe.mjs (seeds
+  4-6 before and after; seeds 1-3 after); node --test
+  tests/polygon.test.mjs tests/game.test.mjs (300/300); npm run
+  verify (first run: 589/590, the game.test.mjs diagonal fixture
+  above, fixed in the same iteration).
+- **Verification results:** After: octagon 6/4/5 on seeds 4-6
+  (was 0/0/2) and 1/2/3 on seeds 1-3 (was 3/1/3), with
+  `resGe2` == fires on all six seeds; family totals 17/16/21 on
+  seeds 4-6 (was 20/20/18) - seed variance, no other shape's
+  geometry changed. `npm run verify` 590/590, 0 skipped
+  (browser suite ran).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is automation. No dedicated octagon-flash screenshot
+  was staged (the render change is four vertex coordinates
+  matched to the sim axes; the browser suite exercised the
+  renderer). Pre-existing uncommitted user changes were left
+  unstaged. Next: Q48 (review fresh evidence).

@@ -591,8 +591,12 @@ export const HEX_FLASH_DURATION = 0.22; // render.js hex flash value
 // 117-363 >=2 occupancies landed while polygonRingCd > 0 and 0 on
 // cooldown-free steps. 235 still left seed 1 at 0 fires; 240 breaks
 // the subset on the cardinal axes and fires 3/1/3 (was 0/0/0).
-// Normalizing the diagonal axes would desync render.js's r/2, r/2
-// vertices, so the strip geometry stays unnormalized.
+// Q47: on fresh seeds 4-6 the unnormalized diagonal strips still
+// starved free windows (0/0/2 fires, 431-1,570 resource-passing turns,
+// all >=2 occupancies cooldown-blocked; r250/r260 counterfactuals
+// still gave 0). doOctagon now uses normalized diagonal axes
+// (OCTAGON_BAND_AXES, Octring keeps OCTAGON_AXES) and render.js draws
+// the diagonal vertices at r*SQRT1_2 to match; range stays 240.
 export const OCTAGON_COST = 7;
 export const OCTAGON_COOLDOWN = 4.5;
 export const OCTAGON_RANGE = 240;

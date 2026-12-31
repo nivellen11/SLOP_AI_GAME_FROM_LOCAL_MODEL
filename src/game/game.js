@@ -163,6 +163,14 @@ export function hasPulseTarget(enemies, player, pulseRadius, isShielded = () => 
 export const SQUARE_AXES = Object.freeze([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
 export const HEX_AXES = Object.freeze([...SQUARE_AXES, { x: 1, y: 1 }]);
 export const OCTAGON_AXES = Object.freeze([...HEX_AXES, { x: 1, y: -1 }]);
+// Q47: doOctagon only. Normalized diagonal axes, so every vertex of the
+// band sits at OCTAGON_RANGE from the player instead of the diagonal
+// vertices collapsing to range/sqrt(2). OCTAGON_AXES stays unnormalized
+// because Octring reuses it with an inner cutoff.
+export const OCTAGON_BAND_AXES = Object.freeze([
+  { x: 1, y: 0 }, { x: 0, y: 1 },
+  { x: Math.SQRT1_2, y: Math.SQRT1_2 }, { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+]);
 
 // Braziers are fixed: four points of safety the player shuttles between.
 // The core tension of Emberlight: lantern charge drains, so you must keep
@@ -2112,16 +2120,17 @@ export class Game {
     return this.firePolygonRing({ cdKey: 'hexCd', cost: HEX_COST, cooldown: HEX_COOLDOWN, damage: HEX_DAMAGE, knockback: HEX_KNOCKBACK, min: HEX_MIN, flashKey: 'hexFlash', flashDuration: HEX_FLASH_DURATION, event: 'hex', inShape: inHex });
   }
 
-  // Ember Octagon: an octagon (four-strip) band beyond the pulse radius.
+  // Ember Octagon: a regular octagon band beyond the pulse radius.
   // The caller (update()) fires it only between pulses — pulse on
   // cooldown — and only when no earlier auto-attack fired this step. The
   // inner edge is the usual Euclidean pulse-radius exclusion; the outer
-  // edge is the four strips |dx|, |dy|, |dx + dy| and |dx - dy|, so the
-  // band reaches OCTAGON_RANGE only on the cardinal axes, with both
-  // diagonal corners cut off (unlike the Hex, which keeps the
-  // anti-diagonal). It fires only when at least OCTAGON_MIN living
-  // enemies fall inside it. Not pulse-family: acolyte-shielded enemies
-  // take it. Returns false without consuming charge or cooldown when the
+  // edge is the four normalized strips of OCTAGON_BAND_AXES, so every
+  // vertex (cardinal and diagonal alike) sits at OCTAGON_RANGE.
+  // (Q47: the unnormalized strips put the diagonal vertices at
+  // range/sqrt(2), so free family windows held >=2 enemies 0/0/2 times
+  // on seeds 4-6 while r250/r260 counterfactuals still gave 0.)
+  // It fires only when at least OCTAGON_MIN living enemies fall inside
+  // it. Not pulse-family: acolyte-shielded enemies take it. Returns false without consuming charge or cooldown when the
   // gate fails.
   doOctagon() {
     const p = this.player;
@@ -2129,9 +2138,9 @@ export class Game {
     const range = this.derivedStats().octagonRange;
     const inOctagon = (e) => {
       const d = dist(e, p);
-      // The cardinal vertices are the Euclidean farthest points (range).
+      // All eight vertices are the Euclidean farthest points (range).
       if (d <= pulseR + e.radius || d > range + e.radius) return false;
-      return polygonDistance(e.x - p.x, e.y - p.y, OCTAGON_AXES) <= range + e.radius;
+      return polygonDistance(e.x - p.x, e.y - p.y, OCTAGON_BAND_AXES) <= range + e.radius;
     };
     return this.firePolygonRing({ cdKey: 'octagonCd', cost: OCTAGON_COST, cooldown: OCTAGON_COOLDOWN, damage: OCTAGON_DAMAGE, knockback: OCTAGON_KNOCKBACK, min: OCTAGON_MIN, flashKey: 'octagonFlash', flashDuration: OCTAGON_FLASH_DURATION, event: 'octagon', inShape: inOctagon });
   }

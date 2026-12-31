@@ -515,16 +515,16 @@ export class Renderer {
     // its remaining anti-diagonal corners cut off, vertices on the
     // cardinal axes.
     if (game.state === 'playing' && game.octagonFlash > 0) {
-      const r = game.derivedStats().octagonRange, px = game.player.x, py = game.player.y;
+      const r = game.derivedStats().octagonRange, px = game.player.x, py = game.player.y, q = r * Math.SQRT1_2;
       ctx.beginPath();
       ctx.moveTo(px + r, py);
-      ctx.lineTo(px + r / 2, py + r / 2);
+      ctx.lineTo(px + q, py + q);
       ctx.lineTo(px, py + r);
-      ctx.lineTo(px - r / 2, py + r / 2);
+      ctx.lineTo(px - q, py + q);
       ctx.lineTo(px - r, py);
-      ctx.lineTo(px - r / 2, py - r / 2);
+      ctx.lineTo(px - q, py - q);
       ctx.lineTo(px, py - r);
-      ctx.lineTo(px + r / 2, py - r / 2);
+      ctx.lineTo(px + q, py - q);
       ctx.closePath();
       ctx.strokeStyle = `rgba(255, 230, 150, ${game.octagonFlash / OCTAGON_FLASH_DURATION})`;
       ctx.lineWidth = 3;

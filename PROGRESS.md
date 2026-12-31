@@ -2,6 +2,21 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q47 done (2026-12-31): Octagon free windows were geometry-starved.
+`scripts/octagon-q47-probe.mjs` (seeds 4–6, 180 s, pulse + family
+only): octagon got 431–1,570 resource-passing turns but `resGe2` was
+0/0/2 (fires 0/0/2; all 411–746 `anyGe2` occupancies were
+`polygonRingCd`-blocked), and r250/r260 counterfactuals still gave 0
+— unnormalized diagonal strips put the diagonal vertices at
+240/√2 ≈ 170px. Normalized-diagonal counterfactual at 240 gave
+27/7/38. Fix: `doOctagon` now uses `OCTAGON_BAND_AXES` (normalized
+diagonals, every vertex at range); Octring keeps `OCTAGON_AXES`;
+`render.js` draws diagonal vertices at `r*SQRT1_2`. After: octagon
+6/4/5 on seeds 4–6 and 1/2/3 on seeds 1–3, `resGe2` == fires on all
+six seeds; family totals 17/16/21 (was 20/20/18) — seed variance, no
+other shape's geometry changed. Pin test in `tests/polygon.test.mjs`;
+two diagonal fixtures re-placed/silenced. `npm run verify` 590/590,
+0 skipped. Next: Q48 (review fresh evidence).
 Q46 done (2026-12-31): Fresh-seed re-measure, measurement-only.
 `scripts/polygon-q46-probe.mjs` (seeds 4–6, 180 s, pulse + family
 only): all seven annuli fire every seed (frame 3/3/3, hexring 4/2/3,

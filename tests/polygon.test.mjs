@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/game/game.js';
 import {
   polygonDistance, regularAxes, inPolygonAnnulus,
-  SQUARE_AXES, HEX_AXES, OCTAGON_AXES,
+  SQUARE_AXES, HEX_AXES, OCTAGON_AXES, OCTAGON_BAND_AXES,
 } from '../src/game/game.js';
 import {
   SQUARE_COST, SQUARE_COOLDOWN, SQUARE_DAMAGE, SQUARE_FLASH_DURATION, SQUARE_RANGE, SQUARE_RANGE_PER_STACK,
@@ -177,8 +177,8 @@ test('Q46 rotation reaches hexadecagon: a contested window is decided by cursor,
 test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => {
   // At the old 185 range the diagonal vertices sat at 185/sqrt(2) ~ 131px,
   // on the pulse circle, so diagonal approaches never entered the band.
-  // (110, 110) is Euclidean 155.6px with strip distance 220: inside now,
-  // outside at 185. (130, 130) has strip distance 260: still outside.
+  // (110, 110) is Euclidean 155.6px: inside now, outside at 185.
+  // (Q47 normalized the diagonal axes, so (130, 130) is inside too.)
   const g = new Game(31); g.startGame(); g.spawnQueue = [];
   g.player.charge = 100; g.player.pulseCd = 1;
   g.enemies.push(mkEnemy(g, 'shade', 110, 110), mkEnemy(g, 'shade', 0, 200));
@@ -187,7 +187,22 @@ test('Q39 octagon band reaches beyond the pulse circle on the diagonals', () => 
   const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
   g2.player.charge = 100; g2.player.pulseCd = 1;
   g2.enemies.push(mkEnemy(g2, 'shade', 130, 130), mkEnemy(g2, 'shade', -130, -130));
-  assert.equal(g2.doOctagon(), false, 'far-diagonal pair stays outside the band');
+  assert.equal(g2.doOctagon(), true, 'Q47 normalized diagonals reach (130, 130)');
+  assert.equal(g2.attackStats.octagon?.fires ?? 0, 1);
+});
+
+test('Q47 octagon band diagonals reach OCTAGON_RANGE, not range/sqrt(2)', () => {
+  // Normalized diagonal axes: (100, 100) projects to ~141.4, not 200.
+  assert.ok(Math.abs(polygonDistance(100, 100, OCTAGON_BAND_AXES) - Math.SQRT1_2 * 200) < 1e-9);
+  assert.equal(polygonDistance(100, -100, OCTAGON_BAND_AXES) > 141 && polygonDistance(100, -100, OCTAGON_BAND_AXES) < 142, true);
+  const g = new Game(31); g.startGame(); g.spawnQueue = [];
+  g.player.charge = 100; g.player.pulseCd = 1;
+  g.enemies.push(mkEnemy(g, 'shade', 150, 150), mkEnemy(g, 'shade', -150, 150));
+  assert.equal(g.doOctagon(), true, 'diagonal pair at Euclidean ~212px fires');
+  const g2 = new Game(31); g2.startGame(); g2.spawnQueue = [];
+  g2.player.charge = 100; g2.player.pulseCd = 1;
+  g2.enemies.push(mkEnemy(g2, 'shade', 180, 180), mkEnemy(g2, 'shade', -180, -180));
+  assert.equal(g2.doOctagon(), false, 'diagonal pair past 240+radius stays outside');
   assert.equal(g2.player.charge, 100, 'failed gate debits nothing');
 });
 

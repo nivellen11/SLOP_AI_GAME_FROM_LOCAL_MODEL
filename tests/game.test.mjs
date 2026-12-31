@@ -1816,16 +1816,16 @@ test('Sunhex: each stack extends the Ember Hex band', () => {
   assert.equal(g.derivedStats().hexRange, HEX_RANGE + 2 * HEX_RANGE_PER_STACK, 'band extends per stack');
 });
 
-test('Ember Octagon hits cardinal enemies in its four-strip band beyond the pulse radius, sparing close, diagonal and out-of-range ones', () => {
+test('Ember Octagon hits cardinal and diagonal enemies in its band beyond the pulse radius, sparing close and out-of-range ones', () => {
   const g = new Game(31); g.startGame(); g.spawnQueue = [];
   g.player.charge = 100; g.player.pulseCd = 1;
   g.player.flareCd = 99; g.player.lashCd = 99; g.player.sunfallCd = 99; g.player.tetherCd = 99; g.player.sunshotCd = 99; g.player.javelinCd = 99; g.player.ringCd = 99; g.player.crossCd = 99; g.player.backdraftCd = 99; g.player.flankCd = 99; g.player.arcCd = 99; g.player.xCd = 99; g.player.envelopCd = 99; g.player.breakerCd = 99; g.player.farfallCd = 99; g.player.scourCd = 99; g.player.tailCd = 99; g.player.wakeCd = 99; g.player.pincerCd = 99; g.player.diamondCd = 99; g.player.squareCd = 99; g.player.hexCd = 99; g.player.sparkCd = 99; g.player.lanceCd = 99;
   const mk = (dx, dy) => ({ type: 'shade', x: g.player.x + dx, y: g.player.y + dy, radius: 13, hp: 99, maxHp: 99, speed: 0, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0 });
-  // Cardinals (170,0) and (0,-170) reach OCTAGON_RANGE; both diagonals
-  // (140,140) / (140,-140) are cut off by |dx + dy| / |dx - dy| (280 >
-  // OCTAGON_RANGE + radius), (100,0) is inside the pulse radius, and
-  // (260,0) is beyond OCTAGON_RANGE + radius (Q43: 240 + 13).
-  const east = mk(170, 0), north = mk(0, -170), diag = mk(140, 140), anti = mk(140, -140), close = mk(100, 0), out = mk(260, 0);
+  // Cardinals (170,0) and (0,-170) reach OCTAGON_RANGE; diagonals
+  // (180,180) / (180,-180) sit past OCTAGON_RANGE + radius (Euclidean
+  // ~254.6 > 240 + 13, Q47 normalized axes), (100,0) is inside the
+  // pulse radius, and (260,0) is beyond OCTAGON_RANGE + radius.
+  const east = mk(170, 0), north = mk(0, -170), diag = mk(180, 180), anti = mk(180, -180), close = mk(100, 0), out = mk(260, 0);
   g.enemies.push(east, north, diag, anti, close, out);
   g.update(1 / 60, {});
   assert.equal(g.player.octagonCd, OCTAGON_COOLDOWN, 'octagon sets its cooldown');
@@ -1834,8 +1834,8 @@ test('Ember Octagon hits cardinal enemies in its four-strip band beyond the puls
   assert.equal(g.octagonFlash, OCTAGON_FLASH_DURATION, 'octagon sets its flash');
   assert.equal(east.hp, 99 - OCTAGON_DAMAGE, 'cardinal enemy takes OCTAGON_DAMAGE');
   assert.equal(north.hp, 99 - OCTAGON_DAMAGE, 'second cardinal enemy takes OCTAGON_DAMAGE');
-  assert.equal(diag.hp, 99, 'diagonal enemy cut off by the octagon untouched');
-  assert.equal(anti.hp, 99, 'anti-diagonal enemy cut off by the octagon untouched');
+  assert.equal(diag.hp, 99, 'diagonal enemy beyond the range untouched');
+  assert.equal(anti.hp, 99, 'anti-diagonal enemy beyond the range untouched');
   assert.equal(close.hp, 99, 'enemy inside the pulse radius untouched');
   assert.equal(out.hp, 99, 'enemy beyond OCTAGON_RANGE untouched');
   const ev = g.drainEvents().find((e) => e.type === 'octagon');

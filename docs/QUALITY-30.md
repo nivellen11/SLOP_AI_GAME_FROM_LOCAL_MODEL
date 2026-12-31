@@ -514,9 +514,25 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   Pin test in `tests/polygon.test.mjs` walks all ten shapes through
   one contested spot in cursor order. `npm run verify` 589/589,
   0 skipped. No human playtest observations exist yet.
-- [ ] Q47 Review fresh evidence: octagon fired 0/0/2 on Q46's fresh
+- [x] Q47 Review fresh evidence: octagon fired 0/0/2 on Q46's fresh
   seeds 4-6 (seeds 1-3 post-Q43: 3/1/3). Measure with a
   dispatch-time probe whether octagon's free-window >=2 chances are
   absent (band geometry) or present-but-lost in rotation
   (dispatch), reproduce before editing, and fix only a measured
   cause. No human playtest observations exist yet.
+  **Outcome:** geometry, not dispatch. `scripts/octagon-q47-probe.mjs`
+  (seeds 4-6, 180 s, pulse + family only): 431-1,570 resource-passing
+  turns but `resGe2` 0/0/2 (fires 0/0/2; all 411-746 `anyGe2`
+  occupancies cooldown-blocked); r250/r260 counterfactuals still
+  gave 0, normalized diagonals at 240 gave 27/7/38. `doOctagon` now
+  uses normalized `OCTAGON_BAND_AXES` (Octring keeps `OCTAGON_AXES`)
+  and `render.js` draws diagonal vertices at `r*SQRT1_2`. After:
+  octagon 6/4/5 (seeds 4-6) and 1/2/3 (seeds 1-3), `resGe2` == fires
+  on all six seeds. Pin test in `tests/polygon.test.mjs`; `npm run
+  verify` 590/590, 0 skipped. No human playtest observations exist
+  yet.
+- [ ] Q48 Review fresh evidence: re-read the last audit, recent
+  changelog and outstanding bugs; identify up to three concrete
+  player problems, reproduce the strongest one before editing, and
+  fix only a measured cause. No human playtest observations exist
+  yet.
