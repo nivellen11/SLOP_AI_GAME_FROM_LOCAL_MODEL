@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q50 done (2026-12-31): Whole-loop audit (measurement-only,
+`docs/Q50-audit.md`). Default pool seeds 1–20 × 180 s: deaths
+6/20, median kills 126, wave 6, low-charge 51.4 s; ring 532
+fires / 41,011 opportunities (0.013) — identical to Q48,
+chaotically below Q40's fresh 578. Short builds deaths 0–4/20,
+wave 6–7, kills 127–132, first boon ~21 s; stormkeeper stays
+closed (2/20). `npm run verify` 592/592, 0 skipped, 0 page
+errors at 3 viewports. Top risks: (1) eight non-polygon rings
+still 0 fires full-loadout, (2) no human playtest, (3)
+long-run ceiling since Q41. Next: Q51 uniform-lever paired
+test for the eight rings.
 Q49 done (2026-12-31): Measurement-only. Crowd-preserving
 bots (hold / approach-centroid, seeds 1–3, 180 s) still give 0
 fires for all eight Q48 shapes in the full loadout; pre-dispatch

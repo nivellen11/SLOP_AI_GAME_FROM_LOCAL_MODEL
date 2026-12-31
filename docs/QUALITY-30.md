@@ -579,9 +579,32 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   broadside fire in hold-bot isolation on every seed 1–3.
   `npm run verify` 592/592, 0 skipped. No human playtest
   observations exist yet.
-- [ ] Q50 Whole-loop audit (Q50 checkpoint): re-audit menu → play →
+- [x] Q50 Whole-loop audit (Q50 checkpoint): re-audit menu → play →
   boon → death → restart against the Q40 audit (HUD bounds, light
   economy, build choices, browser errors at 1280×720, 1366×768 and
   1920×1080, top remaining risks). Rank the three most important
   remaining risks and carry the strongest into Q51. No human
   playtest observations exist yet.
+  **Outcome:** audit in `docs/Q50-audit.md`, measurement-only.
+  Default pool (seeds 1–20 × 180 s): deaths 6/20, median kills
+  126, wave 6, low-charge 51.4 s; ring 532 fires / 41,011
+  opportunities (conversion 0.013) — identical to Q48, since
+  Q48/Q49 were measurement-only, and chaotically below Q40's
+  fresh ring 578 (polygon widening does not lift full-loadout
+  ring fires). Short builds: deaths 0–4/20, median wave 6–7,
+  kills 127–132, first boon ~21 s, low-charge 46.3–54.9 s;
+  stormkeeper deficit stays closed (2/20). Browser: 592/592,
+  0 skipped, 0 page errors at all three viewports. Top risks:
+  (1) eight non-polygon rings still 0 fires in the full loadout,
+  (2) no human playtest, (3) long-run ceiling unmeasured since
+  Q41. No human playtest observations exist yet.
+- [ ] Q51 Eight non-polygon ring shapes (cross, backdraft, flank,
+  emberx, envelop, pincer, diamond, broadside) still fire 0
+  times in 20 full-loadout seeds (Q48/Q49: gates work in
+  isolation; crowd thinning keeps outer-band density at ≤1).
+  Paired-test one uniform lever for the eight only (shared
+  MIN or shared outer-band geometry) on seeds 1–20 × 180 s,
+  same bot/policy, before any balance change; change only if
+  paired evidence lifts fires without stealing live shapes'
+  fires, otherwise record no safe change. No human playtest
+  observations exist yet.

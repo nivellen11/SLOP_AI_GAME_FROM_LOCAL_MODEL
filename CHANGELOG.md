@@ -10909,3 +10909,39 @@ pm run verify.
   or MIN change with seeds 1-20 paired evidence) is still open
   and is not claimed here. Pre-existing uncommitted user
   changes were left unstaged.
+
+## Iteration 50 - Q50 whole-loop audit - 2026-12-31
+- **Selected improvement:** Q50 whole-loop audit against the
+  Q40 checkpoint (menu to play to boon to death to restart,
+  HUD bounds, light economy, build choices, browser errors
+  at 1280x720, 1366x768 and 1920x1080).
+- **Reason:** Q50 checkpoint per docs/QUALITY-30.md; Q41-Q49
+  (long-run re-check, polygon-family geometry) had not been
+  re-audited as a whole loop since Q40.
+- **Changes implemented:** measurement-only; no simulation,
+  render, balance or UI change.
+  - `scripts/audit-q50.mjs`: copy of the Q40 build harness
+    (seeds 1-20, 180 s, equal-spend grants, flee/brazier bot).
+  - `docs/Q50-audit.md`: fresh default-pool and build tables
+    vs Q40, loop coverage, top three risks, limitations.
+- **Files affected:** scripts/audit-q50.mjs, docs/Q50-audit.md,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/audit-q50.mjs (build
+  summaries); node scripts/attack-redundancy.mjs (seeds 1-20;
+  regenerated docs/Q04-baseline.json restored, not kept);
+  npm run verify.
+- **Verification results:** Default pool: deaths 6/20, median
+  kills 126, wave 6, low-charge 51.4 s; ring 532 fires /
+  41,011 opportunities (conversion 0.013), identical to the
+  Q48 fresh run and chaotically below Q40's fresh 578.
+  Builds: deaths 0-4/20, median wave 6-7, kills 127-132,
+  first boon ~21 s, low-charge 46.3-54.9 s; stormkeeper 2/20.
+  `npm run verify` 592/592, 0 skipped, 0 page errors
+  (browser suite ran at all three viewports). No visual
+  inspection claimed (no UI/render change).
+- **Remaining limitations:** No human playtest observations;
+  all evidence is automation. No 900 s long runs re-run.
+  Per-shape ring detail lives only in the restored baseline
+  file; Q51 carries the strongest risk (eight non-polygon
+  rings still 0 fires in the full loadout). Pre-existing
+  uncommitted user changes were left unstaged.
