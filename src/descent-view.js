@@ -161,6 +161,40 @@ function forkDetails(ctx, floor, time) {
   ctx.restore();
 }
 
+function mirrorCrypt(ctx, game, time) {
+  const { secret, cache, revealed, looted } = game.floor;
+  const { x, y } = cache;
+  glow(ctx, x, y, 92, looted ? '#4e9e9a44' : '#ffc753aa');
+  box(ctx, '#140f28', x - 24, y - 10, 48, 30);
+  box(ctx, '#724226', x - 21, y - 8, 42, 24);
+  box(ctx, '#efbc64', x - 21, y - 8, 42, 3);
+  box(ctx, '#251933', x - 21, y - 5, 42, looted ? 14 : 2);
+  for (const side of [-1, 1]) box(ctx, '#ecaf48', x + side * 14 - 2, y - 7, 4, 23);
+  if (!looted) box(ctx, '#fff3aa', x - 3, y - 6, 6, 9);
+  if (revealed) {
+    glow(ctx, secret.x, secret.y, 56, '#62e7ea44');
+    return;
+  }
+  for (let i = -3; i <= 3; i++) {
+    box(ctx, '#11192b', secret.x + 10 * i, secret.y - 36, 6, 72);
+    box(ctx, '#748096', secret.x + 10 * i, secret.y - 36, 2, 72);
+  }
+  for (const dy of [-36, 30]) box(ctx, '#556279', secret.x - 34, secret.y + dy, 72, 6);
+  if (!game.seesReflection) return;
+  // The rippled silhouette lies on the wet stone, facing the sealed threshold.
+  const cx = secret.x - T * 1.5;
+  glow(ctx, cx, secret.y, 87, '#39cbe366');
+  for (let i = 0; i <= 32; i++) {
+    const offset = Math.sin(i + time * 3) * 3;
+    const h = Math.sqrt(32 ** 2 - i ** 2);
+    if (i % 5 === 0) continue;
+    for (const side of [-1, 1]) {
+      box(ctx, '#adefffdd', cx + offset + side * h, secret.y + i, 4, 1.5);
+      box(ctx, '#93efffcc', cx + offset + side * 32, secret.y - i, 4, 1.5);
+    }
+  }
+}
+
 function terrain(ctx, floor, camera, time) {
   const left = Math.floor(camera.x / T);
   const top = Math.floor(camera.y / T);
@@ -234,6 +268,7 @@ export function drawExpedition(ctx, game, renderer) {
   veil.addColorStop(0.52, '#09102840');
   veil.addColorStop(1, '#04091bc9');
   box(ctx, veil, camera.x, camera.y, ARENA_W, ARENA_H);
+  if (camera.x + ARENA_W >= floor.secret.x - T * 3) mirrorCrypt(ctx, game, time);
   archway(ctx, arch.x, arch.y, time);
   archway(ctx, floor.archiveX, arch.y, time);
   glow(ctx, hearth.x, hearth.y, 175, '#ff922f66');

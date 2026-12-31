@@ -4,9 +4,9 @@
 
 Build playable dungeon exploration. First read the contract and first open
 row there. The previous Q31–Q100 self-assignment policy is retired.
-Q71 delivered. Choose the bell or canal beyond the archive.
-Walk east along either path and turn toward the compass.
-Next Q72 adds a hidden passage. Historical notes follow.
+Q72 delivered. Follow the reflection at the east archive wall.
+E opens the crypt for 20 light. Approach the cache and press E again.
+Next Q73 adds the first encounter. Historical notes follow.
 
 Q69 done (2026-12-31): Brute wind-up aim line ran the 60px
 `BRUTE_CHARGE_RANGE` trigger distance, not charge travel

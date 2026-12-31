@@ -458,6 +458,11 @@ function renderPauseDetail() {
     ? groups.map((g) => `<section class="pause-group"><h3>${g.title}</h3><ul>${g.items.map(({ boon, stacks }) => `<li><span class="pause-boon-icon" aria-hidden="true">${boon.icon}</span> <b>${boon.name}</b>${stacks > 1 ? ` ×${stacks}` : ''} — ${boon.desc}</li>`).join('')}</ul></section>`).join('')
     : '<p class="pause-empty">No boons yet — clear a wave to choose one.</p>';
   els.pauseDetail.innerHTML = `<p class="pause-status">Wave ${game.wave} · Score ${game.score} · ♥ ${Math.max(0, p.hp)}/${p.maxHp} · ${Math.round(p.charge)}% light</p><section class="pause-group"><h3>Abilities</h3><ul><li>${pulse}</li><li>${dash}</li></ul></section>${detail}`;
+  if (game instanceof Expedition) {
+    const memories = [...game.memories].join(' · ') || 'None yet';
+    els.pauseDetail.innerHTML = `<p class="pause-status">Depth ${game.depth} · ${game.location}</p>
+      <p>Memories · ${memories}</p><p>E / Gamepad A to interact · ${dash}</p>${detail}`;
+  }
 }
 
 function togglePause() {
@@ -712,6 +717,9 @@ export function frame(now) {
   if (input.wasPressed('Escape', 'KeyP') && (game.state === 'playing' || game.state === 'paused')) {
     audio.unlock();
     togglePause();
+  }
+  if (wasPlaying && game instanceof Expedition && input.wasPressed('KeyE', 'PadA')) {
+    if (game.interact()) audio.play('relic');
   }
   // e.code distinguishes the numpad Enter from the top row, so both must
   // be matched — the Enter-only check left NumpadEnter silently doing

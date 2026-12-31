@@ -2,6 +2,7 @@ import { Game } from './game.js';
 import {
   ARENA_W, ARENA_H, COURTYARD, DESCENT_TILE as TILE, PLAYER_SPEED,
   DASH_TIME, DASH_SPEED, BRAZIER_RADIUS, LANTERN_MAX,
+  DESCENT_REVEAL_COST, DESCENT_REACH, DESCENT_NOTICE_TIME,
 } from './constants.js';
 
 const clamp = (x, max) => Math.max(0, Math.min(max, x));
@@ -19,6 +20,8 @@ export function courtyard() {
     start: point(start), hearth: point(hearth), arch: point(arch),
     forkX: COURTYARD.forkX * TILE, junctionX: COURTYARD.junctionX * TILE,
     bell: point(COURTYARD.bell), marker: point(COURTYARD.marker),
+    secret: point(COURTYARD.secret), cache: point(COURTYARD.cache),
+    revealed: false, looted: false,
   };
 }
 
@@ -27,6 +30,9 @@ export class Expedition extends Game {
     super(seed);
     this.depth = 1;
     this.floor = courtyard();
+    this.memories = new Set();
+    this.notice = '';
+    this.noticeTime = 0;
     Object.assign(this.player, this.floor.start);
     this.state = 'playing';
   }
@@ -39,6 +45,10 @@ export class Expedition extends Game {
   }
 
   get location() {
+    if (this.floor.revealed && this.player.x >= this.floor.forkX &&
+        this.player.x < this.floor.junctionX && Math.abs(this.player.y - this.floor.secret.y) < TILE * 2) {
+      return 'Mirror Crypt';
+    }
     if (this.player.x >= this.floor.junctionX) return 'Tide Compass';
     if (this.player.x >= this.floor.forkX) {
       return this.player.y < this.floor.marker.y ? 'Broken Bell' : 'Lockwater Canal';
@@ -48,13 +58,67 @@ export class Expedition extends Game {
   }
 
   get directions() {
+    if (this.prompt) return this.prompt;
+    if (this.noticeTime > 0) return this.notice;
     switch (this.location) {
+      case 'Mirror Crypt': return this.floor.looted ? '← Return to the archive' : 'Approach the cache →';
       case 'Flooded Archive': return '↑ Broken Bell   ·   ↓ Canal   ·   ← Court';
       case 'Broken Bell': return 'Compass →   ·   ↓ at the bend';
       case 'Lockwater Canal': return 'Compass →   ·   ↑ at the bend';
       case 'Tide Compass': return '← Return via either passage';
       default: return 'Archive →';
     }
+  }
+
+  near(point, distance = DESCENT_REACH) {
+    return Math.hypot(this.player.x - point.x, this.player.y - point.y) <= distance;
+  }
+
+  get seesReflection() {
+    const { secret, revealed } = this.floor;
+    return !revealed && this.player.x < secret.x && Math.abs(this.player.y - secret.y) <= TILE * 2
+      && this.near(secret, this.lanternRadius());
+  }
+
+  get interaction() {
+    if (this.state !== 'playing' || this.inCombat) return null;
+    if (this.seesReflection) {
+      const short = Math.ceil(DESCENT_REVEAL_COST - this.player.charge);
+      if (short > 0) return { hint: `Need ${short} more light · ← Brazier` };
+      return { id: 'reveal', label: `Reveal · ${DESCENT_REVEAL_COST} light` };
+    }
+    if (this.floor.revealed && !this.floor.looted && this.near(this.floor.cache)) {
+      return { id: 'cache', label: 'Open the sunken cache' };
+    }
+    return null;
+  }
+
+  get prompt() {
+    const action = this.interaction;
+    return action ? action.hint ?? `E / A · ${action.label}` : '';
+  }
+
+  notify(message) {
+    this.notice = message;
+    this.noticeTime = DESCENT_NOTICE_TIME;
+  }
+
+  interact() {
+    const action = this.interaction;
+    if (!action?.id) return false;
+    if (action.id === 'reveal') {
+      const { x, y } = this.floor.secret;
+      this.player.charge -= DESCENT_REVEAL_COST;
+      this.floor.tiles[Math.floor(y / TILE)][Math.floor(x / TILE)] = 1;
+      this.floor.revealed = true;
+      this.notify('The wall parts · Walk east →');
+    } else if (action.id === 'cache') {
+      this.floor.looted = true;
+      this.player.charge = LANTERN_MAX;
+      this.memories.add('The Drowned Scribe');
+      this.notify('The Drowned Scribe · Light restored');
+    }
+    return true;
   }
 
   fits(x, y) {
@@ -70,6 +134,7 @@ export class Expedition extends Game {
   update(dt, { dx = 0, dy = 0, dash = false } = {}) {
     if (this.state !== 'playing') return;
     this.time += dt;
+    this.noticeTime = Math.max(0, this.noticeTime - dt);
     const p = this.player;
     p.dashCd = Math.max(0, p.dashCd - dt);
     const len = Math.hypot(dx, dy);

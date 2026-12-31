@@ -3,6 +3,58 @@ import assert from 'node:assert/strict';
 import { Expedition } from '../src/game/descent.js';
 import { ARENA_W, ARENA_H, DESCENT_TILE as TILE, DASH_TIME } from '../src/game/constants.js';
 
+test('Descent: return to the brazier, light the reflection and claim one memory', () => {
+  const g = new Expedition(17);
+  const { secret, cache } = g.floor;
+  const walk = (dx, steps) => {
+    for (let i = 0; i < steps; i++) g.update(1 / 60, { dx });
+  };
+  assert.equal(g.seesReflection, false);
+  assert.equal(g.interact(), false);
+  walk(1, 40); // Leave the starting brazier's refill radius before draining.
+  g.player.charge = 0;
+  walk(1, 500);
+  assert.equal(g.seesReflection, true);
+  assert.equal(g.fits(secret.x, secret.y), false);
+  assert.match(g.prompt, /20 more light/);
+  assert.equal(g.interact(), false);
+  assert.equal(g.player.charge, 0);
+  walk(-1, 530);
+  assert.equal(g.player.charge, 100);
+  walk(1, 540);
+  g.pause();
+  assert.equal(g.interact(), false);
+  g.resume();
+  assert.match(g.prompt, /Reveal · 20 light/);
+  assert.ok(g.interact());
+  assert.equal(g.player.charge, 80);
+  assert.equal(g.fits(secret.x, secret.y), true);
+  assert.equal(g.seesReflection, false);
+  assert.equal(g.interact(), false);
+  walk(1, 37);
+  assert.ok(g.near(cache));
+  assert.equal(g.location, 'Mirror Crypt');
+  assert.ok(g.interact());
+  assert.deepEqual([...g.memories], ['The Drowned Scribe']);
+  assert.equal(g.player.charge, 100);
+  g.player.charge = 10;
+  walk(-1, 50);
+  walk(1, 50);
+  assert.equal(g.interact(), false);
+  assert.equal(g.player.charge, 10);
+  assert.equal(new Expedition(17).memories.size, 0);
+});
+
+test('Descent: exact reveal cost works only inside lantern range on the archive side', () => {
+  const g = new Expedition(5);
+  g.player.charge = 20;
+  g.player.x = g.floor.secret.x - g.lanternRadius() - 1;
+  assert.equal(g.interact(), false);
+  g.player.x += 1;
+  assert.ok(g.interact());
+  assert.equal(g.player.charge, 0);
+});
+
 test('Descent: both branches meet at the tide compass and can be retraced', () => {
   for (const sign of [-1, 1]) {
     const g = new Expedition(42);

@@ -126,6 +126,31 @@ async function openExpedition(t) {
   return page;
 }
 
+test('browser: a held reveal key cannot take the cache until a fresh press',
+  { skip: !CHROME, timeout: 45_000 }, async (t) => {
+    const page = await openExpedition(t);
+    const walk = steps => page.evaluate(async n => {
+      const { game } = await import('/src/main.js');
+      for (let i = 0; i < n; i++) game.update(1 / 60, { dx: 1 });
+    }, steps);
+    const hint = text => page.waitForFunction(
+      value => document.querySelector('#remaining').textContent.includes(value), text);
+    await walk(540);
+    await hint('Reveal · 20 light');
+    await page.keyboard.down('e');
+    await hint('wall parts');
+    await walk(37);
+    await page.keyboard.down('e');
+    await hint('Open the sunken cache');
+    assert.equal(await page.textContent('#charge'), '80% light');
+    await page.keyboard.up('e');
+    await page.keyboard.press('e');
+    await hint('The Drowned Scribe');
+    assert.equal(await page.textContent('#charge'), '100% light');
+    await page.click('#pause-btn');
+    assert.match(await page.textContent('#pause-detail'), /The Drowned Scribe/);
+  });
+
 test('browser: both archive detours lead to the compass',
   { skip: !CHROME, timeout: 45_000 }, async (t) => {
     const page = await openExpedition(t);

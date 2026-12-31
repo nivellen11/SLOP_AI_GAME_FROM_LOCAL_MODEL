@@ -70,7 +70,7 @@ generate a lead, renumber, reorder, change criteria or resume old roadmaps.
   south spur along a canal. Solid wall tiles shape corridors. Walk and dash
   slide along corners without tunneling. Join both paths behind the archive.
   Verify both routes reach the same landmark and the wall blocks shortcuts.
-- [ ] Q72 **Find the reflected arch.** Place a visible cache behind bars.
+- [x] Q72 **Find the reflected arch.** Place a visible cache behind bars.
   Draw an arch reflected in water only near the secret wall. In lantern
   range show “Reveal · 20 light”. E opens a real passage once. Low light
   shows the shortfall. Return to the free brazier and retry. The cache
