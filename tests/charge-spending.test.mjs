@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/game.js';
-import { FRAME_COST, LANTERN_DRAIN_PER_SEC, LEECH_CONTACT_CHARGE_DRAIN, PULSE_COST } from '../src/game/constants.js';
+import { CONTACT_INVULN, FRAME_COST, LANTERN_DRAIN_PER_SEC, LEECH_CONTACT_CHARGE_DRAIN, PULSE_COST } from '../src/game/constants.js';
 
 const DT = 1 / 60;
 const shade = (g, dx, dy) => ({
@@ -71,6 +71,34 @@ test('Q18: contact hits are attributed, including leech drain and the charge flo
   g.player.invuln = 1;
   assert.equal(g.hurtPlayer(1, g.player.x - 10, g.player.y), false, 'invulnerable: no hit');
   assert.equal(g.chargeLedger.contact, ledgerBefore, 'blocked hit spends nothing');
+});
+
+test('Q34: hurt bursts are capped by CONTACT_INVULN, not by hit count', () => {
+  // Q34 probe: long-run deaths are mostly steady attrition (median
+  // final-30s hurts 2 of 5, intervals tens of seconds); the clustered
+  // deaths are hits spaced by invulnerability expiry while surrounded.
+  // Pin the cap directly: back-to-back hits land exactly once, set
+  // invuln to CONTACT_INVULN, and the next hit lands only after decay.
+  const g = new Game(11); g.startGame(); g.setActiveAttacks([]);
+  g.player.hp = 6; g.player.charge = 100; g.player.invuln = 0; g.player.dashTime = 0;
+  assert.equal(g.hurtPlayer(1, g.player.x - 10, g.player.y), true);
+  assert.equal(g.player.hp, 5);
+  assert.equal(g.player.charge, 92);
+  assert.ok(Math.abs(g.player.invuln - CONTACT_INVULN) < 1e-9, 'landed hit sets invuln to CONTACT_INVULN');
+  for (let i = 0; i < 3; i++) {
+    assert.equal(g.hurtPlayer(1, g.player.x - 10, g.player.y), false, 'no hit lands inside the invulnerability window');
+  }
+  assert.equal(g.player.hp, 5, 'burst attempts cost no further HP');
+  assert.equal(g.player.charge, 92, 'burst attempts cost no further charge');
+
+  g.enemies.push(shade(g, 400, 0)); // speed-0 shade, far away, keeps the wave open
+  for (let i = 0; i < 30; i++) g.update(DT, {});
+  assert.ok(g.player.invuln > 0, 'invuln still active mid-window');
+  assert.equal(g.hurtPlayer(1, g.player.x - 10, g.player.y), false);
+  for (let i = 0; i < 30; i++) g.update(DT, {});
+  assert.ok(g.player.invuln <= 0, 'invuln decays through update()');
+  assert.equal(g.hurtPlayer(1, g.player.x - 10, g.player.y), true, 'hit lands again once invulnerability expires');
+  assert.equal(g.player.hp, 4);
 });
 
 test('Q18: reset() clears the ledger and last loss with the run', () => {

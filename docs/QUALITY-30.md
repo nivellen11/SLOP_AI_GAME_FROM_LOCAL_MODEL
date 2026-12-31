@@ -256,9 +256,29 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   capped at the new maxHp (full-HP picks still fill to the new
   max). All 15 still die even with sustain — see Q34. No human
   playtest observations exist yet.
-- [ ] Q34 Long-run deaths persist even with sustain: sustain-organic
+- [x] Q34 Long-run deaths persist even with sustain: sustain-organic
   still dies 15/15 (median 372.8s, waves 7–16). Diagnose whether
   deaths are steady HP attrition or clustered hurt bursts
   (hurts in the final 30s vs total), fix only a measured cause,
   and re-compare long runs at equal spend. No human playtest
+  observations exist yet.
+  **Outcome:** mostly steady attrition, not bursts. `scripts/burst-q34-probe.mjs`
+  (seeds 1/7/42, ≤900s, hurt-source attribution via the `hurtPlayer`
+  source point): baseline median 5 hurts, final-30s 2, median interval
+  38.5s; only guardian (2/3 runs) clustered (final-30s 4–5, intervals
+  1.5–7s, spaced by `CONTACT_INVULN` expiry while surrounded). No
+  dominant source (projectile 19/74, skitter 16, shade 12, husk 8).
+  A threat-vector flee bot does not fix bursts (median 313.6s vs
+  305.4s, hurts 72 vs 74; bursts move to shadowWalker), and
+  sustain-organic is steadier (final-30s 2 of median 7). So no balance
+  change: end-of-life crowding against finite HP, not an unfair
+  burst mechanic. Regression test pins the burst cap (one hit per
+  `CONTACT_INVULN` window, exactly −1 HP / −8 charge, next hit only
+  after decay). No human playtest observations exist yet.
+- [ ] Q35 Spitter projectiles are the largest single hurt source
+  (19/74 baseline, 33/115 sustain-organic) despite a 0.7s locked
+  wind-up telegraph. Measure whether multi-spitter bursts are
+  dodgeable at normal speed or density-driven (spitters scale
+  1+floor(wave/6) from wave 8), fix only a measured cause, and
+  re-compare long runs at equal spend. No human playtest
   observations exist yet.

@@ -2,6 +2,17 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q34 done (2026-12-31): Long-run deaths are mostly steady HP
+attrition, not bursts. `scripts/burst-q34-probe.mjs` (seeds 1/7/42,
+≤900s, hurt-source attribution): baseline median 5 hurts, final-30s
+2, interval 38.5s; only guardian clustered (final-30s 4–5, spaced
+by `CONTACT_INVULN` expiry while surrounded). No dominant source
+(projectile 19/74, skitter 16, shade 12, husk 8); a threat-vector
+flee bot does not fix bursts (313.6s vs 305.4s, 72 vs 74 hurts) and
+sustain-organic is steadier (final-30s 2 of median 7). No balance
+change; regression test pins one hit per invulnerability window.
+`npm run verify` 576/576, 0 skipped. Next: Q35 (spitter projectile
+bursts — largest single hurt source despite wind-up telegraph).
 Q33 done (2026-12-31): Long-run attrition was a bot-policy
 artefact, not a game defect. `scripts/sustain-q33-probe.mjs`
 (seeds 1/7/42, ≤900s): Vital Ember is offered 38/126 offers

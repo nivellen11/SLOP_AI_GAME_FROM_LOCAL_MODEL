@@ -10262,3 +10262,44 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is the flee/brazier bot. All 15 still die even with
   sustain-organic - carried into Q34 (burst vs attrition).
+
+## Iteration 34 - Q34 deaths are steady attrition, not bursts - 2026-12-31
+- **Selected improvement:** Q34 - long-run deaths persist even with
+  sustain-organic (15/15, median 372.8s); diagnose steady HP
+  attrition vs clustered hurt bursts (final-30s hurts vs total).
+- **Reason:** Q33 showed sustain extends but does not save runs.
+  A balance change without a measured cause would be speculation.
+- **Changes implemented:** New `scripts/burst-q34-probe.mjs`
+  (seeds 1/7/42, up to 900s, Q29/Q33 flee/brazier bot, identical
+  grants and boon policies): wraps `hurtPlayer` to attribute each
+  hurt to its source point (contact enemy / spitter projectile /
+  javelin point) and records wave, enemy count, charge and HP drop.
+  Adds a `baseline-vector` movement neighbour case (threat-weighted
+  flee from all enemies within 160px instead of the single nearest).
+  One regression test in `tests/charge-spending.test.mjs` pins the
+  burst cap: back-to-back hits land exactly once (-1 HP, -8 charge,
+  `invuln` set to exactly `CONTACT_INVULN`), further attempts inside
+  the window change nothing, and the next hit lands only after
+  invulnerability decays through `update()`. No game-logic change.
+- **Files affected:** scripts/burst-q34-probe.mjs,
+  tests/charge-spending.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/burst-q34-probe.mjs baseline /
+  sustain-organic / baseline-vector; node --test
+  tests/charge-spending.test.mjs; npm run verify.
+- **Verification results:** Baseline: deaths 15/15, median 305.4s,
+  wave 10, kills 275; median 5 hurts, final-30s 2, median interval
+  38.5s, max-30s 2. Only guardian clustered (2/3 runs: final-30s
+  4-5, intervals 1.5-7s, hits spaced by invulnerability expiry
+  with 10-22 enemies present). Sources: projectile 19/74,
+  contact:skitter 16, contact:shade 12, contact:husk 8,
+  contact:warden 6 - no dominant unfair source. baseline-vector:
+  median 313.6s, hurts 72 vs 74, bursts move to shadowWalker
+  (final-30s share 1.0) - not a single-nearest flee artefact.
+  sustain-organic: median 372.8s, wave 11, median 7 hurts,
+  final-30s 2 (steadier). So no balance change is justified.
+  npm run verify 576/576, 0 skipped (browser suite ran).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot. Projectiles remain the largest
+  single hurt source despite the wind-up telegraph - carried into
+  Q35.
