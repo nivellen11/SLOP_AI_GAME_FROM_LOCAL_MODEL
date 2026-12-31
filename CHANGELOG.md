@@ -10303,3 +10303,39 @@ pm run verify.
   evidence is the flee/brazier bot. Projectiles remain the largest
   single hurt source despite the wind-up telegraph - carried into
   Q35.
+
+## Iteration 35 - Q35 spitter aim line runs the full range - 2026-12-31
+- **Selected improvement:** Q35 - spitter projectiles are the
+  largest single hurt source (19/74) despite a 0.7s locked wind-up
+  telegraph; measure whether multi-spitter bursts are dodgeable at
+  normal speed or density-driven, fix only a measured cause.
+- **Reason:** Q34 left projectiles as the top source. A balance
+  change without evidence of unfairness would be speculation; the
+  probe separated dodgeability, density and telegraph legibility.
+- **Changes implemented:** New `scripts/spitter-q35-probe.mjs`
+  (isolated single/double/triple dodgeability + long runs). Only
+  measured defect fixed, render-only: the spitter wind-up aim line
+  in `src/render.js` was hardcoded to 90px while spitters fire from
+  up to `SPITTER_RANGE` 240px (skitter/brute lines use their full
+  range constants). The line now runs `SPITTER_RANGE`. No
+  simulation, balance or cooldown change. Render test pins the
+  240px endpoint and no-line-while-waiting; game test pins that
+  sidestepping during each wind-up dodges every shot while standing
+  still gets hit (attacks isolated via `setActiveAttacks([])`).
+- **Files affected:** scripts/spitter-q35-probe.mjs, src/render.js,
+  tests/render.test.mjs, tests/game.test.mjs, docs/QUALITY-30.md,
+  PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node scripts/spitter-q35-probe.mjs (before and
+  after); node --test tests/render.test.mjs tests/game.test.mjs
+  (344/344); npm run verify.
+- **Verification results:** Probe: 53 fires, 19 projectile hits
+  (36%), 37/53 fires with one spitter alive, all 19 hits with one
+  live projectile; isolated sidestep-then-return 0/4 (single) and
+  0/8 (double) vs stationary 4/4. After-fix long-run probe
+  identical (median 305.4s, wave 10, kills 275, fires 53, hits 19).
+  Browser screenshots at 1280x720 / 1366x768 / 1920x1080 staging a
+  wind-up at 240px show the aim line reaching the player, 0 page
+  errors. npm run verify 578/578, 0 skipped (browser suite ran).
+- **Remaining limitations:** No human playtest observations; all
+  evidence is the flee/brazier bot. Three-spitter surround still
+  took 4/12 hits in the isolated probe - carried into Q36.

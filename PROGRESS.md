@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q35 done (2026-12-31): Spitter projectiles are dodgeable, not
+density-driven — `scripts/spitter-q35-probe.mjs` (seeds 1/7/42,
+≤900s): 53 fires, 19 hits, 37/53 fires with one spitter alive and
+all 19 hits with exactly one live projectile. Isolated, a
+wind-up sidestep-then-return dodges 0/4 single and 0/8 double
+shots (stationary takes 4/4). The measured defect was the
+telegraph: the aim line was hardcoded to 90px vs up to 240px
+range (skitter/brute use full range constants). Render-only fix:
+line now runs `SPITTER_RANGE`; render + game tests pin it;
+browser screenshots at 3 viewports show the full line, 0 errors.
+Long-run probe re-run identical (render-only). `npm run verify`
+578/578, 0 skipped. Next: Q36 (three-spitter surround).
 Q34 done (2026-12-31): Long-run deaths are mostly steady HP
 attrition, not bursts. `scripts/burst-q34-probe.mjs` (seeds 1/7/42,
 ≤900s, hurt-source attribution): baseline median 5 hurts, final-30s

@@ -275,10 +275,35 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   burst mechanic. Regression test pins the burst cap (one hit per
   `CONTACT_INVULN` window, exactly −1 HP / −8 charge, next hit only
   after decay). No human playtest observations exist yet.
-- [ ] Q35 Spitter projectiles are the largest single hurt source
+- [x] Q35 Spitter projectiles are the largest single hurt source
   (19/74 baseline, 33/115 sustain-organic) despite a 0.7s locked
   wind-up telegraph. Measure whether multi-spitter bursts are
   dodgeable at normal speed or density-driven (spitters scale
   1+floor(wave/6) from wave 8), fix only a measured cause, and
   re-compare long runs at equal spend. No human playtest
+  observations exist yet.
+  **Outcome:** not density and not undodgeable. `scripts/spitter-q35-probe.mjs`
+  (seeds 1/7/42, ≤900s): 53 fires, 19 projectile hits (36% hit rate),
+  37/53 fires with one spitter alive and all 19 hits with exactly one
+  live projectile at hit (`CONTACT_INVULN` caps simultaneous shots).
+  Isolated (attacks disabled): stationary takes 4/4 single-spitter
+  shots; sidestep-during-wind-up-then-return dodges 0/4 (single) and
+  0/8 (double) — long-run hits are the flee-nearest-enemy bot never
+  reacting to wind-ups. The measured defect was the telegraph itself:
+  the spitter aim line was hardcoded to 90px while skitter/brute use
+  their full range constants and spitters fire from up to 240px, so
+  the line understated the shot by up to ~160px. Render-only fix:
+  aim line now runs `SPITTER_RANGE` (240px), like its siblings.
+  Long-run probe re-run is byte-identical (render-only). Render test
+  pins the 240px endpoint; game test pins sidestep dodges / standing
+  still gets hit. Browser screenshots at 1280×720, 1366×768 and
+  1920×1080 stage a wind-up at 240px with the full line reaching the
+  player, 0 page errors. No human playtest observations exist yet.
+- [ ] Q36 Three-spitter surround: in the Q35 isolated probe, the
+  sidestep-then-return dodge that cleared single (0/4) and double
+  (0/8) shots still took 4/12 hits against three spitters (E/W/N)
+  firing from ~200px. Measure whether simultaneous/overlapping
+  wind-ups from opposing directions are dodgeable at normal speed
+  or whether the dodge window closes, fix only a measured cause,
+  and re-compare long runs at equal spend. No human playtest
   observations exist yet.

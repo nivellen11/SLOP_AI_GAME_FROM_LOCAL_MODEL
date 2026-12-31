@@ -4028,6 +4028,32 @@ test('spitter projectile damages the player; pulse and dash destroy projectiles'
   assert.equal(dashed.player.hp, 5, 'dash-blocked projectile does not damage');
 });
 
+test('spitter shot is dodgeable: sidestepping during the wind-up misses, standing still does not', () => {
+  const run = (sidestep) => {
+    const g = new Game(41); g.startGame(); g.spawnQueue = [];
+    g.setActiveAttacks([]); // isolate: no auto-attack knockback/damage
+    g.player.hp = 99; g.player.maxHp = 99;
+    g.enemies = [{ type: 'spitter', x: g.player.x + 200, y: g.player.y, radius: 12, hp: 99, maxHp: 99, speed: 46, damage: 1, seed: 0, spawnGrace: 0, touchCd: 0, dashHitId: 0, spitPhase: 0, spitTimer: 0.001, spitDx: 1, spitDy: 0 }];
+    const start = { x: g.player.x, y: g.player.y };
+    let fires = 0;
+    for (let i = 0; i < 12 * 60 && g.state === 'playing'; i++) {
+      const winding = g.enemies.some((e) => e.spitPhase === 1);
+      let input = {};
+      if (sidestep && winding) input = { dx: 0, dy: 1 }; // leave the locked line
+      else if (sidestep && g.projectiles.length === 0) input = { dx: Math.sign(start.x - g.player.x), dy: Math.sign(start.y - g.player.y) }; // re-centre before the next wind-up
+      g.update(1 / 60, input);
+      for (const ev of g.drainEvents()) if (ev.type === 'spit') fires++;
+    }
+    return { fires, hp: g.player.hp };
+  };
+  const still = run(false);
+  assert.ok(still.fires >= 3, `stationary run sees repeated shots (${still.fires})`);
+  assert.ok(still.hp < 99, 'standing still in the locked line gets hit');
+  const dodged = run(true);
+  assert.equal(dodged.fires, still.fires, 'same shot schedule when sidestepping');
+  assert.equal(dodged.hp, 99, 'sidestepping during each wind-up dodges every shot');
+});
+
 test('thieves appear from wave 10, not before', () => {
   assert.ok(!buildWave(9).includes('thief'), 'no thieves on wave 9');
   const count = (n) => buildWave(n).filter((x) => x === 'thief').length;
