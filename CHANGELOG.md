@@ -11252,3 +11252,40 @@ pm run verify.
 - **Remaining limitations:** No human playtest observations; all
   evidence is automation. Pre-existing uncommitted user changes
   were left unstaged.
+
+## Iteration 58 - Q58 damaged-save coercion in main.js - 2026-12-31
+- **Selected improvement:** Fresh-evidence review outside boss
+  transitions and the ring family (Q58): persistence of
+  damaged/legacy saves. Controls/pause already had blur and
+  visibility handling with tests; the pure meta/records/daily
+  modules already sanitize, but `main.js`'s ad-hoc reads did not.
+- **Reason:** A hand-edited or corrupt localStorage value could
+  flip settings, show a bogus best, and destroy the stored best.
+- **Changes implemented:**
+  - `scripts/persistence-q58-probe.mjs`: damaged saves pre-seeded
+    before import — string `"false"` settings, best `"abc"`,
+    bestWave `-5`. Before: mute/shake/reduced-FX all on, HUD
+    `Best abc` / `Best wave -5`, final stats `Best score NaN`,
+    stored best `null`. After: defaults, `Best 0`, final stats
+    `Best score 1234`, stored `1234`.
+  - `src/main.js`: `cleanFlag` (only a stored boolean counts,
+    else the default) for muted/shake/reducedFx; `storedBest` /
+    `cleanCount` for best/bestWave at the HUD and game-over reads.
+    No simulation, balance, render or other persistence change.
+  - `tests/persistence.test.mjs`: pin test importing `main.js`
+    fresh with damaged saves pre-seeded.
+- **Files affected:** src/main.js, scripts/persistence-q58-probe.mjs,
+  tests/persistence.test.mjs, docs/QUALITY-30.md, PROGRESS.md,
+  CHANGELOG.md.
+- **Tests executed:** node scripts/persistence-q58-probe.mjs (before
+  and after); node --test tests/persistence.test.mjs (1/1);
+  npm run verify.
+- **Verification results:** `npm run verify` 602/602, 0 skipped
+  (601 prior + 1 new). Headless main/persistence tests cover the
+  changed paths; no browser visual inspection claimed (no render
+  change). No simulation change, so all traces are unchanged.
+- **Remaining limitations:** Non-boolean stored settings fall back
+  to defaults rather than being interpreted (e.g. stored string
+  `"false"` for shake yields the default on). No human playtest
+  observations; all evidence is automation. Pre-existing
+  uncommitted user changes were left unstaged.

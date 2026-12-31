@@ -2,6 +2,15 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q58 done (2026-12-31): Damaged-save coercion in `main.js` (the
+pure meta/records/daily modules already sanitize; the ad-hoc
+best/settings reads did not). Probe `scripts/persistence-q58-probe.mjs`:
+string `"false"` flipped mute/shake/reduced-FX on, HUD showed
+`Best abc` / `Best wave -5`, game over printed `Best score NaN`
+and stored `null`. Fix: `cleanFlag` for settings, `storedBest`
+for best/bestWave at all four read sites. Pin test:
+`tests/persistence.test.mjs`. `npm run verify` 602/602, 0 skipped.
+Next: Q59 (first-run `prefers-reduced-motion` seeding).
 Q57 done (2026-12-31): Measurement-only — fair damage / boss
 transitions. Forced waves 5/10/15 (seeds 1–20): boss spawn never
 <196 px, 0 first-second boss-nearest hurts; hurt totals on 10/15

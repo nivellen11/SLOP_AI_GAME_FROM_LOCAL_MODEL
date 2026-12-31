@@ -750,10 +750,32 @@ in PROGRESS.md with the last result, next lead and any human review needed.
   queues the right boss; enraged lone boss never contacts a fleeing
   player. `npm run verify` see CHANGELOG. No human playtest
   observations exist yet.
-- [ ] Q58 Review fresh evidence outside boss transitions and the ring
+- [x] Q58 Review fresh evidence outside boss transitions and the ring
   family: probe one unmeasured area (controls / focus loss, pause on
   tab switch, keyboard-only restart, accessibility, or persistence of
   damaged/legacy saves), reproduce the strongest concrete problem,
   and fix only a measured cause. Do not re-attempt ring, boss or
   balance levers without new evidence (Q51–Q57). No human playtest
   observations exist yet.
+  **Outcome:** persistence — the pure meta/records/daily modules
+  already sanitize, but `main.js`'s ad-hoc reads did not. Probe
+  `scripts/persistence-q58-probe.mjs` (damaged saves pre-seeded):
+  string `"false"` flipped mute/shake/reduced-FX on, HUD showed
+  `Best abc` / `Best wave -5`, and game over printed `Best score
+  NaN` then stored `null`. Fix in `main.js` only: `cleanFlag`
+  (stored booleans only, else default) for settings and
+  `storedBest`/`cleanCount` for best/bestWave at all four read
+  sites. After: settings fall back to defaults, HUD `Best 0`, final
+  stats `Best score 1234` stored as a number. Pin test:
+  `tests/persistence.test.mjs` (fresh import, damaged saves).
+  `npm run verify` 602/602, 0 skipped. No human playtest
+  observations exist yet.
+- [ ] Q59 Accessibility: first-run settings ignore the OS
+  `prefers-reduced-motion` preference — screen shake defaults on
+  and Reduced FX off for every new player (noted while probing
+  Q58; no `matchMedia` handling exists anywhere). Probe whether a
+  reduced-motion preference should seed the first-run defaults
+  (stored settings still win once chosen), fix only a measured
+  cause, and pin it. Do not re-attempt ring, boss, balance or
+  persistence levers without new evidence (Q51–Q58). No human
+  playtest observations exist yet.

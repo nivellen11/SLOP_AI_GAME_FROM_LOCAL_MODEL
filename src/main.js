@@ -34,10 +34,18 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
+// Coerce the ad-hoc localStorage reads below like the pure modules do
+// for meta/records/daily: a damaged save (string "false", "abc", -5)
+// must never flip a setting on, show "Best abc", or poison Math.max
+// into NaN — only a stored boolean / finite non-negative number counts.
+const cleanFlag = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
+const cleanCount = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+const storedBest = (k) => cleanCount(store.get(k, 0));
+
 const settings = {
-  muted: store.get('emberlight.muted', false),
-  shake: store.get('emberlight.shake', true),
-  reducedFx: store.get('emberlight.reducedFx', false),
+  muted: cleanFlag(store.get('emberlight.muted', false), false),
+  shake: cleanFlag(store.get('emberlight.shake', true), true),
+  reducedFx: cleanFlag(store.get('emberlight.reducedFx', false), false),
 };
 
 // Exported (with frame below) so tests/main.test.mjs can drive the real
@@ -485,12 +493,12 @@ function handleEvents() {
     if (ev.type === 'hurt' && settings.shake) shake = Math.max(shake, 10);
     if (ev.type === 'explode' && settings.shake) shake = Math.max(shake, 8);
     if (ev.type === 'gameover') {
-      const best = Math.max(store.get('emberlight.best', 0), game.score);
+      const best = Math.max(storedBest('emberlight.best'), game.score);
       store.set('emberlight.best', best);
       // Persist the best wave reached as well as the best score (the design
       // doc promises both), so a run that scores poorly but survives long
       // still leaves a record the HUD and next game-over screen can show.
-      const bestWave = Math.max(store.get('emberlight.bestWave', 0), game.wave);
+      const bestWave = Math.max(storedBest('emberlight.bestWave'), game.wave);
       store.set('emberlight.bestWave', bestWave);
       // A daily run also folds into the daily record: once per day the
       // streak may extend, and today's best only ever improves. Normal
@@ -610,8 +618,8 @@ function updateHUD() {
   els.wave.textContent = `Wave ${game.wave}`;
   els.score.textContent = `Score ${game.score}`;
   els.kills.textContent = `Banished ${game.kills}`;
-  els.best.textContent = `Best ${store.get('emberlight.best', 0)}`;
-  els.bestWave.textContent = `Best wave ${store.get('emberlight.bestWave', 0)}`;
+  els.best.textContent = `Best ${storedBest('emberlight.best')}`;
+  els.bestWave.textContent = `Best wave ${storedBest('emberlight.bestWave')}`;
   // Mirror the auto-pulse gate (roadmap L-009): a pulse with charge
   // below PULSE_COST cannot fire even when the cooldown has expired, so
   // do not call it ready. Pulse fires on its own when an enemy is in
