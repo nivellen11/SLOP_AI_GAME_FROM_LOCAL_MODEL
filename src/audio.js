@@ -7,6 +7,22 @@
 const AMBIENT_ROOT_HZ = 55; // A1
 const AMBIENT_FIFTH_HZ = 82.41; // E2
 const AMBIENT_GAIN = 0.06;
+// Q28 cue priority: repetitive attack/kill cues are burst-limited so a
+// dense frame cannot bury critical cues. Critical cues (damage, boss,
+// enrage, low light, game over) always play and briefly quiet the
+// repetitive family. Intervals are seconds on the AudioContext clock.
+const REPETITIVE_MIN_INTERVAL = 0.09;
+const CRITICAL_QUIET_WINDOW = 0.25;
+const CRITICAL_EVENTS = new Set(['hurt', 'boss', 'enrage', 'lowcharge', 'gameover']);
+const REPETITIVE_EVENTS = new Set([
+  'pulse', 'echo', 'flare', 'spark', 'lash', 'lance', 'sunfall', 'tether',
+  'sunshot', 'javelin', 'ring', 'cross', 'backdraft', 'flank', 'arc',
+  'emberx', 'envelop', 'breaker', 'farfall', 'scour', 'tail', 'wake',
+  'pincer', 'diamond', 'square', 'hex', 'octagon', 'shell', 'star',
+  'rhombus', 'crescent', 'eclipse', 'diagonal', 'broadside', 'frame',
+  'hexring', 'octring', 'decagon', 'dodecagon', 'tetradecagon',
+  'hexadecagon', 'dash', 'dashhit', 'spit', 'ember', 'kill',
+]);
 
 export class AudioEngine {
   constructor() {
@@ -14,6 +30,8 @@ export class AudioEngine {
     this.master = null;
     this.muted = false;
     this.ambient = null;
+    this.lastRepetitiveAt = -Infinity;
+    this.lastCriticalAt = -Infinity;
   }
 
   unlock() {
@@ -70,6 +88,17 @@ export class AudioEngine {
 
   play(eventType, data = {}) {
     if (!this.ctx || this.muted) return;
+    if (REPETITIVE_EVENTS.has(eventType)) {
+      const now = this.ctx.currentTime;
+      // Critical cues quiet the repetitive family, and repetitive cues
+      // cannot fire faster than REPETITIVE_MIN_INTERVAL. A suppressed
+      // cue does not move the throttle, so a burst cannot extend it.
+      if (now - this.lastCriticalAt < CRITICAL_QUIET_WINDOW) return;
+      if (now - this.lastRepetitiveAt < REPETITIVE_MIN_INTERVAL) return;
+      this.lastRepetitiveAt = now;
+    } else if (CRITICAL_EVENTS.has(eventType)) {
+      this.lastCriticalAt = this.ctx.currentTime;
+    }
     switch (eventType) {
       // 'start' and 'wave' are emitted by every run (startGame/startWave),
       // but had no case here and fell through silently — the only two
@@ -103,6 +132,14 @@ export class AudioEngine {
       case 'dashhit': this.tone(900, 250, 0.08, 'square', 0.3); break;
       case 'spit': this.tone(700, 320, 0.09, 'square', 0.22); break;
       case 'hurt': this.tone(160, 55, 0.25, 'sawtooth', 0.45); break;
+      // Low light (main.js updateHUD() fires this once per downward
+      // crossing of 25%): a descending double-beep, distinct from the
+      // hurt sawtooth and the wave rise. The HUD .low class is the
+      // equivalent visual cue, so muted play still reads it.
+      case 'lowcharge':
+        this.tone(520, 520, 0.09, 'square', 0.3);
+        this.tone(390, 390, 0.09, 'square', 0.3, 0.12);
+        break;
       // Ember Reprisal answers a landed hit, so its cue layers after the
       // hurt tone: a sharp high ping distinct from the pulse thud.
       case 'reprisal': this.tone(1250, 700, 0.12, 'triangle', 0.35); break;

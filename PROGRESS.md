@@ -2,6 +2,18 @@
 
 ## Active queue — [Quality 30](docs/QUALITY-30.md)
 
+Q28 done (2026-12-31): Critical cues prioritised over attack sounds.
+`src/audio.js` burst-limits the repetitive attack/kill family
+(`REPETITIVE_MIN_INTERVAL` 0.09s on the AudioContext clock) and
+critical cues (hurt, boss, enrage, lowcharge, gameover) bypass the
+throttle and quiet repetitive cues for 0.25s; new `lowcharge`
+descending double-beep, fired by `updateHUD()` once per downward
+25% crossing (re-arms above 25%) alongside the existing `.low` HUD
+class. 3 tests in `tests/audio.test.mjs` pin burst limits, critical
+bypass/quiet window and mute; two pre-existing pulse tests advance
+the fake clock past the interval (assertions unchanged). Simulation
+untouched. `npm run verify` 572/572, 0 skipped (browser suite ran).
+Next: Q29.
 Q27 done (2026-12-31): Movement feedback aligned with simulation
 timing (render-only, `src/game/` untouched). Hurt blink now derives
 from remaining `invuln` at `HURT_BLINK_RATE` 14 instead of the wall

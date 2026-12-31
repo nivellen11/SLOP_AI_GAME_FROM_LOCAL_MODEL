@@ -135,7 +135,7 @@ variants, currencies, modes or unrelated features. Merging and pruning count.
   legible under overlapping flashes. Check a dense combat frame and reduced FX.
 - [x] Q27 **Movement feedback.** Align keeper facing, dash and hurt frames
   with simulation timing. Check diagonal movement, pause and animation recovery.
-- [ ] Q28 **Critical cues.** Prioritize low light, damage and boss warnings
+- [x] Q28 **Critical cues.** Prioritize low light, damage and boss warnings
   over repetitive attack sounds. Test burst limits, mute and equivalent visual cues.
 
 ## 29–30 | Validate the first 15 minutes

@@ -102,6 +102,7 @@ test('a pulse that hits nothing plays only the whoosh', () => {
   assert.equal(oscillators.length, 1, 'one oscillator for a pulse with no hit data');
   assert.equal(oscillators[0].frequency.start, 420);
   assert.equal(oscillators[0].frequency.end, 90);
+  engine.ctx.currentTime += 0.1; // past the Q28 repetitive interval
   engine.play('pulse', { hit: 0 });
   assert.equal(oscillators.length, 2, 'hit 0 adds no thud');
 });
@@ -135,6 +136,7 @@ test('a Glass Lantern crit adds a bright tick over the pulse thud', () => {
   assert.equal(oscillators.length, 3, 'whoosh, thud and crit tick');
   assert.equal(oscillators[2].frequency.start, 1200);
   assert.equal(oscillators[2].type, 'square');
+  engine.ctx.currentTime += 0.1; // past the Q28 repetitive interval
   engine.play('pulse', { hit: 0, crit: 1 });
   assert.equal(oscillators.length, 4, 'crit without a hit adds no tick');
 });
@@ -280,4 +282,53 @@ test('muted and unknown events produce no sound', () => {
   engine.setMuted(false);
   engine.play('no-such-event');
   assert.equal(oscillators.length, 0, 'unknown events stay silent');
+});
+
+test('repetitive attack cues are burst-limited, critical cues are not', () => {
+  // A dense frame can fire many auto-attacks per context tick; only the
+  // first repetitive cue within the interval may sound. Critical cues
+  // (hurt/boss/enrage/lowcharge) bypass the throttle entirely.
+  const engine = makeEngine(); // FakeAudioContext.currentTime starts at 1
+  engine.play('pulse', { hit: 1 });
+  engine.play('pulse', { hit: 1 });
+  engine.play('kill');
+  engine.play('dashhit');
+  assert.equal(oscillators.length, 2, 'burst at one instant: only the first pulse (whoosh+thud) sounds');
+  engine.ctx.currentTime = 1.05;
+  engine.play('ring');
+  assert.equal(oscillators.length, 2, 'still inside the repetitive interval');
+  engine.ctx.currentTime = 1.1;
+  engine.play('ring');
+  assert.equal(oscillators.length, 3, 'repetitive cue sounds again after the interval');
+  engine.play('hurt');
+  assert.equal(oscillators.length, 4, 'hurt bypasses the repetitive throttle');
+  engine.play('boss');
+  assert.equal(oscillators.length, 5, 'boss bypasses the repetitive throttle');
+});
+
+test('a critical cue briefly quiets repetitive cues, then they resume', () => {
+  const engine = makeEngine();
+  engine.play('hurt');
+  assert.equal(oscillators.length, 1);
+  engine.ctx.currentTime = 1.1;
+  engine.play('pulse', { hit: 1 });
+  assert.equal(oscillators.length, 1, 'attack cue suppressed inside the critical quiet window');
+  engine.ctx.currentTime = 1.3;
+  engine.play('pulse', { hit: 1 });
+  assert.equal(oscillators.length, 3, 'attack cue resumes after the quiet window');
+  engine.play('lowcharge');
+  assert.equal(oscillators.length, 5, 'lowcharge is critical and bypasses the throttle');
+});
+
+test('lowcharge plays a descending double-beep and respects mute', () => {
+  // main.js fires 'lowcharge' once per downward 25% crossing; the HUD
+  // .low class is the visual equivalent, so mute must silence only audio.
+  const engine = makeEngine();
+  engine.play('lowcharge');
+  assert.equal(oscillators.length, 2, 'two beeps for the low-light cue');
+  assert.deepEqual(oscillators.map((o) => o.frequency.start), [520, 390]);
+  assert.ok(oscillators[1].startedAt > oscillators[0].startedAt, 'second beep is delayed');
+  engine.setMuted(true);
+  engine.play('lowcharge');
+  assert.equal(oscillators.length, 2, 'muted lowcharge stays silent');
 });

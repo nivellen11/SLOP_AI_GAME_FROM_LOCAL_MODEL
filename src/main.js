@@ -117,6 +117,9 @@ const ACHIEVEMENTS = [
 ];
 const ACHIEVEMENT_KEY = 'emberlight.achievements';
 let waveDamaged = false; // any hurt landed since the current wave started
+// Q28: warn once per downward crossing of the 25% low-light line; the
+// .low charge-bar class is the equivalent visual cue. Re-arms above 25%.
+let lowChargeWarned = false;
 let achievementTimeout = null;
 
 function loadAchievements() {
@@ -590,6 +593,12 @@ function updateHUD() {
   els.hp.textContent = '♥'.repeat(Math.max(0, p.hp)) + '♡'.repeat(Math.max(0, p.maxHp - p.hp));
   els.chargeFill.style.width = `${p.charge}%`;
   els.chargeFill.classList.toggle('low', p.charge < 25);
+  if (p.charge < 25 && !lowChargeWarned) {
+    lowChargeWarned = true;
+    audio.play('lowcharge');
+  } else if (p.charge >= 25) {
+    lowChargeWarned = false;
+  }
   els.charge.textContent = `${Math.round(p.charge)}% light`;
   // Q18: name the cause of the last major charge loss (auto-attack or
   // contact hit) without adding a timer; before any such loss the

@@ -10051,3 +10051,34 @@ pm run verify.
   blink reads as a hurt cue at human reaction speed is a Q29
   playtest question. Idle animation still runs on the wall clock
   outside pause (menu/boon), by design.
+
+## Iteration 28 — Q28 critical cues prioritised over attack sounds — 2026-12-31
+- **Selected improvement:** Q28 — give low light, damage and boss
+  warnings priority over repetitive auto-attack audio.
+- **Reason:** every auto-attack/kill/ember cue played unthrottled, so
+  dense combat could bury hurt/boss/enrage; low light had no audio
+  cue at all (only the HUD `.low` class).
+- **Changes implemented:** src/audio.js burst-limits the repetitive
+  family (REPETITIVE_MIN_INTERVAL 0.09s on the AudioContext clock)
+  and critical cues (hurt, boss, enrage, lowcharge, gameover) bypass
+  the throttle and quiet repetitive cues for CRITICAL_QUIET_WINDOW
+  0.25s; a suppressed cue does not extend the throttle. New
+  'lowcharge' descending double-beep (520→390 Hz). main.js fires it
+  once per downward crossing of 25% in updateHUD() and re-arms above
+  25% (the existing `.low` class is the visual equivalent; hurt
+  blink and boss/enrage banners/rings already exist). Simulation
+  untouched. 3 new tests in tests/audio.test.mjs; two pre-existing
+  pulse tests advance the fake context clock past the interval
+  between independent plays (assertions unchanged).
+- **Files affected:** src/audio.js, src/main.js, tests/audio.test.mjs,
+  docs/QUALITY-30.md, PROGRESS.md, CHANGELOG.md.
+- **Tests executed:** node --test tests/audio.test.mjs (18/18);
+  npm run verify (includes the browser suite at 1280×720, 1366×768
+  and 1920×1080).
+- **Verification results:** Pass — 572/572, 0 skipped, VERIFY OK.
+  Browser suite ran (7/7) with no page errors.
+- **Remaining limitations:** priority is enforced at play() time —
+  oscillators already started cannot be ducked, so a critical cue
+  only suppresses subsequent repetitive cues. Whether the low-light
+  beep reads at human reaction speed is a Q29 playtest question.
+  No balance comparison needed (presentation/audio only).
